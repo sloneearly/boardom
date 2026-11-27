@@ -26,11 +26,12 @@ function connect(newCode, name) {
     onMsg,
     onStatus: (s) => {
       $('banner').style.display = joined && s !== 'open' ? 'block' : 'none';
-      if (!joined && s === 'noroom' && !sawRoom) showJoin(`Can't find room ${code}. Check the code on the TV.`);
+      if (!joined && s === 'noroom' && !sawRoom) showJoin(`Can't find room ${code}. Check the code on the TV. (${link.info()})`);
     },
   });
 }
 const send = (o) => link && link.send(o);
+window.__via = () => (link ? link.via() + ' / ' + link.info() : ''); // for troubleshooting
 
 function onMsg(m) {
   if (!m) return;
@@ -127,7 +128,10 @@ function showJoin(err) {
 }
 function showConnecting(c) {
   clearScreen(); $('hdr').style.display = 'none';
-  main.append(el('h1', { text: 'BOARDOM' }), el('p', { text: `Looking for room ${c}...` }), tapBtn('Use a different code', () => { if (link) link.close(); link = null; showJoin(); }, 'btn small'));
+  const info = el('p', { class: 'small', text: '' });
+  // Shows what each route is doing, so a screenshot of a stuck phone tells us why.
+  localTimers.push(setInterval(() => { info.textContent = link ? link.info() : ''; }, 400));
+  main.append(el('h1', { text: 'BOARDOM' }), el('p', { text: `Looking for room ${c}...` }), info, tapBtn('Use a different code', () => { if (link) link.close(); link = null; showJoin(); }, 'btn small'));
 }
 function showInProgress() {
   clearScreen(); $('hdr').style.display = 'none';

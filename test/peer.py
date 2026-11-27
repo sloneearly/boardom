@@ -2,7 +2,8 @@
 # TV refresh with resume, admin page with PIN, seat reclaim by name.
 import asyncio, sys, time, os
 from playwright.async_api import async_playwright
-BASE = 'http://localhost:8080'; PS = 'ps=127.0.0.1:9000'
+import os as _os
+BASE = 'http://localhost:8080'; PS = _os.environ.get('QS', 'ps=127.0.0.1:9000&mq=ws://127.0.0.1:8888,ws://127.0.0.1:8889')
 OUT = '/tmp/peer'; os.makedirs(OUT, exist_ok=True)
 ok = []
 def check(name, cond):
@@ -77,13 +78,15 @@ async def main():
         await ad.evaluate("(() => { const row = [...document.querySelectorAll('.player')].find(r => r.querySelector('input[type=text]').value === 'SLONE'); const inp = row.querySelector('input[type=number]'); inp.value = 77; inp.dispatchEvent(new Event('change')); })()")
         got = await wait_for(lambda: tv.evaluate("window.__state().players.find(p => p.name === 'SLONE').coins === 77"), 8)
         check('admin can set coins', got)
-        await ad.click('text=PAUSE'); got = await wait_for(lambda: tv.evaluate('window.__state().paused'), 8); check('admin can pause', got)
+        await ad.click('button:has-text("PAUSE")'); got = await wait_for(lambda: tv.evaluate('window.__state().paused'), 8); check('admin can pause', got)
         got = await wait_for(lambda: phs[0][1].evaluate("document.getElementById('paused').style.display === 'flex'"), 8); check('phones show PAUSED', got)
-        await ad.click('text=RESUME'); got = await wait_for(lambda: tv.evaluate('!window.__state().paused'), 8); check('admin can resume', got)
-        # move player + replace with bot
+        await ad.click('button:has-text("RESUME")'); got = await wait_for(lambda: tv.evaluate('!window.__state().paused'), 8); check('admin can resume', got)
+        # move player + replace with bot (paused, so nobody walks while we check)
+        await ad.click('button:has-text("PAUSE")'); await wait_for(lambda: tv.evaluate('window.__state().paused'), 8)
         await ad.evaluate("(() => { const row = [...document.querySelectorAll('.player')].find(r => r.querySelector('input[type=text]').value === 'ERIC'); const inp = row.querySelectorAll('input[type=number]')[2]; inp.value = 20; inp.dispatchEvent(new Event('change')); [...row.querySelectorAll('button')].find(b => /Replace with bot/.test(b.textContent)).click(); })()")
         got = await wait_for(lambda: tv.evaluate("(() => { const e = window.__state().players.find(p => p.name === 'ERIC'); return e.pos === 20 && e.bot; })()"), 8)
         check('admin can move a player and hand the seat to a bot', got)
+        await ad.click('button:has-text("RESUME")'); await wait_for(lambda: tv.evaluate('!window.__state().paused'), 8)
         # TV refresh mid-game: resume
         before = await st()
         await tv.goto(f'{BASE}/tv/?{PS}&speed=0.5')
@@ -108,7 +111,7 @@ async def main():
         # undo + end game from admin (admin reconnects after TV refresh on its own)
         got = await wait_for(lambda: ad.evaluate("document.querySelectorAll('.player').length === 4 && !document.getElementById('conn').textContent"), 30)
         check('admin page reconnects after the TV refresh', got)
-        await ad.evaluate("(() => { const b = [...document.querySelectorAll('button')].find(b => /End game now/.test(b.textContent)); b.click(); b.click(); })()")
+        await ad.click('button:has-text("End game now")'); await asyncio.sleep(0.8); await ad.click('button:has-text("End game now")')
         s = await wait_for(lambda: tv.evaluate("['awards','end'].includes(window.__state().phase)"), 15)
         check('admin can end the game', s)
         ad2 = await ac.new_page(); await ad2.set_viewport_size({'width': 1100, 'height': 800}); await ad2.goto(f'{BASE}/admin/?{PS}')

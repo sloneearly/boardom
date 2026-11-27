@@ -50,7 +50,10 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 ## How it works
 
 - Static site on GitHub Pages. No server of ours.
-- The TV tab is the game host (`js/game.js`). Phones and the admin page connect to it with WebRTC through [PeerJS](https://peerjs.com). The free PeerJS cloud introduces the devices to each other, and its relay servers carry the data when a direct link is blocked.
+- The TV tab is the game host (`js/game.js`). Phones and the admin page reach it by two routes at once and use whichever works:
+  - **Direct:** a WebRTC link straight to the TV, set up through [PeerJS](https://peerjs.com). Fastest, but many Wi-Fi networks block devices from talking to each other.
+  - **Relay:** messages passed through free public MQTT brokers over a normal secure web connection. Works wherever a web page works. The admin page shows which route each player is on.
+- The relay brokers are public test servers. Do not type anything private into the game.
 - The game autosaves to the TV browser at the start of every turn and minigame.
 - `?local=1` swaps WebRTC for an in-browser channel. The debug page and the tests use that.
 
@@ -65,7 +68,7 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `js/content.js` | Characters, jokes, host lines, prompts. Edit freely |
 | `admin/`, `js/admin.js` | Admin page |
 | `debug/` | One-window test page |
-| `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real WebRTC run |
+| `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback |
 | `DESIGN.md` | Design notes and the plan for the next milestones |
 
 ## Credits

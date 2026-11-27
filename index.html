@@ -14,6 +14,10 @@
 <div id="main"><h1>BOARDOM</h1><p>loading...</p></div>
 <div id="paused"><div>PAUSED</div><small>The show will be right back.</small></div>
 <div id="banner">Reconnecting...</div>
+<script>
+  // If something breaks on a phone, say so on screen instead of failing silently.
+  window.addEventListener('error', function (e) { var b = document.getElementById('banner'); if (b) { b.style.display = 'block'; b.textContent = 'Error: ' + (e.message || 'script failed') + ' ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || ''); } });
+</script>
 <script src="vendor/peerjs.min.js"></script>
 <script type="module" src="js/phone.js"></script>
 </body>

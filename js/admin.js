@@ -15,7 +15,7 @@ function connect(code, pin) {
     onMsg: (m) => {
       if (m.type === 'admin_bad') { $('err').textContent = 'Wrong PIN.'; link.close(); link = null; }
       if (m.type === 'admin_ok') { authed = true; try { sessionStorage.setItem('boardom_admin', JSON.stringify({ code, pin })); } catch (e) {} $('login').style.display = 'none'; $('panel').style.display = 'block'; }
-      if (m.type === 'admin_state') { st = m; if (!editing()) render(); else renderStatusOnly(); }
+      if (m.type === 'admin_state') { st = m; update(); }
     },
     onStatus: (s) => { if (!authed && s === 'noroom') $('err').textContent = `Can't find room ${code}.`; if (authed) { const c = $('conn'); if (c) c.textContent = s === 'open' ? '' : ' (reconnecting...)'; } },
   });
@@ -34,10 +34,41 @@ function el(tag, attrs = {}, kids = []) {
   return e;
 }
 const btn = (label, fn, cls, disabled) => el('button', { text: label, onclick: fn, class: cls || '', disabled: !!disabled });
-function sure(label, fn, cls, disabled) { // two-tap confirm, no pop-up dialogs
-  const b = btn(label, () => { if (b.dataset.armed) { fn(); } else { b.dataset.armed = '1'; b.textContent = 'Tap again: ' + label; setTimeout(() => { delete b.dataset.armed; b.textContent = label; }, 2500); } }, cls, disabled);
+// Two-tap confirm, no pop-up dialogs. The "armed" state lives outside the DOM so it
+// survives the panel redrawing while the game is running.
+const armed = {};
+function sure(label, fn, cls, disabled, key = label) {
+  const isArmed = () => armed[key] > Date.now();
+  const b = btn(isArmed() ? 'Tap again: ' + label : label, () => {
+    if (isArmed()) { delete armed[key]; b.textContent = label; fn(); }
+    else { armed[key] = Date.now() + 3000; b.textContent = 'Tap again: ' + label; setTimeout(() => { if (!isArmed() && b.isConnected) b.textContent = label; }, 3100); }
+  }, cls, disabled);
   return b;
 }
+// Only rebuild the panel when its structure changes. Numbers and status update in place,
+// so buttons stay put under your finger while coins tick up on the TV.
+let lastKey = '', dirty = false;
+function structKey() {
+  const ended = st.step && st.step.kind === 'end';
+  return JSON.stringify([st.phase, st.paused, st.step && st.step.kind, ended, st.forcedMg, st.undo > 0, st.players.length, st.players.some((p) => p.waiting),
+    st.players.map((p) => [p.id, p.name, p.bot, p.connected, p.via, p.vip, st.cur === p.id, p.waiting])]);
+}
+function update() {
+  const key = structKey();
+  if (key !== lastKey) {
+    if (editing()) { dirty = true; renderStatusOnly(); return; }
+    lastKey = key; dirty = false; render(); return;
+  }
+  renderStatusOnly();
+  for (const inp of document.querySelectorAll('.stepper input')) {
+    if (inp === document.activeElement) continue;
+    const pl = st.players.find((p) => p.id === inp.dataset.pid);
+    if (pl && String(pl[inp.dataset.field]) !== inp.value) inp.value = pl[inp.dataset.field];
+  }
+  const hint = document.getElementById('souphint'); if (hint) hint.textContent = soupHint();
+}
+document.addEventListener('focusout', () => setTimeout(() => { if (dirty && st && !editing()) { lastKey = ''; update(); } }, 50));
+const soupHint = () => `The soup is on space ${st.soupIdx}. Someone locked out mid-game? Add a bot, rename it to their name, and have them join with that exact name.`;
 function stepText() {
   const s = st.step;
   if (st.phase === 'lobby') return 'Lobby';
@@ -59,8 +90,8 @@ function statusNode() {
 }
 function renderStatusOnly() { const old = $('status'); if (old) old.replaceWith(statusNode()); }
 
-function stepper(label, value, onSet, lo, hi, steps) {
-  const input = el('input', { type: 'number', value, 'aria-label': label });
+function stepper(label, value, onSet, lo, hi, steps, pid, field) {
+  const input = el('input', { type: 'number', value, 'aria-label': label, 'data-pid': pid, 'data-field': field });
   const commit = () => onSet(Math.max(lo, Math.min(hi, Math.round(Number(input.value) || 0))));
   input.onchange = commit;
   const bump = (d) => () => { input.value = Math.max(lo, Math.min(hi, (Number(input.value) || 0) + d)); commit(); };
@@ -110,28 +141,28 @@ function render() {
     ps.append(el('div', { class: 'player' }, [
       el('div', { class: 'phead' }, [
         name,
-        pl.bot ? el('span', { class: 'tag', text: 'BOT' }) : el('span', { class: 'tag ' + (pl.connected ? 'good' : 'bad'), text: pl.connected ? 'connected' : 'disconnected' }),
+        pl.bot ? el('span', { class: 'tag', text: 'BOT' }) : el('span', { class: 'tag ' + (pl.connected ? 'good' : 'bad'), text: pl.connected ? 'connected' + (pl.via && pl.via !== 'local' ? ' (' + pl.via + ')' : '') : 'disconnected' }),
         pl.vip ? el('span', { class: 'tag', text: 'VIP' }) : null,
         st.cur === pl.id ? el('span', { class: 'tag turn', text: 'their turn' }) : null,
         pl.waiting ? el('span', { class: 'tag turn', text: 'waiting on them' }) : null,
       ]),
       el('div', { class: 'fields' }, [
-        stepper('Coins', pl.coins, (v) => cmd('set', { pid: pl.id, coins: v }), 0, 9999, 5),
-        stepper('Soups', pl.soups, (v) => cmd('set', { pid: pl.id, soups: v }), 0, 99, 1),
-        stepper(`Space (0-${st.boardLen - 1})`, pl.pos, (v) => cmd('set', { pid: pl.id, pos: v }), 0, st.boardLen - 1, 1),
+        stepper('Coins', pl.coins, (v) => cmd('set', { pid: pl.id, coins: v }), 0, 9999, 5, pl.id, 'coins'),
+        stepper('Soups', pl.soups, (v) => cmd('set', { pid: pl.id, soups: v }), 0, 99, 1, pl.id, 'soups'),
+        stepper(`Space (0-${st.boardLen - 1})`, pl.pos, (v) => cmd('set', { pid: pl.id, pos: v }), 0, st.boardLen - 1, 1, pl.id, 'pos'),
       ]),
       el('div', { class: 'btns' }, [
         btn(pl.bot ? 'Give seat back to a human' : 'Replace with bot', () => cmd('bot', { pid: pl.id })),
-        sure('Kick', () => cmd('kick', { pid: pl.id }), 'danger'),
+        sure('Kick', () => cmd('kick', { pid: pl.id }), 'danger', false, 'kick' + pl.id),
       ]),
     ]));
   }
   if (!st.players.length) ps.append(el('div', { class: 'hint', text: 'Nobody has joined yet.' }));
-  ps.append(el('div', { class: 'hint', text: `The soup is on space ${st.soupIdx}. Someone locked out mid-game? Add a bot, rename it to their name, and have them join with that exact name.` }));
+  ps.append(el('div', { class: 'hint', id: 'souphint', text: soupHint() }));
   p.append(ps);
 
   // host speech
-  const say = el('input', { type: 'text', maxlength: 140, placeholder: 'Make Hosto Mosto say something', 'aria-label': 'Host line' });
+  const say = el('input', { type: 'text', maxlength: 140, placeholder: 'Make Hosto Mosto say something', 'aria-label': 'Host line', id: 'sayline' });
   const sayGo = () => { if (say.value.trim()) { cmd('say', { text: say.value }); say.value = ''; } };
   say.addEventListener('keydown', (e) => { if (e.key === 'Enter') sayGo(); });
   p.append(el('section', {}, [el('h2', { text: 'Host microphone' }), el('div', { class: 'rowline' }, [say, btn('Say it', sayGo)])]));

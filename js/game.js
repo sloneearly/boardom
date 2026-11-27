@@ -271,8 +271,8 @@ function onConn(conn) {
   let role = null;
   conn.player = null;
   const attach = (p) => {
-    if (p.conn && p.conn !== conn) { p.conn.player = null; p.conn.send({ type: 'need_join', kicked: true }); p.conn.close(); }
-    p.conn = conn; p.connected = true; p.bot = false; conn.player = p;
+    if (p.conn && p.conn !== conn) { p.conn.player = null; p.conn.close(); } // the same phone coming back on a new connection
+    p.conn = conn; p.connected = true; p.bot = false; p.via = conn.via || 'local'; conn.player = p;
     conn.send({ type: 'joined', pid: p.id, code: G.code });
     if (!p.view) p.view = waitView();
     sendView(p); touch();
@@ -892,7 +892,7 @@ function adminState() {
   const cur = G.players[G.cur];
   return {
     type: 'admin_state', code: G.code, phase: G.phase, turn: G.turn, maxTurns: G.maxTurns, step: G.step, paused: G.paused, net: G.net,
-    players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, coins: p.coins, soups: p.soups, pos: p.pos, bot: p.bot, connected: p.connected, vip: isVip(p), waiting: !!p.pending })),
+    players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, coins: p.coins, soups: p.soups, pos: p.pos, bot: p.bot, connected: p.connected, via: p.via || '', vip: isVip(p), waiting: !!p.pending })),
     minigames: MINIGAMES.map((m) => ({ id: m.id, name: m.name })), forcedMg: G.forcedMg, boardLen: N, soupIdx: G.soupIdx,
     cur: cur ? cur.id : null, mg: G.mg ? G.mg.name : null, undo: Math.max(0, G.history.length - 1), say: G.sayText,
   };
