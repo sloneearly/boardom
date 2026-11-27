@@ -16,33 +16,24 @@ export const CHARACTERS = [
 
 export const BOT_NAMES = ['BOTTHEW', 'ROBOTHY', 'BEEPATHA', 'CLANKSY', 'MS. CHIP', 'DR. BOOP', 'WIRELY', 'GEARALD'];
 
-export const WAIT_LINES = [
-  'Waiting on everyone else. Look at the TV.',
-  'Locked in. No take-backs.',
-  'Great job. Probably.',
-  'Your phone is resting. Let it rest.',
-  'Now stare at your friends menacingly.',
-  'Hosto Mosto has received your input. He is thrilled.',
-  'Hold tight. Someone is still reading the instructions.',
-  'Done! Now act natural.',
-];
+export const WAIT_LINES = ['Locked in.', 'Done! Act natural.', 'Hosto is thrilled.', 'Nice.', 'Now stare at your friends.', 'Got it.'];
 
 // Buttons on the phone while you wait. They pop up over your blob on the TV.
 export const HECKLES = ['BOO!', 'LET\'S GO!', 'RIGGED', 'NICE', 'HURRY UP', 'LOL'];
 
 export const INTRO_LINES = [
-  'Welcome to BOARDOM! I am Hosto Mosto, your host with the mosto.',
-  'This is my studio backlot. Walk it. Find the Golden Soup. Soup costs 20 coins.',
-  'Most soup at the end wins. Ties go to whoever has more coins. Or whoever I like more.',
+  'Welcome to BOARDOM! I am Hosto Mosto.',
+  'Find the Golden Soup. Most soup wins.',
 ];
-export const ORDER_LINE = 'Everybody rolls at the same time. Then you move one by one. Try to keep up.';
 
-export const ROLL_LINES = [
-  'EVERYBODY ROLL! Phones out!',
-  'Roll time! All of you. At once. Chaos.',
-  'Dice! Now! The audience is waiting!',
-  'New round. Everybody roll. Items first if you have them.',
-];
+// The one line on a minigame's how-to card. Show, don't tell: the TV has a picture for the rest.
+export const HOW = {
+  mash: 'MASH!', waiting: 'TAP AT 10 SECONDS', quickdraw: 'TAP WHEN IT SAYS DRAW', boxes: 'PICK A BOX', greed: 'PICK BIG. BUT ALONE.',
+  quip: 'BE FUNNY', janken: 'BEAT THE HOST', math: 'DO MATH. FAST.', swat: 'WHACK ZIMBLORTS. NOT BOMBS.', stools: 'MUSIC STOPS? SIT!',
+  tug: 'MASH TO PULL', copy: 'COPY THE PATTERN', colors: 'TAP THE INK COLOR', stack: 'TAP TO DROP', hotsoup: 'PASS THE POT',
+  favorite: 'IMPRESS THE HOST', trapdoor: 'PICK A SAFE TILE', rigged: 'BET WHERE FEW BET', landing: 'OPEN LATE. NOT TOO LATE.', orderup: 'REMEMBER THE ORDER',
+  steer: 'STEER. TRY.',
+};
 
 // code = the 3 letters shown on the TV sidebar. use = can be played before a roll.
 export const ITEMS = {
@@ -68,18 +59,18 @@ export const WHEEL = [
 ];
 
 export const TURN_LINES = [
-  '{name} rolled a {n}. Go!',
-  '{name} moves {n}. Try to be interesting.',
-  'Next up: {name} with a {n}.',
-  '{name} got a {n}. The crowd goes mild.',
-  'It is {name} time. {n} spaces.',
+  '{name}. Try to be interesting.',
+  'The crowd goes mild for {name}.',
+  'It is {name} time.',
+  'Eyes on {name}.',
+  '{name}! No pressure.',
 ];
 
 export const BLUE_LINES = ['Blue space. +{n} coins.', 'Blue! Free money.', '+{n} coins. The audience claps politely.'];
 export const RED_LINES = ['Red space. Lose {n} coins. Ouch.', 'Red! The show keeps {n} coins.', 'Red space. Should have rolled better.'];
-export const NO_SOUP_MONEY = ['{name} cannot afford soup. Tragic. Moving on.', 'The soup looks at {name}. {name} has no money. The soup looks away.'];
-export const SOUP_GET = ['{name} got the GOLDEN SOUP! The soup has a new home.', 'SOUP SECURED. {name} is now legally a soup owner.'];
-export const SOUP_SKIP = ['{name} walked right past the soup. Bold choice.', '{name} said no to soup. I am concerned.'];
+export const NO_SOUP_MONEY = ['Cannot afford soup. Tragic.', 'The soup looks at {name}. Then looks away.'];
+export const SOUP_GET = ['{name} got the GOLDEN SOUP!', 'SOUP SECURED.'];
+export const SOUP_SKIP = ['Walked right past the soup. Bold.', 'No to soup? I am concerned.'];
 
 export const QUIP_PROMPTS = [
   'The worst thing to find at the bottom of your soup',
@@ -128,9 +119,4 @@ export const BOT_QUIPS = [
   '01101100 01101111 01101100',
 ];
 
-export const MG_RESULT_LINES = [
-  'Coins have been distributed. Unfairly, as is tradition.',
-  'What a performance. From some of you.',
-  'I have seen enough. Back to the board!',
-  'Incredible. Truly. I am moved. Barely.',
-];
+export const MG_RESULT_LINES = ['What a performance. From some of you.', 'Incredible. Truly. Barely.', 'I have seen enough.', 'The crowd goes wild.', ''];

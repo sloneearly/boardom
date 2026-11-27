@@ -3,19 +3,23 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=11271610';
-import { HOST_NAME, ITEMS } from './content.js?v=11271610';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, drawBlob, drawHosto, drawSoup } from './draw.js?v=11271610';
-import { drawBoard, drawWheel, drawLegend, tokenScreen } from './tv_board.js?v=11271610';
-import { mgPanel, drawMgIntro, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=11271610';
+import * as Game from './game.js?v=11271725';
+import { HOST_NAME, ITEMS, HOW } from './content.js?v=11271725';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=11271725';
+import { drawBoard, drawWheel, tokenScreen, hopToken, squashToken } from './tv_board.js?v=11271725';
+import { mgPanel, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=11271725';
+import * as A from './audio.js?v=11271725';
+import * as FX from './fx.js?v=11271725';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=11271725';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
 let time = 0, last = performance.now();
 const pops = [];          // floating +coins text
 const heckles = [];       // speech bubbles from phones
-let typed = 0, lastSayId = -1;
+let lastSayId = -1, sayShown = 0;
 let showPin = false;
+let note = null;        // a short message in the corner (sound on/off)
 
 // ---------------------------------------------------------------- sizing + keys
 function resize() {
@@ -30,61 +34,81 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'f') { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); return; }
   if (k === 'p') { showPin = !showPin; return; }
+  if (k === 'm') { A.unlock(); note = { text: A.cycleSound(), until: performance.now() + 1600 }; return; }
+  A.unlock();
   if (k === ' ') { e.preventDefault(); Game.key('space'); return; }
   if (['enter', 'b', 'x', 'n', 'r'].includes(k)) Game.key(k);
 });
 
-// ---------------------------------------------------------------- sound (all synthesized placeholders)
-let AC = null;
-addEventListener('pointerdown', () => {
-  if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); play('join'); }
-});
-function tone(f, d, type = 'square', v = 0.08, slide = 0, delay = 0) {
-  if (!AC) return;
-  const o = AC.createOscillator(), g = AC.createGain();
-  const t0 = AC.currentTime + delay;
-  o.type = type; o.frequency.setValueAtTime(f, t0);
-  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t0 + d);
-  g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-  o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + d + 0.02);
+// ---------------------------------------------------------------- sound and juice
+// Sound is in audio.js, effects are in fx.js. This part decides what each game event feels like.
+addEventListener('pointerdown', () => A.unlock());
+const FULL = ['mg_cut', 'mg_intro', 'mg', 'mg_results'];
+const isFull = () => S && S.mg && FULL.includes(S.phase);
+function tokenXY(pid) { const p = playerById(pid); return p && !isFull() ? tokenScreen(p) : [W / 2, 300]; }
+function speak(pid, text) { // a few talking noises in that player's own voice
+  const i = S.players.findIndex((p) => p.id === pid), who = A.voiceFor('p' + pid, Math.max(0, i));
+  [...text.replace(/[^a-z0-9]/gi, '')].slice(0, 7).forEach((ch, k, all) => setTimeout(() => A.blip(who, ch, k === all.length - 1), k * 65));
 }
-function noise(d, v = 0.1, delay = 0) {
-  if (!AC) return;
-  const len = AC.sampleRate * d, b = AC.createBuffer(1, len, AC.sampleRate), ch = b.getChannelData(0);
-  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = v;
-  s.buffer = b; s.connect(g).connect(AC.destination); s.start(AC.currentTime + delay);
-}
-const SFX = {
-  join: () => { tone(520, .08); tone(780, .12, 'square', .08, 0, .08); },
-  pick: () => tone(660, .1, 'triangle', .12),
-  turn: () => { tone(440, .1, 'triangle', .1); tone(660, .15, 'triangle', .1, 0, .1); },
-  dice: () => { tone(300, .06); tone(500, .06, 'square', .08, 0, .06); tone(900, .15, 'square', .08, 0, .12); },
-  step: () => tone(200 + Math.random() * 60, .05, 'triangle', .1),
-  coin: () => { tone(988, .07, 'square', .06); tone(1319, .2, 'square', .06, 0, .07); },
-  bad: () => tone(300, .35, 'sawtooth', .07, -200),
-  sad: () => { tone(400, .2, 'triangle', .1, -50); tone(300, .35, 'triangle', .1, -80, .2); },
-  soup: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'square', .07, 0, i * .1)),
-  whoosh: () => noise(.35, .12),
-  event: () => [400, 500, 400, 600].forEach((f, i) => tone(f, .08, 'triangle', .1, 0, i * .08)),
-  drum: () => { for (let i = 0; i < 10; i++) noise(.05, .08, i * .07); tone(150, .3, 'sine', .2, -80, .7); },
-  frenzy: () => [300, 400, 300, 400, 600].forEach((f, i) => tone(f, .12, 'sawtooth', .06, 0, i * .12)),
-  mgstart: () => [392, 523, 659, 784, 659, 784].forEach((f, i) => tone(f, .1, 'square', .06, 0, i * .09)),
-  tick: () => tone(880, .08, 'square', .07),
-  go: () => tone(1320, .3, 'square', .08),
-  draw: () => { noise(.2, .25); tone(1500, .25, 'square', .1); },
-  bomb: () => { noise(.6, .3); tone(120, .5, 'sawtooth', .12, -80); },
-  heckle: () => tone(700 + Math.random() * 300, .06, 'triangle', .06),
-  note: () => tone([523, 659, 784, 659][Math.floor(Math.random() * 4)], .16, 'triangle', .07),
-  pad0: () => tone(330, .3, 'triangle', .12), pad1: () => tone(415, .3, 'triangle', .12), pad2: () => tone(494, .3, 'triangle', .12), pad3: () => tone(622, .3, 'triangle', .12),
-  win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .2, 'square', .06, 0, i * .13)),
+// extra oomph that goes with certain sounds
+const JUICE = {
+  bomb: () => { FX.shake(0.75); FX.flash('#fff', 0.6, 0.3); },
+  soup: () => { FX.shake(0.4); FX.flash('#ffe08a', 0.5, 0.5); A.crowd('cheer'); },
+  bad: () => FX.shake(0.16),
+  sad: () => A.crowd('aww'),
+  frenzy: () => { FX.flash('#d9463b', 0.35, 0.5); FX.shake(0.3); },
+  draw: () => { FX.flash('#fff', 0.5, 0.15); FX.shake(0.3); },
+  event: () => A.crowd('gasp'),
 };
-function play(n) { if (SFX[n]) SFX[n](); }
-
+const FXH = {
+  banner: (m) => FX.banner(m.text, { ...m, full: m.full || isFull() }),
+  curtain: (m) => FX.curtain(m.close),
+  dice: (m) => FX.dice(m.vals),
+  turn: (m) => { const p = playerById(m.pid); if (!p) return; FX.banner(p.name, { char: p.char, bg: charById(p.char).color, sfx: 'swish', shake: 0.12, hold: 1.0 }); speak(m.pid, p.name); },
+  land: (m) => {
+    const [x, y] = tokenXY(m.pid); FX.burst('dust', x, y + 6, 8, { w: 44 }); squashToken(m.pid);
+    if (m.label && !['Blue', 'Red', 'Gold', 'Start', 'Ladder'].includes(m.label)) pops.push({ pid: m.pid, text: m.label.toUpperCase(), color: '#fff4d6', age: 0, tag: true });
+  },
+  fork: (m) => hopToken(m.pid),
+  count: () => FX.bump('count'),
+  go: () => { FX.bump('count'); FX.shake(0.45); FX.flash('#fff', 0.35, 0.2); },
+  win: (m) => { if (m.none) return A.crowd('aww'); FX.rain('confetti', m.big ? 7 : 2.8); A.crowd('cheer'); FX.shake(0.25); },
+  reveal: () => { FX.shake(0.32); FX.flash('#fff', 0.4, 0.2); A.play('slam'); },
+};
 function onEvent(m) {
-  if (m.kind === 'sfx') play(m.name);
-  if (m.kind === 'pop') pops.push({ pid: m.pid, text: m.text, color: m.color, age: 0 });
-  if (m.kind === 'heckle') { for (let i = heckles.length - 1; i >= 0; i--) if (heckles[i].pid === m.pid) heckles.splice(i, 1); heckles.push({ pid: m.pid, text: m.text, age: 0 }); play('heckle'); }
+  if (m.kind === 'sfx') { A.play(m.name); if (JUICE[m.name]) JUICE[m.name](); }
+  if (m.kind === 'fx' && FXH[m.name]) FXH[m.name](m);
+  if (m.kind === 'pop') {
+    pops.push({ pid: m.pid, text: m.text, color: m.color, age: 0 }); FX.bump('row' + m.pid);
+    if (!isFull() && S.phase !== 'awards') {
+      const [x, y] = tokenXY(m.pid), n = parseInt(m.text, 10);
+      if (n > 0) FX.burst('coin', x, y - 40, Math.min(16, 3 + n), { up: true, speed: 420 });
+      else if (n < 0) { FX.burst('bad', x, y - 40, Math.min(12, 3 - n), { up: true, speed: 320 }); squashToken(m.pid); }
+      else FX.burst('star', x, y - 50, 9, { speed: 340 });
+      if (/SOUP/.test(m.text)) { FX.burst('confetti', x, y - 60, 40, { speed: 520, life: 1.2 }); FX.burst('star', x, y - 60, 14, { speed: 520 }); }
+    }
+  }
+  if (m.kind === 'heckle') {
+    for (let i = heckles.length - 1; i >= 0; i--) if (heckles[i].pid === m.pid) heckles.splice(i, 1);
+    heckles.push({ pid: m.pid, text: m.text, age: 0 }); A.play('pop'); speak(m.pid, m.text); hopToken(m.pid); FX.bump('row' + m.pid);
+  }
+}
+// The right tune for what is on screen.
+function pickMusic() {
+  const ph = S.phase;
+  A.music(S.paused ? null : ph === 'lobby' ? 'lobby' : ph === 'resume' ? null : isFull() ? (ph === 'mg_results' ? 'results' : tuneOf(S.mg.id)) : ph === 'awards' || ph === 'end' ? 'results' : S.frenzy ? 'frenzy' : 'board');
+}
+// Typing and talking: how much of the host's line is on screen, with a voice blip per letter.
+const SPEAKER = { hosto: HOST_NAME, zim: 'ZIMBLORT', carl: 'CATERING CARL', tax: 'THE TAX MAN' };
+function talk(stay) {
+  if (!S.say) return null;
+  const el = (Game.gnow() - S.sayAt) / Game.SPEED, full = S.say.length;
+  if (S.sayId !== lastSayId) { lastSayId = S.sayId; sayShown = 0; FX.bump('say'); }
+  if (!stay && el > 650 + full * 62 + 2400) return null;
+  const n = Math.min(full, Math.floor(el / 30));
+  if (n - sayShown > 6) sayShown = n - 1;
+  while (sayShown < n) { const ch = S.say[sayShown++]; if (sayShown % 2 || sayShown === full) A.blip(S.sayWho, ch, sayShown === full); }
+  return { n, talking: n < full, text: S.say.slice(0, n) };
 }
 
 // ---------------------------------------------------------------- background: a game show studio
@@ -114,13 +138,11 @@ function drawBG() {
 function drawTopBar() {
   panel(20, 12, 200, 40, CREAM, 4);
   txt(`TURN ${Math.max(1, Math.min(S.turn, S.maxTurns))} / ${S.maxTurns}`, 120, 33, 22, INK, 'center');
-  if (S.frenzy) { panel(236, 12, 300, 40, '#d9463b', 5); txt('LAST 3 TURNS: DOUBLE SPACES', 386, 33, 16, '#fff', 'center'); }
-  if (S.phase === 'board' && S.dice > 0 && !S.wheel) { panel(716, 12, 194, 40, '#fff', 7); txt('MOVES LEFT', 728, 33, 18, INK); txt(String(S.dice), 886, 33, 26, '#d9463b', 'center'); }
-  if (S.phase === 'roll') {
-    const n = S.players.filter((p) => p.roll != null).length;
-    ctx.fillStyle = 'rgba(20,8,30,.5)'; ctx.fillRect(0, 232, 925, 150);
-    quiet(() => wobText('EVERYBODY ROLL!', 462, 290, 70, '#fff4d6', 10));
-    txt(`${n} of ${S.players.length} rolled`, 462, 352, 22, '#ffe08a', 'center', 5);
+  if (S.frenzy) { panel(236, 12, 150, 40, '#d9463b', 5); txt('DOUBLE!', 311, 33, 18, '#fff', 'center'); }
+  // steps left: the die flies up here after a roll
+  if (S.phase === 'board' && S.dice > 0 && !S.wheel && !FX.diceBusy()) {
+    FX.setTarget('steps', S.dice);
+    quiet(() => { const k = FX.bumpScale('steps', 0.5); ctx.save(); ctx.translate(886, 34); ctx.scale(k, k); wobRect(-24, -24, 48, 48, 9, 2); fillStroke('#fffaf0', 4); txt(String(S.dice), 0, 2, S.dice > 9 ? 22 : 30, '#d9463b', 'center'); ctx.restore(); });
   }
 }
 const SB = { x: 935, w: 330 };
@@ -132,23 +154,22 @@ function drawSidebar() {
   ps.forEach((p, i) => {
     const { y, h } = sbRow(i);
     const isCur = curP && curP.id === p.id, y2 = y + h * 0.7;
-    panel(x, y, w, h, isCur ? '#fff3a8' : p.asking ? '#dff0ff' : CREAM, 30 + i);
-    drawBlob(x + 36, y + h - 8, h * 0.6, p.char, { hop: isCur });
+    panel(x, y, w, h, isCur ? '#fff3a8' : CREAM, 30 + i);
+    drawBlob(x + 36, y + h - 8, h * 0.6 * FX.bumpScale('row' + p.id, 0.3), p.char, { hop: isCur || p.asking });
+    FX.setTarget('c' + p.id, p.coins); FX.setTarget('s' + p.id, p.soups);
     txtFit(p.name, x + 72, y + h * 0.32, 196, 22, !p.connected ? '#9a7a60' : p.bot ? '#6a3fb0' : INK);
     txt('#' + p.place, x + w - 12, y + h * 0.32, 20, p.place === 1 ? '#d9463b' : '#8e4a24', 'right');
     if (!p.connected) txt('(phone asleep?)', x + 72, y2, 14, '#b04a2a');
     else {
-      drawSoup(x + 82, y2, 18, false); txt('x' + p.soups, x + 95, y2, 19, INK);
+      drawSoup(x + 82, y2, 18, false); txtFit('x' + p.soups, x + 95, y2, 42, 19 * FX.bumpScale('s' + p.id, 0.4), INK);
       ctx.beginPath(); ctx.arc(x + 148, y2, 9, 0, 7); fillStroke('#f0c22a', 2);
-      txt(String(p.coins), x + 162, y2, 19, INK);
+      txt(String(FX.counted('c' + p.id)), x + 162, y2, 19 * FX.bumpScale('c' + p.id, 0.4), INK);
       // items in the pocket
       (p.items || []).slice(0, 2).forEach((it, k) => {
         const ix = x + 206 + k * 40;
         wobRect(ix, y2 - 10, 36, 20, 300 + i * 3 + k, 1); fillStroke('#9af0e0', 2);
         txt(ITEMS[it] ? ITEMS[it].code : '?', ix + 18, y2 + 1, 12, INK, 'center');
       });
-      // this turn's roll
-      if (p.roll != null) { wobRect(x + w - 40, y2 - 12, 26, 24, 320 + i, 1); fillStroke('#fff', 2.5); txt(String(p.roll), x + w - 27, y2 + 1, p.roll > 9 ? 13 : 17, '#d9463b', 'center'); }
     }
   });
   // how to get back in, always visible
@@ -157,50 +178,81 @@ function drawSidebar() {
   if (S.net !== 'open') txt('signal lost. retrying...', x + w / 2, 702, 13, '#ff9a8a', 'center', 3);
 }
 function drawHostBubble() {
-  if (!S.say) return;
-  if (S.sayId !== lastSayId) { lastSayId = S.sayId; typed = 0; }
-  typed += 1.4;
-  const shown = S.say.slice(0, Math.floor(typed));
-  drawHosto(72, 668, 50, shown.length < S.say.length);
+  const pr = talk(); if (!pr) return;
+  const k = FX.bumpScale('say', 0.12);
+  quiet(() => { if (S.sayWho === 'zim') drawZimblort(72, 700, 96); else drawHosto(72, 668, 50 * k, pr.talking); });
   panel(150, 600, 760, 100, PAPER, 7);
   ctx.beginPath(); ctx.moveTo(152, 652); ctx.lineTo(128, 660); ctx.lineTo(152, 672); fillStroke(PAPER, 0);
-  txt(HOST_NAME, 168, 617, 14, '#8a5bd1');
+  txt(SPEAKER[S.sayWho] || HOST_NAME, 168, 617, 14, '#8a5bd1');
   // size from the full line so the text does not jump while it types
-  let size = 22; while (size > 12 && wrap(S.say, 725, size).length > (size > 18 ? 2 : 3)) size -= 1;
+  let size = 26; while (size > 12 && wrap(S.say, 725, size).length > (size > 18 ? 2 : 3)) size -= 1;
   const y0 = size > 18 ? 645 : 640;
-  quiet(() => txtWrap(shown, 168, y0, 725, size, INK));
+  quiet(() => txtWrap(pr.text, 168, y0, 725, size, INK));
   if (window.__collect) wrap(S.say, 725, size).forEach((l, i) => { font(size); box('text', 168, y0 + i * size * 1.25 - size * 0.36, 168 + ctx.measureText(l).width, y0 + i * size * 1.25 + size * 0.36, l); });
 }
+// During a minigame the host's line is a caption along the front of the stage.
+function drawCaption() {
+  const pr = talk(); if (!pr) return;
+  quiet(() => drawHosto(52, 702, 24, pr.talking));
+  quiet(() => txtFit(pr.text, 96, 686, 1150, 24, '#fff4d6'));
+  if (window.__collect) { font(24); box('text', 96, 676, 96 + Math.min(1150, ctx.measureText(S.say).width), 696, S.say); }
+}
+// Minigames take over the whole screen: their own set, no board, no sidebar.
+function drawFull(dt) {
+  const m = S.mg;
+  if (S.phase === 'mg_cut') drawCut((Game.gnow() - m.cutAt) / Game.SPEED / 1000);
+  else if (S.phase === 'mg_intro') drawHow(HOW);
+  else if (S.phase === 'mg' && m.countdown != null) { drawSet(setOf(m.id)); drawCast(); drawCountdown(); }
+  else if (S.phase === 'mg') { drawSet(setOf(m.id), 0.2); ctx.save(); ctx.translate(OX, 0); drawMg(); ctx.restore(); }
+  else if (S.phase === 'mg_results') drawResults(dt);
+  drawCaption();
+}
 function drawPops(dt) {
+  const full = isFull();
   quiet(() => {
     for (let i = pops.length - 1; i >= 0; i--) {
       const p = pops[i]; p.age += dt;
-      if (p.age > 2) { pops.splice(i, 1); continue; }
-      const pl = playerById(p.pid); if (!pl) continue;
-      let x, y, rise = 40, size = 28;
-      if (S.phase === 'board' && !S.wheel) { [x, y] = tokenScreen(pl); y -= 64; x = Math.min(880, Math.max(40, x)); }
-      else {
+      if (p.age > (p.tag ? 1.5 : 2)) { pops.splice(i, 1); continue; }
+      const pl = playerById(p.pid); if (!pl || full) continue;
+      const inK = FX.ease.outBack(Math.min(1, p.age * 6));
+      if (S.phase === 'board' && !S.wheel) {
+        let [x, y] = tokenScreen(pl); x = Math.min(860, Math.max(60, x));
+        ctx.globalAlpha = Math.min(1, (p.tag ? 1.5 : 2) - p.age);
+        if (p.tag) { font(20); const w = ctx.measureText(p.text).width + 24; wobRect(x - w / 2, y - 132, w, 34, 950, 1.5); fillStroke(INK, 0); txt(p.text, x, y - 114, 20 * inK, p.color, 'center'); }
+        else txt(p.text, x, y - 70 - p.age * 44, 34 * inK, p.color, 'center', 7);
+        ctx.globalAlpha = 1;
+      } else if (!p.tag) {
         // off the board: show it as a little tag over the player's row
-        const r = sbRow(S.players.indexOf(pl)); size = 18; font(size);
-        const w = ctx.measureText(p.text).width + 20; x = SB.x + SB.w - 66 - w / 2; y = r.y + r.h * 0.3; rise = 0;
+        const r = sbRow(S.players.indexOf(pl)); font(18);
+        const w = ctx.measureText(p.text).width + 20, x = SB.x + SB.w - 66 - w / 2, y = r.y + r.h * 0.3;
         wobRect(x - w / 2, y - 15, w, 30, 940 + S.players.indexOf(pl), 1.5); fillStroke(INK, 0);
+        txt(p.text, x, y, 18, p.color, 'center');
       }
-      ctx.globalAlpha = rise ? Math.min(1, 2 - p.age) : 1;
-      txt(p.text, x, y - p.age * rise, size, p.color, 'center', rise ? 6 : 0);
-      ctx.globalAlpha = 1;
     }
+    const n = S.players.length;
     for (let i = heckles.length - 1; i >= 0; i--) {
       const h = heckles[i]; h.age += dt;
-      if (h.age > 2.2) { heckles.splice(i, 1); continue; }
+      if (h.age > 2.4) { heckles.splice(i, 1); continue; }
       const idx = S.players.findIndex((p) => p.id === h.pid); if (idx < 0) continue;
-      const r = sbRow(idx);
-      font(18); const w = ctx.measureText(h.text).width + 24;
-      const x = SB.x - 16 - w, y = r.y + r.h / 2 - 17 - Math.sin(Math.min(1, h.age * 4) * Math.PI / 2) * 4;
-      ctx.globalAlpha = Math.min(1, (2.2 - h.age) * 3);
-      wobRect(x, y, w, 34, 900 + idx, 2); fillStroke('#fff', 3);
-      ctx.beginPath(); ctx.moveTo(x + w - 2, y + 10); ctx.lineTo(x + w + 12, y + 17); ctx.lineTo(x + w - 2, y + 24); fillStroke('#fff', 0);
-      txt(h.text, x + w / 2, y + 18, 18, INK, 'center');
-      ctx.globalAlpha = 1;
+      const col = charById(S.players[idx].char).color, k = FX.ease.outBack(Math.min(1, h.age * 7));
+      font(20); const w = ctx.measureText(h.text).width + 28;
+      ctx.globalAlpha = Math.min(1, (2.4 - h.age) * 3);
+      ctx.save();
+      if (full) {
+        // shouted from the front row
+        const x = 130 + (idx + 0.5) * (1020 / n), y = 616, w2 = w + 34;
+        ctx.translate(x, y); ctx.scale(k, k); ctx.rotate((hash(idx, 7) - 0.5) * 0.1);
+        wobRect(-w2 / 2, -21, w2, 42, 900 + idx, 2); fillStroke('#fff', 5, col);
+        drawBlob(-w2 / 2 + 22, 15, 26, S.players[idx].char, {});
+        txt(h.text, 17, 1, 20, INK, 'center');
+      } else {
+        const r = sbRow(idx), x = SB.x - 22 - w / 2, y = r.y + r.h / 2;
+        ctx.translate(x, y); ctx.scale(k, k);
+        wobRect(-w / 2, -19, w, 38, 900 + idx, 2); fillStroke('#fff', 5, col);
+        ctx.beginPath(); ctx.moveTo(w / 2 - 2, -8); ctx.lineTo(w / 2 + 14, 0); ctx.lineTo(w / 2 - 2, 8); fillStroke('#fff', 0);
+        txt(h.text, 0, 1, 20, INK, 'center');
+      }
+      ctx.restore(); ctx.globalAlpha = 1;
     }
   });
 }
@@ -215,8 +267,7 @@ function drawLobby() {
   txt('1. On your phone, go to', 64, 208, 20, INK);
   txtFit(JOIN_URL, 64, 246, 500, 32, '#4a6fd1');
   txt('2. Type in the room code', 64, 288, 20, INK);
-  if (S.net === 'open') txt('No app needed. Any phone browser works.', 64, 322, 15, '#8e4a24');
-  else txt('Connecting to the internet...', 64, 322, 15, '#d9463b');
+  if (S.net !== 'open') txt('Connecting to the internet...', 64, 322, 15, '#d9463b');
   wobRect(590, 196, 190, 132, 21, 2); fillStroke('#fff3a8', 4);
   txt('ROOM CODE', 685, 218, 16, '#8e4a24', 'center');
   wobText(S.code, 685, 276, 66, '#d9463b', 8, 2, 170);
@@ -237,23 +288,17 @@ function drawLobby() {
   if (vip) txtFit(`VIP: ${vip.name} starts the game from their phone`, 420, 640, 760, 20, '#fff4d6', 'center', 4);
   else if (S.players.length && ready) txt('Press ENTER to start a bot game', 420, 640, 20, '#fff4d6', 'center', 4);
   else txt('Waiting for players...', 420, 640, 20, '#fff4d6', 'center', 4);
-  txt('TV keys: ENTER start  B add bot  X remove bot  F fullscreen  P admin', 420, 672, 13, '#cdb8ee', 'center', 3);
-  if (!AC) txt('Click anywhere on this screen to turn on sound', 420, 698, 13, '#ffe08a', 'center', 3);
+  txt('ENTER start   B bot   X remove bot   F fullscreen   M mute   P admin', 420, 672, 13, '#cdb8ee', 'center', 3);
+  if (!A.ready()) txt('Click this screen to turn on sound', 420, 698, 15, '#ffe08a', 'center', 3);
 
-  // right column: how to play, Hosto Mosto, and what he is saying
-  panel(830, 30, 420, 196, CREAM, 9);
-  txt('HOW TO PLAY', 1040, 58, 24, '#d9463b', 'center');
-  const n1 = txtWrap('Roll dice. Walk the board. Buy the Golden Soup for 20 coins. Win minigames for coins. Most soup wins.', 850, 94, 380, 17, INK);
-  txtWrap('Your phone is your controller. Do not drop it in the soup.', 850, 94 + n1 * 21.25 + 16, 380, 17, '#4a6fd1');
-  if (S.say !== undefined && S.sayId !== lastSayId) { lastSayId = S.sayId; typed = 0; }
-  typed += 1;
-  const shown = (S.say || '').slice(0, Math.floor(typed * 0.9));
-  drawHosto(1040, 420, 104, shown.length < (S.say || '').length);
+  // right column: Hosto Mosto and what he is saying
+  const pr = talk(true), shown = pr ? pr.text : S.say || '';
+  drawHosto(1040, 330, 150, !!pr && pr.talking);
   panel(830, 548, 420, 150, PAPER, 7);
   ctx.beginPath(); ctx.moveTo(1020, 550); ctx.lineTo(1040, 528); ctx.lineTo(1060, 550); fillStroke(PAPER, 0);
   txt(HOST_NAME, 850, 570, 14, '#8a5bd1');
-  let size = 19; while (size > 12 && wrap(S.say || '', 380, size).length > 4) size -= 1;
-  quiet(() => txtWrap(shown, 850, 598, 380, size, INK));
+  let size = 22; while (size > 12 && wrap(S.say || '', 380, size).length > 4) size -= 1;
+  quiet(() => txtWrap(shown, 850, 600, 380, size, INK));
 }
 
 function drawAwards() {
@@ -292,7 +337,7 @@ function dim(a = 0.6) { ctx.fillStyle = `rgba(20,8,30,${a})`; ctx.fillRect(0, 0,
 function drawPaused() {
   dim(0.7); BOXES.length = 0;
   wobText('PAUSED', W / 2, 310, 130, '#fff4d6', 14);
-  txt('The show will be right back. Phones are frozen too.', W / 2, 420, 22, '#e6d6ff', 'center', 4);
+
 }
 function drawPin() {
   dim(0.75); BOXES.length = 0;
@@ -317,30 +362,33 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; time += dt;
   if (window.__collect) BOXES.length = 0;
   setFrame(time, Game.state());
+  FX.update(dt); pickMusic();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#160c2b'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(scale, 0, 0, scale, offX, offY);
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  const sh = FX.shakeNow();
+  ctx.save(); ctx.translate(W / 2 + sh.x, H / 2 + sh.y); ctx.rotate(sh.r); ctx.translate(-W / 2, -H / 2);
   drawBG();
   if (S.phase === 'resume') drawResume();
   else if (S.phase === 'lobby') drawLobby();
+  else if (isFull()) { drawFull(dt); drawPops(dt); }
   else {
-    const overlay = ['mg_intro', 'mg', 'mg_results', 'awards', 'end'].includes(S.phase);
+    const overlay = ['awards', 'end'].includes(S.phase);
     if (S.phase !== 'end') drawBoard(overlay ? 0 : dt);
-    if (!overlay && !S.wheel) drawLegend();
     if (S.wheel) drawWheel();
     drawTopBar();
     drawSidebar();
-    if (S.phase === 'mg_intro' && S.mg) drawMgIntro();
-    if (S.phase === 'mg' && S.mg) drawMg();
-    if (S.phase === 'mg_results' && S.mg) drawResults();
     if (S.phase === 'awards') drawAwards();
-    if (S.phase === 'end') { drawEnd(); txt('VIP: tap PLAY AGAIN on your phone (or press R here)', 475, 581, 14, '#cdb8ee', 'center', 3); }
+    if (S.phase === 'end') { drawEnd(); txt('VIP: PLAY AGAIN on your phone (or press R)', 475, 581, 14, '#cdb8ee', 'center', 3); }
     drawHostBubble();
-    if (S.phase === 'mg' && S.mg) drawCountdown();
     drawPops(dt);
   }
+  FX.drawParticles();
+  ctx.restore();
+  FX.drawOver(dt);
   if (S.paused) drawPaused();
   if (showPin) drawPin();
+  if (note && performance.now() < note.until) quiet(() => { panel(W / 2 - 110, 60, 220, 44, PAPER, 8); txt(note.text, W / 2, 83, 22, INK, 'center'); });
   ctx.restore();
   if (window.__collect) window.__boxes = BOXES.slice();
   requestAnimationFrame(frame);
@@ -348,4 +396,4 @@ function frame(now) {
 
 window.__state = () => S;
 document.fonts.load('24px VCR').finally(() => { Game.boot({ onEvent }); requestAnimationFrame(frame); });
-void H; void hash; void boil;
+void H; void hash; void boil; void mgPanel; void ITEMS; void drawSoup;

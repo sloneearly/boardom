@@ -1,7 +1,9 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=11271610';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=11271610';
+import { gnow, SPEED } from './game.js?v=11271725';
+import { ease, seg, bumpScale } from './fx.js?v=11271725';
+import { OX, drawSet, setOf } from './scenes.js?v=11271725';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=11271725';
 
 // The players taking part (everyone, or just the two in a duel).
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map(playerById).filter(Boolean) : S.players);
@@ -32,8 +34,7 @@ export function drawMgIntro() {
 }
 export function drawCountdown() {
   const c = S.mg.countdown; if (c == null) return;
-  ctx.fillStyle = 'rgba(20,8,30,.45)'; ctx.fillRect(0, 0, W, H);
-  quiet(() => wobText(c === 0 ? 'GO!' : String(c), 475, 330, 200, c === 0 ? '#5bb04a' : '#fff4d6', 16, c));
+  quiet(() => wobText(c === 0 ? 'GO!' : String(c), W / 2, 330, 230 * bumpScale('count', 0.5), c === 0 ? '#5bb04a' : '#fff4d6', 18, c));
 }
 function timeBar(left, dur, y) {
   const k = Math.max(0, Math.min(1, left / dur));
@@ -42,7 +43,6 @@ function timeBar(left, dur, y) {
 }
 export function drawMg() {
   const m = S.mg, d = m.data || {};
-  mgPanel();
   txt(m.name, 475, 92, 22, m.color, 'center', 4, INK);
   const ps = parts(), n = ps.length;
   const cx = (i) => colX(i, n);
@@ -51,7 +51,6 @@ export function drawMg() {
     const vals = m.id === 'mash' ? d.taps || {} : d.scores || {};
     const max = Math.max(m.id === 'mash' ? 50 : 20, ...Object.values(vals));
     timeBar(d.left ?? 0, d.duration || 1, 114);
-    txt(m.id === 'swat' ? 'Tap the Zimblorts on your phone! Avoid bombs!' : 'MASH MASH MASH MASH MASH', 475, 152, 18, '#8e4a24', 'center');
     ps.forEach((p, i) => {
       const v = vals[p.id] || 0, h = Math.max(0, v) / max * 200, x = cx(i);
       wobRect(x - 28, 510 - h, 56, h, i, 2); fillStroke(charById(p.char).color, 3);
@@ -64,7 +63,7 @@ export function drawMg() {
     const el = d.start != null ? (gnow() - d.start) / SPEED : 0;
     const hidden = el > d.hideAfter && !d.revealed;
     wobText(d.revealed ? ((d.target || 10000) / 1000).toFixed(2) : hidden ? '?.??' : (el / 1000).toFixed(2), 475, 215, 110, hidden ? '#8a5bd1' : '#3f7fd1', 10);
-    txt(hidden ? 'The timer is hiding. You are on your own.' : d.revealed ? 'That was the target. How did you do?' : 'Memorize the rhythm...', 475, 310, 20, INK, 'center');
+    txt(hidden ? '...' : d.revealed ? '' : 'Memorize the rhythm...', 475, 310, 20, INK, 'center');
     ps.forEach((p, i) => {
       const x = cx(i); const st = d.stops && d.stops[p.id];
       if (st != null) txt(d.revealed ? (st / 1000).toFixed(2) + 's' : 'STOPPED', x, 400, d.revealed ? (n > 6 ? 19 : 24) : 15, d.revealed ? (Math.abs(st - (d.target || 10000)) < 500 ? '#2faa4a' : '#d9463b') : '#8e4a24', 'center');
@@ -108,10 +107,10 @@ export function drawMg() {
       });
     }
     const waiting = ps.filter((p) => !d.picks || d.picks[p.id] == null).map((p) => p.name);
-    txtFit(waiting.length ? 'Still picking: ' + waiting.join(', ') : 'Everyone picked. Here we go.', 475, 548, 800, 18, INK, 'center');
+    txtFit(waiting.length ? 'Still picking: ' + waiting.join(', ') : 'Here we go.', 475, 548, 800, 18, INK, 'center');
   }
   if (m.id === 'greed') {
-    txt('Unique numbers pay out. Matching numbers pay zero.', 475, 140, 20, INK, 'center');
+    txt('Matching numbers pay zero.', 475, 140, 20, INK, 'center');
     const counts = {}; if (d.revealed) for (const v of Object.values(d.picks || {})) counts[v] = (counts[v] || 0) + 1;
     const bs = Math.min(80, 750 / n - 14);
     ps.forEach((p, i) => {
@@ -130,7 +129,7 @@ export function drawMg() {
     const top = 136 + lines.length * 34 + 6;
     if (d.stage === 'write') {
       txt(`Answers in: ${d.written || 0} / ${ps.length}`, 475, 320, 28, INK, 'center');
-      txt('Type your funniest answer on your phone!', 475, 366, 20, '#8e4a24', 'center');
+      txt('Type it on your phone.', 475, 366, 20, '#8e4a24', 'center');
       ps.forEach((p, i) => drawBlob(cx(i), 520, 44, p.char, { hop: true }));
     } else if (d.answers) {
       const k = d.answers.length, cols = k > 4 ? 2 : 1, rows = Math.ceil(k / cols);
@@ -179,7 +178,6 @@ export function drawMg() {
   if (m.id === 'stack') {
     const vals = d.scores || {}, max = Math.max(10, ...Object.values(vals));
     timeBar(d.left ?? 0, d.duration || 1, 114);
-    txt('Tap to drop the can. Miss and your tower is done.', 475, 152, 18, '#8e4a24', 'center');
     ps.forEach((p, i) => {
       const v = vals[p.id] || 0, x = cx(i), bw = Math.min(56, 750 / n - 24);
       for (let k = 0; k < v; k++) { const h = 200 / max; wobRect(x - bw / 2, 510 - (k + 1) * h, bw, h - 2, i * 7 + k, 1); fillStroke(k % 2 ? '#f0c22a' : '#e8553a', 2); }
@@ -230,7 +228,7 @@ export function drawMg() {
       const x = 475 + (i % 2 ? 66 : -66), y = 228 + (i > 1 ? 78 : 0), on = d.lit === i;
       ctx.globalAlpha = on ? 1 : 0.32; wobRect(x - 58, y - 33, 116, 66, 700 + i, on ? 4 : 2); fillStroke(PADC[i], on ? 6 : 3); ctx.globalAlpha = 1;
     }
-    txt(d.state === 'show' ? 'WATCH...' : d.state === 'input' ? 'Your turn! Repeat it on your phone.' : 'Time!', 475, 368, 20, INK, 'center');
+    txt(d.state === 'show' ? 'WATCH...' : d.state === 'input' ? 'YOUR TURN' : 'Time!', 475, 368, 20, INK, 'center');
     ps.forEach((p, i) => {
       const x = cx(i), out = d.out && d.out[p.id] != null, bad = (d.failed || []).includes(p.id), pr = (d.prog || {})[p.id];
       lab(out ? 'OUT' : bad ? 'WRONG' : pr != null && d.state !== 'show' ? `${pr} / ${d.seq.length}` : '', x, 418, out || bad ? '#d9463b' : pr >= (d.seq || []).length ? '#2faa4a' : INK, 18);
@@ -241,7 +239,7 @@ export function drawMg() {
   if (m.id === 'colors') {
     txt(`QUESTION ${d.q || 1} / ${d.total || 6}`, 475, 128, 20, '#8e4a24', 'center');
     if (d.word) wobText(d.word, 475, 228, 104, d.ink, 10);
-    txt(d.answer ? 'It was printed in ' + d.answer + '.' : 'Tap the color it is PRINTED in. Not what it says.', 475, 318, 20, INK, 'center');
+    txt(d.answer ? 'It was printed in ' + d.answer + '.' : '', 475, 318, 20, INK, 'center');
     ps.forEach((p, i) => {
       const x = cx(i), ok = d.answer != null && (d.correct || []).includes(p.id);
       lab(((d.points || {})[p.id] || 0) + ' pts', x, 400, ok ? '#2faa4a' : INK, 20);
@@ -302,7 +300,7 @@ export function drawMg() {
     const outs = trap ? ps.filter((p) => d.out && d.out[p.id] != null && d.out[p.id] < d.round) : [];
     outs.forEach((p, k) => drawBlob(110 + k * 44, 500, 28, p.char, { alpha: 0.35, mood: 'sad' }));
     if (outs.length) txt('fell earlier', 110 + outs.length * 44 + 40, 486, 13, '#8e4a24');
-    txtFit(!reveal ? `Bets locked in: ${Object.keys(d.picks || {}).length} / ${n}` : waiting.length ? 'Still picking: ' + waiting.join(', ') : trap ? (d.dropped ? 'Look out below!' : 'Everyone picked. Hold on...') : 'The bets are in.', 475, 548, 800, 18, INK, 'center');
+    txtFit(!reveal ? `Bets locked in: ${Object.keys(d.picks || {}).length} / ${n}` : waiting.length ? 'Still picking: ' + waiting.join(', ') : trap ? (d.dropped ? 'Look out below!' : 'Hold on...') : 'The bets are in.', 475, 548, 800, 18, INK, 'center');
   }
   if (m.id === 'landing') {
     const el = d.start != null ? (gnow() - d.start) / SPEED : 0;
@@ -319,9 +317,10 @@ export function drawMg() {
       nameUnder(p, x, 536, n, i);
     });
   }
+  if (m.id === 'steer') drawSteer(d, ps, n);
   if (m.id === 'orderup') {
     const len = (d.order || []).length, cw = Math.min(140, 760 / Math.max(1, len));
-    txt(d.state === 'show' ? 'Memorize this order!' : d.state === 'input' ? 'What was the order? Tap it out on your phone.' : 'The order was:', 475, 132, 20, '#8e4a24', 'center');
+    txt(d.state === 'show' ? 'MEMORIZE!' : d.state === 'input' ? 'YOUR TURN' : '', 475, 132, 20, '#8e4a24', 'center');
     (d.order || []).forEach((f, i) => {
       const x = 475 + (i - (len - 1) / 2) * cw, hide = d.state === 'input';
       wobRect(x - cw / 2 + 6, 180, cw - 12, 110, 500 + i, 2); fillStroke(hide ? '#e8d3b0' : '#fff3a8', 4);
@@ -336,19 +335,64 @@ export function drawMg() {
     });
   }
 }
+function drawSteer(d, ps, n) {
+  timeBar(d.left ?? 0, d.duration || 1, 114);
+  const step = Math.min(64, 400 / n), x0 = 230, x1 = 850;
+  // finish line
+  quiet(() => { for (let k = 0; k < Math.ceil(n * step / 12); k++) { ctx.fillStyle = k % 2 ? INK : '#fff'; ctx.fillRect(x1 + 6, 150 + k * 12, 12, 12); ctx.fillStyle = k % 2 ? '#fff' : INK; ctx.fillRect(x1 + 18, 150 + k * 12, 12, 12); } });
+  ps.forEach((p, i) => {
+    const y = 150 + i * step + step / 2, k = Math.max(0, Math.min(1, (d.prog[p.id] || 0) / (d.len || 1))), x = x0 + k * (x1 - x0 - 30);
+    const out = d.done && d.done[p.id] === -1, fin = d.done && d.done[p.id] > 0, c = charById(p.char).color;
+    wobRect(x0 - 20, y - step * 0.36, x1 - x0 + 40, step * 0.72, 200 + i, 1); fillStroke('#7a7a86', 3);
+    quiet(() => { ctx.fillStyle = '#fffaf0'; for (let dx = ((t * -60) % 40); dx < x1 - x0; dx += 40) if (dx > 0) ctx.fillRect(x0 + dx, y - 2, 20, 4); });
+    txtFit(p.name, 20, y, 180, 16, out ? '#b04a2a' : INK);
+    quiet(() => {
+      const lives = d.lives[p.id] == null ? 3 : d.lives[p.id];
+      for (let h = 0; h < 3; h++) { ctx.beginPath(); ctx.arc(30 + h * 16, y + 16, 5, 0, 7); ctx.fillStyle = h < lives ? '#e8324a' : '#c9b9a0'; ctx.fill(); }
+      ctx.save(); ctx.translate(x, y + 2); ctx.rotate(out ? Math.PI : fin ? 0 : Math.sin(t * 5 + i * 2) * 0.16);
+      const s = Math.min(1, step / 56);
+      wobRect(-34 * s, -8 * s, 68 * s, 22 * s, 300 + i, 1); fillStroke(c, 3);
+      for (const wx of [-20, 20]) { ctx.beginPath(); ctx.arc(wx * s, 15 * s, 8 * s, 0, 7); fillStroke('#2a160c', 2); }
+      drawBlob(0, -4 * s, 30 * s, p.char, { mood: out ? 'sad' : '' });
+      ctx.restore();
+      if (out) { ctx.fillStyle = 'rgba(90,90,100,.6)'; for (let q = 0; q < 3; q++) { ctx.beginPath(); ctx.arc(x + Math.sin(t * 3 + q) * 8, y - 24 - ((t * 30 + q * 14) % 40), 7 + q * 2, 0, 7); ctx.fill(); } }
+    });
+    if (fin) txt('#' + (Object.values(d.done).filter((v) => v > 0 && v < d.done[p.id]).length + 1), x1 + 62, y, 22, '#2faa4a', 'center');
+  });
+}
+// Winners first, big and loud. Then the scoreboard slides in and the coins get paid.
 export function drawResults() {
-  mgPanel();
-  wobText(S.mg.duel ? 'DUEL RESULT' : 'RESULTS', 475, 122, 56, S.mg.color, 8);
-  if (S.mg.betWinners) txtFit('Side bets paid +3 to: ' + S.mg.betWinners.join(', '), 475, 556, 800, 16, '#4a6fd1', 'center');
-  const rs = S.mg.results || [];
-  const step = Math.min(56, 360 / Math.max(1, rs.length));
+  const m = S.mg, rs = m.results || [], age = m.resultsAt ? (gnow() - m.resultsAt) / SPEED / 1000 : 9;
+  drawSet(setOf(m.id), 0.35);
+  const tops = m.tops || [], winners = tops.map(playerById).filter(Boolean);
+  const listK = ease.outCubic(seg(age, 2.9, 3.4));
+  quiet(() => {
+    const title = !winners.length ? 'NOBODY WINS' : m.duel && winners.length === 2 ? 'A TIE!' : winners.length === 1 ? winners[0].name + ' WINS!'
+      : m.teams ? (m.teams[0].includes(winners[0].id) ? 'RED TEAM WINS!' : 'BLUE TEAM WINS!') : 'WINNERS!';
+    const tk = ease.outBack(seg(age, 0.1, 0.45));
+    if (tk > 0) wobText(title, W / 2, 124 - listK * 44, 72 * tk * (1 - listK * 0.4), winners.length ? '#d9463b' : '#8e4a24', 10, 2, 1100);
+    if (listK < 1) {
+      ctx.globalAlpha = 1 - listK;
+      const n = winners.length, sz = n > 4 ? 92 : n > 2 ? 124 : 164;
+      winners.forEach((p, i) => { const k = ease.outBack(seg(age, 0.2 + i * 0.08, 0.6 + i * 0.08)); if (k > 0) drawBlob(W / 2 + (i - (n - 1) / 2) * Math.min(230, 900 / n), 530, sz * k, p.char, { hop: true }); });
+      rs.filter((r) => !tops.includes(r.pid)).map((r) => playerById(r.pid)).filter(Boolean)
+        .forEach((p, i) => drawBlob(W / 2 + (i % 2 ? 1 : -1) * (winners.length ? 430 + Math.floor(i / 2) * 50 : 60 + Math.floor(i / 2) * 110), 566, 46, p.char, { mood: 'sad', alpha: 0.8 }));
+      ctx.globalAlpha = 1;
+    }
+  });
+  if (listK <= 0) return;
+  ctx.save(); ctx.translate(OX, (1 - listK) * 640);
+  panel(110, 160, 730, 436, PAPER, 3);
+  if (m.betWinners) txtFit('BETS +3: ' + m.betWinners.join(', '), 475, 574, 680, 16, '#4a6fd1', 'center');
+  const step = Math.min(56, 372 / Math.max(1, rs.length));
   rs.forEach((r, i) => {
     const p = playerById(r.pid); if (!p) return;
-    const y = 190 + i * step;
-    drawBlob(150, y + 16, Math.min(34, step * 0.66), p.char, { hop: i === 0 });
-    txtFit(p.name, 190, y, 220, 22, INK);
-    txtFit(r.label, 590, y, 300, 18, '#8e4a24', 'center');
-    txt((r.delta >= 0 ? '+' : '') + r.delta, 850, y, 26, r.delta > 0 ? '#2faa4a' : r.delta < 0 ? '#d9463b' : '#8e4a24', 'right');
+    const y = 200 + i * step;
+    drawBlob(170, y + 16, Math.min(34, step * 0.66), p.char, { hop: tops.includes(r.pid) });
+    txtFit(p.name, 206, y, 220, 22, INK);
+    txtFit(r.label, 575, y, 250, 18, '#8e4a24', 'center');
+    txt((r.delta >= 0 ? '+' : '') + r.delta, 810, y, 26, !m.paid ? '#b09a7a' : r.delta > 0 ? '#2faa4a' : r.delta < 0 ? '#d9463b' : '#8e4a24', 'right');
   });
+  ctx.restore();
 }
 void W; void H; void CREAM; void wrap; void txtWrap;

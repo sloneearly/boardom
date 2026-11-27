@@ -22,7 +22,8 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | --- | --- | --- |
 | 1 | Hosting on GitHub Pages, 4-letter room codes over WebRTC, autosave and resume, admin page, bots, one-window debug page, Hosto Mosto, new look | **Done** |
 | 2 | New board (branching paths, items, shops, hazards), simultaneous rolls, minigame framework (how-to card + practice round, teams, duels), 11 more games (20 total), relay connection for strict Wi-Fi | **Done** (see below for what moved to later) |
-| 3 | The big games: Blob Ops (first-person shooter), Inebriated Steering, Hosto Kaiju. Real-time TV games (Bumper Blobs, Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party). Three.js | Next |
+| 2.5 | The feel pass: sound and talking noises, shake, particles, banners, a stage curtain, dice you roll on your phone, minigame sets with cutscenes, slower pacing, less text, shout box | **Done** |
+| 3 | The big games. Inebriated Steering is **in**. Next: Blob Ops (first-person shooter), Hosto Kaiju, real-time TV games (Bumper Blobs, Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party), Three.js | In progress |
 
 ## What milestone 1 built
 
@@ -81,6 +82,38 @@ Takeaway: a good board is a branching graph plus one or two systems that change 
 - 2v2v2v2 and 1-vs-all formats (the framework supports teams. No game uses four teams or 1-vs-all yet).
 - The tiny solo coin game for waiting players.
 - Games still on the list: Freeze!, Shake Weight, Bumper Blobs, Dodge Pool, Sharpshooter, Hurdle Hustle, Rhythm Rumble, Block Party, Bad Art Auction.
+- Everyone rolling at once was replaced in the feel pass: you now roll on your own turn, so each roll gets watched.
+
+## The feel pass (after the first solo playtest)
+
+Slone's notes: things "slip by", players have little control, it feels too fast, nothing pauses. Wanted: talking noises, input feedback, shake, a dice roll that plays on the phone and then on the TV, minigames that feel like another world with a cutscene first, less text, and a free-text heckle.
+
+### What the research says
+
+- **Juice.** Add tweening, squash and stretch, sound, particles, shake and flashes to things the player causes. The classic demos take a plain game and change nothing but the feedback. Sources: "Juice it or lose it" (Jonasson and Purho, 2012), "The Art of Screenshake" (Nijman, 2013), Steve Swink's *Game Feel*.
+- **Juice has to match the game.** Shake and bounce only belong on moments that matter. Too much reads as noise.
+- **Shake as "trauma".** Hits add to a 0 to 1 trauma value that drains over time. The shake is trauma squared on smooth noise, not random jitter, so small hits barely move and big hits rattle. Always offer a way to turn it off. Source: Squirrel Eiserloh, "Juicing Your Cameras With Math" (GDC 2016).
+- **Feedback in three beats.** Get attention first, then the event, then a short pause before moving on. (Hearthstone feedback write-up by J. Boger.)
+- **Chance needs staging.** A random result is only exciting if it is delayed and revealed with sound and motion. A roll button that just prints a number feels like clicking "next".
+- **Talking noises.** Undertale plays one short sound per letter with a different voice per character. Celeste gives each character a base tone, random syllables that never repeat twice in a row, and a special ending syllable when the text finishes.
+- **UI sound grammar.** Rising pitch means yes or forward, falling means no or back, flat and dull means denied. Build the set from one family of sounds and keep it quieter than you think.
+- **The Jack Principles (Jackbox).** One task at a time, few choices, the player always knows what to do next and knows the game is waiting on them. Timing is borrowed from TV.
+- **Mario Party.** A rules screen with practice built in, the game waits until everyone is ready, a transition into the minigame, and a victory animation for winners.
+- **Animation principles for UI.** Anticipation before, overshoot and settle after. Instant feedback in 50 to 100 ms, big moments 500 to 800 ms.
+
+### What changed because of it
+
+- **Pacing.** The game now waits for every host line to be typed and read before moving on. Each turn is its own moment: a banner with the player's blob, then their dice, then the move. Landing on a space has a beat before the space does anything. Bots take their time.
+- **Dice.** You roll on your own turn. Tap the die on your phone, it tumbles there, then a big die drops onto the TV, lands with a thud, and flies up to the step counter.
+- **Control.** Every waiting screen has heckle buttons and a 10-letter shout box. Heckles make your blob hop and talk on the TV. The phone flashes, plays a sound, and buttons squash on every tap. Coins tick up in the phone header.
+- **Sound.** All sound is synthesized in `js/audio.js`: one family of UI sounds, a voice per character (Hosto, Zimblort, Carl, the Tax Man, and each player), a crowd (clap, cheer, aww, gasp, laugh), and a quiet looping tune per scene. M mutes.
+- **Juice.** `js/fx.js`: trauma shake (off when the device asks for reduced motion), coin, dust, star and confetti particles, flashes, slam-in banners, count-up numbers.
+- **Minigame worlds.** A red curtain closes on the board and opens on a full-screen set (12 sets in `js/scenes.js`). Each game opens with a few seconds of cutscene: the title slams in, the players run on, and a prop or Hosto shows the idea. Then a one-line how-to card with an animated phone. Then 3, 2, 1, GO. After: FINISH, the winners big on screen with confetti, then the scoreboard.
+- **Less text.** No legend on the board (the name of a space pops up when you land). No instructions on screen during play. How-to cards are one line. Host lines are one short sentence, and the bubble goes away when he is done.
+
+### Known trade-off
+
+A round is slower on purpose. With 8 players expect about 3 to 4 minutes per round including the minigame, so a 5-turn game is about 20 minutes and a 10-turn game about 35. If that is too long, the knobs are in `game.js` (banner and dice waits) and `playerTurn`.
 
 ## Milestone 2 plan (as written before building)
 
@@ -161,7 +194,7 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 28 | Quip Soup | Funny | FFA | 3-8 | Write an answer, vote. **In** |
 | 29 | Bad Art Auction | Funny | FFA | 3-8 | Draw the prompt on your phone, then vote |
 | 30 | Blob Ops | Over the top | FFA or 4v4 | 2-8 | First-person shooter. Phone is your own 3D view with twin sticks. TV shows the map and kill feed |
-| 31 | Inebriated Steering | Over the top | FFA | 2-8 | Everyone chugs a drink and gets in a car. Phone is your windshield: blur, spin, wobbly delayed steering. Reach the finish or be the last one not crashed |
+| 31 | Inebriated Steering | Over the top | FFA | 1-8 | Everyone chugs a drink and gets in a car. Phone is your windshield: double vision, sway, steering that answers late. Reach the finish. Three crashes and you are wrecked. **In** |
 | 32 | Hosto Kaiju | Over the top | 1 vs all | 3-8 | One player is a giant Hosto Mosto stomping a tiny city. Everyone else runs |
 
 ### Rendering

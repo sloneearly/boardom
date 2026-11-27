@@ -19,11 +19,10 @@ The board is **The Backlot**, Hosto Mosto's studio lot. Most Golden Soup after t
 
 Each turn:
 
-1. **Everybody rolls at once** on their phones. You can use an item first.
-2. Tokens move one at a time. At a fork you pick the way on your phone.
-3. Everyone plays a **minigame**. The first time a game shows up you get a how-to card and can ask for a practice round.
+1. Players take turns. On your turn you can use an item, then **tap the die on your phone**. It lands on the TV and you move. At a fork you pick the way on your phone.
+2. Everyone plays a **minigame**. The curtain opens on its set, a short cutscene shows the idea, and nothing starts until everyone taps READY. The first time a game shows up you can ask for a practice round.
 
-While you wait you can heckle and place a side bet on who wins the next minigame.
+While you wait you can heckle, shout up to 10 letters at the TV, and bet on who wins the next minigame.
 
 Things on the board:
 
@@ -48,7 +47,7 @@ Routes: **Main Street** is the outer loop. **Middle Street** cuts through the lo
 
 Items: Double Dice, Slow Dice (choose 1 to 3), Banana Peel (trap a space), Swapper (trade places), Thief Glove (steal 7 coins), Soup Magnet (warp next to the soup), Shield (blocks one bad thing).
 
-There are 20 minigames so far. The last 3 turns double every coin space.
+There are 21 minigames so far. The last 3 turns double every coin space.
 
 ## TV keys
 
@@ -59,6 +58,7 @@ There are 20 minigames so far. The last 3 turns double every coin space.
 | B / X | Add / remove a bot in the lobby |
 | P | Show the admin address, room code and PIN |
 | Space | Pause / resume |
+| M | Mute |
 | R | Back to the lobby after the game |
 | N | On the "resume?" screen: forget the old game |
 
@@ -99,8 +99,10 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | File | What it is |
 | --- | --- |
 | `index.html`, `js/phone.js`, `css/phone.css` | Phone controller |
-| `tv/index.html`, `js/tv.js` | TV screen: lobby, HUD, sound, end screens |
+| `tv/index.html`, `js/tv.js` | TV screen: lobby, HUD, end screens, and what each event feels like |
 | `js/tv_board.js`, `js/tv_mg.js`, `js/draw.js` | TV drawing: the board, the minigames, shared drawing tools |
+| `js/scenes.js` | Minigame sets, cutscenes and how-to pictures |
+| `js/audio.js`, `js/fx.js` | All sound (synthesized) and all screen effects |
 | `js/game.js` | Rules, turns, items, bots, saving, admin commands |
 | `js/board.js` | The Backlot map: spaces, paths, forks. Edit to change the board |
 | `js/minigames.js` | Every minigame. Add a new one here |

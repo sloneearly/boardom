@@ -46,13 +46,13 @@ async def main():
         s = await st(); check('TV shows 2 connected players', len(s['players']) == 2 and all(p['connected'] for p in s['players']))
         await tv.keyboard.press('b'); await tv.keyboard.press('b')
         await phs[0][1].click('text=QUICK: 5 turns')
-        s = await wait_for(lambda: tv.evaluate("['roll', 'board'].includes(window.__state().phase) && window.__state()"), 40)
+        s = await wait_for(lambda: tv.evaluate("['intro', 'board'].includes(window.__state().phase) && window.__state()"), 40)
         check('game started and reached the board', s)
         async def tap_roll(ph):
-            return await ph.evaluate("(() => { const b = [...document.querySelectorAll('#main button:not(:disabled)')].find(x => /ROLL|READY|YES|BUY 1|SAFE/.test(x.textContent)); if (b) { b.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, cancelable:true})); return true; } return false; })()")
+            return await ph.evaluate("(() => { const b = document.querySelector('#main .dicecv'); if (b && !b.dataset.t) { b.dataset.t = 1; b.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, cancelable:true})); return true; } return false; })()")
         # play a little
         t0 = time.time(); rolled = 0
-        while time.time() - t0 < 25 and rolled < 2:
+        while time.time() - t0 < 70 and rolled < 1:
             for c, ph, n in phs:
                 if await tap_roll(ph): rolled += 1
             await asyncio.sleep(0.3)

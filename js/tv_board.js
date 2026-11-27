@@ -1,8 +1,9 @@
 // Draws THE BACKLOT on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=11271610';
-import { ITEMS } from './content.js?v=11271610';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=11271610';
+import * as B from './board.js?v=11271725';
+import { ITEMS } from './content.js?v=11271725';
+import { burst } from './fx.js?v=11271725';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=11271725';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -13,7 +14,10 @@ const PN = (id, dz = 0) => { const n = B.NODES[id]; return P(n.x, n.y, n.z + dz)
 
 // ---------------------------------------------------------------- token animation
 const anim = {}; // pid -> { from, to, k, kind }
-const DUR = { walk: 0.19, jump: 0.56, slide: 0.4 };
+const DUR = { walk: 0.26, jump: 0.62, slide: 0.42 };
+const hops = {}, squashes = {};
+export function hopToken(pid) { hops[pid] = 0; }
+export function squashToken(pid) { squashes[pid] = 0; }
 function stepAnim(dt) {
   for (const p of S.players) {
     let a = anim[p.id];
@@ -23,7 +27,12 @@ function stepAnim(dt) {
       if (e) anim[p.id] = a = { from: a.to, to: p.pos, k: 0, kind: e.jump ? 'jump' : e.slide ? 'slide' : 'walk', pop: 1 };
       else anim[p.id] = a = { from: p.pos, to: p.pos, k: 1, kind: 'walk', pop: 0 }; // teleport: pop in
     }
-    if (a.k < 1) a.k = Math.min(1, a.k + dt / DUR[a.kind]);
+    if (a.k < 1) {
+      a.k = Math.min(1, a.k + dt / DUR[a.kind]);
+      if (a.k >= 1) { squashes[p.id] = a.kind === 'walk' ? 0.12 : 0; const [sx, sy] = P(...tokenWorld(p)); burst('dust', sx, sy + 4, a.kind === 'jump' ? 12 : 3, { w: 30, size: a.kind === 'jump' ? 12 : 7 }); }
+    }
+    if (hops[p.id] != null) { hops[p.id] += dt; if (hops[p.id] > 0.7) delete hops[p.id]; }
+    if (squashes[p.id] != null) { squashes[p.id] += dt; if (squashes[p.id] > 0.6) delete squashes[p.id]; }
     if (a.pop < 1) a.pop = Math.min(1, a.pop + dt * 3);
   }
 }
@@ -34,7 +43,8 @@ function tokenWorld(p) {
   const A = B.NODES[a.from] || B.NODES[B.START], Z = B.NODES[a.to] || B.NODES[B.START];
   const k = a.k, e = k * k * (3 - 2 * k);
   let x = A.x + (Z.x - A.x) * e, y = A.y + (Z.y - A.y) * e, z = A.z + (Z.z - A.z) * e;
-  if (k < 1) z += Math.sin(k * Math.PI) * (a.kind === 'jump' ? 120 : a.kind === 'slide' ? 8 : 16);
+  if (k < 1) z += Math.sin(k * Math.PI) * (a.kind === 'jump' ? 120 : a.kind === 'slide' ? 8 : 22);
+  if (hops[p.id] != null) z += Math.abs(Math.sin(hops[p.id] * 9)) * 26 * (1 - hops[p.id] / 0.7);
   else {
     const same = S.players.filter((q) => q.pos === p.pos && !moving(q));
     if (same.length > 1) { const i = same.indexOf(p), ang = (i / same.length) * Math.PI * 2 + 0.4, r = same.length > 4 ? 30 : 22; x += Math.cos(ang) * r; y += Math.sin(ang) * r * 0.9; }
@@ -218,25 +228,12 @@ export function drawBoard(dt) {
       if (w[2] > 4) { const [gx, gy] = P(w[0], w[1], 0); ctx.fillStyle = 'rgba(20,8,30,.25)'; ctx.beginPath(); ctx.ellipse(gx, gy, 14 * cam.z, 6 * cam.z, 0, 0, 7); ctx.fill(); }
       if (isCur) { ctx.fillStyle = 'rgba(255,240,150,.55)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 30 * cam.z, 13 * cam.z, 0, 0, 7); ctx.fill(); }
       const a = anim[p.id];
-      drawBlob(x, y + 5 * cam.z, (isCur ? 44 : 36) * cam.z, p.char, { walk: moving(p), alpha: (p.connected ? 1 : 0.45) * (a ? a.pop : 1) });
+      const sq = squashes[p.id], sk = sq == null ? 0 : 0.3 * Math.exp(-sq * 9) * Math.cos(sq * 22);
+      ctx.save(); ctx.translate(x, y + 5 * cam.z); ctx.scale(1 + sk, 1 - sk);
+      drawBlob(0, 0, (isCur ? 46 : 36) * cam.z * (a ? 0.4 + 0.6 * a.pop : 1), p.char, { walk: moving(p), alpha: (p.connected ? 1 : 0.45) * (a ? a.pop : 1) });
+      ctx.restore();
     }
     ctx.restore();
-  });
-}
-
-// A small key for what the spaces do, along the bottom of the board.
-const LEGEND = [['B', 'coins'], ['R', 'lose coins'], ['G', 'gold'], ['Q', 'event'], ['I', 'item'], ['P', 'shop'], ['V', 'duel'], ['L', 'wheel'], ['K', 'bank'], ['W', 'cannon'], ['T', 'trapdoor'], ['D', 'director'], ['X', 'light switch'], ['Z', 'Zimblort']];
-export function drawLegend() {
-  quiet(() => {
-    const cols = 7, cw = 126, x0 = 28, y0 = 540;
-    wobRect(10, 522, 904, 54, 77, 1.5); fillStroke('#1f1136', 3);
-    LEGEND.forEach(([ty, name], i) => {
-      const x = x0 + (i % cols) * cw, y = y0 + Math.floor(i / cols) * 22, T = B.TYPES[ty];
-      ctx.beginPath(); ctx.ellipse(x + 10, y, 12, 8, 0, 0, 7); fillStroke(T.color, 2);
-      const dark = ['X', 'G', 'L'].includes(ty);
-      txt(T.icon, x + 10, y + 1, T.icon.length > 1 ? 8 : 11, dark ? INK : '#fff', 'center');
-      txt(name, x + 28, y + 1, 13, CREAM);
-    });
   });
 }
 

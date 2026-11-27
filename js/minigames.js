@@ -10,8 +10,8 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=11271610';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, gnow, SPEED, rand, pick, shuffle, gauss, clean } from './game.js?v=11271610';
+import * as C from './content.js?v=11271725';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, gnow, SPEED, rand, pick, shuffle, gauss, clean } from './game.js?v=11271725';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -131,7 +131,7 @@ export const MINIGAMES = [
       const order = shuffle(ps.map((p) => p.id));
       d.answers = order.map((id) => ({ text: answers[id] }));
       d.stage = 'vote'; d.votes = order.map(() => 0); d.voted = 0;
-      say('Vote for your favorite! You cannot vote for yourself. I checked.');
+      say('Vote for your favorite!');
       await Promise.all(ps.map((p) => {
         const opts = order.map((id, i) => ({ id: String(i), label: d.answers[i].text })).filter((_, i) => order[i] !== p.id);
         return ask(p, { screen: 'choice', prompt: 'Which one is funniest?', options: opts }, 30000, null, () => ({ delay: 1500 + Math.random() * 3000, value: pick(opts).id })).then((v) => {
@@ -458,7 +458,7 @@ export const MINIGAMES = [
         sfx('drum'); await sleep(1500);
         d.dropped = shuffle([...Array(TILES).keys()]).slice(0, Math.min(TILES - 1, r + 1)); sfx('bomb');
         const fell = alive.filter((p) => d.dropped.includes(d.picks[p.id]));
-        if (fell.length === alive.length) say('Everybody fell! I will pretend that did not happen. You all stay in.');
+        if (fell.length === alive.length) say('Everybody fell! Fine. You all stay in.');
         else { for (const p of fell) d.out[p.id] = r; d.alive = d.alive.filter((id) => !fell.some((f) => f.id === id)); }
         for (const id of d.alive) survived[id] = r;
         for (const p of ps) setView(p, waitView(d.alive.includes(p.id) ? 'Still standing.' : 'Aaaaaaaaaaaaa.'));
@@ -535,4 +535,41 @@ export const MINIGAMES = [
       return { scores, labels: labelsOf(ps, (p) => (d.finished.includes(p.id) ? 'PERFECT' : d.prog[p.id] + ' of ' + len + ' right')) };
     },
   },
+  {
+    id: 'steer', name: 'INEBRIATED STEERING', tag: 'OVER THE TOP', color: '#e8553a', duel: true,
+    desc: ['Everybody chugs a drink and gets in a car.', 'Your phone is the windshield. The steering is late and the road will not sit still.', 'Reach the finish. Three crashes and you are wrecked.'],
+    async run(d, ps, o) {
+      const LEN = o.practice ? 330 : 1000, dur = o.practice ? 20000 : 62000, seed = 1 + rand(99999), bots = {};
+      d.len = LEN; d.prog = zero(ps); d.lives = zero(ps, 3); d.done = {}; d.duration = dur; d.left = dur;
+      let now = 0;
+      const finish = (p, how) => { if (d.done[p.id] != null) return; d.done[p.id] = how; sfx(how > 0 ? 'soup' : 'bomb'); };
+      for (const p of ps) if (p.bot) bots[p.id] = { v: 16 + Math.random() * 7, stall: 0 };
+      onInput((p, m) => {
+        if (m.type !== 'score' || d.prog[p.id] == null || d.done[p.id] != null) return;
+        d.prog[p.id] = Math.max(d.prog[p.id], Math.min(LEN, Number(m.d) || 0));
+        const l = Math.max(0, Math.min(3, Number(m.l)));
+        if (l < d.lives[p.id]) { d.lives[p.id] = l; sfx('crash'); }
+        if (d.prog[p.id] >= LEN) finish(p, now + 1); else if (l <= 0) finish(p, -1);
+      });
+      all(ps, { screen: 'steer', seed, len: LEN, duration: dur * SPEED });
+      sfx('honk');
+      await tick(dur, (dt, el) => {
+        d.left = dur - el; now = el;
+        for (const p of ps) {
+          const b = bots[p.id]; if (!b || d.done[p.id] != null) continue;
+          if (b.stall > 0) { b.stall -= dt; continue; }
+          d.prog[p.id] = Math.min(LEN, d.prog[p.id] + b.v * dt);
+          if (Math.random() < dt * 0.04) { d.lives[p.id]--; b.stall = 1.1; sfx('crash'); if (d.lives[p.id] <= 0) finish(p, -1); }
+          if (d.prog[p.id] >= LEN) finish(p, el + 1);
+        }
+        return ps.every((p) => d.done[p.id] != null);
+      });
+      d.left = 0; onInput(null);
+      const scores = {};
+      for (const p of ps) scores[p.id] = d.done[p.id] > 0 ? 1e6 - d.done[p.id] : d.prog[p.id];
+      const pct = (p) => Math.round(d.prog[p.id] / LEN * 100) + '%';
+      return { scores, labels: labelsOf(ps, (p) => (d.done[p.id] > 0 ? (d.done[p.id] / 1000).toFixed(1) + ' s' : d.done[p.id] === -1 ? 'wrecked at ' + pct(p) : pct(p))) };
+    },
+  },
 ];
+
