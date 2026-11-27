@@ -21,8 +21,8 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | # | What | Status |
 | --- | --- | --- |
 | 1 | Hosting on GitHub Pages, 4-letter room codes over WebRTC, autosave and resume, admin page, bots, one-window debug page, Hosto Mosto, new look | **Done** |
-| 2 | New board (branching paths, items, shops, hazards), simultaneous turns, minigame framework (how-to card + practice round, team formats), about 15 more simple games, Three.js board view | Next |
-| 3 | The big games: Blob Ops (first-person shooter), Inebriated Steering, and friends | After that |
+| 2 | New board (branching paths, items, shops, hazards), simultaneous rolls, minigame framework (how-to card + practice round, teams, duels), 11 more games (20 total), relay connection for strict Wi-Fi | **Done** (see below for what moved to later) |
+| 3 | The big games: Blob Ops (first-person shooter), Inebriated Steering, Hosto Kaiju. Real-time TV games (Bumper Blobs, Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party). Three.js | Next |
 
 ## What milestone 1 built
 
@@ -63,7 +63,26 @@ Takeaway: a good board is a branching graph plus one or two systems that change 
 - Players are the stars: writing and drawing games get laughs from friends.
 - Known problems we guard against: slow players get left behind, phones go dark. Every input has a timer with a default, and phones rejoin by themselves.
 
-## Milestone 2 plan
+## What milestone 2 built
+
+- **The Backlot.** 43 spaces: Main Street (outer loop of 30), Middle Street (7, a cut-through), and the Catwalk (6 raised spaces reached by a ladder, with two jump-off points and a slide down). Forks ask the player on their phone and show arrows on the TV.
+- **Board features in:** Golden Soup that moves when bought, Tax Man, item spaces, shop, 7 items (hold 2), duel spaces, Wheel of Whatever, bank, prop cannon, trapdoor, Director gate, Spotlight hazard, Zimblort deals, banana peel traps, random events.
+- **Pacing.** Everyone rolls at once, then tokens move in order. Side bets and heckles keep waiting phones busy.
+- **Minigame framework.** Each game has min and max players, a format (free-for-all, teams, duel-ready), a how-to card, and an optional practice round the first time it appears. The picker only offers games that fit the room.
+- **20 minigames.** The 9 from the demo plus Musical Stools, Tug o' Soup (teams), Copy Blob, Color Panic, Stack Attack, Hot Soup, Hosto's Favorite, Trapdoor Tango, Rigged Wheel, Safe Landing, Order Up.
+- **Relay connection.** Phones reach the TV directly or through a relay, whichever works. Fixes Wi-Fi that blocks devices from talking to each other.
+- **Tests.** Every screen checked for overlap with 8 players and long names at 1280x720 and 1920x1080 and on two phone sizes. Full bot games. Connection and route-fallback runs.
+
+**Not done yet, moved to milestone 3 or later:**
+
+- **Three.js.** The board is drawn on the 2D canvas with a tilted 2.5D camera that follows the moving player. It looks the part and kept this milestone fast. Three.js comes in with the 3D minigames.
+- Player-count scaling of the map (closing a loop for small groups, second soup for big ones).
+- Security (the NPC that chases you back to the last fork). Catering Carl, the Tax Man, The Intern and Zimblort are in.
+- 2v2v2v2 and 1-vs-all formats (the framework supports teams. No game uses four teams or 1-vs-all yet).
+- The tiny solo coin game for waiting players.
+- Games still on the list: Freeze!, Shake Weight, Bumper Blobs, Dodge Pool, Sharpshooter, Hurdle Hustle, Rhythm Rumble, Block Party, Bad Art Auction.
+
+## Milestone 2 plan (as written before building)
 
 ### The board: proposed theme "The Backlot"
 
@@ -118,26 +137,26 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 4 | Swat the Zimblorts | Simple | FFA | 1-8 | Whack-a-mole on your phone. **In** |
 | 5 | Clash of Calculations | Simple | FFA | 1-8 | Speed math. **In** |
 | 6 | Freeze! | Simple | FFA | 1-8 | Hold your phone perfectly still. Twitch and you are out |
-| 7 | Musical Stools | Simple | FFA | 3-8 | Music stops, tap to sit. Slowest is out each round |
-| 8 | Tug o' Soup | Simple | 4v4 | 4-8 | Team mash tug of war |
-| 9 | Copy Blob | Simple | FFA | 1-8 | Repeat a growing pattern. Miss and you are out |
-| 10 | Color Panic | Simple | FFA | 1-8 | Tap the color the word is printed in, not the word |
+| 7 | Musical Stools | Simple | FFA | 3-8 | Music stops, tap to sit. Slowest is out each round. **In** |
+| 8 | Tug o' Soup | Simple | 4v4 | 4-8 | Team mash tug of war. **In** |
+| 9 | Copy Blob | Simple | FFA | 1-8 | Repeat a growing pattern. Miss and you are out. **In** |
+| 10 | Color Panic | Simple | FFA | 1-8 | Tap the color the word is printed in, not the word. **In** |
 | 11 | Shake Weight | Simple | FFA | 1-8 | Shake your phone to pump a balloon. First to pop wins |
-| 12 | Stack Attack | Simple | FFA | 1-8 | Tap to drop soup cans. Tallest tower wins |
+| 12 | Stack Attack | Simple | FFA | 1-8 | Tap to drop soup cans. Tallest tower wins. **In** |
 | 13 | Pick a Box | Luck | FFA | 1-8 | Coins or a bomb. **In** |
 | 14 | Janken Gauntlet | Luck | FFA | 2-8 | Rock paper scissors against the host. **In** |
 | 15 | Greed Machine | Luck / mind games | FFA | 2-8 | Pick a number nobody else picks. **In** |
-| 16 | Hot Soup | Luck | FFA | 3-8 | Pass the boiling pot. It blows on a hidden timer |
-| 17 | Hosto's Favorite | Pure BS | FFA | 2-8 | Do anything. The host picks a winner for a reason revealed after |
-| 18 | Trapdoor Tango | Luck | FFA | 2-8 | Stand on a tile. Half of them drop. Repeat |
-| 19 | Rigged Wheel | Luck / mind games | FFA | 3-8 | Bet on a wheel slice. The slice with the fewest bets wins |
+| 16 | Hot Soup | Luck | FFA | 3-8 | Pass the boiling pot. It blows on a hidden timer. **In** |
+| 17 | Hosto's Favorite | Pure BS | FFA | 2-8 | Do anything. The host picks a winner for a reason revealed after. **In** |
+| 18 | Trapdoor Tango | Luck | FFA | 2-8 | Stand on a tile. Half of them drop. Repeat. **In** |
+| 19 | Rigged Wheel | Luck / mind games | FFA | 3-8 | Bet on a wheel slice. The slice with the fewest bets wins. **In** |
 | 20 | Bumper Blobs | Skill | FFA | 2-8 | Top-down arena on the TV. Knock rivals off. Phone is a joystick |
 | 21 | Dodge Pool | Skill | FFA | 2-8 | Dodge bouncing balls. Last blob standing |
 | 22 | Sharpshooter | Skill | FFA | 1-8 | Drag your crosshair on the TV and pop targets. Do not shoot Zimblort |
 | 23 | Hurdle Hustle | Skill | FFA | 1-8 | Side-view race. Tap to jump, hold to duck |
-| 24 | Safe Landing | Skill | FFA | 1-8 | Open your parachute as late as you dare |
+| 24 | Safe Landing | Skill | FFA | 1-8 | Open your parachute as late as you dare. **In** |
 | 25 | Rhythm Rumble | Skill | 2v2v2v2 | 4-8 | Tap on the beat. Teams share a combo |
-| 26 | Order Up | Skill | FFA | 1-8 | Memorize the order, then build it. Wrong item and you are out |
+| 26 | Order Up | Skill | FFA | 1-8 | Memorize the order, then build it. Wrong item and you are out. **In** |
 | 27 | Block Party | Skill | 1 vs all | 3-8 | One player drops blocks from their phone. Everyone else dodges on the TV |
 | 28 | Quip Soup | Funny | FFA | 3-8 | Write an answer, vote. **In** |
 | 29 | Bad Art Auction | Funny | FFA | 3-8 | Draw the prompt on your phone, then vote |
@@ -151,10 +170,10 @@ Board moves to Three.js with a tilted camera. Characters and props stay as hand-
 
 ## Open questions for Slone
 
-1. Board theme: The Backlot, or something else?
-2. Is "BOARDOM" the real name?
-3. Blob Ops controls: twin sticks with auto-fire when aimed (easy on phones), or a fire button?
-4. Soup price and game length feel: wait for the first real playtest.
+1. Is "BOARDOM" the real name?
+2. Blob Ops controls: twin sticks with auto-fire when aimed (easy on phones), or a fire button?
+3. Soup price and game length feel: wait for the first real playtest.
+4. The relay uses free public servers. Fine for game night. A private relay would be sturdier. Worth setting up?
 
 ## Playtest checklist
 

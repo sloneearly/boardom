@@ -1,5 +1,5 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=11271511';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=11271605';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -15,7 +15,7 @@ const store = {
 
 let link = null, code = '', wantName = '', joined = false, triedJoin = false, sawRoom = false;
 let view = null, me = null, renderedKey = '';
-let timerRAF = null, localTimers = [];
+let timerRAF = null, localTimers = [], cleanups = [];
 
 // ---------------------------------------------------------------- connection
 function connect(newCode, name) {
@@ -93,6 +93,7 @@ function answer(v) { send({ type: 'input', token: view.token, value: v }); }
 function clearScreen() {
   main.innerHTML = '';
   localTimers.forEach(clearInterval); localTimers = [];
+  cleanups.forEach((f) => f()); cleanups = [];
   if (timerRAF) { cancelAnimationFrame(timerRAF); timerRAF = null; }
   $('timer').style.width = '0';
 }
@@ -164,6 +165,7 @@ const SCREENS = {
   wait(v) {
     if (v.final) main.append(el('h2', { text: `You placed #${v.final}` }));
     main.append(el('p', { text: v.msg || 'Look at the TV.' }));
+    if (me && me.items && me.items.length && v.hk) main.append(el('p', { class: 'small', text: 'In your pocket: ' + me.items.join(', ') }));
     if (v.canRepick) main.append(tapBtn('Change character', () => send({ type: 'pickchar', char: null })));
     if (v.hk) {
       const g = el('div', { class: 'heckles' });
@@ -200,6 +202,7 @@ const SCREENS = {
   },
   choice(v) {
     main.append(el('h2', { text: v.prompt }));
+    if (v.sub) main.append(el('p', { text: v.sub }));
     const box = el('div', { class: v.grid ? 'grid' + (v.options.length > 6 ? ' tight' : '') : 'list' });
     for (const o of v.options) box.append(tapBtn(o.label, () => { box.querySelectorAll('button').forEach((b) => (b.disabled = true)); answer(o.id); }));
     main.append(box);
@@ -215,6 +218,7 @@ const SCREENS = {
     let n = 0; const num = el('div', { class: 'big-num', text: '0' });
     const dur = v.duration || 8000, start = performance.now();
     const b = el('button', { class: 'btn big', text: v.label || 'MASH!' }); colorBig(b);
+    if (v.color) b.style.background = v.color;
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       if (performance.now() - start > dur || $('paused').style.display === 'flex') return;
@@ -262,6 +266,57 @@ const SCREENS = {
     localTimers.push(setInterval(spawn, 380));
     startTimerBar(dur);
     main.append(sc, grid);
+  },
+  // Copy Blob: four colored pads
+  pads(v) {
+    const COLORS = ['#d9463b', '#4a6fd1', '#2faa4a', '#f0b429'];
+    let n = 0; const count = el('p', { text: `0 / ${v.len}` });
+    const grid = el('div', { class: 'pads' });
+    COLORS.forEach((c, i) => {
+      const b = el('button', { class: 'pad', 'aria-label': 'Pad ' + (i + 1) }); b.style.background = c;
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); if (n >= v.len) return;
+        n++; count.textContent = `${n} / ${v.len}`; send({ type: 'pad', i });
+        b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 140);
+      });
+      grid.append(b);
+    });
+    main.append(el('h2', { text: 'Repeat the pattern' }), count, grid);
+  },
+  // Stack Attack: a can slides back and forth, tap to drop it on the tower
+  stack(v) {
+    const dur = v.duration || 20000, start = performance.now();
+    const cw = Math.min(360, main.clientWidth - 8), ch = Math.min(430, Math.max(260, innerHeight - 250)), bh = 30;
+    const cvs = el('canvas', { width: cw, height: ch, class: 'stackcv', 'aria-label': 'Tap to drop the can' });
+    const g = cvs.getContext('2d');
+    const sc = el('div', { class: 'big-num', text: '0' });
+    let tower = [{ x: cw / 2 - 70, w: 140 }], cur = { x: 0, w: 140, dir: 1 }, speed = cw * 0.55, score = 0, dead = false, last = start, raf = 0;
+    const drop = () => {
+      if (dead || performance.now() - start > dur) return;
+      const top = tower[tower.length - 1], x0 = Math.max(cur.x, top.x), x1 = Math.min(cur.x + cur.w, top.x + top.w);
+      if (x1 - x0 < 4) { dead = true; if (navigator.vibrate) navigator.vibrate(200); return; }
+      tower.push({ x: x0, w: x1 - x0 }); score++; sc.textContent = score; send({ type: 'score', value: score });
+      if (navigator.vibrate) navigator.vibrate(12);
+      speed *= 1.07; cur = { x: score % 2 ? cw - (x1 - x0) : 0, w: x1 - x0, dir: score % 2 ? -1 : 1 };
+    };
+    cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); drop(); });
+    const loop = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const over = dead || now - start > dur;
+      if (!over) { cur.x += cur.dir * speed * dt; if (cur.x < 0) { cur.x = 0; cur.dir = 1; } if (cur.x + cur.w > cw) { cur.x = cw - cur.w; cur.dir = -1; } }
+      g.clearRect(0, 0, cw, ch);
+      g.fillStyle = '#2a1b52'; g.fillRect(0, 0, cw, ch);
+      const show = Math.floor((ch - 80) / bh), first = Math.max(0, tower.length - show);
+      g.lineWidth = 3; g.strokeStyle = '#2a160c';
+      tower.slice(first).forEach((b, i) => { const y = ch - (i + 1) * bh; g.fillStyle = (first + i) % 2 ? '#f0c22a' : '#e8553a'; g.fillRect(b.x, y, b.w, bh - 2); g.strokeRect(b.x, y, b.w, bh - 2); });
+      if (!over) { const y = ch - (tower.length - first + 1) * bh - 14; g.fillStyle = '#fff4d6'; g.fillRect(cur.x, y, cur.w, bh - 2); g.strokeRect(cur.x, y, cur.w, bh - 2); }
+      else { g.fillStyle = '#fff4d6'; g.font = '22px VCR, monospace'; g.textAlign = 'center'; g.fillText(dead ? 'MISSED! Tower done.' : 'TIME!', cw / 2, 40); }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    cleanups.push(() => cancelAnimationFrame(raf));
+    startTimerBar(dur);
+    main.append(sc, cvs, el('p', { class: 'small', text: 'Tap the box to drop the can.' }));
   },
   again(v) {
     main.append(el('h1', { text: `#${v.place}` }), el('p', { text: 'Game over! Same crew, one more round?' }), tapBtn('PLAY AGAIN', () => send({ type: 'again' })));

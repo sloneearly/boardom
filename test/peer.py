@@ -46,7 +46,7 @@ async def main():
         s = await st(); check('TV shows 2 connected players', len(s['players']) == 2 and all(p['connected'] for p in s['players']))
         await tv.keyboard.press('b'); await tv.keyboard.press('b')
         await phs[0][1].click('text=QUICK: 5 turns')
-        s = await wait_for(lambda: tv.evaluate("window.__state().phase === 'board' && window.__state()"), 40)
+        s = await wait_for(lambda: tv.evaluate("['roll', 'board'].includes(window.__state().phase) && window.__state()"), 40)
         check('game started and reached the board', s)
         async def tap_roll(ph):
             return await ph.evaluate("(() => { const b = [...document.querySelectorAll('#main button:not(:disabled)')].find(x => /ROLL|READY|YES|BUY 1|SAFE/.test(x.textContent)); if (b) { b.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, cancelable:true})); return true; } return false; })()")
@@ -83,8 +83,8 @@ async def main():
         await ad.click('button:has-text("RESUME")'); got = await wait_for(lambda: tv.evaluate('!window.__state().paused'), 8); check('admin can resume', got)
         # move player + replace with bot (paused, so nobody walks while we check)
         await ad.click('button:has-text("PAUSE")'); await wait_for(lambda: tv.evaluate('window.__state().paused'), 8)
-        await ad.evaluate("(() => { const row = [...document.querySelectorAll('.player')].find(r => r.querySelector('input[type=text]').value === 'ERIC'); const inp = row.querySelectorAll('input[type=number]')[2]; inp.value = 20; inp.dispatchEvent(new Event('change')); [...row.querySelectorAll('button')].find(b => /Replace with bot/.test(b.textContent)).click(); })()")
-        got = await wait_for(lambda: tv.evaluate("(() => { const e = window.__state().players.find(p => p.name === 'ERIC'); return e.pos === 20 && e.bot; })()"), 8)
+        await ad.evaluate("(() => { const row = [...document.querySelectorAll('.player')].find(r => r.querySelector('input[type=text]').value === 'ERIC'); const inp = row.querySelector('select[data-field=pos]'); inp.value = 'r20'; inp.dispatchEvent(new Event('change')); [...row.querySelectorAll('button')].find(b => /Replace with bot/.test(b.textContent)).click(); })()")
+        got = await wait_for(lambda: tv.evaluate("(() => { const e = window.__state().players.find(p => p.name === 'ERIC'); return e.pos === 'r20' && e.bot; })()"), 8)
         check('admin can move a player and hand the seat to a bot', got)
         await ad.click('button:has-text("RESUME")'); await wait_for(lambda: tv.evaluate('!window.__state().paused'), 8)
         # TV refresh mid-game: resume

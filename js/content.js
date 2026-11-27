@@ -32,22 +32,51 @@ export const HECKLES = ['BOO!', 'LET\'S GO!', 'RIGGED', 'NICE', 'HURRY UP', 'LOL
 
 export const INTRO_LINES = [
   'Welcome to BOARDOM! I am Hosto Mosto, your host with the mosto.',
-  'The rules: get the Golden Soup. Soup costs 20 coins. Soup is everything.',
+  'This is my studio backlot. Walk it. Find the Golden Soup. Soup costs 20 coins.',
   'Most soup at the end wins. Ties go to whoever has more coins. Or whoever I like more.',
 ];
-export const ORDER_LINE = 'Turn order was decided backstage by throwing darts at your names. It is final.';
+export const ORDER_LINE = 'Everybody rolls at the same time. Then you move one by one. Try to keep up.';
 
-export const TURN_LINES = [
-  '{name}, you are up! Roll the dice on your phone.',
-  '{name}! Your turn. Please try to be interesting.',
-  'Next up: {name}. The crowd goes mild.',
-  '{name}, roll! I believe in you about 40 percent.',
-  'It is {name} time. Everyone else, judge silently.',
-  'Spotlight on {name}. No pressure. Some pressure.',
+export const ROLL_LINES = [
+  'EVERYBODY ROLL! Phones out!',
+  'Roll time! All of you. At once. Chaos.',
+  'Dice! Now! The audience is waiting!',
+  'New round. Everybody roll. Items first if you have them.',
 ];
 
-export const BLUE_LINES = ['Blue space. +{n} coins. Riveting television.', 'Blue! Free money. Spend it on soup.', 'Blue space. The audience claps politely.'];
-export const RED_LINES = ['Red space. Lose {n} coins. Ouch.', 'Red! The show will be keeping those coins, thank you.', 'Red space. Should have rolled better. Somehow.'];
+// code = the 3 letters shown on the TV sidebar. use = can be played before a roll.
+export const ITEMS = {
+  double: { name: 'Double Dice',  code: '2X',  price: 6,  use: true,  short: 'roll two dice' },
+  slow:   { name: 'Slow Dice',    code: 'SLO', price: 4,  use: true,  short: 'choose a roll of 1, 2 or 3' },
+  peel:   { name: 'Banana Peel',  code: 'PEL', price: 4,  use: true,  short: 'trap the space you are on' },
+  swap:   { name: 'Swapper',      code: 'SWP', price: 8,  use: true,  target: true, short: 'trade places with a rival' },
+  glove:  { name: 'Thief Glove',  code: 'GLV', price: 8,  use: true,  target: true, short: 'steal 7 coins from a rival' },
+  magnet: { name: 'Soup Magnet',  code: 'MAG', price: 15, use: true,  short: 'warp to just before the soup' },
+  shield: { name: 'Shield',       code: 'SHD', price: 6,  use: false, short: 'blocks the next bad thing' },
+};
+export const ITEM_DROPS = ['double', 'double', 'slow', 'slow', 'peel', 'peel', 'swap', 'glove', 'glove', 'shield', 'shield', 'magnet'];
+
+export const WHEEL = [
+  { label: '+10', text: '{name} wins 10 coins. The wheel is generous.' },
+  { label: '-5', text: '{name} loses 5 coins. The wheel is not your friend.' },
+  { label: 'ITEM', text: '{name} wins an item. Use it for evil.' },
+  { label: '+3 ALL', text: 'Everybody gets 3 coins. {name} gets no thanks.' },
+  { label: 'SWAP $', text: '{name} swaps coins with a random rival. Good luck.' },
+  { label: 'NADA', text: 'Nothing. The wheel is on its lunch break.' },
+  { label: '+20', text: 'JACKPOT! {name} wins 20 coins. I need to sit down.' },
+  { label: 'SOUP?!', text: 'A FREE SOUP for {name}! The wheel has lost its mind.' },
+];
+
+export const TURN_LINES = [
+  '{name} rolled a {n}. Go!',
+  '{name} moves {n}. Try to be interesting.',
+  'Next up: {name} with a {n}.',
+  '{name} got a {n}. The crowd goes mild.',
+  'It is {name} time. {n} spaces.',
+];
+
+export const BLUE_LINES = ['Blue space. +{n} coins.', 'Blue! Free money.', '+{n} coins. The audience claps politely.'];
+export const RED_LINES = ['Red space. Lose {n} coins. Ouch.', 'Red! The show keeps {n} coins.', 'Red space. Should have rolled better.'];
 export const NO_SOUP_MONEY = ['{name} cannot afford soup. Tragic. Moving on.', 'The soup looks at {name}. {name} has no money. The soup looks away.'];
 export const SOUP_GET = ['{name} got the GOLDEN SOUP! The soup has a new home.', 'SOUP SECURED. {name} is now legally a soup owner.'];
 export const SOUP_SKIP = ['{name} walked right past the soup. Bold choice.', '{name} said no to soup. I am concerned.'];

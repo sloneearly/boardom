@@ -47,3 +47,8 @@ textarea { font-family: VCR, monospace; font-size: 21px; padding: 12px; border: 
 #banner { position: fixed; bottom: 0; left: 0; right: 0; background: #d9463b; color: #fff; text-align: center; padding: 8px; font-size: 15px; display: none; z-index: 5; }
 #paused { position: fixed; inset: 0; background: rgba(20,8,30,.88); color: #fff4d6; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; z-index: 4; font-size: 40px; text-align: center; }
 #paused small { font-size: 16px; color: #e6d6ff; }
+.pads { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pad { aspect-ratio: 1.25; border: 5px solid #2a160c; border-radius: 22px 26px 20px 24px; box-shadow: 0 7px 0 #2a160c; opacity: .82; }
+.pad.lit, .pad:active { opacity: 1; transform: translateY(5px); box-shadow: 0 2px 0 #2a160c; filter: brightness(1.35); }
+.stackcv { border: 4px solid #2a160c; border-radius: 12px; touch-action: none; display: block; }
+#main > .stackcv { width: auto; max-width: 100%; }

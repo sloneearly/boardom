@@ -1,10 +1,10 @@
 // BOARDOM admin page. Connects to the TV like a phone does, but with the admin PIN,
 // and can fix things while the game is running.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=11271511';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=11271605';
 
 const $ = (id) => document.getElementById(id);
 let link = null, st = null, authed = false;
-const editing = () => document.activeElement && document.activeElement.tagName === 'INPUT' && $('panel').contains(document.activeElement);
+const editing = () => document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName) && $('panel').contains(document.activeElement);
 
 function connect(code, pin) {
   if (link) link.close();
@@ -51,7 +51,7 @@ let lastKey = '', dirty = false;
 function structKey() {
   const ended = st.step && st.step.kind === 'end';
   return JSON.stringify([st.phase, st.paused, st.step && st.step.kind, ended, st.forcedMg, st.undo > 0, st.players.length, st.players.some((p) => p.waiting),
-    st.players.map((p) => [p.id, p.name, p.bot, p.connected, p.via, p.vip, st.cur === p.id, p.waiting])]);
+    st.players.map((p) => [p.id, p.name, p.bot, p.connected, p.via, p.vip, st.cur === p.id, p.waiting, p.items.join()]), st.soups.join()]);
 }
 function update() {
   const key = structKey();
@@ -65,16 +65,21 @@ function update() {
     const pl = st.players.find((p) => p.id === inp.dataset.pid);
     if (pl && String(pl[inp.dataset.field]) !== inp.value) inp.value = pl[inp.dataset.field];
   }
-  const hint = document.getElementById('souphint'); if (hint) hint.textContent = soupHint();
+  for (const sel of document.querySelectorAll('select[data-field=pos]')) {
+    if (sel === document.activeElement) continue;
+    const pl = st.players.find((p) => p.id === sel.dataset.pid);
+    if (pl && sel.value !== pl.pos) sel.value = pl.pos;
+  }
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (dirty && st && !editing()) { lastKey = ''; update(); } }, 50));
-const soupHint = () => `The soup is on space ${st.soupIdx}. Someone locked out mid-game? Add a bot, rename it to their name, and have them join with that exact name.`;
+const soupHint = () => 'Someone locked out mid-game? Add a bot, rename it to their name, and have them join with that exact name.';
 function stepText() {
   const s = st.step;
   if (st.phase === 'lobby') return 'Lobby';
   if (st.phase === 'resume') return 'Waiting to resume';
   if (!s) return st.phase;
   const cur = st.players.find((p) => p.id === st.cur);
+  if (s.kind === 'roll') return `Turn ${s.turn} of ${st.maxTurns}: everybody is rolling`;
   if (s.kind === 'turn') return `Turn ${s.turn} of ${st.maxTurns}: ${cur ? cur.name : '?'} is moving`;
   if (s.kind === 'mg') return `Turn ${s.turn} of ${st.maxTurns}: minigame${st.mg ? ' (' + st.mg + ')' : ''}`;
   return { intro: 'Intro', awards: 'Bonus soups', end: 'Final results' }[s.kind] || s.kind;
@@ -98,6 +103,16 @@ function stepper(label, value, onSet, lo, hi, steps, pid, field) {
   return el('div', { class: 'field' }, [el('label', { text: label }), el('div', { class: 'stepper' }, [btn('-' + steps, bump(-steps)), input, btn('+' + steps, bump(steps))])]);
 }
 
+function pickSpace(pl) {
+  const sel = el('select', { 'aria-label': 'Board space', 'data-pid': pl.id, 'data-field': 'pos' }, st.spaces.map((s) => el('option', { value: s.id, text: s.label + (st.soups.includes(s.id) ? ' (SOUP)' : ''), selected: s.id === pl.pos })));
+  sel.onchange = () => cmd('set', { pid: pl.id, pos: sel.value });
+  return el('div', { class: 'field' }, [el('label', { text: 'Space' }), sel]);
+}
+function pickItem(pl) {
+  const sel = el('select', { 'aria-label': 'Give item' }, [el('option', { value: '', text: (pl.items.length ? pl.items.join(', ') : 'no items') + ' ...' }), ...st.items.map((i) => el('option', { value: i.id, text: 'Give ' + i.name })), el('option', { value: '-', text: 'Take all items away' })]);
+  sel.onchange = () => { if (sel.value === '-') cmd('set', { pid: pl.id, clearItems: true }); else if (sel.value) cmd('set', { pid: pl.id, give: sel.value }); sel.value = ''; };
+  return el('div', { class: 'field' }, [el('label', { text: 'Items' }), sel]);
+}
 function render() {
   const p = $('panel'); p.innerHTML = '';
   const inGame = !['lobby', 'resume'].includes(st.phase);
@@ -123,7 +138,7 @@ function render() {
     );
   }
   show.append(b1);
-  if (inGame) show.append(el('div', { class: 'hint', text: 'Skip the wait: answers for anyone who is taking too long. Skip this step: jumps past the current turn or minigame. Redo: replays it from its start. Undo: goes back one more step. A step is one player turn or one minigame.' }));
+  if (inGame) show.append(el('div', { class: 'hint', text: 'Skip the wait: answers for anyone who is taking too long. Skip this step: jumps past the current turn or minigame. Redo: replays it from its start. Undo: goes back one more step. A step is the group roll, one player moving, or one minigame.' }));
   p.append(show);
 
   // minigames
@@ -149,7 +164,7 @@ function render() {
       el('div', { class: 'fields' }, [
         stepper('Coins', pl.coins, (v) => cmd('set', { pid: pl.id, coins: v }), 0, 9999, 5, pl.id, 'coins'),
         stepper('Soups', pl.soups, (v) => cmd('set', { pid: pl.id, soups: v }), 0, 99, 1, pl.id, 'soups'),
-        stepper(`Space (0-${st.boardLen - 1})`, pl.pos, (v) => cmd('set', { pid: pl.id, pos: v }), 0, st.boardLen - 1, 1, pl.id, 'pos'),
+        pickSpace(pl), pickItem(pl),
       ]),
       el('div', { class: 'btns' }, [
         btn(pl.bot ? 'Give seat back to a human' : 'Replace with bot', () => cmd('bot', { pid: pl.id })),

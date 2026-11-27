@@ -7,7 +7,8 @@ OUT, TVW, TVH = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 SPEED = sys.argv[4] if len(sys.argv) > 4 else '0.3'
 BASE = 'http://localhost:8080'
 os.makedirs(OUT, exist_ok=True)
-GAMES = ['mash', 'waiting', 'quickdraw', 'boxes', 'greed', 'quip', 'janken', 'math', 'swat']
+GAMES = ['mash', 'waiting', 'quickdraw', 'boxes', 'greed', 'quip', 'janken', 'math', 'swat', 'stools', 'tug', 'copy', 'colors', 'stack', 'hotsoup', 'favorite', 'trapdoor', 'rigged', 'landing', 'orderup']
+if os.environ.get('GAMES'): GAMES = os.environ['GAMES'].split(',')
 
 OVERLAP_JS = """(() => {
   const bs = window.__boxes || [], out = [];
@@ -22,14 +23,14 @@ OVERLAP_JS = """(() => {
 })()"""
 PHONE_JS = """(() => {
   const out = [], W = innerWidth, H = innerHeight, main = document.getElementById('main');
-  const els = [...main.querySelectorAll('button, p, h1, h2, input, textarea, .big-num, .hole'), ...document.querySelectorAll('#hdr > *')].filter(e => e.offsetParent !== null);
+  const els = [...main.querySelectorAll('button, p, h1, h2, input, textarea, canvas, .big-num, .hole'), ...document.querySelectorAll('#hdr > *')].filter(e => e.offsetParent !== null);
   for (const e of els) {
     const r = e.getBoundingClientRect();
     if (r.left < -0.5 || r.right > W + 0.5) out.push('off the side: ' + e.textContent.slice(0, 30));
     if (e.scrollWidth > e.clientWidth + 1 && !e.matches('.name')) out.push('text cut off: ' + e.textContent.slice(0, 30));
   }
   const kids = [...main.children].filter(e => e.offsetParent !== null);
-  const leaf = [...main.querySelectorAll('button, p, h1, h2, input, textarea, .big-num')].filter(e => e.offsetParent !== null);
+  const leaf = [...main.querySelectorAll('button, p, h1, h2, input, textarea, canvas, .big-num')].filter(e => e.offsetParent !== null);
   for (let i = 0; i < leaf.length; i++) for (let j = i + 1; j < leaf.length; j++) {
     if (leaf[i].contains(leaf[j]) || leaf[j].contains(leaf[i])) continue;
     const a = leaf[i].getBoundingClientRect(), b = leaf[j].getBoundingClientRect();
@@ -44,7 +45,8 @@ ACT_JS = """(() => {
   if (ta && !ta.value) { ta.value = 'a suspiciously long answer about soup and wet socks, okay?!'; ta.dispatchEvent(new Event('input')); return 'typed'; }
   const holes = [...m.querySelectorAll('.hole')].filter(h => h.dataset.kind === 'z');
   const bs = [...m.querySelectorAll('button:not(:disabled)')].filter(b => !/Change character|BOT|different code|QUICK|NORMAL|LONG|PLAY AGAIN|WAIT\\.\\.\\./.test(b.textContent) && !b.closest('.heckles'));
-  const t = holes[0] || bs[Math.floor(Math.random() * bs.length)];
+  const cv = m.querySelector('.stackcv');
+  const t = holes[0] || cv || bs[Math.floor(Math.random() * bs.length)];
   if (t) t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
   return t ? 'tap' : '';
 })()"""
@@ -86,7 +88,7 @@ async def main():
             seen_ph.add(key)
             await ph.screenshot(path=f'{OUT}/ph_{size}_{len(seen_ph):03d}_{label}.png'); shots += 1
         async def ph_label(ph):
-            return await ph.evaluate("(() => { const m = document.getElementById('main'); const b = m.querySelector('.big, h2, h1, p'); const kind = m.querySelector('.whack') ? 'whack' : m.querySelector('textarea') ? 'text' : m.querySelector('.chars') ? 'pickchar' : m.querySelector('.grid') ? 'grid' + m.querySelectorAll('.grid button').length : m.querySelector('.list') ? 'list' : m.querySelector('.heckles') ? 'wait' : m.querySelector('.big') ? 'big' : 'misc'; return kind + '_' + (b ? b.textContent : '').replace(/[^A-Za-z]/g, '').slice(0, 14); })()")
+            return await ph.evaluate("(() => { const m = document.getElementById('main'); const b = m.querySelector('.big, h2, h1, p'); const kind = m.querySelector('.whack') ? 'whack' : m.querySelector('.pads') ? 'pads' : m.querySelector('.stackcv') ? 'stack' : m.querySelector('textarea') ? 'text' : m.querySelector('.chars') ? 'pickchar' : m.querySelector('.grid') ? 'grid' + m.querySelectorAll('.grid button').length : m.querySelector('.list') ? 'list' : m.querySelector('.heckles') ? 'wait' : m.querySelector('.big') ? 'big' : 'misc'; return kind + '_' + (b ? b.textContent : '').replace(/[^A-Za-z]/g, '').slice(0, 14); })()")
 
         await asyncio.sleep(0.6); await snap_tv('lobby_empty')
         # join through the real form
@@ -107,7 +109,7 @@ async def main():
         async def pump(seconds, label_prefix, until=None):
             t0 = time.time(); heckled = False
             while time.time() - t0 < seconds:
-                s = await tv.evaluate("(() => { const s = window.__state(); const d = s.mg && s.mg.data || {}; return { phase: s.phase, mg: s.mg && s.mg.id, sub: [d.state, d.stage, d.revealed ? 'rev' : '', d.round, d.q, d.zthrow ? 'thrown' : '', (d.open || []).length || '', d.answer != null ? 'ans' : '', s.mg && s.mg.countdown != null ? 'cd' : ''].join('-'), cur: s.cur, dice: s.diceSpin, say: s.sayId, paused: s.paused }; })()")
+                s = await tv.evaluate("(() => { const s = window.__state(); const d = s.mg && s.mg.data || {}; return { phase: s.phase, mg: s.mg && s.mg.id, sub: [d.state, d.stage, d.revealed ? 'rev' : '', d.round, d.q, d.zthrow ? 'thrown' : '', (d.open || []).length || '', d.answer != null ? 'ans' : '', d.boom ? 'boom' : '', d.winner != null ? 'win' : '', (d.out || []).length || '', (d.dropped || []).length || '', s.mg && s.mg.practice ? 'prac' : '', s.junction ? 'junc' : '', s.wheel ? 'wheel' : '', s.mg && s.mg.countdown != null ? 'cd' : ''].join('-'), cur: s.cur, dice: s.diceSpin, say: s.sayId, paused: s.paused }; })()")
                 lab = f"{label_prefix}{s['phase']}_{s['mg'] or ''}_{s['sub']}".replace('--', '-').strip('-_')
                 await snap_tv(lab)
                 for ph, size, name, i in phones:

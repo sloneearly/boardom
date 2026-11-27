@@ -1,0 +1,354 @@
+// How each minigame looks on the TV. The rules are in minigames.js.
+// Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
+import { gnow, SPEED } from './game.js?v=11271605';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=11271605';
+
+// The players taking part (everyone, or just the two in a duel).
+const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map(playerById).filter(Boolean) : S.players);
+export function mgPanel() { panel(40, 68, 870, 506, PAPER, 3); }
+function colX(i, n) { return 100 + (i + 0.5) * (750 / n); }
+// Names under a row of characters. With 6+ players every other name drops a line so they stay big.
+function nameUnder(p, x, y, n, i = 0) {
+  if (n > 5) txtFit(p.name, x, y + (i % 2) * 17, Math.min(170, 1500 / n - 12), 15, INK, 'center');
+  else txtFit(p.name, x, y, Math.min(150, 750 / n - 8), 16, INK, 'center');
+}
+export function drawMgIntro() {
+  const m = S.mg;
+  mgPanel();
+  panel(70, 88, 190, 40, m.color, 11); txtFit(m.tag, 165, 109, 170, 22, '#fff', 'center', 4);
+  if (m.duel) { panel(690, 88, 190, 40, '#e8553a', 12); txtFit(`DUEL: ${m.duel.pot} COINS`, 785, 109, 170, 18, '#fff', 'center', 4); }
+  else if (m.teams) { panel(690, 88, 190, 40, '#4a6fd1', 12); txt('TEAM GAME', 785, 109, 18, '#fff', 'center', 4); }
+  wobText(m.name, 475, 190, 62, m.color, 8, 4, 800);
+  let y = 262;
+  m.desc.forEach((d) => { const n = txtWrap(d, 475, y, 780, 24, INK, 'center'); y += n * 30 + 14; });
+  const ps = parts(), n = ps.length;
+  const ready = ps.filter((p) => p.ready).length;
+  txt(`Ready: ${ready} / ${n}    (answer on your phone)`, 475, 468, 20, '#8e4a24', 'center');
+  ps.forEach((p, i) => {
+    const x = 475 + (i - (n - 1) / 2) * 92;
+    if (m.teams) { ctx.beginPath(); ctx.ellipse(x, 558, 30, 10, 0, 0, 7); ctx.fillStyle = m.teams[0].includes(p.id) ? '#d9463b' : '#4a6fd1'; ctx.fill(); }
+    drawBlob(x, 556, 42, p.char, { hop: p.ready, alpha: p.ready ? 1 : 0.45 });
+  });
+}
+export function drawCountdown() {
+  const c = S.mg.countdown; if (c == null) return;
+  ctx.fillStyle = 'rgba(20,8,30,.45)'; ctx.fillRect(0, 0, W, H);
+  quiet(() => wobText(c === 0 ? 'GO!' : String(c), 475, 330, 200, c === 0 ? '#5bb04a' : '#fff4d6', 16, c));
+}
+function timeBar(left, dur, y) {
+  const k = Math.max(0, Math.min(1, left / dur));
+  wobRect(80, y, 790, 18, 99, 1); fillStroke('#e8d3b0', 3);
+  if (k > 0.004) { wobRect(80, y, 790 * k, 18, 98, 1); fillStroke(k < 0.25 ? '#d9463b' : '#5bb04a', 3); }
+}
+export function drawMg() {
+  const m = S.mg, d = m.data || {};
+  mgPanel();
+  txt(m.name, 475, 92, 22, m.color, 'center', 4, INK);
+  const ps = parts(), n = ps.length;
+  const cx = (i) => colX(i, n);
+  if (m.practice) { panel(700, 80, 190, 30, '#f0b429', 13); txt('PRACTICE ROUND', 795, 96, 15, INK, 'center'); }
+  if (m.id === 'mash' || m.id === 'swat') {
+    const vals = m.id === 'mash' ? d.taps || {} : d.scores || {};
+    const max = Math.max(m.id === 'mash' ? 50 : 20, ...Object.values(vals));
+    timeBar(d.left ?? 0, d.duration || 1, 114);
+    txt(m.id === 'swat' ? 'Tap the Zimblorts on your phone! Avoid bombs!' : 'MASH MASH MASH MASH MASH', 475, 152, 18, '#8e4a24', 'center');
+    ps.forEach((p, i) => {
+      const v = vals[p.id] || 0, h = Math.max(0, v) / max * 200, x = cx(i);
+      wobRect(x - 28, 510 - h, 56, h, i, 2); fillStroke(charById(p.char).color, 3);
+      drawBlob(x, 510 - h, 44, p.char, { hop: true });
+      txt(String(v), x, 510 - h - 96, 26, INK, 'center');
+      nameUnder(p, x, 534, n, i);
+    });
+  }
+  if (m.id === 'waiting') {
+    const el = d.start != null ? (gnow() - d.start) / SPEED : 0;
+    const hidden = el > d.hideAfter && !d.revealed;
+    wobText(d.revealed ? ((d.target || 10000) / 1000).toFixed(2) : hidden ? '?.??' : (el / 1000).toFixed(2), 475, 215, 110, hidden ? '#8a5bd1' : '#3f7fd1', 10);
+    txt(hidden ? 'The timer is hiding. You are on your own.' : d.revealed ? 'That was the target. How did you do?' : 'Memorize the rhythm...', 475, 310, 20, INK, 'center');
+    ps.forEach((p, i) => {
+      const x = cx(i); const st = d.stops && d.stops[p.id];
+      if (st != null) txt(d.revealed ? (st / 1000).toFixed(2) + 's' : 'STOPPED', x, 400, d.revealed ? (n > 6 ? 19 : 24) : 15, d.revealed ? (Math.abs(st - (d.target || 10000)) < 500 ? '#2faa4a' : '#d9463b') : '#8e4a24', 'center');
+      drawBlob(x, 510, 48, p.char, { hop: st == null });
+      nameUnder(p, x, 536, n, i);
+    });
+  }
+  if (m.id === 'quickdraw') {
+    txt(`ROUND ${d.round || 1} / ${d.rounds || 3}`, 475, 128, 20, '#8e4a24', 'center');
+    if (d.state === 'wait') wobText('WAIT...', 475, 230, 104, '#8e4a24', 10);
+    else if (d.state === 'draw') { ctx.fillStyle = 'rgba(91,176,74,.25)'; ctx.fillRect(44, 72, 862, 498); wobText('DRAW!!!', 475, 230, 120, '#2faa4a', 12); }
+    else if (d.state === 'done') {
+      const wn = playerById(d.winner);
+      wobText(wn ? `${wn.name} WINS!` : 'NOBODY?!', 475, 220, 60, wn ? '#d9463b' : '#8e4a24', 8, 0, 800);
+      if (wn) txt(`${d.reaction} ms`, 475, 290, 24, INK, 'center');
+    }
+    ps.forEach((p, i) => {
+      const x = cx(i); const foul = (d.fouls || []).includes(p.id), pts = (d.points || {})[p.id] || 0;
+      txt(pts ? '*'.repeat(pts) : '-', x, 372, 28, '#f0b429', 'center', 4);
+      if (foul) txtFit('TOO EARLY', x, 404, 750 / n - 8, 15, '#d9463b', 'center');
+      drawBlob(x, 510, 48, p.char, { hop: d.state === 'draw' && !foul, alpha: foul ? 0.4 : 1, mood: foul ? 'sad' : '' });
+      nameUnder(p, x, 536, n, i);
+    });
+  }
+  if (m.id === 'boxes') {
+    const cnt = d.count || 4, bw = 760 / cnt;
+    for (let i = 0; i < cnt; i++) {
+      const x = 95 + i * bw + bw / 2, open = (d.open || []).includes(i), v = open && d.values ? d.values[i] : null;
+      ctx.save(); ctx.translate(x, 210 + (open ? 0 : Math.sin(t * 4 + i) * 4));
+      wobRect(-52, -52, 104, 104, 200 + i, 3); fillStroke(open ? (v < 0 ? '#3a2a2a' : '#fff4d6') : '#c86a32', 4);
+      if (!open) { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-52, 0); ctx.lineTo(52, 0); ctx.stroke(); txt(String(i + 1), 0, -24, 32, '#fff4d6', 'center', 5); }
+      else if (v < 0) { txt('BOOM', 0, -14, 28, '#ff5a4a', 'center', 5); txt(String(v), 0, 22, 26, '#fff', 'center'); }
+      else txt(v > 0 ? '+' + v : 'zip', 0, 0, v > 0 ? 42 : 28, v > 0 ? '#2faa4a' : '#8e4a24', 'center');
+      ctx.restore();
+      // everyone who picked this box lines up under it, in rows of 3
+      const pickers = ps.filter((p) => d.picks && d.picks[p.id] === i);
+      const per = Math.max(1, Math.min(3, Math.floor(bw / 38)));
+      pickers.forEach((p, k) => {
+        const row = Math.floor(k / per), inRow = Math.min(per, pickers.length - row * per), col = k % per;
+        drawBlob(x + (col - (inRow - 1) / 2) * 38, 330 + row * 56, 32, p.char, { hop: !open });
+      });
+    }
+    const waiting = ps.filter((p) => !d.picks || d.picks[p.id] == null).map((p) => p.name);
+    txtFit(waiting.length ? 'Still picking: ' + waiting.join(', ') : 'Everyone picked. Here we go.', 475, 548, 800, 18, INK, 'center');
+  }
+  if (m.id === 'greed') {
+    txt('Unique numbers pay out. Matching numbers pay zero.', 475, 140, 20, INK, 'center');
+    const counts = {}; if (d.revealed) for (const v of Object.values(d.picks || {})) counts[v] = (counts[v] || 0) + 1;
+    const bs = Math.min(80, 750 / n - 14);
+    ps.forEach((p, i) => {
+      const x = cx(i), v = d.picks && d.picks[p.id];
+      ctx.save(); ctx.translate(x, 290);
+      wobRect(-bs / 2, -bs / 2, bs, bs, 300 + i, 2); fillStroke(d.revealed ? (counts[v] > 1 ? '#d9463b' : '#5bb04a') : v != null ? '#f0b429' : '#e8d3b0', 4);
+      txt(d.revealed ? String(v) : v != null ? 'OK' : '...', 0, 2, d.revealed ? bs * 0.5 : bs * 0.3, '#fff', 'center', 4);
+      ctx.restore();
+      drawBlob(x, 490, 52, p.char, { hop: d.revealed && counts[v] === 1, mood: d.revealed && counts[v] > 1 ? 'sad' : '' });
+      nameUnder(p, x, 518, n, i);
+    });
+  }
+  if (m.id === 'quip') {
+    const lines = wrap(d.prompt || '', 780, 28);
+    lines.forEach((l, i) => txt(l, 475, 136 + i * 34, 28, '#d9463b', 'center'));
+    const top = 136 + lines.length * 34 + 6;
+    if (d.stage === 'write') {
+      txt(`Answers in: ${d.written || 0} / ${ps.length}`, 475, 320, 28, INK, 'center');
+      txt('Type your funniest answer on your phone!', 475, 366, 20, '#8e4a24', 'center');
+      ps.forEach((p, i) => drawBlob(cx(i), 520, 44, p.char, { hop: true }));
+    } else if (d.answers) {
+      const k = d.answers.length, cols = k > 4 ? 2 : 1, rows = Math.ceil(k / cols);
+      const bottom = d.stage === 'vote' ? 536 : 560;
+      const bw = cols === 2 ? 400 : 800, bh = Math.min(84, (bottom - top) / rows - 8);
+      const best = Math.max(...d.votes);
+      d.answers.forEach((a, i) => {
+        const col = i % cols, row = Math.floor(i / cols);
+        const x = 75 + col * (bw + 10), y = top + row * (bh + 8);
+        const reveal = d.stage === 'reveal';
+        panel(x, y, bw, bh, reveal && d.votes[i] === best && best > 0 ? '#fff3a8' : '#fff', 400 + i);
+        const tw = bw - 24 - (reveal ? 140 : 0);
+        if (reveal) {
+          const au = playerById(d.authors[i]);
+          if (au) { txt(au.name + ' wrote:', x + 12, y + 14, 12, '#8e4a24'); drawBlob(x + bw - 118, y + bh / 2 + 18, Math.min(36, bh * 0.5), au.char, {}); }
+          txtMid(a.text, x + 12, y + bh / 2 + 9, tw, 17, bh >= 70 ? 2 : 1, INK);
+          txt(d.votes[i] + (d.votes[i] === 1 ? ' vote' : ' votes'), x + bw - 12, y + bh / 2, 15, '#d9463b', 'right');
+        } else txtMid(a.text, x + 12, y + bh / 2, tw, 18, bh >= 60 ? 3 : 2, INK);
+      });
+      if (d.stage === 'vote') txt(`Votes in: ${d.voted || 0} / ${ps.length}`, 475, 554, 18, '#8e4a24', 'center');
+    }
+  }
+  if (m.id === 'janken') {
+    const ICON = { rock: 'ROCK', paper: 'PAPER', scissors: 'SCISSORS' };
+    txt(`ROUND ${d.round || 1}`, 150, 128, 22, '#8e4a24', 'center');
+    drawHosto(475, 268, 62, !d.zthrow);
+    panel(370, 336, 210, 46, '#fff', 8); txt(d.zthrow ? ICON[d.zthrow] : 'thinking...', 475, 360, 22, '#8a5bd1', 'center');
+    ps.forEach((p, i) => {
+      const x = cx(i), out = d.out && d.out[p.id] != null, th = d.throws && d.throws[p.id];
+      txtFit(out ? 'OUT' : th ? (d.zthrow ? ICON[th] : 'LOCKED') : '...', x, 424, 750 / n - 8, 16, out ? '#d9463b' : INK, 'center');
+      drawBlob(x, 510, 44, p.char, { alpha: out ? 0.35 : 1, mood: out ? 'sad' : '', hop: !out && !th });
+      nameUnder(p, x, 534, n, i);
+    });
+  }
+  if (m.id === 'math') {
+    txt(`QUESTION ${d.q || 1} / ${d.total || 5}`, 475, 128, 20, '#8e4a24', 'center');
+    wobText((d.question || '') + ' = ' + (d.answer != null ? d.answer : '?'), 475, 230, 76, '#3fb0a8', 9);
+    ps.forEach((p, i) => {
+      const x = cx(i), ok = d.answer != null && (d.correct || []).includes(p.id);
+      txtFit(((d.points || {})[p.id] || 0) + ' pts', x, 400, 750 / n - 8, 20, ok ? '#2faa4a' : INK, 'center');
+      drawBlob(x, 510, 48, p.char, { hop: ok });
+      nameUnder(p, x, 536, n, i);
+    });
+  }
+  const lab = (text, x, y, color = INK, size = 15) => txtFit(text, x, y, 750 / n - 8, size, color, 'center');
+  if (m.id === 'stack') {
+    const vals = d.scores || {}, max = Math.max(10, ...Object.values(vals));
+    timeBar(d.left ?? 0, d.duration || 1, 114);
+    txt('Tap to drop the can. Miss and your tower is done.', 475, 152, 18, '#8e4a24', 'center');
+    ps.forEach((p, i) => {
+      const v = vals[p.id] || 0, x = cx(i), bw = Math.min(56, 750 / n - 24);
+      for (let k = 0; k < v; k++) { const h = 200 / max; wobRect(x - bw / 2, 510 - (k + 1) * h, bw, h - 2, i * 7 + k, 1); fillStroke(k % 2 ? '#f0c22a' : '#e8553a', 2); }
+      const top = 510 - v * (200 / max);
+      drawBlob(x, top, 40, p.char, { hop: true });
+      txt(String(v), x, top - 90, 24, INK, 'center');
+      nameUnder(p, x, 534, n, i);
+    });
+  }
+  if (m.id === 'stools') {
+    const music = d.state === 'music';
+    txt(`ROUND ${d.round || 1}`, 150, 128, 20, '#8e4a24', 'center');
+    txt(`${d.stools || 0} stool${d.stools === 1 ? '' : 's'} for ${(d.alive || []).length}`, 800, 128, 18, '#8e4a24', 'center');
+    wobText(music ? 'MUSIC...' : d.state === 'stop' ? 'SIT!!!' : 'TIME!', 475, 220, music ? 84 : 110, music ? '#8a5bd1' : d.state === 'stop' ? '#2faa4a' : '#8e4a24', 10);
+    if (music) for (let k = 0; k < 5; k++) { const nx = 170 + k * 150, ny = 300 + Math.sin(t * 5 + k * 1.7) * 14; ctx.beginPath(); ctx.ellipse(nx, ny, 9, 7, -0.4, 0, 7); fillStroke('#8a5bd1', 2); ctx.beginPath(); ctx.moveTo(nx + 8, ny - 2); ctx.lineTo(nx + 8, ny - 30); ctx.lineTo(nx + 20, ny - 24); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); }
+    ps.forEach((p, i) => {
+      const x = cx(i), out = d.out && d.out[p.id] != null, early = (d.early || []).includes(p.id), si = (d.sat || []).indexOf(p.id), seated = si >= 0 && si < d.stools;
+      const text = out ? 'OUT' : early ? 'TOO EARLY' : si >= 0 ? (seated ? 'SAT' : 'NO STOOL') : '';
+      if (text) lab(text, x, 410, out || early || (si >= 0 && !seated) ? '#d9463b' : '#2faa4a');
+      if (seated) { wobRect(x - 22, 500, 44, 9, i, 1); fillStroke('#c8803a', 3); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 16, 509); ctx.lineTo(x - 19, 522); ctx.moveTo(x + 16, 509); ctx.lineTo(x + 19, 522); ctx.stroke(); }
+      drawBlob(x, seated ? 500 : 512, 44, p.char, { hop: music && !out && !early, alpha: out ? 0.35 : 1, mood: out || early ? 'sad' : '' });
+      nameUnder(p, x, 538, n, i);
+    });
+  }
+  if (m.id === 'tug') {
+    const [red, blue] = m.teams || [[], []];
+    timeBar(d.left ?? 0, d.duration || 1, 114);
+    txt('RED TEAM', 190, 160, 24, '#d9463b', 'center'); txt('BLUE TEAM', 760, 160, 24, '#4a6fd1', 'center');
+    const px = 475 + (d.pos || 0) * 250;
+    ctx.strokeStyle = '#8e4a24'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(110, 318); ctx.lineTo(840, 318); ctx.stroke();
+    for (const [gx, col] of [[225, '#d9463b'], [725, '#4a6fd1']]) { ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(gx, 250); ctx.lineTo(gx, 370); ctx.stroke(); ctx.setLineDash([]); }
+    quiet(() => drawSoup(px, 300, 64, false));
+    if (d.winner) wobText(d.winner === 'tie' ? 'A TIE?!' : d.winner.toUpperCase() + ' WINS!', 475, 222, 56, d.winner === 'red' ? '#d9463b' : d.winner === 'blue' ? '#4a6fd1' : '#8e4a24', 8);
+    const side = (ids, x0, dir, col) => ids.forEach((id, k) => {
+      const p = playerById(id); if (!p) return; const x = x0 + dir * k * 78;
+      ctx.beginPath(); ctx.ellipse(x, 472, 30, 10, 0, 0, 7); ctx.fillStyle = col; ctx.fill();
+      drawBlob(x, 470, 44, p.char, { hop: !d.winner });
+      txt(String((d.taps || {})[id] || 0), x, 392, 20, INK, 'center');
+      txtFit(p.name, x, 500 + (k % 2) * 17, 144, 14, INK, 'center');
+    });
+    side(red, 100, 1, '#d9463b'); side(blue, 850, -1, '#4a6fd1');
+  }
+  if (m.id === 'copy') {
+    const PADC = ['#d9463b', '#4a6fd1', '#2faa4a', '#f0b429'];
+    txt(`ROUND ${d.round || 1}: ${(d.seq || []).length} pads`, 475, 128, 20, '#8e4a24', 'center');
+    if (d.state === 'input') timeBar(d.left ?? 0, d.duration || 1, 146);
+    for (let i = 0; i < 4; i++) {
+      const x = 475 + (i % 2 ? 66 : -66), y = 228 + (i > 1 ? 78 : 0), on = d.lit === i;
+      ctx.globalAlpha = on ? 1 : 0.32; wobRect(x - 58, y - 33, 116, 66, 700 + i, on ? 4 : 2); fillStroke(PADC[i], on ? 6 : 3); ctx.globalAlpha = 1;
+    }
+    txt(d.state === 'show' ? 'WATCH...' : d.state === 'input' ? 'Your turn! Repeat it on your phone.' : 'Time!', 475, 368, 20, INK, 'center');
+    ps.forEach((p, i) => {
+      const x = cx(i), out = d.out && d.out[p.id] != null, bad = (d.failed || []).includes(p.id), pr = (d.prog || {})[p.id];
+      lab(out ? 'OUT' : bad ? 'WRONG' : pr != null && d.state !== 'show' ? `${pr} / ${d.seq.length}` : '', x, 418, out || bad ? '#d9463b' : pr >= (d.seq || []).length ? '#2faa4a' : INK, 18);
+      drawBlob(x, 510, 46, p.char, { alpha: out ? 0.35 : 1, mood: out || bad ? 'sad' : '', hop: pr >= (d.seq || []).length });
+      nameUnder(p, x, 536, n, i);
+    });
+  }
+  if (m.id === 'colors') {
+    txt(`QUESTION ${d.q || 1} / ${d.total || 6}`, 475, 128, 20, '#8e4a24', 'center');
+    if (d.word) wobText(d.word, 475, 228, 104, d.ink, 10);
+    txt(d.answer ? 'It was printed in ' + d.answer + '.' : 'Tap the color it is PRINTED in. Not what it says.', 475, 318, 20, INK, 'center');
+    ps.forEach((p, i) => {
+      const x = cx(i), ok = d.answer != null && (d.correct || []).includes(p.id);
+      lab(((d.points || {})[p.id] || 0) + ' pts', x, 400, ok ? '#2faa4a' : INK, 20);
+      drawBlob(x, 510, 48, p.char, { hop: ok });
+      nameUnder(p, x, 536, n, i);
+    });
+  }
+  if (m.id === 'hotsoup') {
+    txt(`POT ${d.round || 1}`, 150, 128, 20, '#8e4a24', 'center');
+    txt(`passes: ${d.passes || 0}`, 800, 128, 18, '#8e4a24', 'center');
+    if (d.boom) wobText('SPLASH!', 475, 345, 76, '#e8553a', 10);
+    else txt((d.heat || 0) > 0.45 ? 'It is getting REALLY hot...' : 'Pass it! Pass it!', 475, 345, 22, '#8e4a24', 'center');
+    ps.forEach((p, i) => {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2, x = 475 + Math.cos(a) * 330, y = 372 + Math.sin(a) * 128;
+      const out = d.out && d.out[p.id] != null, hold = d.holder === p.id && !d.boom;
+      drawBlob(x, y, 44, p.char, { alpha: out ? 0.35 : 1, mood: out ? 'sad' : '', hop: hold });
+      txtFit(out ? 'SOUPED' : p.name, x, y + 16, 150, 14, out ? '#d9463b' : INK, 'center');
+      if (d.holder === p.id) {
+        const sh = (d.heat || 0) * 5, jx = (hash(i, boil()) - 0.5) * sh * 2, jy = (hash(i + 9, boil()) - 0.5) * sh * 2;
+        const py = y - 78 + jy - (hold ? Math.abs(Math.sin(t * 7)) * 8 : 0);
+        wobRect(x - 24 + jx, py - 12, 48, 26, 800, 1.5); fillStroke(d.boom ? '#55506a' : '#e8553a', 3);
+        ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 24 + jx, py - 4); ctx.lineTo(x - 32 + jx, py - 4); ctx.moveTo(x + 24 + jx, py - 4); ctx.lineTo(x + 32 + jx, py - 4); ctx.stroke();
+        if (!d.boom) for (let k = 0; k < 3; k++) { ctx.strokeStyle = 'rgba(42,22,12,.45)'; ctx.lineWidth = 2; ctx.beginPath(); const sx = x - 12 + k * 12 + jx, sy = py - 16 - ((t * 30 + k * 9) % 16); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + 5, sy - 6, sx, sy - 12); ctx.stroke(); }
+      }
+    });
+  }
+  if (m.id === 'favorite') {
+    const picked = Object.keys(d.acts || {}).length;
+    drawHosto(150, 250, 62, !!d.rule && !d.winners);
+    if (d.rule) txtMid(d.rule, 560, 240, 600, 24, 4, '#8a5bd1', 'center');
+    else { wobText(picked >= n ? 'HMMMM...' : 'IMPRESS ME', 560, 220, 70, '#8a5bd1', 9); txt(picked >= n ? 'The host is deciding. Unfairly.' : `Answers in: ${picked} / ${n}`, 560, 300, 20, INK, 'center'); }
+    ps.forEach((p, i) => {
+      const x = cx(i), act = (d.acts || {})[p.id], win = d.winners && d.winners.includes(p.id);
+      if (d.winners) lab(win ? 'FAVORITE!' : 'meh', x, 396, win ? '#2faa4a' : '#8e4a24', 16);
+      lab(act ? (picked >= n ? act : 'OK') : '...', x, 424, INK, 14);
+      drawBlob(x, 510, 46, p.char, { hop: !!win, alpha: d.winners && !win ? 0.5 : 1 });
+      nameUnder(p, x, 536, n, i);
+    });
+  }
+  if (m.id === 'trapdoor' || m.id === 'rigged') {
+    const trap = m.id === 'trapdoor', cnt = trap ? d.tiles || 6 : d.slices || 6, bw = 780 / cnt;
+    const COL = ['#d9463b', '#f0b429', '#4a6fd1', '#5bb04a', '#e86fa8', '#8a5bd1'];
+    const reveal = trap ? true : d.revealed;
+    txt(trap ? `ROUND ${d.round || 1}` : 'Fewest bets wins', trap ? 150 : 475, 128, 20, '#8e4a24', 'center');
+    for (let i = 0; i < cnt; i++) {
+      const x = 85 + i * bw + bw / 2, gone = trap && d.dropped && d.dropped.includes(i), wins = !trap && d.win && d.win.includes(i);
+      if (trap) { wobRect(x - 54, 300, 108, 34, 600 + i, 2); fillStroke(gone ? '#1a0e08' : '#c8803a', 4); if (!gone) txt(String(i + 1), x, 318, 20, '#fff4d6', 'center', 4); }
+      else { wobRect(x - 54, 170, 108, 70, 600 + i, 2); fillStroke(COL[i], wins ? 7 : 4, wins ? '#2faa4a' : INK); txt(String(i + 1), x, 206, 34, '#fff', 'center', 5); if (wins) txt('WINS', x, 262, 18, '#2faa4a', 'center'); }
+      const here = reveal ? ps.filter((p) => d.picks && d.picks[p.id] === i && !(d.out && d.out[p.id] != null && d.out[p.id] < d.round)) : [];
+      here.forEach((p, k) => {
+        const per = 3, row = Math.floor(k / per), inRow = Math.min(per, here.length - row * per), col = k % per;
+        const bx = x + (col - (inRow - 1) / 2) * 36;
+        if (trap) drawBlob(bx, (gone ? 372 : 304) - row * 46 * (gone ? -1 : 1), 32, p.char, { alpha: gone ? 0.4 : 1, mood: gone ? 'sad' : '', hop: !gone && !!d.dropped });
+        else drawBlob(bx, 330 + row * 52, 32, p.char, { hop: !!wins });
+      });
+    }
+    const waiting = ps.filter((p) => (!d.picks || d.picks[p.id] == null) && !(d.out && d.out[p.id] != null)).map((p) => p.name);
+    const outs = trap ? ps.filter((p) => d.out && d.out[p.id] != null && d.out[p.id] < d.round) : [];
+    outs.forEach((p, k) => drawBlob(110 + k * 44, 500, 28, p.char, { alpha: 0.35, mood: 'sad' }));
+    if (outs.length) txt('fell earlier', 110 + outs.length * 44 + 40, 486, 13, '#8e4a24');
+    txtFit(!reveal ? `Bets locked in: ${Object.keys(d.picks || {}).length} / ${n}` : waiting.length ? 'Still picking: ' + waiting.join(', ') : trap ? (d.dropped ? 'Look out below!' : 'Everyone picked. Hold on...') : 'The bets are in.', 475, 548, 800, 18, INK, 'center');
+  }
+  if (m.id === 'landing') {
+    const el = d.start != null ? (gnow() - d.start) / SPEED : 0;
+    const alt = d.done ? 0 : Math.max(0, Math.round(1000 * (1 - el / (d.dur || 1))));
+    txt(`DROP ${d.drop || 1} / ${d.drops || 1}`, 150, 128, 20, '#8e4a24', 'center');
+    txt(d.done ? 'GROUND' : alt + ' m', 475, 132, 26, alt < 250 ? '#d9463b' : '#3f7fd1', 'center');
+    ctx.strokeStyle = '#5bb04a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(70, 508); ctx.lineTo(880, 508); ctx.stroke();
+    ps.forEach((p, i) => {
+      const x = cx(i), op = d.opened ? d.opened[p.id] : undefined, splat = op === 0;
+      const a = op != null ? op : alt, y = 250 + (1 - a / 1000) * 256;
+      if (op > 0) { ctx.beginPath(); ctx.arc(x, y - 62, 30, Math.PI, 0); ctx.closePath(); fillStroke(charById(p.char).color, 3); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 30, y - 62); ctx.lineTo(x, y - 30); ctx.lineTo(x + 30, y - 62); ctx.stroke(); }
+      if (splat) { ctx.beginPath(); ctx.ellipse(x, 505, 34, 8, 0, 0, 7); fillStroke(charById(p.char).color, 3); lab('SPLAT', x, 478, '#d9463b', 16); }
+      else { quiet(() => drawBlob(x, y, 40, p.char, { mood: op == null && a < 200 ? 'sad' : '' })); if (op > 0 && d.done) lab(op + ' m', x, Math.min(470, y + 22), '#2faa4a', 15); }
+      nameUnder(p, x, 536, n, i);
+    });
+  }
+  if (m.id === 'orderup') {
+    const len = (d.order || []).length, cw = Math.min(140, 760 / Math.max(1, len));
+    txt(d.state === 'show' ? 'Memorize this order!' : d.state === 'input' ? 'What was the order? Tap it out on your phone.' : 'The order was:', 475, 132, 20, '#8e4a24', 'center');
+    (d.order || []).forEach((f, i) => {
+      const x = 475 + (i - (len - 1) / 2) * cw, hide = d.state === 'input';
+      wobRect(x - cw / 2 + 6, 180, cw - 12, 110, 500 + i, 2); fillStroke(hide ? '#e8d3b0' : '#fff3a8', 4);
+      txt(String(i + 1), x, 200, 16, '#8e4a24', 'center');
+      txtFit(hide ? '?' : f, x, 246, cw - 28, hide ? 44 : 28, hide ? '#b09a7a' : INK, 'center');
+    });
+    ps.forEach((p, i) => {
+      const x = cx(i), bad = (d.failed || []).includes(p.id), fin = (d.finished || []).includes(p.id);
+      if (d.state !== 'show') lab(bad ? 'WRONG' : fin ? 'PERFECT' : `${(d.prog || {})[p.id] || 0} / ${len}`, x, 418, bad ? '#d9463b' : fin ? '#2faa4a' : INK, 16);
+      drawBlob(x, 510, 46, p.char, { hop: fin, mood: bad ? 'sad' : '' });
+      nameUnder(p, x, 536, n, i);
+    });
+  }
+}
+export function drawResults() {
+  mgPanel();
+  wobText(S.mg.duel ? 'DUEL RESULT' : 'RESULTS', 475, 122, 56, S.mg.color, 8);
+  if (S.mg.betWinners) txtFit('Side bets paid +3 to: ' + S.mg.betWinners.join(', '), 475, 556, 800, 16, '#4a6fd1', 'center');
+  const rs = S.mg.results || [];
+  const step = Math.min(56, 360 / Math.max(1, rs.length));
+  rs.forEach((r, i) => {
+    const p = playerById(r.pid); if (!p) return;
+    const y = 190 + i * step;
+    drawBlob(150, y + 16, Math.min(34, step * 0.66), p.char, { hop: i === 0 });
+    txtFit(p.name, 190, y, 220, 22, INK);
+    txtFit(r.label, 590, y, 300, 18, '#8e4a24', 'center');
+    txt((r.delta >= 0 ? '+' : '') + r.delta, 850, y, 26, r.delta > 0 ? '#2faa4a' : r.delta < 0 ? '#d9463b' : '#8e4a24', 'right');
+  });
+}
+void W; void H; void CREAM; void wrap; void txtWrap;

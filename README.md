@@ -13,6 +13,43 @@ A party board game hosted by Hosto Mosto. The TV shows the board, everyone plays
 
 Nothing to install. Phones do not need to be on the same Wi-Fi as the TV.
 
+## How a game goes
+
+The board is **The Backlot**, Hosto Mosto's studio lot. Most Golden Soup after the last turn wins. Coins break ties.
+
+Each turn:
+
+1. **Everybody rolls at once** on their phones. You can use an item first.
+2. Tokens move one at a time. At a fork you pick the way on your phone.
+3. Everyone plays a **minigame**. The first time a game shows up you get a how-to card and can ask for a practice round.
+
+While you wait you can heckle and place a side bet on who wins the next minigame.
+
+Things on the board:
+
+| Space | What it does |
+| --- | --- |
+| Blue / red / gold | Gain 3 coins / lose 3 coins / gain 8 coins (gold is only up on the Catwalk) |
+| Golden Soup | Walk past it and you can buy one for 20 coins. Then it moves, and the Tax Man takes its old spot |
+| Tax Man | Walk past him and he takes 5 coins for the Bank |
+| ? | Random event |
+| Item | The Intern hands you a free random item. You can hold 2 |
+| Shop (Craft Services) | Walk past and you can buy an item |
+| Duel | Pick a rival. You both put coins in. Winner of a quick minigame takes the pot |
+| Wheel | Spin the Wheel of Whatever. Pure luck |
+| Bank | Walk past: pay 2 coins in. Land on it: take everything |
+| Cannon | Pay 5 coins to fly across the lot |
+| Trapdoor | Drops you somewhere random |
+| Director | Closes Main Street or Middle Street at the first fork, or opens both |
+| Light switch | Each pass counts the Spotlight down. At zero, everyone on Middle Street loses half their coins |
+| Zimblort | Shady deals |
+
+Routes: **Main Street** is the outer loop. **Middle Street** cuts through the lot. A ladder leads up to **the Catwalk**, which has gold spaces and two places to jump off.
+
+Items: Double Dice, Slow Dice (choose 1 to 3), Banana Peel (trap a space), Swapper (trade places), Thief Glove (steal 7 coins), Soup Magnet (warp next to the soup), Shield (blocks one bad thing).
+
+There are 20 minigames so far. The last 3 turns double every coin space.
+
 ## TV keys
 
 | Key | What it does |
@@ -37,7 +74,7 @@ Nothing to install. Phones do not need to be on the same Wi-Fi as the TV.
 
 Open **sloneearly.github.io/boardom/admin** on any phone or laptop. Press **P** on the TV to see the room code and PIN.
 
-You can: pause, skip a stuck wait, skip or redo the current step, undo the last step, force the next minigame or play one right now, end the game, edit any player's coins, soups, board space and name, hand a seat to a bot (or back), kick, add a bot mid-game, and make the host say something.
+You can: pause, skip a stuck wait, skip or redo the current step, undo the last step, force the next minigame or play one right now, end the game, edit any player's coins, soups, board space, items and name, hand a seat to a bot (or back), kick, add a bot mid-game, and make the host say something.
 
 The PIN is random for every room. To use your own, open the TV page as `/tv/?pin=1234`.
 
@@ -62,8 +99,11 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | File | What it is |
 | --- | --- |
 | `index.html`, `js/phone.js`, `css/phone.css` | Phone controller |
-| `tv/index.html`, `js/tv.js` | TV screen: drawing, sound |
-| `js/game.js` | All rules, minigames, bots, saving, admin commands |
+| `tv/index.html`, `js/tv.js` | TV screen: lobby, HUD, sound, end screens |
+| `js/tv_board.js`, `js/tv_mg.js`, `js/draw.js` | TV drawing: the board, the minigames, shared drawing tools |
+| `js/game.js` | Rules, turns, items, bots, saving, admin commands |
+| `js/board.js` | The Backlot map: spaces, paths, forks. Edit to change the board |
+| `js/minigames.js` | Every minigame. Add a new one here |
 | `js/net.js` | Room codes and connections |
 | `js/content.js` | Characters, jokes, host lines, prompts. Edit freely |
 | `admin/`, `js/admin.js` | Admin page |
