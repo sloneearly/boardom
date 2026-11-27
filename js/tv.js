@@ -1,8 +1,8 @@
 // BOARDOM TV screen. Runs the game (game.js) and draws it on one 1280x720 canvas
 // in a wobbly hand-drawn style. Everything scales to the window.
-import * as Game from './game.js';
-import { gnow, SPEED } from './game.js';
-import { HOST_NAME } from './content.js';
+import * as Game from './game.js?v=11271511';
+import { gnow, SPEED } from './game.js?v=11271511';
+import { HOST_NAME } from './content.js?v=11271511';
 
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

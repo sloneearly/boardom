@@ -1,8 +1,8 @@
 // BOARDOM game host. Runs inside the TV browser tab and is the single source of truth.
 // Phones and the admin page are thin clients: the host sends each one a "view" to show,
 // and they send back inputs.
-import * as C from './content.js';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js';
+import * as C from './content.js?v=11271511';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=11271511';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
