@@ -3,11 +3,11 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=11271605';
-import { HOST_NAME, ITEMS } from './content.js?v=11271605';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, drawBlob, drawHosto, drawSoup } from './draw.js?v=11271605';
-import { drawBoard, drawWheel, drawLegend, tokenScreen } from './tv_board.js?v=11271605';
-import { mgPanel, drawMgIntro, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=11271605';
+import * as Game from './game.js?v=11271610';
+import { HOST_NAME, ITEMS } from './content.js?v=11271610';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, drawBlob, drawHosto, drawSoup } from './draw.js?v=11271610';
+import { drawBoard, drawWheel, drawLegend, tokenScreen } from './tv_board.js?v=11271610';
+import { mgPanel, drawMgIntro, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=11271610';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -115,7 +115,7 @@ function drawTopBar() {
   panel(20, 12, 200, 40, CREAM, 4);
   txt(`TURN ${Math.max(1, Math.min(S.turn, S.maxTurns))} / ${S.maxTurns}`, 120, 33, 22, INK, 'center');
   if (S.frenzy) { panel(236, 12, 300, 40, '#d9463b', 5); txt('LAST 3 TURNS: DOUBLE SPACES', 386, 33, 16, '#fff', 'center'); }
-  if (S.phase === 'board' && S.dice != null && !S.wheel) { panel(716, 12, 194, 40, '#fff', 7); txt('MOVES LEFT', 728, 33, 18, INK); txt(String(S.dice), 886, 33, 26, '#d9463b', 'center'); }
+  if (S.phase === 'board' && S.dice > 0 && !S.wheel) { panel(716, 12, 194, 40, '#fff', 7); txt('MOVES LEFT', 728, 33, 18, INK); txt(String(S.dice), 886, 33, 26, '#d9463b', 'center'); }
   if (S.phase === 'roll') {
     const n = S.players.filter((p) => p.roll != null).length;
     ctx.fillStyle = 'rgba(20,8,30,.5)'; ctx.fillRect(0, 232, 925, 150);

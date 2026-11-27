@@ -1,5 +1,5 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=11271605';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=11271610';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
