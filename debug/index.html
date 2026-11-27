@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/icon.svg">
+<title>BOARDOM debug: TV + fake phones</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0f0820; color: #f1e6ff; font: 14px system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 12px; background: #1b1233; }
+  header b { font-size: 16px; }
+  select, button { font: inherit; padding: 5px 8px; }
+  #wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px; padding: 8px; height: calc(100vh - 46px); }
+  #left { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; min-height: 0; }
+  #tv { width: 100%; aspect-ratio: 16 / 9; border: 2px solid #3b2a6a; background: #000; }
+  #admin { width: 100%; height: 100%; border: 2px solid #3b2a6a; background: #1b1233; }
+  #phones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; min-height: 0; }
+  #phones iframe { width: 100%; height: 100%; border: 2px solid #3b2a6a; background: #2a1b52; }
+  .note { opacity: .7; }
+</style>
+</head>
+<body>
+<header>
+  <b>BOARDOM debug</b>
+  <label>Fake phones <select id="n"></select></label>
+  <label>Speed <select id="speed"><option value="1">normal</option><option value="0.5">2x</option><option value="0.25">4x</option><option value="0.1">10x</option></select></label>
+  <label>Minigame <select id="only"><option value="">random</option><option>mash</option><option>waiting</option><option>quickdraw</option><option>boxes</option><option>greed</option><option>quip</option><option>janken</option><option>math</option><option>swat</option></select></label>
+  <button id="go">Restart everything</button>
+  <span class="note">Runs in this one window with no internet. Add bots from the VIP phone, the admin panel, or the B key on the TV.</span>
+</header>
+<div id="wrap">
+  <div id="left"><iframe id="tv" title="TV"></iframe><iframe id="admin" title="Admin"></iframe></div>
+  <div id="phones"></div>
+</div>
+<script>
+  const NAMES = ['SLONE', 'ERIC', 'MAYA', 'JORDAN', 'SAM', 'LUIS', 'KAT', 'DEV'];
+  const q = new URLSearchParams(location.search);
+  const $ = (id) => document.getElementById(id);
+  for (let i = 0; i <= 8; i++) $('n').append(new Option(i, i));
+  $('n').value = q.get('n') || 4; $('speed').value = q.get('speed') || 1; $('only').value = q.get('only') || '';
+  function build(fresh) {
+    const n = +$('n').value, speed = $('speed').value, only = $('only').value;
+    history.replaceState(null, '', `?n=${n}&speed=${speed}&only=${only}`);
+    $('tv').src = `../tv/?local=1&speed=${speed}${only ? '&only=' + only : ''}${fresh ? '&fresh=1' : ''}`;
+    $('admin').src = 'about:blank';
+    $('phones').innerHTML = '';
+    setTimeout(() => {
+      $('admin').src = '../admin/?local=1';
+      for (let i = 0; i < n; i++) { const f = document.createElement('iframe'); f.title = 'Phone ' + (i + 1); f.src = `../?local=1&slot=d${i}_&auto=${NAMES[i]}`; $('phones').append(f); }
+    }, 700);
+  }
+  $('go').onclick = () => { for (let i = 0; i < 8; i++) Object.keys(localStorage).filter((k) => k.startsWith('boardom_d' + i + '_')).forEach((k) => localStorage.removeItem(k)); build(true); };
+  build(!q.has('keep'));
+</script>
+</body>
+</html>

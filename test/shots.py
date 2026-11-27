@@ -1,0 +1,145 @@
+# Layout test. Plays every screen with 8 players (2 real phone pages + 6 bots), screenshots
+# the TV and both phones, and checks that no text overlaps other text or a character.
+# usage: python3 test/shots.py OUTDIR TVW TVH [speed]
+import asyncio, sys, time, os, json, hashlib
+from playwright.async_api import async_playwright
+OUT, TVW, TVH = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+SPEED = sys.argv[4] if len(sys.argv) > 4 else '0.3'
+BASE = 'http://localhost:8080'
+os.makedirs(OUT, exist_ok=True)
+GAMES = ['mash', 'waiting', 'quickdraw', 'boxes', 'greed', 'quip', 'janken', 'math', 'swat']
+
+OVERLAP_JS = """(() => {
+  const bs = window.__boxes || [], out = [];
+  for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+    const a = bs[i], b = bs[j];
+    if (a.kind === 'gfx' && b.kind === 'gfx') continue;
+    const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+    if (ox > 2 && oy > 2) out.push(`[${a.kind}] "${a.label}" x [${b.kind}] "${b.label}" (${Math.round(ox)}x${Math.round(oy)})`);
+  }
+  for (const a of bs) if (a.kind === 'text' && (a.x0 < 2 || a.y0 < 0 || a.x1 > 1278 || a.y1 > 720)) out.push(`[offscreen] "${a.label}"`);
+  return out;
+})()"""
+PHONE_JS = """(() => {
+  const out = [], W = innerWidth, H = innerHeight, main = document.getElementById('main');
+  const els = [...main.querySelectorAll('button, p, h1, h2, input, textarea, .big-num, .hole'), ...document.querySelectorAll('#hdr > *')].filter(e => e.offsetParent !== null);
+  for (const e of els) {
+    const r = e.getBoundingClientRect();
+    if (r.left < -0.5 || r.right > W + 0.5) out.push('off the side: ' + e.textContent.slice(0, 30));
+    if (e.scrollWidth > e.clientWidth + 1 && !e.matches('.name')) out.push('text cut off: ' + e.textContent.slice(0, 30));
+  }
+  const kids = [...main.children].filter(e => e.offsetParent !== null);
+  const leaf = [...main.querySelectorAll('button, p, h1, h2, input, textarea, .big-num')].filter(e => e.offsetParent !== null);
+  for (let i = 0; i < leaf.length; i++) for (let j = i + 1; j < leaf.length; j++) {
+    if (leaf[i].contains(leaf[j]) || leaf[j].contains(leaf[i])) continue;
+    const a = leaf[i].getBoundingClientRect(), b = leaf[j].getBoundingClientRect();
+    if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push('overlap: ' + leaf[i].textContent.slice(0, 20) + ' / ' + leaf[j].textContent.slice(0, 20));
+  }
+  if (main.scrollHeight > main.clientHeight + 1) out.push('needs scrolling: ' + (main.scrollHeight - main.clientHeight) + 'px');
+  return out;
+})()"""
+ACT_JS = """(() => {
+  const m = document.getElementById('main');
+  const ta = m.querySelector('textarea');
+  if (ta && !ta.value) { ta.value = 'a suspiciously long answer about soup and wet socks, okay?!'; ta.dispatchEvent(new Event('input')); return 'typed'; }
+  const holes = [...m.querySelectorAll('.hole')].filter(h => h.dataset.kind === 'z');
+  const bs = [...m.querySelectorAll('button:not(:disabled)')].filter(b => !/Change character|BOT|different code|QUICK|NORMAL|LONG|PLAY AGAIN|WAIT\\.\\.\\./.test(b.textContent) && !b.closest('.heckles'));
+  const t = holes[0] || bs[Math.floor(Math.random() * bs.length)];
+  if (t) t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+  return t ? 'tap' : '';
+})()"""
+
+problems = []
+shots = 0
+async def main():
+    global shots
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        ctxt = await b.new_context(viewport={'width': TVW, 'height': TVH})
+        tv = await ctxt.new_page()
+        errs = []
+        tv.on('pageerror', lambda e: errs.append('TV ' + str(e)))
+        await tv.add_init_script('window.__collect = true')
+        await tv.goto(f'{BASE}/tv/?local=1&speed={SPEED}&fresh=1')
+        await tv.wait_for_function('window.__state && window.__state()')
+        phones = []
+        for i, (w, h, name) in enumerate([(375, 667, 'MAXIMILLIAN1'), (412, 915, 'BARTHOLOMEW2')]):
+            c2 = ctxt  # same context so BroadcastChannel reaches the TV
+            ph = await c2.new_page(); await ph.set_viewport_size({'width': w, 'height': h})
+            ph.on('pageerror', lambda e: errs.append('PHONE ' + str(e)))
+            phones.append((ph, f'{w}x{h}', name, i))
+
+        seen_tv = set(); seen_ph = set()
+        async def snap_tv(label, force=False):
+            global shots
+            ov = await tv.evaluate(OVERLAP_JS)
+            for o in ov: problems.append(f'TV {label}: {o}')
+            if label in seen_tv and not force and not ov: return
+            seen_tv.add(label)
+            await tv.screenshot(path=f'{OUT}/tv_{len(seen_tv):03d}_{label}.png'); shots += 1
+        async def snap_ph(ph, size, label):
+            global shots
+            iss = await ph.evaluate(PHONE_JS)
+            for o in iss: problems.append(f'PHONE {size} {label}: {o}')
+            key = size + label
+            if key in seen_ph and not iss: return
+            seen_ph.add(key)
+            await ph.screenshot(path=f'{OUT}/ph_{size}_{len(seen_ph):03d}_{label}.png'); shots += 1
+        async def ph_label(ph):
+            return await ph.evaluate("(() => { const m = document.getElementById('main'); const b = m.querySelector('.big, h2, h1, p'); const kind = m.querySelector('.whack') ? 'whack' : m.querySelector('textarea') ? 'text' : m.querySelector('.chars') ? 'pickchar' : m.querySelector('.grid') ? 'grid' + m.querySelectorAll('.grid button').length : m.querySelector('.list') ? 'list' : m.querySelector('.heckles') ? 'wait' : m.querySelector('.big') ? 'big' : 'misc'; return kind + '_' + (b ? b.textContent : '').replace(/[^A-Za-z]/g, '').slice(0, 14); })()")
+
+        await asyncio.sleep(0.6); await snap_tv('lobby_empty')
+        # join through the real form
+        for ph, size, name, i in phones:
+            await ph.goto(f'{BASE}/?local=1&slot=t{i}{TVW}_')
+            await ph.wait_for_selector('input.code'); await snap_ph(ph, size, 'join')
+            await ph.fill('input[placeholder="YOUR NAME"]', name); await ph.click('text=JOIN')
+            await ph.wait_for_selector('.chars'); await snap_ph(ph, size, 'pickchar')
+            await ph.click(f'.char >> nth={i + 1}')
+            await asyncio.sleep(0.4)
+        await snap_ph(phones[0][0], phones[0][1], 'vip'); await snap_ph(phones[1][0], phones[1][1], 'lobbywait')
+        await snap_tv('lobby_two')
+        for _ in range(6): await tv.keyboard.press('b')
+        await asyncio.sleep(0.5); await snap_tv('lobby_full'); await snap_ph(phones[0][0], phones[0][1], 'vip_full')
+        await tv.keyboard.press('p'); await asyncio.sleep(0.3); await snap_tv('pin'); await tv.keyboard.press('p')
+        await phones[0][0].click('text=QUICK: 5 turns')
+
+        async def pump(seconds, label_prefix, until=None):
+            t0 = time.time(); heckled = False
+            while time.time() - t0 < seconds:
+                s = await tv.evaluate("(() => { const s = window.__state(); const d = s.mg && s.mg.data || {}; return { phase: s.phase, mg: s.mg && s.mg.id, sub: [d.state, d.stage, d.revealed ? 'rev' : '', d.round, d.q, d.zthrow ? 'thrown' : '', (d.open || []).length || '', d.answer != null ? 'ans' : '', s.mg && s.mg.countdown != null ? 'cd' : ''].join('-'), cur: s.cur, dice: s.diceSpin, say: s.sayId, paused: s.paused }; })()")
+                lab = f"{label_prefix}{s['phase']}_{s['mg'] or ''}_{s['sub']}".replace('--', '-').strip('-_')
+                await snap_tv(lab)
+                for ph, size, name, i in phones:
+                    pl = await ph_label(ph)
+                    await snap_ph(ph, size, pl)
+                    if 'wait' in pl and not heckled and s['phase'] == 'board':
+                        await ph.evaluate("document.querySelector('.heckles button').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, cancelable: true}))"); heckled = True
+                        await asyncio.sleep(0.25); await snap_tv('heckle', True)
+                    await ph.evaluate(ACT_JS)
+                if until and until(s): return s
+                await asyncio.sleep(0.12)
+            return None
+
+        await pump(120, '', until=lambda s: s['phase'] == 'board' and s['cur'] >= 1)
+        # pause overlay
+        await tv.keyboard.press(' '); await asyncio.sleep(0.4); await snap_tv('paused', True); await snap_ph(phones[0][0], phones[0][1], 'paused')
+        await tv.keyboard.press(' ')
+        # long names everywhere
+        ids = await tv.evaluate('window.__state().players.map(p => p.id)')
+        for k, pid in enumerate(ids): await tv.evaluate(f"window.__admin({{cmd:'set', pid:'{pid}', name:'WWWWWWWWWW{k:02d}', coins: 888, soups: 88}})")
+        for g in GAMES:
+            await tv.evaluate(f"window.__admin({{cmd:'mgnow', id:'{g}'}})")
+            r = await pump(200, '', until=lambda s: s['phase'] == 'mg_results')
+            if not r: problems.append(f'minigame {g} did not reach results')
+            await pump(1.5, '')
+        await tv.evaluate("window.__admin({cmd:'endgame'})")
+        r = await pump(120, '', until=lambda s: s['phase'] == 'end')
+        if not r: problems.append('did not reach end')
+        await asyncio.sleep(1.2); await snap_tv('end_final', True)
+        for ph, size, name, i in phones: await snap_ph(ph, size, 'end_' + await ph_label(ph))
+        print('SHOTS', shots, 'PROBLEMS', len(problems))
+        for x in sorted(set(problems)): print('  ', x)
+        print('ERRORS', errs[:8])
+        await b.close()
+asyncio.run(main())
