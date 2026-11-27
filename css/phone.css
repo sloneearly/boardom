@@ -9,6 +9,7 @@ body { font-family: VCR, monospace; background: linear-gradient(#2a1b52, #5b2d86
 #hdr .stat { font-size: 16px; white-space: nowrap; flex: none; }
 #timer { height: 8px; background: #5bb04a; width: 0; flex: none; }
 #main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: stretch; padding: 14px 16px; gap: 12px; overflow-y: auto; }
+#main > * { width: 100%; max-width: 520px; align-self: center; } /* keeps it phone-shaped on a laptop */
 #main > :first-child { margin-top: auto; }
 #main > :last-child { margin-bottom: auto; }
 h1 { font-size: 44px; text-align: center; margin: 0; color: #fff4d6; text-shadow: 3px 3px 0 #2a160c, -2px -2px 0 #2a160c, 2px -2px 0 #2a160c, -2px 2px 0 #2a160c; letter-spacing: 2px; }
@@ -35,7 +36,8 @@ textarea { font-family: VCR, monospace; font-size: 21px; padding: 12px; border: 
 .blob::before { content: ''; position: absolute; left: 50%; top: 9px; width: 15px; height: 15px; margin-left: -10px; background: #fff; border: 3px solid #2a160c; border-radius: 50%; }
 .blob::after { content: ''; position: absolute; left: 50%; top: 15px; width: 7px; height: 7px; margin-left: -3px; background: #2a160c; border-radius: 50%; }
 .char.taken { opacity: .3; }
-.whack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 420px; width: 100%; align-self: center; }
+.whack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#main > .whack { max-width: 420px; }
 .hole { aspect-ratio: 1; background: #2a1b52; border: 4px solid #2a160c; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #ff5a4a; }
 .hole img { width: 78%; image-rendering: pixelated; pointer-events: none; }
 .hole.bomb { background: #3a2a2a; }
