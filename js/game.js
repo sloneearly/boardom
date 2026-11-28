@@ -5,10 +5,10 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=11271725';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=11271725';
-import * as B from './board.js?v=11271725';
-import { MINIGAMES } from './minigames.js?v=11271725';
+import * as C from './content.js?v=11272156';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=11272156';
+import * as B from './board.js?v=11272156';
+import { MINIGAMES } from './minigames.js?v=11272156';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -135,6 +135,8 @@ function sendView(p) {
   p.conn.send({ type: 'view', view: v, me: me(p), paused: G.paused });
 }
 export function setView(p, view) { p.view = view; sendView(p); }
+// A small real-time message for the screen a phone is already showing (no redraw). Used by Blob Ops.
+export function cast(p, d) { if (p.conn) p.conn.send({ type: 'mg', d }); }
 export function waitView(msg) { return { screen: 'wait', msg: msg || pick(C.WAIT_LINES), hk: G.phase !== 'lobby' ? C.HECKLES : null }; }
 const bigView = (text, sub) => ({ screen: 'big', text, sub: sub || '', hk: C.HECKLES });
 // Minigames that read raw taps register a handler here. Pass null to stop.
@@ -381,7 +383,7 @@ function handlePhone(p, m) {
   }
   if (G.paused) return;
   if (m.type === 'input') { if (p.pending && m.token === p.pending.token) p.pending.fin(m.value); return; }
-  if (m.type === 'tap' || m.type === 'score' || m.type === 'stick' || m.type === 'pad') { if (G.mgInput) G.mgInput(p, m); return; }
+  if (m.type === 'tap' || m.type === 'score' || m.type === 'stick' || m.type === 'pad' || m.type === 'ops') { if (G.mgInput) G.mgInput(p, m); return; }
   if (G.phase === 'lobby') {
     if (m.type === 'pickchar') {
       if (m.char === null) p.char = null;
@@ -952,7 +954,7 @@ async function runMinigame(o = {}) {
   const wantPractice = votes.filter((v, i) => v === 'practice' && !ps[i].bot).length;
   const countdown = async () => {
     G.phase = 'mg'; say('');
-    for (let c = 3; c >= 1; c--) { G.mg.countdown = c; sfx('tick'); fx('count'); await sleep(800, true); }
+    for (let c = 3; c >= 1; c--) { G.mg.countdown = c; sfx('n' + c); fx('count'); await sleep(800, true); }
     G.mg.countdown = 0; sfx('go'); fx('go'); await sleep(600, true);
     G.mg.countdown = null;
   };

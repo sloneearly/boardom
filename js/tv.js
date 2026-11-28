@@ -3,14 +3,14 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=11271725';
-import { HOST_NAME, ITEMS, HOW } from './content.js?v=11271725';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=11271725';
-import { drawBoard, drawWheel, tokenScreen, hopToken, squashToken } from './tv_board.js?v=11271725';
-import { mgPanel, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=11271725';
-import * as A from './audio.js?v=11271725';
-import * as FX from './fx.js?v=11271725';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=11271725';
+import * as Game from './game.js?v=11272156';
+import { HOST_NAME, ITEMS, HOW } from './content.js?v=11272156';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=11272156';
+import { drawBoard, drawWheel, tokenScreen, hopToken, squashToken } from './tv_board.js?v=11272156';
+import { mgPanel, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=11272156';
+import * as A from './audio.js?v=11272156';
+import * as FX from './fx.js?v=11272156';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=11272156';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -96,7 +96,7 @@ function onEvent(m) {
 // The right tune for what is on screen.
 function pickMusic() {
   const ph = S.phase;
-  A.music(S.paused ? null : ph === 'lobby' ? 'lobby' : ph === 'resume' ? null : isFull() ? (ph === 'mg_results' ? 'results' : tuneOf(S.mg.id)) : ph === 'awards' || ph === 'end' ? 'results' : S.frenzy ? 'frenzy' : 'board');
+  A.music(S.paused ? null : ph === 'lobby' ? 'lobby' : ph === 'resume' ? null : isFull() ? (ph === 'mg_results' ? 'results' : tuneOf(S.mg.id)) : ph === 'awards' ? 'results' : ph === 'end' ? 'end' : S.frenzy ? 'frenzy' : 'board');
 }
 // Typing and talking: how much of the host's line is on screen, with a voice blip per letter.
 const SPEAKER = { hosto: HOST_NAME, zim: 'ZIMBLORT', carl: 'CATERING CARL', tax: 'THE TAX MAN' };

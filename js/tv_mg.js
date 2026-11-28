@@ -1,9 +1,10 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=11271725';
-import { ease, seg, bumpScale } from './fx.js?v=11271725';
-import { OX, drawSet, setOf } from './scenes.js?v=11271725';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=11271725';
+import { gnow, SPEED } from './game.js?v=11272156';
+import { ease, seg, bumpScale } from './fx.js?v=11272156';
+import { OX, drawSet, setOf } from './scenes.js?v=11272156';
+import * as OPS from './ops.js?v=11272156';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=11272156';
 
 // The players taking part (everyone, or just the two in a duel).
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map(playerById).filter(Boolean) : S.players);
@@ -318,6 +319,7 @@ export function drawMg() {
     });
   }
   if (m.id === 'steer') drawSteer(d, ps, n);
+  if (m.id === 'ops') drawOps(d, ps);
   if (m.id === 'orderup') {
     const len = (d.order || []).length, cw = Math.min(140, 760 / Math.max(1, len));
     txt(d.state === 'show' ? 'MEMORIZE!' : d.state === 'input' ? 'YOUR TURN' : '', 475, 132, 20, '#8e4a24', 'center');
@@ -359,6 +361,42 @@ function drawSteer(d, ps, n) {
     });
     if (fin) txt('#' + (Object.values(d.done).filter((v) => v > 0 && v < d.done[p.id]).length + 1), x1 + 62, y, 22, '#2faa4a', 'center');
   });
+}
+// Blob Ops on the TV: the whole warehouse from above, with a scoreboard.
+const opsPos = {};
+const OPS_WALL = { 1: '#8a5bd1', 2: '#e0b070', 3: '#d9463b', 4: '#3fb0a8' };
+function drawOps(d, ps) {
+  timeBar(d.left ?? 0, d.duration || 1, 114);
+  const CS = 42, x0 = 30, y0 = 132, now = d.now || 0;
+  quiet(() => {
+    wobRect(x0 - 6, y0 - 6, OPS.MW * CS + 12, OPS.MH * CS + 12, 400, 2); fillStroke('#efe2c2', 5);
+    for (let y = 0; y < OPS.MH; y++) for (let x = 0; x < OPS.MW; x++) { const c = OPS.cell(x, y); if (c) { wobRect(x0 + x * CS, y0 + y * CS, CS, CS, 410 + x * 13 + y, 1); fillStroke(OPS_WALL[c], 3); } }
+    ps.forEach((p, i) => {
+      const s = d.pl && d.pl[p.id]; if (!s) return;
+      const o = opsPos[p.id] || (opsPos[p.id] = { x: s.x, y: s.y });
+      if (Math.hypot(s.x - o.x, s.y - o.y) > 3) { o.x = s.x; o.y = s.y; } // respawned: jump, do not slide across the map
+      o.x += (s.x - o.x) * 0.3; o.y += (s.y - o.y) * 0.3;
+      const x = x0 + o.x * CS, y = y0 + o.y * CS;
+      if (s.dead > 0) { ctx.globalAlpha = 0.5; txt('X', x, y, 26, '#d9463b', 'center'); ctx.globalAlpha = 1; return; }
+      if (now - s.shotAt < 160) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; const r = OPS.ray(o.x, o.y, s.a); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(s.a) * Math.min(r.d, OPS.RANGE) * CS, y + Math.sin(s.a) * Math.min(r.d, OPS.RANGE) * CS); ctx.stroke(); }
+      ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(s.a) * 22, y + Math.sin(s.a) * 22); ctx.stroke();
+      ctx.globalAlpha = s.inv > 0 ? 0.5 : 1;
+      drawBlob(x, y + 13, 30, p.char, { mood: now - s.hurtAt < 300 ? 'sad' : '' });
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = INK; ctx.fillRect(x - 15, y - 26, 30, 6); ctx.fillStyle = s.hp > 40 ? '#5bb04a' : '#d9463b'; ctx.fillRect(x - 14, y - 25, 28 * s.hp / 100, 4);
+    });
+  });
+  // scoreboard
+  const rows = ps.map((p) => ({ p, s: (d.pl && d.pl[p.id]) || { k: 0 } })).sort((a, b) => b.s.k - a.s.k), sx = 690, step = Math.min(50, 400 / rows.length);
+  panel(sx - 14, 126, 264, rows.length * step + 22, PAPER, 5);
+  rows.forEach((r, i) => {
+    const y = 152 + i * step;
+    drawBlob(sx + 12, y + 13, Math.min(30, step * 0.62), r.p.char, {});
+    txtFit(r.p.name, sx + 36, y, 150, 17, INK);
+    txt(String(r.s.k), sx + 232, y, 24, '#d9463b', 'right');
+  });
+  const f = (d.feed || []).filter((x) => now - x.at < 3500).slice(-1)[0];
+  if (f) txtFit(`${f.a} splatted ${f.b}`, 345, 618, 620, 20, '#8e4a24', 'center');
 }
 // Winners first, big and loud. Then the scoreboard slides in and the coins get paid.
 export function drawResults() {

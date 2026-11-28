@@ -1,9 +1,9 @@
 // Draws THE BACKLOT on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=11271725';
-import { ITEMS } from './content.js?v=11271725';
-import { burst } from './fx.js?v=11271725';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=11271725';
+import * as B from './board.js?v=11272156';
+import { ITEMS } from './content.js?v=11272156';
+import { burst } from './fx.js?v=11272156';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=11272156';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks

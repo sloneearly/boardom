@@ -47,7 +47,7 @@ Routes: **Main Street** is the outer loop. **Middle Street** cuts through the lo
 
 Items: Double Dice, Slow Dice (choose 1 to 3), Banana Peel (trap a space), Swapper (trade places), Thief Glove (steal 7 coins), Soup Magnet (warp next to the soup), Shield (blocks one bad thing).
 
-There are 21 minigames so far. The last 3 turns double every coin space.
+There are 22 minigames so far. The newest is **Blob Ops**, a first-person shooter: your phone is your own view of the warehouse, left thumb moves, right thumb looks, and you fire by putting the crosshair on a blob. The TV shows the map and the score. The last 3 turns double every coin space.
 
 ## TV keys
 
@@ -102,7 +102,9 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `tv/index.html`, `js/tv.js` | TV screen: lobby, HUD, end screens, and what each event feels like |
 | `js/tv_board.js`, `js/tv_mg.js`, `js/draw.js` | TV drawing: the board, the minigames, shared drawing tools |
 | `js/scenes.js` | Minigame sets, cutscenes and how-to pictures |
-| `js/audio.js`, `js/fx.js` | All sound (synthesized) and all screen effects |
+| `js/audio.js`, `js/sounds.js`, `js/fx.js` | The sound player, the list of which sound file plays for which event, and all screen effects |
+| `assets/audio/` | Sound effects, voice lines and music (see `CREDITS.md` in there). Rebuild with `tools/audio.py` |
+| `js/ops.js` | Blob Ops map and rules shared by the TV and the phones |
 | `js/game.js` | Rules, turns, items, bots, saving, admin commands |
 | `js/board.js` | The Backlot map: spaces, paths, forks. Edit to change the board |
 | `js/minigames.js` | Every minigame. Add a new one here |
@@ -117,3 +119,4 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 
 - [PeerJS](https://github.com/peers/peerjs) (MIT license), in `vendor/`
 - VCR OSD Mono font by Riciery Leal
+- All sound effects, voice lines and music by [Kenney](https://kenney.nl), Creative Commons Zero (public domain). Pack list and license files in `assets/audio/`. To swap a sound, drop an MP3 in `assets/audio/sfx/` and change its name in `js/sounds.js`. **M** on the TV cycles sound: all, no music, mute

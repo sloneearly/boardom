@@ -3,8 +3,10 @@
 // t (seconds) and S (game state) are live values that tv.js refreshes every frame.
 
 export const W = 1280, H = 720;
-export const cv = document.getElementById('c');
-export const ctx = cv.getContext('2d');
+export const cv = document.getElementById('c') || document.createElement('canvas');
+export let ctx = cv.getContext('2d');
+// Point the drawing kit at another canvas for a moment (phones use this to make character sprites).
+export function useCtx(c) { const old = ctx; ctx = c; return old; }
 export const INK = '#2a160c', CREAM = '#fbe8c8', PAPER = '#fffaf0';
 
 export let t = 0, S = null, scale = 1, offX = 0, offY = 0;

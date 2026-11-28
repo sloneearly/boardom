@@ -10,8 +10,9 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=11271725';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, gnow, SPEED, rand, pick, shuffle, gauss, clean } from './game.js?v=11271725';
+import * as C from './content.js?v=11272156';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean } from './game.js?v=11272156';
+import * as OPS from './ops.js?v=11272156';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -571,5 +572,81 @@ export const MINIGAMES = [
       return { scores, labels: labelsOf(ps, (p) => (d.done[p.id] > 0 ? (d.done[p.id] / 1000).toFixed(1) + ' s' : d.done[p.id] === -1 ? 'wrecked at ' + pct(p) : pct(p))) };
     },
   },
+  {
+    id: 'ops', name: 'BLOB OPS', tag: 'OVER THE TOP', color: '#3fa34d', min: 2, duel: true,
+    desc: ['A first-person shootout in the prop warehouse.', 'Left thumb moves. Right thumb looks. Aim at a blob and you fire.', 'Most splats wins.'],
+    // Each phone runs its own movement and sends where it is. The TV is the referee: it checks hits,
+    // tracks health and splats, runs the bots, and tells every phone where everybody is.
+    async run(d, ps, o) {
+      const dur = o.practice ? 25000 : 80000, P = d.pl = {}, feed = d.feed = [];
+      d.duration = dur; d.left = dur; d.order = ps.map((p) => p.id);
+      const others = (p) => ps.filter((q) => q !== p && !P[q.id].dead);
+      const spawnFor = (p) => { // the spot farthest from anyone alive
+        let best = OPS.SPAWNS[0], bd = -1;
+        for (const s of shuffle(OPS.SPAWNS.slice())) { const dd = Math.min(99, ...others(p).map((q) => Math.hypot(P[q.id].x - s[0], P[q.id].y - s[1]))); if (dd > bd) { bd = dd; best = s; } }
+        return best;
+      };
+      ps.forEach((p, i) => { const s = OPS.SPAWNS[i % OPS.SPAWNS.length]; P[p.id] = { x: s[0], y: s[1], a: s[2], hp: 100, dead: 0, inv: OPS.SHIELD, k: 0, dth: 0, streak: 0, sp: 0, shotAt: -9999, hurtAt: -9999, lastHit: -9999, shots: 0, ai: p.bot ? { goal: null, see: 0, cool: 0 } : null }; });
+      let now = 0, lastShotSfx = -999, lastCast = 0;
+      const damage = (att, vic) => {
+        const a = P[att.id], v = P[vic.id];
+        if (!a || !v || att === vic || a.dead || v.dead || v.inv > 0 || now - a.lastHit < OPS.COOLDOWN * 0.6) return;
+        if (Math.hypot(a.x - v.x, a.y - v.y) > OPS.RANGE + 2) return;
+        a.lastHit = now; v.hp -= OPS.DMG; v.hurtAt = now;
+        if (v.hp > 0) return sfx('hit');
+        v.hp = 0; v.dead = OPS.RESPAWN; v.dth++; v.streak = 0; a.k++; a.streak++;
+        feed.push({ a: att.name, b: vic.name, at: now }); if (feed.length > 4) feed.shift();
+        sfx(a.streak === 3 ? 'multi' : 'frag');
+      };
+      const shot = (p) => { P[p.id].shotAt = now; if (now - lastShotSfx > 90) { lastShotSfx = now; sfx('shoot'); } };
+      onInput((p, m) => {
+        const s = P[p.id]; if (m.type !== 'ops' || !s) return;
+        if (!s.dead && m.sp === s.sp && Number.isFinite(m.x) && Number.isFinite(m.y) && !OPS.solid(m.x, m.y)) { s.x = m.x; s.y = m.y; s.a = Number(m.a) || 0; }
+        if (m.sh > s.shots) { s.shots = m.sh; shot(p); }
+        if (m.hit != null && ps[m.hit]) damage(p, ps[m.hit]);
+      });
+      ps.forEach((p, i) => setView(p, { screen: 'ops', me: i, names: ps.map((q) => q.name), chars: ps.map((q) => q.char), spawn: OPS.SPAWNS[i % OPS.SPAWNS.length], duration: dur * SPEED }));
+      sfx('opsstart');
+      await tick(dur, (dt, el) => {
+        now = el; d.left = dur - el; d.now = el;
+        for (const p of ps) {
+          const s = P[p.id];
+          if (s.inv > 0) s.inv -= dt * 1000;
+          if (s.dead > 0) {
+            s.dead -= dt * 1000;
+            if (s.dead <= 0) { const sp = spawnFor(p); s.dead = 0; s.x = sp[0]; s.y = sp[1]; s.a = sp[2]; s.hp = 100; s.inv = OPS.SHIELD; s.sp++; if (s.ai) s.ai.goal = null; }
+            continue;
+          }
+          const ai = s.ai; if (!ai) continue;
+          // bots: wander the halls, turn toward anyone they can see, and shoot after a beat
+          let tgt = null, td = 99;
+          for (const q of others(p)) { const t = P[q.id], dd = Math.hypot(t.x - s.x, t.y - s.y); if (dd < td && dd < 9 && t.inv <= 0 && OPS.los(s.x, s.y, t.x, t.y)) { td = dd; tgt = q; } }
+          if (tgt) {
+            const t = P[tgt.id], want = Math.atan2(t.y - s.y, t.x - s.x);
+            s.a += OPS.wrap(want - s.a) * Math.min(1, dt * 5); ai.see += dt; ai.cool -= dt;
+            if (ai.see > 0.55 && ai.cool <= 0 && Math.abs(OPS.wrap(want - s.a)) < 0.25) { ai.cool = 0.5 + Math.random() * 0.3; shot(p); if (Math.random() < 0.62 - td * 0.04) damage(p, tgt); }
+          } else ai.see = 0;
+          if (!ai.goal || (Math.floor(s.x) === ai.goal[0] && Math.floor(s.y) === ai.goal[1])) ai.goal = pick(OPS.openCells);
+          if (!tgt || td > 3.5) {
+            const [cx, cy] = OPS.nextStep(s.x, s.y, ai.goal[0], ai.goal[1]), ang = Math.atan2(cy + 0.5 - s.y, cx + 0.5 - s.x), sp = OPS.MOVE * 0.72 * dt;
+            if (!tgt) s.a += OPS.wrap(ang - s.a) * Math.min(1, dt * 6);
+            const nx = s.x + Math.cos(ang) * sp, ny = s.y + Math.sin(ang) * sp;
+            if (!OPS.blocked(nx, s.y)) s.x = nx; if (!OPS.blocked(s.x, ny)) s.y = ny;
+          }
+        }
+        if (el - lastCast >= 130) { // tell every phone where everybody is
+          lastCast = el;
+          const arr = ps.map((p) => { const s = P[p.id]; return [Math.round(s.x * 100), Math.round(s.y * 100), Math.round(s.a * 100), s.hp, (s.dead > 0 ? 1 : 0) | (s.inv > 0 ? 2 : 0) | (now - s.shotAt < 200 ? 4 : 0), s.sp]; });
+          const f = feed.filter((x) => now - x.at < 4000).map((x) => x.a + ' > ' + x.b);
+          ps.forEach((p) => { if (!p.bot) cast(p, { p: arr, k: P[p.id].k, l: Math.round((dur - el) * SPEED), f }); });
+        }
+      });
+      d.left = 0; onInput(null);
+      const scores = {};
+      for (const p of ps) scores[p.id] = P[p.id].k * 100 - P[p.id].dth;
+      return { scores, labels: labelsOf(ps, (p) => `${P[p.id].k} splat${P[p.id].k === 1 ? '' : 's'}`) };
+    },
+  },
 ];
+
 

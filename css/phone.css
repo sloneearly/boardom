@@ -80,3 +80,5 @@ h1.pop { animation: bump .4s cubic-bezier(.3,1.6,.5,1); font-size: 84px; }
 input.shout { font-size: 20px; padding: 9px; text-align: left; }
 .steercv { touch-action: none; display: block; border: 4px solid #2a160c; border-radius: 14px; }
 #main > .steercv { width: auto; max-width: 100%; }
+.opscv { touch-action: none; display: block; border-radius: 10px; user-select: none; -webkit-user-select: none; }
+#main > .opscv { width: 100%; max-width: none; animation: none; }

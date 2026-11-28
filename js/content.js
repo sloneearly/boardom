@@ -32,7 +32,7 @@ export const HOW = {
   quip: 'BE FUNNY', janken: 'BEAT THE HOST', math: 'DO MATH. FAST.', swat: 'WHACK ZIMBLORTS. NOT BOMBS.', stools: 'MUSIC STOPS? SIT!',
   tug: 'MASH TO PULL', copy: 'COPY THE PATTERN', colors: 'TAP THE INK COLOR', stack: 'TAP TO DROP', hotsoup: 'PASS THE POT',
   favorite: 'IMPRESS THE HOST', trapdoor: 'PICK A SAFE TILE', rigged: 'BET WHERE FEW BET', landing: 'OPEN LATE. NOT TOO LATE.', orderup: 'REMEMBER THE ORDER',
-  steer: 'STEER. TRY.',
+  steer: 'STEER. TRY.', ops: 'AIM AT A BLOB TO SHOOT',
 };
 
 // code = the 3 letters shown on the TV sidebar. use = can be played before a roll.

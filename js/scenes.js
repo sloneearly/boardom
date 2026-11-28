@@ -2,21 +2,21 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById } from './draw.js?v=11271725';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=11271725';
-import { play, crowd } from './audio.js?v=11271725';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById } from './draw.js?v=11272156';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=11272156';
+import { play, crowd } from './audio.js?v=11272156';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
 // set = backdrop, ctl = which phone picture to show, tune = music
 export const META = {
-  mash: { set: 'gym', ctl: 'mash', tune: 'mgA' }, waiting: { set: 'class', ctl: 'tap', tune: 'mgB' }, quickdraw: { set: 'western', ctl: 'tap', tune: 'mgB' },
+  mash: { set: 'gym', ctl: 'mash', tune: 'mgA' }, waiting: { set: 'class', ctl: 'tap', tune: 'mgB' }, quickdraw: { set: 'western', ctl: 'tap', tune: 'mgF' },
   boxes: { set: 'vault', ctl: 'pick', tune: 'mgD' }, greed: { set: 'vault', ctl: 'pick', tune: 'mgB' }, quip: { set: 'club', ctl: 'type', tune: 'mgD' },
   janken: { set: 'throne', ctl: 'pick', tune: 'mgC' }, math: { set: 'class', ctl: 'pick', tune: 'mgA' }, swat: { set: 'yard', ctl: 'mash', tune: 'mgC' },
-  stools: { set: 'club', ctl: 'tap', tune: 'mgC' }, tug: { set: 'gym', ctl: 'mash', tune: 'mgA' }, copy: { set: 'club', ctl: 'pads', tune: 'mgD' },
-  colors: { set: 'class', ctl: 'pick', tune: 'mgC' }, stack: { set: 'site', ctl: 'tap', tune: 'mgD' }, hotsoup: { set: 'kitchen', ctl: 'pick', tune: 'mgA' },
+  stools: { set: 'club', ctl: 'tap', tune: 'mgA' }, tug: { set: 'gym', ctl: 'mash', tune: 'mgE' }, copy: { set: 'club', ctl: 'pads', tune: 'mgF' },
+  colors: { set: 'class', ctl: 'pick', tune: 'mgC' }, stack: { set: 'site', ctl: 'tap', tune: 'mgE' }, hotsoup: { set: 'kitchen', ctl: 'pick', tune: 'mgA' },
   favorite: { set: 'throne', ctl: 'pick', tune: 'mgD' }, trapdoor: { set: 'dungeon', ctl: 'pick', tune: 'mgB' }, rigged: { set: 'vault', ctl: 'pick', tune: 'mgD' },
-  landing: { set: 'sky', ctl: 'tap', tune: 'mgB' }, orderup: { set: 'kitchen', ctl: 'pick', tune: 'mgC' }, steer: { set: 'road', ctl: 'steer', tune: 'drive' },
+  landing: { set: 'sky', ctl: 'tap', tune: 'mgF' }, orderup: { set: 'kitchen', ctl: 'pick', tune: 'mgC' }, steer: { set: 'road', ctl: 'steer', tune: 'drive' }, ops: { set: 'arena', ctl: 'twin', tune: 'ops' },
 };
 const metaOf = (id) => META[id] || { set: 'club', ctl: 'tap', tune: 'mgA' };
 
@@ -116,6 +116,12 @@ const SETS = {
   sky() {
     wall('#bfe4fb', '#eaf7ff'); ctx.fillStyle = '#eaf7ff'; ctx.fillRect(0, GY, W, 60); for (let i = 0; i < 6; i++) cloud(((i * 260 + t * (12 + i * 5)) % (W + 300)) - 150, 110 + (i * 97) % 300, 40 + (i * 13) % 30);
     ctx.fillStyle = '#c4e6a4'; ctx.fillRect(0, 508, W, H - 508); ctx.fillStyle = '#9fd17c'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(i * 170 + 40, 720, 150, Math.PI, 0); ctx.fill(); }
+  },
+  arena() {
+    wall('#d9efe9', '#c8e4dc'); ctx.strokeStyle = 'rgba(40,110,100,.18)'; ctx.lineWidth = 3; for (let x = 60; x < W; x += 120) { ctx.beginPath(); ctx.moveTo(x, 44); ctx.lineTo(x, GY); ctx.stroke(); }
+    floor('#cfe0d4');
+    for (const [x, y, s2, c] of [[40, 340, 120, '#e0b070'], [150, 392, 70, '#c9965a'], [1130, 330, 130, '#e0b070'], [1070, 398, 64, '#c9965a'], [64, 262, 78, '#c9965a']]) { rect(x, y, s2, GY - y, c, x); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s2, GY); ctx.moveTo(x + s2, y); ctx.lineTo(x, GY); ink(3); }
+    for (const x of [1180, 96]) { for (const [r, c] of [[40, '#fffaf0'], [27, '#d9463b'], [13, '#fffaf0']]) { ctx.beginPath(); ctx.arc(x, 160, r, 0, 7); fillStroke(c, 4); } }
   },
   road() {
     wall('#ffd9a8', '#ffb98a'); ctx.beginPath(); ctx.arc(250, 380, 90, 0, 7); ctx.fillStyle = '#fff0c0'; ctx.fill();
@@ -253,6 +259,16 @@ const GAGS = {
     ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(380, 210); ctx.lineTo(900, 210); ctx.stroke();
     ['EGG', 'PIE', 'SOUP', 'TACO'].forEach((s, i) => { const x = 440 + i * 134, show = pop(g, 0.3 + i * 0.35), hide = g > 2.5; if (show <= 0) return; ctx.save(); ctx.translate(x, 214); ctx.rotate(Math.sin(g * 2 + i) * 0.05); ctx.scale(1, show); rect(-52, 0, 104, 130, hide ? '#e8d3b0' : '#fff3a8', i + 2, 5); txtFit(hide ? '?' : s, 0, 70, 90, hide ? 50 : 28, hide ? '#b09a7a' : INK, 'center'); ctx.restore(); });
   },
+  ops(g) {
+    const fall = seg(g, 2.3, 2.8);
+    ctx.save(); ctx.translate(640, 300 + fall * 260); ctx.rotate(fall * 1.4);
+    for (const [r, c] of [[110, '#fffaf0'], [78, '#d9463b'], [46, '#fffaf0'], [18, '#d9463b']]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); fillStroke(c, 5); }
+    [[-30, -20, 0.7], [26, 34, 1.2], [4, -4, 1.7]].forEach(([hx, hy, at]) => { if (g > at) { ctx.beginPath(); ctx.arc(hx, hy, 9, 0, 7); fillStroke('#2a160c', 0); } });
+    ctx.restore();
+    [0.7, 1.2, 1.7].forEach((at, i) => { const k = seg(g, at - 0.12, at); if (k > 0 && k < 1) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(200 + i * 30, 470); ctx.lineTo(200 + i * 30 + (440 - i * 30) * k, 470 - 180 * k); ctx.stroke(); } });
+    const cx = 640 + Math.sin(g * 3) * 60 * (1 - seg(g, 0, 0.6)), cy = 300 + Math.cos(g * 4) * 40 * (1 - seg(g, 0, 0.6));
+    if (fall <= 0) { ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, 34, 0, 7); ctx.moveTo(cx - 54, cy); ctx.lineTo(cx - 14, cy); ctx.moveTo(cx + 14, cy); ctx.lineTo(cx + 54, cy); ctx.moveTo(cx, cy - 54); ctx.lineTo(cx, cy - 14); ctx.moveTo(cx, cy + 14); ctx.lineTo(cx, cy + 54); ctx.stroke(); }
+  },
   steer(g) {
     const bx = 480, tilt = Math.min(1, g * 0.8);
     ctx.save(); ctx.translate(bx, 340); ctx.rotate(-tilt * 1.9); rect(-24, -60, 48, 110, '#5bb04a', 3, 5); rect(-11, -98, 22, 40, '#5bb04a', 4, 5); rect(-24, -20, 48, 34, '#fff4d6', 5, 3); ctx.restore();
@@ -270,6 +286,7 @@ const CUES = {
   stack: [[0.65, 'thunk'], [1.15, 'thunk'], [1.65, 'thunk'], [2.15, 'thunk'], [2.65, 'thunk']], hotsoup: [[0.55, 'hop'], [1.65, 'hop'], [2.75, 'hop']], favorite: [[0.5, 'sparkle'], [1.8, 'sparkle']],
   trapdoor: [[1.3, 'bomb'], [1.5, 'whoosh']], rigged: [[0, 'rattle'], [0.6, 'rattle'], [1.4, 'rattle']], landing: [[0, 'whoosh'], [0.6, 'pop'], [1.2, 'pop'], [1.8, 'pop']], orderup: [[0.3, 'pop'], [0.65, 'pop'], [1.0, 'pop'], [1.35, 'pop'], [2.5, 'swish']],
   steer: [[0.2, 'gulp'], [0.7, 'gulp'], [1.4, 'honk'], [2.6, 'crash']],
+  ops: [[0.7, 'shoot'], [1.2, 'shoot'], [1.7, 'shoot'], [2.3, 'frag']],
 };
 
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map((id) => S.players.find((p) => p.id === id)).filter(Boolean) : S.players);
@@ -329,6 +346,15 @@ function phonePic(ctl, x, y, s) {
     const n = Math.floor(t * 5) % 9; ctx.fillStyle = INK; for (let i = 0; i < n; i++) ctx.fillRect((-46 + (i % 5) * 19) * s, (-56 + Math.floor(i / 5) * 20) * s, 13 * s, 9 * s);
     for (let i = 0; i < 12; i++) { ctx.fillStyle = i === n ? '#ffe08a' : '#fff4d6'; ctx.fillRect((-54 + (i % 4) * 28) * s, (10 + Math.floor(i / 4) * 24) * s, 23 * s, 19 * s); }
     fx = (-42 + (n % 4) * 28) * s; fy = (26 + Math.floor((n % 12) / 4) * 24) * s; down = true;
+  } else if (ctl === 'twin') {
+    for (const [sx, look] of [[-34, 0], [34, 1]]) {
+      ctx.beginPath(); ctx.arc(sx * s, 46 * s, 26 * s, 0, 7); ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 4; ctx.stroke();
+      const kx = look ? Math.sin(t * 3) * 14 : Math.cos(t * 2) * 10, ky = look ? 0 : Math.sin(t * 2) * 10;
+      ctx.beginPath(); ctx.arc((sx + kx) * s, (46 + ky) * s, 12 * s, 0, 7); fillStroke('#ffe08a', 3);
+    }
+    wobRect(-56 * s, -84 * s, 112 * s, 84 * s, 64, 1); fillStroke('#3a2166', 3);
+    ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -42 * s, 10 * s, 0, 7); ctx.stroke();
+    fx = -200; down = true;
   } else if (ctl === 'steer') {
     ctx.save(); ctx.translate(0, 10 * s); ctx.rotate(Math.sin(t * 2.4) * 0.7); ctx.beginPath(); ctx.arc(0, 0, 48 * s, 0, 7); ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 13 * s; ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#fff4d6'; ctx.fillRect(-48 * s, -6 * s, 96 * s, 12 * s); ctx.restore();
     fx = Math.sin(t * 2.4) * 40 * s; fy = 16 * s; down = true;

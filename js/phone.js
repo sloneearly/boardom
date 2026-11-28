@@ -1,5 +1,9 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=11271725';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=11272156';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=11272156';
+import * as OPS from './ops.js?v=11272156';
+import { drawBlob, useCtx, setFrame } from './draw.js?v=11272156';
+import { CHARACTERS } from './content.js?v=11272156';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -17,31 +21,27 @@ let link = null, code = '', wantName = '', joined = false, triedJoin = false, sa
 let view = null, me = null, renderedKey = '';
 let timerRAF = null, localTimers = [], cleanups = [];
 let diceUI = null, lastCoins = null, lastSoups = null;
+let mgHandler = null;     // the screen on show can listen for small real-time messages from the TV
 
 // ---------------------------------------------------------------- feedback: every touch makes a sound and a flash
 // (iPhones cannot vibrate from a web page, so sound and motion carry it there.)
 let AC = null;
-function unlock() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } else if (AC.state === 'suspended') AC.resume(); }
-document.addEventListener('pointerdown', unlock, true);
-function tone(f, d, type = 'square', v = 0.06, slide = 0, delay = 0) {
-  if (!AC) return;
-  const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + delay;
-  o.type = type; o.frequency.setValueAtTime(f, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t0 + d);
-  g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-  o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + d + 0.02);
+const pbuf = {};
+function unlock() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  for (const [k, f] of Object.entries(PHONE)) {
+    fetch(AUDIO_BASE + 'sfx/' + f + '.mp3').then((r) => r.arrayBuffer()).then((ab) => new Promise((res, rej) => { const q = AC.decodeAudioData(ab, res, rej); if (q && q.catch) q.catch(rej); })).then((b) => { pbuf[k] = b; }).catch(() => {});
+  }
 }
-const SND = {
-  tap: () => tone(520, 0.05, 'triangle', 0.09, 260),
-  ok: () => { tone(659, 0.07); tone(988, 0.12, 'square', 0.06, 0, 0.07); },
-  no: () => tone(180, 0.18, 'square', 0.05),
-  turn: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.12, 'square', 0.06, 0, i * 0.08)),
-  rattle: () => { for (let i = 0; i < 5; i++) tone(900 + Math.random() * 1200, 0.03, 'square', 0.03, 0, i * 0.05); },
-  land: () => { tone(120, 0.2, 'sine', 0.25, -60); tone(784, 0.1, 'square', 0.06, 0, 0.05); tone(1175, 0.2, 'square', 0.06, 0, 0.13); },
-  coin: () => { tone(988, 0.06); tone(1319, 0.16, 'square', 0.06, 0, 0.06); },
-  lose: () => tone(300, 0.3, 'sawtooth', 0.05, -160),
-  shout: () => tone(700, 0.08, 'triangle', 0.08, 300),
-};
-const snd = (n) => { if (SND[n]) SND[n](); };
+document.addEventListener('pointerdown', unlock, true);
+// Real recorded sounds (see js/sounds.js). rate changes the pitch.
+function snd(n, rate = 1, vol = 1) {
+  const b = pbuf[n]; if (!AC || !b) return;
+  const s = AC.createBufferSource(), g = AC.createGain();
+  s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol;
+  s.connect(g).connect(AC.destination); s.start();
+}
 const buzz = (ms) => { if (navigator.vibrate) navigator.vibrate(ms); };
 function flash(color) {
   const f = document.getElementById('flash'); if (!f) return;
@@ -80,6 +80,7 @@ function onMsg(m) {
   }
   if (m.type === 'error') showJoin(m.msg);
   if (m.type === 'paused') $('paused').style.display = m.on ? 'flex' : 'none';
+  if (m.type === 'mg') { if (mgHandler) mgHandler(m.d); return; }
   if (m.type === 'view') {
     me = m.me; view = m.view;
     $('paused').style.display = m.paused ? 'flex' : 'none';
@@ -131,7 +132,7 @@ function answer(v) { send({ type: 'input', token: view.token, value: v }); snd('
 function clearScreen() {
   main.innerHTML = '';
   localTimers.forEach(clearInterval); localTimers = [];
-  cleanups.forEach((f) => f()); cleanups = [];
+  cleanups.forEach((f) => f()); cleanups = []; mgHandler = null;
   if (timerRAF) { cancelAnimationFrame(timerRAF); timerRAF = null; }
   $('timer').style.width = '0';
 }
@@ -322,7 +323,7 @@ const SCREENS = {
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       if (performance.now() - start > dur || $('paused').style.display === 'flex') return;
-      n++; num.textContent = n; send({ type: 'tap' }); tone(300 + Math.min(900, n * 14), 0.04, 'triangle', 0.07); num.classList.remove('bump'); void num.offsetWidth; num.classList.add('bump');
+      n++; num.textContent = n; send({ type: 'tap' }); snd('tap', 1 + Math.min(1.2, n * 0.02), 0.8); num.classList.remove('bump'); void num.offsetWidth; num.classList.add('bump');
       b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 50);
     });
     startTimerBar(dur);
@@ -477,6 +478,137 @@ const SCREENS = {
       g.fillStyle = 'rgba(20,8,30,.55)'; g.fillRect(10, 10, cw - 20, 16); g.fillStyle = '#ffe08a'; g.fillRect(12, 12, (cw - 24) * (z / LEN), 12);
       for (let i = 0; i < 3; i++) { g.fillStyle = i < lives ? '#e8324a' : 'rgba(20,8,30,.4)'; g.beginPath(); g.arc(24 + i * 26, 46, 9, 0, 7); g.fill(); }
       if (over) { g.fillStyle = 'rgba(20,8,30,.6)'; g.fillRect(0, 0, cw, ch); g.fillStyle = '#fff4d6'; g.font = '44px VCR, monospace'; g.textAlign = 'center'; g.fillText(over, cw / 2, ch / 2); }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    cleanups.push(() => cancelAnimationFrame(raf));
+    startTimerBar(dur);
+    main.append(cvs);
+  },
+  // Blob Ops: a first-person view of the prop warehouse. Left thumb moves, right thumb looks,
+  // and you fire by putting the crosshair on somebody.
+  ops(v) {
+    const N = v.names.length, ME = v.me, dur = v.duration || 80000;
+    const cw = Math.max(260, main.clientWidth), ch = Math.max(300, innerHeight - 76), land = innerWidth > innerHeight;
+    const VH = land ? ch : Math.round(ch * 0.6), COLW = 3, NC = Math.ceil(cw / COLW), zb = new Float32Array(NC), PK = Math.tan(OPS.FOV / 2);
+    const cvs = el('canvas', { width: cw, height: ch, class: 'opscv', 'aria-label': 'Left side moves, right side looks' });
+    const g = cvs.getContext('2d');
+    setFrame(0, { characters: CHARACTERS, players: [] });
+    const spr = v.chars.map((cid) => { const c = document.createElement('canvas'); c.width = 140; c.height = 170; const old = useCtx(c.getContext('2d')); try { drawBlob(70, 160, 104, cid, {}); } catch (e) {} useCtx(old); return c; });
+    const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'] }, INK = '#2a160c';
+    const st = { x: v.spawn[0], y: v.spawn[1], a: v.spawn[2], hp: 100, dead: 0, sp: 0, inv: 1 };
+    const oth = v.names.map(() => ({ x: 0, y: 0, tx: 0, ty: 0, hp: 100, dead: 1, inv: 0, seen: false, fire: 0 }));
+    let kills = 0, left = dur, feed = [], hurt = 0, flashT = 0, lastFire = 0, sent = 0, hit = -1, shots = 0, last = performance.now(), raf = 0, onTarget = false, walk = 0, deadFor = 0;
+    const touch = { move: null, look: null };
+    const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
+    cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); const [x, y] = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {} const side = x < cw / 2 ? 'move' : 'look'; if (!touch[side]) touch[side] = { id: e.pointerId, x0: x, y0: y, x, y, px: x }; });
+    cvs.addEventListener('pointermove', (e) => { const [x, y] = pos(e); for (const k of ['move', 'look']) if (touch[k] && touch[k].id === e.pointerId) { touch[k].x = x; touch[k].y = y; } });
+    const up = (e) => { for (const k of ['move', 'look']) if (touch[k] && touch[k].id === e.pointerId) touch[k] = null; };
+    cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
+    const report = () => { sent = performance.now(); send({ type: 'ops', x: Math.round(st.x * 100) / 100, y: Math.round(st.y * 100) / 100, a: Math.round(st.a * 100) / 100, sp: st.sp, sh: shots, hit: hit < 0 ? undefined : hit }); hit = -1; };
+    mgHandler = (m) => {
+      m.p.forEach((a, i) => {
+        const x = a[0] / 100, y = a[1] / 100, hp = a[3], fl = a[4];
+        if (i === ME) {
+          if (hp < st.hp) { hurt = 1; snd('hurt'); buzz(60); }
+          if ((fl & 1) && !st.dead) { deadFor = 0; snd('crash'); buzz([120, 60, 200]); }
+          if (a[5] !== st.sp) { st.sp = a[5]; st.x = x; st.y = y; st.a = a[2] / 100; snd('respawn'); }
+          st.hp = hp; st.dead = fl & 1; st.inv = fl & 2;
+        } else { const o = oth[i]; o.tx = x; o.ty = y; o.hp = hp; o.dead = fl & 1; o.inv = fl & 2; if (fl & 4) o.fire = 1; if (!o.seen || o.dead) { o.x = x; o.y = y; o.seen = true; } }
+      });
+      if (m.k > kills) { snd('frag'); flash('#ffe08a'); }
+      kills = m.k; left = m.l; feed = m.f || [];
+    };
+    const loop = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const frozen = $('paused').style.display === 'flex' || left <= 0;
+      let moving = false;
+      if (!st.dead && !frozen) {
+        if (touch.look) { st.a += (touch.look.x - touch.look.px) * 0.0085; touch.look.px = touch.look.x; }
+        if (touch.move) {
+          const fx = Math.max(-1, Math.min(1, (touch.move.x - touch.move.x0) / 46)), fy = Math.max(-1, Math.min(1, (touch.move.y - touch.move.y0) / 46));
+          const fwd = -fy, str = fx, c = Math.cos(st.a), s = Math.sin(st.a), sp = OPS.MOVE * dt;
+          const nx = st.x + (c * fwd - s * str) * sp, ny = st.y + (s * fwd + c * str) * sp;
+          if (!OPS.blocked(nx, st.y)) st.x = nx; if (!OPS.blocked(st.x, ny)) st.y = ny;
+          moving = Math.abs(fx) + Math.abs(fy) > 0.15; if (moving) walk += dt * 11;
+        }
+        // aim is fire: whoever is under the crosshair gets it
+        let best = -1, bd = 99;
+        oth.forEach((o, i) => { if (i === ME || !o.seen || o.dead || o.inv) return; const d = OPS.aimedAt(st, o); if (d && d < bd) { bd = d; best = i; } });
+        onTarget = best >= 0;
+        if (onTarget && now - lastFire > OPS.COOLDOWN) { lastFire = now; flashT = 1; shots++; hit = best; snd('shoot', 0.95 + Math.random() * 0.1, 0.7); buzz(12); report(); }
+      }
+      if (st.dead) deadFor += dt;
+      if (now - sent > 140 && !frozen) report();
+      for (const o of oth) { o.x += (o.tx - o.x) * Math.min(1, dt * 11); o.y += (o.ty - o.y) * Math.min(1, dt * 11); if (o.fire > 0) o.fire -= dt * 5; }
+      // ---- draw the room
+      const mid = VH / 2 + (moving ? Math.sin(walk) * 3 : 0);
+      g.fillStyle = '#3a2166'; g.fillRect(0, 0, cw, mid); g.fillStyle = '#e9d9b4'; g.fillRect(0, mid, cw, VH - mid);
+      g.fillStyle = 'rgba(42,22,12,.13)'; for (let i = 1; i < 6; i++) g.fillRect(0, mid + (VH - mid) * (1 - i / 6) * 0.5, cw, 2);
+      for (let c = 0; c < NC; c++) {
+        const ang = st.a + Math.atan(((c + 0.5) / NC * 2 - 1) * PK), r = OPS.ray(st.x, st.y, ang), dist = Math.max(0.05, r.d * Math.cos(ang - st.a));
+        zb[c] = dist;
+        const h = Math.min(VH * 3, VH / dist * 0.95), y0 = mid - h / 2, edge = r.frac < 0.035 || r.frac > 0.965, lw = Math.max(2, h * 0.02);
+        g.fillStyle = edge ? INK : WALL[r.type][r.side]; g.fillRect(c * COLW, y0, COLW, h);
+        if (!edge && r.type === 2 && Math.abs(r.frac - 0.5) < 0.03) { g.fillStyle = INK; g.fillRect(c * COLW, y0, COLW, h); }
+        if (!edge && r.type === 3 && Math.floor(r.frac * 8) % 2) { g.fillStyle = 'rgba(60,5,15,.25)'; g.fillRect(c * COLW, y0, COLW, h); }
+        g.fillStyle = INK; g.fillRect(c * COLW, y0, COLW, lw); g.fillRect(c * COLW, y0 + h - lw, COLW, lw);
+      }
+      // ---- the other blobs, far ones first
+      const vis = [];
+      oth.forEach((o, i) => { if (i === ME || !o.seen || o.dead) return; const dx = o.x - st.x, dy = o.y - st.y, depth = dx * Math.cos(st.a) + dy * Math.sin(st.a); if (depth > 0.15) vis.push([depth, -dx * Math.sin(st.a) + dy * Math.cos(st.a), i, o]); });
+      vis.sort((a, b) => b[0] - a[0]);
+      for (const [depth, lat, i, o] of vis) {
+        const sx = cw / 2 + lat / depth * (cw / 2) / PK, sh = VH / depth * 0.74, sw = sh * 140 / 170, x0 = sx - sw / 2, y0 = mid + VH / depth * 0.475 - sh;
+        let shown = false;
+        g.globalAlpha = o.inv ? 0.45 + 0.3 * Math.sin(now / 60) : 1;
+        for (let c = Math.max(0, Math.floor(x0 / COLW)); c < Math.min(NC, Math.ceil((x0 + sw) / COLW)); c++) {
+          if (depth >= zb[c]) continue;
+          const u = (c * COLW - x0) / sw; if (u < 0 || u >= 1) continue;
+          g.drawImage(spr[i], u * 140, 0, Math.max(1, COLW / sw * 140), 170, c * COLW, y0, COLW, sh); shown = true;
+        }
+        g.globalAlpha = 1;
+        const cc = Math.floor(sx / COLW);
+        if (shown && cc >= 0 && cc < NC && depth < zb[cc]) {
+          if (o.fire > 0) { g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(sx, y0 + sh * 0.55, sh * 0.16 * o.fire, 0, 7); g.fill(); }
+          const fs = Math.max(9, Math.min(15, sh * 0.16)); g.font = fs + 'px VCR, monospace'; g.textAlign = 'center'; g.fillStyle = '#fff4d6'; g.strokeStyle = INK; g.lineWidth = 3;
+          g.strokeText(v.names[i], sx, y0 - 10); g.fillText(v.names[i], sx, y0 - 10);
+          const bw = Math.max(18, sw * 0.7); g.fillStyle = INK; g.fillRect(sx - bw / 2 - 1, y0 - 7, bw + 2, 5); g.fillStyle = o.hp > 40 ? '#5bb04a' : '#d9463b'; g.fillRect(sx - bw / 2, y0 - 6, bw * o.hp / 100, 3);
+        }
+      }
+      // ---- your blaster, crosshair, and the rest of the HUD
+      const kick = flashT * 14; if (flashT > 0) flashT = Math.max(0, flashT - dt * 6);
+      if (!st.dead) {
+        const bx = cw / 2 + cw * 0.17 + (moving ? Math.cos(walk * 0.5) * 5 : 0), by = VH + kick + (moving ? Math.abs(Math.sin(walk * 0.5)) * 6 : 0);
+        if (flashT > 0.3) { g.strokeStyle = '#ffe08a'; g.lineWidth = 5; g.beginPath(); g.moveTo(bx - 14, by - 74); g.lineTo(cw / 2, VH / 2); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(bx - 14, by - 78, 16 * flashT, 0, 7); g.fill(); }
+        g.fillStyle = me ? me.color : '#e8553a'; g.strokeStyle = INK; g.lineWidth = 5;
+        g.beginPath(); g.moveTo(bx - 34, by + 6); g.lineTo(bx - 26, by - 70); g.lineTo(bx - 2, by - 70); g.lineTo(bx + 30, by + 6); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#fff4d6'; g.fillRect(bx - 22, by - 84, 16, 16); g.strokeRect(bx - 22, by - 84, 16, 16);
+        g.strokeStyle = onTarget ? '#ff5a4a' : '#fff4d6'; g.lineWidth = onTarget ? 4 : 2.5; g.beginPath(); g.arc(cw / 2, VH / 2, onTarget ? 13 : 9, 0, 7); g.moveTo(cw / 2 - 18, VH / 2); g.lineTo(cw / 2 - 6, VH / 2); g.moveTo(cw / 2 + 6, VH / 2); g.lineTo(cw / 2 + 18, VH / 2); g.stroke();
+      }
+      if (hurt > 0) { g.fillStyle = `rgba(217,70,59,${0.45 * hurt})`; g.fillRect(0, 0, cw, VH); hurt = Math.max(0, hurt - dt * 2.5); }
+      g.font = '18px VCR, monospace'; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = INK; g.fillStyle = '#fff4d6';
+      g.strokeText('SPLATS ' + kills, 10, 24); g.fillText('SPLATS ' + kills, 10, 24);
+      g.textAlign = 'right'; const secs = Math.max(0, Math.ceil(left / 1000)); g.strokeText(String(secs), cw - 10, 24); g.fillText(String(secs), cw - 10, 24);
+      g.font = '12px VCR, monospace'; g.textAlign = 'center'; feed.slice(-2).forEach((f, i) => { g.strokeText(f, cw / 2, 20 + i * 15); g.fillText(f, cw / 2, 20 + i * 15); });
+      g.fillStyle = INK; g.fillRect(10, VH - 24, 124, 14); g.fillStyle = st.hp > 40 ? '#5bb04a' : '#d9463b'; g.fillRect(12, VH - 22, 120 * st.hp / 100, 10);
+      if (st.dead || left <= 0) {
+        g.fillStyle = 'rgba(20,8,30,.7)'; g.fillRect(0, 0, cw, VH); g.fillStyle = '#fff4d6'; g.textAlign = 'center'; g.font = '40px VCR, monospace';
+        g.fillText(left <= 0 ? 'TIME!' : 'SPLAT!', cw / 2, VH / 2 - 6);
+        if (left > 0) { g.font = '16px VCR, monospace'; g.fillText('back in ' + Math.max(1, Math.ceil(OPS.RESPAWN / 1000 - deadFor)), cw / 2, VH / 2 + 26); }
+      }
+      // ---- thumbs
+      if (!land) { g.fillStyle = '#2a1b52'; g.fillRect(0, VH, cw, ch - VH); g.fillStyle = INK; g.fillRect(0, VH - 2, cw, 5); }
+      const py = land ? ch - 70 : VH + (ch - VH) / 2;
+      const stick = (cx, t, lookPad) => {
+        g.globalAlpha = land ? 0.45 : 1; g.strokeStyle = '#fff4d6'; g.lineWidth = 4; g.fillStyle = 'rgba(255,244,214,.12)';
+        g.beginPath(); g.arc(cx, py, 48, 0, 7); g.fill(); g.stroke();
+        let kx = 0, ky = 0; if (t) { kx = Math.max(-40, Math.min(40, t.x - t.x0)); ky = lookPad ? 0 : Math.max(-40, Math.min(40, t.y - t.y0)); }
+        g.fillStyle = t ? '#ffe08a' : '#fff4d6'; g.beginPath(); g.arc(cx + kx, py + ky, 22, 0, 7); g.fill(); g.strokeStyle = INK; g.stroke();
+        g.fillStyle = '#cdb8ee'; g.font = '13px VCR, monospace'; g.textAlign = 'center'; g.fillText(lookPad ? '< LOOK >' : 'MOVE', cx, py + 72 > ch - 4 ? py - 58 : py + 72);
+        g.globalAlpha = 1;
+      };
+      stick(cw * 0.25, touch.move, false); stick(cw * 0.75, touch.look, true);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);

@@ -7,7 +7,7 @@ OUT, TVW, TVH = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 SPEED = sys.argv[4] if len(sys.argv) > 4 else '0.3'
 BASE = 'http://localhost:8080'
 os.makedirs(OUT, exist_ok=True)
-GAMES = ['mash', 'waiting', 'quickdraw', 'boxes', 'greed', 'quip', 'janken', 'math', 'swat', 'stools', 'tug', 'copy', 'colors', 'stack', 'hotsoup', 'favorite', 'trapdoor', 'rigged', 'landing', 'orderup', 'steer']
+GAMES = ['mash', 'waiting', 'quickdraw', 'boxes', 'greed', 'quip', 'janken', 'math', 'swat', 'stools', 'tug', 'copy', 'colors', 'stack', 'hotsoup', 'favorite', 'trapdoor', 'rigged', 'landing', 'orderup', 'steer', 'ops']
 if os.environ.get('GAMES'): GAMES = os.environ['GAMES'].split(',')
 
 OVERLAP_JS = """(() => {
@@ -48,6 +48,8 @@ ACT_JS = """(() => {
   const cv = m.querySelector('.stackcv');
   const sc = m.querySelector('.steercv');
   if (sc) { const r = sc.getBoundingClientRect(); sc.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width * (0.35 + Math.random() * 0.3), buttons: 1 })); return 'steer'; }
+  const oc = m.querySelector('.opscv');
+  if (oc) { const r = oc.getBoundingClientRect(); for (const [id, fx] of [[11, 0.25], [12, 0.75]]) { oc.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: id, clientX: r.left + r.width * fx, clientY: r.top + r.height * 0.8 })); oc.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: id, clientX: r.left + r.width * fx + (Math.random() - 0.5) * 80, clientY: r.top + r.height * 0.8 - 40 })); } return 'ops'; }
   const dc = m.querySelector('.dicecv');
   const t = holes[0] || cv || dc || bs[Math.floor(Math.random() * bs.length)];
   if (t) t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
@@ -91,7 +93,7 @@ async def main():
             seen_ph.add(key)
             await ph.screenshot(path=f'{OUT}/ph_{size}_{len(seen_ph):03d}_{label}.png'); shots += 1
         async def ph_label(ph):
-            return await ph.evaluate("(() => { const m = document.getElementById('main'); const b = m.querySelector('.big, h2, h1, p'); const kind = m.querySelector('.whack') ? 'whack' : m.querySelector('.dicecv') ? 'dice' : m.querySelector('.steercv') ? 'steer' : m.querySelector('.how') ? 'ready' : m.querySelector('h1') ? 'bigword' : m.querySelector('.pads') ? 'pads' : m.querySelector('.stackcv') ? 'stack' : m.querySelector('textarea') ? 'text' : m.querySelector('.chars') ? 'pickchar' : m.querySelector('.grid') ? 'grid' + m.querySelectorAll('.grid button').length : m.querySelector('.list') ? 'list' : m.querySelector('.heckles') ? 'wait' : m.querySelector('.big') ? 'big' : 'misc'; return kind + '_' + (b ? b.textContent : '').replace(/[^A-Za-z]/g, '').slice(0, 14); })()")
+            return await ph.evaluate("(() => { const m = document.getElementById('main'); const b = m.querySelector('.big, h2, h1, p'); const kind = m.querySelector('.whack') ? 'whack' : m.querySelector('.dicecv') ? 'dice' : m.querySelector('.steercv') ? 'steer' : m.querySelector('.opscv') ? 'ops' : m.querySelector('.how') ? 'ready' : m.querySelector('h1') ? 'bigword' : m.querySelector('.pads') ? 'pads' : m.querySelector('.stackcv') ? 'stack' : m.querySelector('textarea') ? 'text' : m.querySelector('.chars') ? 'pickchar' : m.querySelector('.grid') ? 'grid' + m.querySelectorAll('.grid button').length : m.querySelector('.list') ? 'list' : m.querySelector('.heckles') ? 'wait' : m.querySelector('.big') ? 'big' : 'misc'; return kind + '_' + (b ? b.textContent : '').replace(/[^A-Za-z]/g, '').slice(0, 14); })()")
 
         await asyncio.sleep(0.6); await snap_tv('lobby_empty')
         # join through the real form

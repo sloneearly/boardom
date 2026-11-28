@@ -23,7 +23,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 1 | Hosting on GitHub Pages, 4-letter room codes over WebRTC, autosave and resume, admin page, bots, one-window debug page, Hosto Mosto, new look | **Done** |
 | 2 | New board (branching paths, items, shops, hazards), simultaneous rolls, minigame framework (how-to card + practice round, teams, duels), 11 more games (20 total), relay connection for strict Wi-Fi | **Done** (see below for what moved to later) |
 | 2.5 | The feel pass: sound and talking noises, shake, particles, banners, a stage curtain, dice you roll on your phone, minigame sets with cutscenes, slower pacing, less text, shout box | **Done** |
-| 3 | The big games. Inebriated Steering is **in**. Next: Blob Ops (first-person shooter), Hosto Kaiju, real-time TV games (Bumper Blobs, Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party), Three.js | In progress |
+| 3 | The big games. Inebriated Steering and Blob Ops (first-person shooter) are **in**. Real recorded sound and music are **in**. Next: Hosto Kaiju, real-time TV games (Bumper Blobs, Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party), Three.js | In progress |
 
 ## What milestone 1 built
 
@@ -106,7 +106,7 @@ Slone's notes: things "slip by", players have little control, it feels too fast,
 - **Pacing.** The game now waits for every host line to be typed and read before moving on. Each turn is its own moment: a banner with the player's blob, then their dice, then the move. Landing on a space has a beat before the space does anything. Bots take their time.
 - **Dice.** You roll on your own turn. Tap the die on your phone, it tumbles there, then a big die drops onto the TV, lands with a thud, and flies up to the step counter.
 - **Control.** Every waiting screen has heckle buttons and a 10-letter shout box. Heckles make your blob hop and talk on the TV. The phone flashes, plays a sound, and buttons squash on every tap. Coins tick up in the phone header.
-- **Sound.** All sound is synthesized in `js/audio.js`: one family of UI sounds, a voice per character (Hosto, Zimblort, Carl, the Tax Man, and each player), a crowd (clap, cheer, aww, gasp, laugh), and a quiet looping tune per scene. M mutes.
+- **Sound.** Every sound is a real recording from Kenney's free CC0 packs, converted to MP3 in `assets/audio/`. `js/sounds.js` lists which file plays for which event, `js/audio.js` plays them. One family of UI sounds, a voice per character made from one short sample played at changing pitch (Hosto, Zimblort, Carl, the Tax Man, and each player), an announcer for countdowns and winners, a crowd, and 13 music loops (lobby, board, final turns, results, end, and a rotation for minigames). The crowd clap is built from many small impact samples because no free pack had real applause. M on the TV cycles all / no music / mute.
 - **Juice.** `js/fx.js`: trauma shake (off when the device asks for reduced motion), coin, dust, star and confetti particles, flashes, slam-in banners, count-up numbers.
 - **Minigame worlds.** A red curtain closes on the board and opens on a full-screen set (12 sets in `js/scenes.js`). Each game opens with a few seconds of cutscene: the title slams in, the players run on, and a prop or Hosto shows the idea. Then a one-line how-to card with an animated phone. Then 3, 2, 1, GO. After: FINISH, the winners big on screen with confetti, then the scoreboard.
 - **Less text.** No legend on the board (the name of a space pops up when you land). No instructions on screen during play. How-to cards are one line. Host lines are one short sentence, and the bubble goes away when he is done.
@@ -114,6 +114,14 @@ Slone's notes: things "slip by", players have little control, it feels too fast,
 ### Known trade-off
 
 A round is slower on purpose. With 8 players expect about 3 to 4 minutes per round including the minigame, so a 5-turn game is about 20 minutes and a 10-turn game about 35. If that is too long, the knobs are in `game.js` (banner and dice waits) and `playerTurn`.
+
+## How Blob Ops works (milestone 3)
+
+- **Each phone runs its own body.** Moving and looking happen on the phone with no round trip, so it feels instant. The phone tells the TV where it is about 7 times a second.
+- **The TV is the referee.** It keeps health, splats, respawns, the bots and the clock, and tells every phone where everyone is about 8 times a second. Phones smooth the gaps.
+- **The shooter decides the hit.** If your crosshair is on a blob you can see, your phone fires and tells the TV who it hit. That is what makes it fair on a slow link: what you saw is what counts.
+- **Shared rules.** `js/ops.js` holds the map, walls, line of sight and aim test. The TV and every phone load the same file, so they always agree on where the walls are.
+- **Known limits.** No teams yet. A phone could cheat (it reports its own position and hits), which is fine among friends. On the relay route other blobs may trail by a fraction of a second.
 
 ## Milestone 2 plan (as written before building)
 
@@ -193,18 +201,18 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 27 | Block Party | Skill | 1 vs all | 3-8 | One player drops blocks from their phone. Everyone else dodges on the TV |
 | 28 | Quip Soup | Funny | FFA | 3-8 | Write an answer, vote. **In** |
 | 29 | Bad Art Auction | Funny | FFA | 3-8 | Draw the prompt on your phone, then vote |
-| 30 | Blob Ops | Over the top | FFA or 4v4 | 2-8 | First-person shooter. Phone is your own 3D view with twin sticks. TV shows the map and kill feed |
+| 30 | Blob Ops | Over the top | FFA | 2-8 | First-person shooter in a prop warehouse. Phone is your own first-person view: left thumb moves, right thumb looks, aiming at a blob fires. Three hits to splat, back in 3 seconds with a short shield. TV shows the map, scores and who splatted who. Most splats wins. **In** (teams not yet) |
 | 31 | Inebriated Steering | Over the top | FFA | 1-8 | Everyone chugs a drink and gets in a car. Phone is your windshield: double vision, sway, steering that answers late. Reach the finish. Three crashes and you are wrecked. **In** |
 | 32 | Hosto Kaiju | Over the top | 1 vs all | 3-8 | One player is a giant Hosto Mosto stomping a tiny city. Everyone else runs |
 
 ### Rendering
 
-Board moves to Three.js with a tilted camera. Characters and props stay as hand-drawn sprites on billboards, so the look does not change. Minigames with a shared TV view keep the 2D canvas. Blob Ops and Inebriated Steering use full 3D on the phones.
+Board moves to Three.js with a tilted camera. Characters and props stay as hand-drawn sprites on billboards, so the look does not change. Minigames with a shared TV view keep the 2D canvas. Blob Ops and Inebriated Steering draw their own first-person view on each phone with plain canvas (Blob Ops is a raycaster, the Wolfenstein way, with the blobs as flat sprites), so no 3D library was needed for them.
 
 ## Open questions for Slone
 
 1. Is "BOARDOM" the real name?
-2. Blob Ops controls: twin sticks with auto-fire when aimed (easy on phones), or a fire button?
+2. Blob Ops shipped with auto-fire when aimed. After a real game: keep it, or add a fire button? Does it keep up on the relay route (each phone sends its position about 7 times a second)?
 3. Soup price and game length feel: wait for the first real playtest.
 4. The relay uses free public servers. Fine for game night. A private relay would be sturdier. Worth setting up?
 
