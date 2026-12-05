@@ -3,14 +3,14 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12051702';
-import { HOST_NAME, ITEMS, HOW } from './content.js?v=12051702';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12051702';
-import { drawBoard, drawWheel, tokenScreen, hopToken, squashToken } from './tv_board.js?v=12051702';
-import { mgPanel, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=12051702';
-import * as A from './audio.js?v=12051702';
-import * as FX from './fx.js?v=12051702';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12051702';
+import * as Game from './game.js?v=12051724';
+import { HOST_NAME, ITEMS, HOW } from './content.js?v=12051724';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12051724';
+import { drawBoard, drawWheel, tokenScreen, hopToken, squashToken } from './tv_board.js?v=12051724';
+import { mgPanel, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=12051724';
+import * as A from './audio.js?v=12051724';
+import * as FX from './fx.js?v=12051724';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12051724';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -35,6 +35,8 @@ addEventListener('keydown', (e) => {
   if (k === 'f') { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); return; }
   if (k === 'p') { showPin = !showPin; return; }
   if (k === 'm') { A.unlock(); note = { text: A.cycleSound(), until: performance.now() + 1600 }; return; }
+  if (k === 'h') { Game.setOpt('hide', !Game.opts.hide); note = { text: Game.opts.hide ? 'ROOM CODE HIDDEN' : 'ROOM CODE SHOWN', until: performance.now() + 1600 }; return; }
+  if (k === 'c') { Game.setOpt('calm', !Game.opts.calm); note = { text: Game.opts.calm ? 'CALM MODE: NO SHAKE, NO FLASHES' : 'CALM MODE OFF', until: performance.now() + 1800 }; return; }
   A.unlock();
   if (k === ' ') { e.preventDefault(); Game.key('space'); return; }
   if (['enter', 'b', 'x', 'n', 'r'].includes(k)) Game.key(k);
@@ -63,8 +65,8 @@ const JUICE = {
 const FXH = {
   banner: (m) => FX.banner(m.text, { ...m, full: m.full || isFull() }),
   curtain: (m) => FX.curtain(m.close),
-  dice: (m) => FX.dice(m.vals),
-  turn: (m) => { const p = playerById(m.pid); if (!p) return; FX.banner(p.name, { char: p.char, bg: charById(p.char).color, sfx: 'swish', shake: 0.12, hold: 1.0 }); speak(m.pid, p.name); },
+  dice: (m) => FX.dice(m.vals, { fast: m.fast }),
+  turn: (m) => { const p = playerById(m.pid); if (!p) return; FX.banner(p.name, { char: p.char, bg: charById(p.char).color, sfx: 'swish', shake: m.fast ? 0 : 0.12, hold: m.fast ? 0.35 : 1.0 }); if (!m.fast) speak(m.pid, p.name); },
   land: (m) => {
     const [x, y] = tokenXY(m.pid); FX.burst('dust', x, y + 6, 8, { w: 44 }); squashToken(m.pid);
     if (m.label && !['Blue', 'Red', 'Gold', 'Start', 'Ladder'].includes(m.label)) pops.push({ pid: m.pid, text: m.label.toUpperCase(), color: '#fff4d6', age: 0, tag: true });
@@ -173,10 +175,12 @@ function drawSidebar() {
     }
   });
   // how to get back in, always visible
-  txt('ROOM ' + S.code, x + w / 2, 648, 26, CREAM, 'center', 5);
+  txt('ROOM ' + codeText(), x + w / 2, 648, 26, CREAM, 'center', 5);
   txtFit(JOIN_URL, x + w / 2, 678, w, 16, '#cdb8ee', 'center', 3);
   if (S.net !== 'open') txt('signal lost. retrying...', x + w / 2, 702, 13, '#ff9a8a', 'center', 3);
 }
+// The room code as the TV may show it. A streamer hides it (H) and gives it out in private.
+const codeText = () => (S.opts && S.opts.hide ? '????' : S.code);
 function drawHostBubble() {
   const pr = talk(); if (!pr) return;
   const k = FX.bumpScale('say', 0.12);
@@ -270,7 +274,8 @@ function drawLobby() {
   if (S.net !== 'open') txt('Connecting to the internet...', 64, 322, 15, '#d9463b');
   wobRect(590, 196, 190, 132, 21, 2); fillStroke('#fff3a8', 4);
   txt('ROOM CODE', 685, 218, 16, '#8e4a24', 'center');
-  wobText(S.code, 685, 276, 66, '#d9463b', 8, 2, 170);
+  wobText(codeText(), 685, 276, 66, '#d9463b', 8, 2, 170);
+  if (S.opts && S.opts.hide) txt('hidden. H shows it', 685, 316, 13, '#8e4a24', 'center');
 
   // player slots
   for (let i = 0; i < S.maxPlayers; i++) {
@@ -288,7 +293,7 @@ function drawLobby() {
   if (vip) txtFit(`VIP: ${vip.name} starts the game from their phone`, 420, 640, 760, 20, '#fff4d6', 'center', 4);
   else if (S.players.length && ready) txt('Press ENTER to start a bot game', 420, 640, 20, '#fff4d6', 'center', 4);
   else txt('Waiting for players...', 420, 640, 20, '#fff4d6', 'center', 4);
-  txt('ENTER start   B bot   X remove bot   F fullscreen   M mute   P admin', 420, 672, 13, '#cdb8ee', 'center', 3);
+  txt('ENTER start   B bot   X remove bot   F fullscreen   M sound   P admin   H hide code   C calm mode', 420, 672, 14, '#cdb8ee', 'center', 3);
   if (!A.ready()) txt('Click this screen to turn on sound', 420, 698, 15, '#ffe08a', 'center', 3);
 
   // right column: Hosto Mosto and what he is saying
@@ -362,6 +367,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; time += dt;
   if (window.__collect) BOXES.length = 0;
   setFrame(time, Game.state());
+  FX.opts.calm = !!Game.opts.calm;
   FX.update(dt); pickMusic();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#160c2b'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(scale, 0, 0, scale, offX, offY);

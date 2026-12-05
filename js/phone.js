@@ -1,9 +1,9 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12051702';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12051702';
-import * as OPS from './ops.js?v=12051702';
-import { drawBlob, useCtx, setFrame } from './draw.js?v=12051702';
-import { CHARACTERS } from './content.js?v=12051702';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12051724';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12051724';
+import * as OPS from './ops.js?v=12051724';
+import { drawBlob, useCtx, setFrame } from './draw.js?v=12051724';
+import { CHARACTERS } from './content.js?v=12051724';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -43,8 +43,9 @@ function snd(n, rate = 1, vol = 1) {
   s.connect(g).connect(AC.destination); s.start();
 }
 const buzz = (ms) => { if (navigator.vibrate) navigator.vibrate(ms); };
+let calm = false; // the host can turn off flashes for the whole room
 function flash(color) {
-  const f = document.getElementById('flash'); if (!f) return;
+  const f = document.getElementById('flash'); if (!f || calm) return;
   f.style.background = color || '#fff'; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
 }
 
@@ -82,6 +83,7 @@ function onMsg(m) {
   if (m.type === 'paused') $('paused').style.display = m.on ? 'flex' : 'none';
   if (m.type === 'mg') { if (mgHandler) mgHandler(m.d); return; }
   if (m.type === 'view') {
+    calm = !!m.calm;
     me = m.me; view = m.view;
     $('paused').style.display = m.paused ? 'flex' : 'none';
     store.set('seen', String(Date.now()));
@@ -374,7 +376,8 @@ const SCREENS = {
     let n = 0; const count = el('p', { text: `0 / ${v.len}` });
     const grid = el('div', { class: 'pads' });
     COLORS.forEach((c, i) => {
-      const b = el('button', { class: 'pad', 'aria-label': 'Pad ' + (i + 1) }); b.style.background = c;
+      const b = el('button', { class: 'pad', 'aria-label': ['Circle', 'Square', 'Triangle', 'Star'][i] }); b.style.background = c;
+      b.innerHTML = '<svg viewBox="-12 -12 24 24" width="46%" aria-hidden="true"><g fill="#fff4d6" stroke="#2a160c" stroke-width="1.6" stroke-linejoin="round">' + ['<circle r="8"/>', '<rect x="-7.5" y="-7.5" width="15" height="15"/>', '<path d="M0-9 9 7H-9Z"/>', '<path d="M0-10 2.6-3.4 9.5-3.1 4.1 1.3 5.9 8.1 0 4.3-5.9 8.1-4.1 1.3-9.5-3.1-2.6-3.4Z"/>'][i] + '</g></svg>';
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault(); if (n >= v.len) return;
         n++; count.textContent = `${n} / ${v.len}`; send({ type: 'pad', i });

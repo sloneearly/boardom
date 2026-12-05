@@ -48,6 +48,9 @@
   .rowline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .rowline input[type=text] { flex: 1; min-width: 120px; }
   .hint { font-size: 12px; color: #a898c8; margin-top: 6px; line-height: 1.4; }
+  .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 10px; margin-top: 8px; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .check input { width: 18px; height: 18px; }
 </style>
 </head>
 <body>
@@ -63,6 +66,6 @@
   <div id="panel" style="display:none"></div>
 </main>
 <script src="../vendor/peerjs.min.js"></script>
-<script type="module" src="../js/admin.js?v=12051702"></script>
+<script type="module" src="../js/admin.js?v=12051724"></script>
 </body>
 </html>

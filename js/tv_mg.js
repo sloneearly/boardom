@@ -1,10 +1,10 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12051702';
-import { ease, seg, bumpScale } from './fx.js?v=12051702';
-import { OX, drawSet, setOf } from './scenes.js?v=12051702';
-import * as OPS from './ops.js?v=12051702';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=12051702';
+import { gnow, SPEED } from './game.js?v=12051724';
+import { ease, seg, bumpScale } from './fx.js?v=12051724';
+import { OX, drawSet, setOf } from './scenes.js?v=12051724';
+import * as OPS from './ops.js?v=12051724';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=12051724';
 
 // The players taking part (everyone, or just the two in a duel).
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map(playerById).filter(Boolean) : S.players);
@@ -227,7 +227,8 @@ export function drawMg() {
     if (d.state === 'input') timeBar(d.left ?? 0, d.duration || 1, 146);
     for (let i = 0; i < 4; i++) {
       const x = 475 + (i % 2 ? 66 : -66), y = 228 + (i > 1 ? 78 : 0), on = d.lit === i;
-      ctx.globalAlpha = on ? 1 : 0.32; wobRect(x - 58, y - 33, 116, 66, 700 + i, on ? 4 : 2); fillStroke(PADC[i], on ? 6 : 3); ctx.globalAlpha = 1;
+      ctx.globalAlpha = on ? 1 : 0.32; wobRect(x - 58, y - 33, 116, 66, 700 + i, on ? 4 : 2); fillStroke(PADC[i], on ? 6 : 3);
+      padShape(i, x, y, 17); ctx.globalAlpha = 1;
     }
     txt(d.state === 'show' ? 'WATCH...' : d.state === 'input' ? 'YOUR TURN' : 'Time!', 475, 368, 20, INK, 'center');
     ps.forEach((p, i) => {
@@ -399,6 +400,15 @@ function drawOps(d, ps) {
   const f = (d.feed || []).filter((x) => now - x.at < 3500).slice(-1)[0];
   if (f) txtFit(`${f.a} splatted ${f.b}`, 345, 618, 620, 20, '#8e4a24', 'center');
 }
+// Each Copy Blob pad has its own shape as well as its own color, so color is never the only clue.
+function padShape(i, x, y, r) {
+  ctx.beginPath();
+  if (i === 0) ctx.arc(x, y, r, 0, 7);
+  else if (i === 1) ctx.rect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
+  else if (i === 2) { ctx.moveTo(x, y - r * 1.05); ctx.lineTo(x + r * 1.1, y + r * 0.85); ctx.lineTo(x - r * 1.1, y + r * 0.85); ctx.closePath(); }
+  else { for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * 0.5 : r * 1.15; k ? ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : ctx.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); }
+  fillStroke('#fff4d6', 3);
+}
 // Winners first, big and loud. Then the scoreboard slides in and the coins get paid.
 export function drawResults() {
   const m = S.mg, rs = m.results || [], age = m.resultsAt ? (gnow() - m.resultsAt) / SPEED / 1000 : 9;
@@ -421,12 +431,13 @@ export function drawResults() {
   });
   if (listK <= 0) return;
   ctx.save(); ctx.translate(OX, (1 - listK) * 640);
-  panel(110, 160, 730, 436, PAPER, 3);
-  if (m.betWinners) txtFit('BETS +3: ' + m.betWinners.join(', '), 475, 574, 680, 16, '#4a6fd1', 'center');
-  const step = Math.min(56, 372 / Math.max(1, rs.length));
+  // the board is as tall as the list, and sits in the middle of the stage
+  const step = Math.min(56, 372 / Math.max(1, rs.length)), ph = rs.length * step + (m.betWinners ? 64 : 34), py = 160 + (436 - ph) / 2;
+  panel(110, py, 730, ph, PAPER, 3);
+  if (m.betWinners) txtFit('BETS +3: ' + m.betWinners.join(', '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
   rs.forEach((r, i) => {
     const p = playerById(r.pid); if (!p) return;
-    const y = 200 + i * step;
+    const y = py + 40 + i * step - Math.max(0, 14 - step * 0.25);
     drawBlob(170, y + 16, Math.min(34, step * 0.66), p.char, { hop: tops.includes(r.pid) });
     txtFit(p.name, 206, y, 220, 22, INK);
     txtFit(r.label, 575, y, 250, 18, '#8e4a24', 'center');

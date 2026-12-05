@@ -1,6 +1,6 @@
 // BOARDOM admin page. Connects to the TV like a phone does, but with the admin PIN,
 // and can fix things while the game is running.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12051702';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12051724';
 
 const $ = (id) => document.getElementById(id);
 let link = null, st = null, authed = false;
@@ -146,6 +146,24 @@ function render() {
     const sel = el('select', { 'aria-label': 'Minigame' }, [el('option', { value: '', text: 'Random (normal)' }), ...st.minigames.map((m) => el('option', { value: m.id, text: m.name, selected: st.forcedMg === m.id }))]);
     sel.onchange = () => cmd('nextmg', { id: sel.value || null });
     p.append(el('section', {}, [el('h2', { text: 'Next minigame' }), el('div', { class: 'rowline' }, [sel, sure('Play it right now', () => cmd('mgnow', { id: sel.value || null }), 'warn', !inGame || ended)])]));
+  }
+
+  // room settings
+  if (st.phase !== 'resume' && st.opts) {
+    const o = st.opts, set = (k, v) => cmd('opt', { k, v });
+    const talk = el('select', { 'aria-label': 'Typed text' }, [['open', 'Anything goes'], ['mod', 'Block hateful words'], ['strict', 'Block hateful words and swearing'], ['off', 'No shouts at all']].map(([v, text]) => el('option', { value: v, text, selected: o.talk === v })));
+    talk.onchange = () => set('talk', talk.value);
+    const games = el('div', { class: 'checks' }, st.minigames.map((m) => {
+      const c = el('input', { type: 'checkbox', checked: !o.off.includes(m.id) ? '' : null, 'aria-label': m.name });
+      c.checked = !o.off.includes(m.id);
+      c.onchange = () => set('off', c.checked ? o.off.filter((id) => id !== m.id) : [...o.off, m.id]);
+      return el('label', { class: 'check' }, [c, el('span', { text: m.name })]);
+    }));
+    p.append(el('section', {}, [el('h2', { text: 'Room settings' }),
+      el('div', { class: 'btns' }, [btn(o.hide ? 'Room code: HIDDEN on TV' : 'Room code: shown on TV', () => set('hide', !o.hide), o.hide ? 'on' : ''), btn(o.calm ? 'Calm mode: ON' : 'Calm mode: off', () => set('calm', !o.calm), o.calm ? 'on' : '')]),
+      el('div', { class: 'rowline' }, [el('label', { text: 'Names, shouts and written answers' }), talk]),
+      el('div', { class: 'hint', text: 'Calm mode turns off screen shake and flashes on the TV and every phone. Untick a minigame and it will not be picked.' }),
+      games]));
   }
 
   // players

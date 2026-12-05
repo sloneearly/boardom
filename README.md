@@ -115,6 +115,10 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback |
 | `DESIGN.md` | Design notes and the plan for the next milestones |
 
+## How this was made
+
+Slone Early designed and directed the game: the idea, the host, the look, which games exist and how they should feel. The code, the drawings (all of it is drawn by code, there are no image files) and most of the jokes were written by an AI, Claude, working from his direction and playtest notes over many rounds. Every commit says so. The sounds and music are recordings by Kenney, not generated. `REVIEWERS.md` and `REVIEWS.md` hold the harsh reviews the game was put through and what changed because of them.
+
 ## Credits
 
 - [PeerJS](https://github.com/peers/peerjs) (MIT license), in `vendor/`

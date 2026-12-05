@@ -1,9 +1,9 @@
 // BOARDOM TV "juice": screen shake, particles, flashes, banners, the stage curtain and the dice.
 // Nothing in here changes the rules. It only makes things that happen feel like they happened.
-import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12051702';
-import { play } from './audio.js?v=12051702';
+import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12051724';
+import { play } from './audio.js?v=12051724';
 
-export const opts = { shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) };
+export const opts = { shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), calm: false };
 export const ease = {
   outCubic: (k) => 1 - Math.pow(1 - k, 3),
   inCubic: (k) => k * k * k,
@@ -18,7 +18,7 @@ export const seg = (age, a, b) => clamp((age - a) / (b - a)); // 0..1 progress o
 // "Trauma" goes up with every hit and drains away. The shake is trauma squared, on smooth noise,
 // so small hits barely move the picture and big ones rattle it.
 let trauma = 0, st = 0;
-export function shake(a) { if (opts.shake) trauma = Math.min(1, trauma + a); }
+export function shake(a) { if (opts.shake && !opts.calm) trauma = Math.min(1, trauma + a); }
 const sn = (x, s) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return (hash(i, s) * (1 - u) + hash(i + 1, s) * u) * 2 - 1; };
 export function shakeNow() { const k = trauma * trauma; return { x: 24 * k * sn(st * 19, 1), y: 17 * k * sn(st * 19, 2), r: 0.02 * k * sn(st * 15, 3) }; }
 
@@ -60,7 +60,7 @@ function drawPart(p) {
 
 // ---------------------------------------------------------------- flash, banner, curtain
 const flashes = [];
-export function flash(color = '#fff', a = 0.55, d = 0.28) { flashes.push({ color, a, d, age: 0 }); }
+export function flash(color = '#fff', a = 0.55, d = 0.28) { if (!opts.calm) flashes.push({ color, a, d, age: 0 }); }
 
 let ban = null;
 // A big ribbon that slams across the screen, holds, and leaves. full = whole screen, otherwise the board area.
@@ -126,11 +126,11 @@ export function drawDie(x, y, s, face, rot = 0) {
   ctx.restore();
 }
 // Dice drop in, tumble, land with a thud, show the total, then fly off to the corner.
-export function dice(vals, o = {}) { die = { vals, age: 0, cx: o.cx == null ? 462 : o.cx, cy: o.cy == null ? 300 : o.cy, landed: false, char: o.char, to: o.to || [886, 33] }; play('rattle'); }
+export function dice(vals, o = {}) { die = { vals, age: 0, rate: o.fast ? 1.75 : 1, cx: o.cx == null ? 462 : o.cx, cy: o.cy == null ? 300 : o.cy, landed: false, char: o.char, to: o.to || [886, 33] }; play('rattle'); }
 function drawDice(dt) {
   if (!die) return;
   const d = die, n = d.vals.length, LAND = 0.95, GO = 2.3, END = 2.65;
-  const prev = d.age; d.age += dt;
+  const prev = d.age; d.age += dt * d.rate;
   if (d.age > END) { die = null; return; }
   if (prev < 0.3 && d.age >= 0.3) play('rattle');
   if (prev < 0.6 && d.age >= 0.6) play('rattle');

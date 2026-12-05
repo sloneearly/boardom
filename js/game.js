@@ -5,10 +5,11 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12051702';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12051702';
-import * as B from './board.js?v=12051702';
-import { MINIGAMES } from './minigames.js?v=12051702';
+import * as C from './content.js?v=12051724';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12051724';
+import * as B from './board.js?v=12051724';
+import { MINIGAMES } from './minigames.js?v=12051724';
+import { blocked } from './words.js?v=12051724';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -57,6 +58,26 @@ export const gnow = () => (G.paused ? pausedAt : Date.now()) - pausedTotal;
 // Pass exact = true for timing that must not stretch (animations, minigame clocks).
 let sayNeed = 0;
 export const CUT_MS = 4800;
+
+// Room settings. The host changes them on the admin page or with keys on the TV. Saved on the TV.
+//   hide: keep the room code off the TV.   calm: no screen shake or flashes, on the TV and on phones.
+//   talk: what typed text may reach the TV: 'open', 'mod' (hateful words blocked), 'strict' (swearing too), 'off' (no shouts).
+//   off: minigames that never get picked.
+const OPTS_KEY = 'boardom_opts';
+export const opts = { hide: false, calm: false, talk: 'mod', off: [] };
+try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch (e) {}
+if (!Array.isArray(opts.off)) opts.off = [];
+export function setOpt(k, v) {
+  if (k === 'hide' || k === 'calm') opts[k] = !!v;
+  else if (k === 'talk' && ['open', 'mod', 'strict', 'off'].includes(v)) opts.talk = v;
+  else if (k === 'off' && Array.isArray(v)) opts.off = v.filter((id) => MINIGAMES.some((m) => m.id === id)).slice(0, MINIGAMES.length - 3);
+  else return;
+  try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)); } catch (e) {}
+  if (k === 'calm') for (const p of G.players) sendView(p);
+  touch();
+}
+// Anything typed by a player goes through here before it can show on the TV.
+export const safeText = (s, fallback) => (blocked(s, opts.talk === 'off' ? 'mod' : opts.talk) ? fallback : s);
 export function sleep(ms, exact) {
   const gen = G.gen;
   let end = gnow() + ms * SPEED;
@@ -115,7 +136,7 @@ export function state() {
     cur: G.cur, dice: G.dice, junction: G.junction, wheel: G.wheel, b: G.b,
     say: G.sayText, sayId: G.sayId, sayAt: G.sayAt, sayWho: G.sayWho, frenzy: G.frenzy,
     mg: G.mg, awards: G.awards, characters: C.CHARACTERS, soupCost: SOUP_COST, paused: G.paused, resumeLeft: G.resumeLeft,
-    maxPlayers: MAX_PLAYERS,
+    maxPlayers: MAX_PLAYERS, opts,
   };
 }
 
@@ -132,7 +153,7 @@ export function fx(name, data) { H.onEvent({ kind: 'fx', name, ...(data || {}) }
 function sendView(p) {
   if (!p.conn || !p.view) return;
   const v = p.pending && p.view.token === p.pending.token ? { ...p.view, duration: p.pending.left() } : p.view;
-  p.conn.send({ type: 'view', view: v, me: me(p), paused: G.paused });
+  p.conn.send({ type: 'view', view: v, me: me(p), paused: G.paused, calm: opts.calm });
 }
 export function setView(p, view) { p.view = view; sendView(p); }
 // A small real-time message for the screen a phone is already showing (no redraw). Used by Blob Ops.
@@ -343,7 +364,7 @@ function onConn(conn) {
     }
     if (role !== 'phone') return;
     if (m.type === 'join' && !conn.player) {
-      let name = clean(m.name, 12).toUpperCase() || 'NO NAME';
+      let name = safeText(clean(m.name, 12).toUpperCase(), '') || 'NO NAME';
       if (G.phase !== 'lobby') {
         // Mid-game you can only take back an empty seat (yours, or a bot the admin named for you).
         const seat = G.players.find((q) => q.name === name && (q.bot || !q.connected));
@@ -378,7 +399,7 @@ function handlePhone(p, m) {
   }
   if (m.type === 'shout') { // free text, up to 10 characters
     const now = Date.now(), s = clean(m.text, 10).toUpperCase();
-    if (G.phase !== 'lobby' && s && now - p.lastHeckle > 1500) { p.lastHeckle = now; H.onEvent({ kind: 'heckle', pid: p.id, text: s, own: true }); }
+    if (opts.talk !== 'off' && G.phase !== 'lobby' && s && now - p.lastHeckle > 1500) { p.lastHeckle = now; H.onEvent({ kind: 'heckle', pid: p.id, text: safeText(s, 'BLEEP!'), own: true }); }
     return;
   }
   if (G.paused) return;
@@ -575,14 +596,14 @@ async function rollFor(p) {
     vals = [Math.max(1, Math.min(3, Number(v) || 2))];
   } else {
     const n = plan.item === 'double' ? 2 : 1;
-    await ask(p, { screen: 'dice', n, vibrate: true, keep: true }, 20000, 'auto', () => ({ delay: 1100 + rand(900), value: true }));
+    await ask(p, { screen: 'dice', n, vibrate: true, keep: true }, 20000, 'auto', () => ({ delay: 300 + rand(300), value: true }));
     vals = Array.from({ length: n }, () => 1 + rand(6));
   }
   plan.vals = vals; plan.roll = vals.reduce((a, b) => a + b, 0);
-  fx('dice', { pid: p.id, vals });
+  fx('dice', { pid: p.id, vals, fast: !!p.bot });
   setView(p, { screen: 'dice', n: vals.length, vals });
   touch();
-  await sleep(2750, true);
+  await sleep(p.bot ? 1600 : 2750, true);
   return plan;
 }
 
@@ -602,17 +623,18 @@ function startBets() {
 // ---------------------------------------------------------------- moving
 async function playerTurn(p) {
   G.phase = 'board';
-  fx('turn', { pid: p.id }); sfx('turn');
-  say(Math.random() < 0.3 ? fmt(pick(C.TURN_LINES), { name: p.name }) : '');
+  // Bots do not get a show: short banner, quick dice. People should not sit through a robot's big moment.
+  fx('turn', { pid: p.id, fast: !!p.bot }); sfx('turn');
+  say(!p.bot && Math.random() < 0.3 ? fmt(pick(C.TURN_LINES), { name: p.name }) : '');
   if (!p.pending || p.pending.soft) setView(p, { ...bigView('YOUR TURN!'), flash: true });
-  await sleep(1700, true);
+  await sleep(p.bot ? 800 : 1700, true);
   let plan = G.b.plan[p.id];
   if (!plan || !plan.roll) plan = await rollFor(p);
   G.dice = plan.roll; touch();
   await move(p, plan.roll);
   plan.done = true; G.dice = null;
   if (!p.pending) setView(p, waitView('Nice move.'));
-  await sleep(700);
+  await sleep(p.bot ? 350 : 700);
 }
 
 async function useItem(p, plan) {
@@ -766,12 +788,16 @@ async function lightSwitch(p) {
 async function landOn(p) {
   const node = B.NODES[p.pos], t = node.type;
   fx('land', { pid: p.id, type: t, label: (B.TYPES[t] || {}).name || '' }); sfx('land');
-  await sleep(650, true);
+  await sleep(p.bot ? 400 : 650, true);
   const mult = G.frenzy ? 2 : 1;
-  const gain = async (n, line) => { addCoins(p, n); sfx(n >= 0 ? 'coin' : 'bad'); say(line); await sleep(1500); };
-  if (t === 'B' || t === 'S' || t === 'X') await gain(3 * mult, fmt(pick(C.BLUE_LINES), { n: 3 * mult }));
+  const gain = async (n, line, plain) => {
+    addCoins(p, n); sfx(n >= 0 ? 'coin' : 'bad');
+    if (plain && Math.random() > (p.bot ? 0.1 : 0.3)) { say(''); await sleep(p.bot ? 600 : 950, true); } // the coins already said it
+    else { say(line); await sleep(1500); }
+  };
+  if (t === 'B' || t === 'S' || t === 'X') await gain(3 * mult, fmt(pick(C.BLUE_LINES), { n: 3 * mult }), true);
   else if (t === 'G') await gain(8 * mult, `Gold space! +${8 * mult} coins. The view is nice up here.`);
-  else if (t === 'R') { p.stats.reds++; await gain(-3 * mult, fmt(pick(C.RED_LINES), { n: 3 * mult })); }
+  else if (t === 'R') { p.stats.reds++; await gain(-3 * mult, fmt(pick(C.RED_LINES), { n: 3 * mult }), true); }
   else if (t === 'Q') { p.stats.events++; await randomEvent(p); }
   else if (t === 'Z') { p.stats.events++; await zimblortDeal(p); }
   else if (t === 'I') {
@@ -909,15 +935,27 @@ function payByRank(scores, higherBetter = true) {
   for (const id of ids) deltas[id] = RANK_PAY[Math.min(ids.filter((o) => val(o) > val(id)).length, RANK_PAY.length - 1)];
   return deltas;
 }
+// Games that ask for the same thing from your thumbs. The picker avoids two from one family in a row.
+const FAMILY = { mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains' };
+let lastFam = null;
 function nextMinigame(n) {
-  const fits = (m) => n >= (m.min || 1) && n <= (m.max || 8);
+  const fits = (m) => n >= (m.min || 1) && n <= (m.max || 8) && !opts.off.includes(m.id);
+  const took = (m) => { lastFam = FAMILY[m.id] || m.id; return m; };
   const forced = G.forcedMg || ONLY; G.forcedMg = null;
-  if (forced) { const m = MINIGAMES.find((x) => x.id === forced); if (m) return m; }
-  for (let tries = 0; tries < MINIGAMES.length + 1; tries++) {
+  if (forced) { const m = MINIGAMES.find((x) => x.id === forced); if (m) return took(m); }
+  // Every game gets at least one of the big ones before it is half over.
+  const big = MINIGAMES.filter((m) => m.tag === 'OVER THE TOP');
+  if (G.turn >= Math.ceil(G.maxTurns / 2) && !big.some((m) => G.b.seen.includes(m.id))) {
+    const m = pick(big.filter(fits));
+    if (m) { G.bag = G.bag.filter((id) => id !== m.id); return took(m); }
+  }
+  for (let tries = 0; tries < MINIGAMES.length * 2 + 1; tries++) {
     if (!G.bag.length) G.bag = shuffle(MINIGAMES.map((m) => m.id));
     const id = G.bag.pop();
     const m = MINIGAMES.find((x) => x.id === id);
-    if (m && fits(m)) return m;
+    if (!m || !fits(m)) continue;
+    if ((FAMILY[m.id] || m.id) === lastFam && tries < MINIGAMES.length && G.bag.length) { G.bag.unshift(id); continue; } // not the same kind twice running
+    return took(m);
   }
   return MINIGAMES.find(fits) || MINIGAMES[0];
 }
@@ -940,7 +978,7 @@ async function runMinigame(o = {}) {
   G.phase = 'mg_cut';
   for (const p of G.players) setView(p, ps.includes(p) ? bigView(mg.name, 'Watch the TV') : waitView('You are in the audience.'));
   fx('curtain', { close: false });
-  await sleep(CUT_MS, true);
+  await sleep(firstTime ? CUT_MS : 2300, true); // the full cutscene plays once a game. After that, just the title and the cast
   // How-to card. Nothing starts until everyone taps READY (or the timer runs out).
   G.phase = 'mg_intro';
   const offer = firstTime && mg.practice !== false;
@@ -1057,7 +1095,7 @@ function adminState() {
     players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, bot: p.bot, connected: p.connected, via: p.via || '', vip: isVip(p), waiting: !!p.pending && !p.pending.soft })),
     minigames: MINIGAMES.map((m) => ({ id: m.id, name: m.name })), forcedMg: G.forcedMg,
     spaces: B.ORDER.map((id) => ({ id, label: B.label(id) })), items: Object.entries(C.ITEMS).map(([id, it]) => ({ id, name: it.name })),
-    soups: G.b.soups, cur: cur ? cur.id : null, mg: G.mg ? G.mg.name : null, undo: Math.max(0, G.history.length - 1), say: G.sayText,
+    soups: G.b.soups, cur: cur ? cur.id : null, mg: G.mg ? G.mg.name : null, undo: Math.max(0, G.history.length - 1), say: G.sayText, opts,
   };
 }
 if (LOCAL) window.__admin = (m) => { adminCmd(m); touch(); }; // test hook, debug mode only
@@ -1067,6 +1105,7 @@ function adminCmd(m) {
   const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
   switch (m.cmd) {
     case 'pause': setPaused(!!m.on); break;
+    case 'opt': setOpt(m.k, m.v); break;
     case 'skipwait': // answer every open question with its default, right now
       for (const e of [...pendings]) if (!e.soft) e.fin(e.getDef());
       break;

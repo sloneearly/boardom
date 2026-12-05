@@ -10,9 +10,9 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12051702';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean } from './game.js?v=12051702';
-import * as OPS from './ops.js?v=12051702';
+import * as C from './content.js?v=12051724';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12051724';
+import * as OPS from './ops.js?v=12051724';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -127,7 +127,7 @@ export const MINIGAMES = [
       say(d.prompt + '...');
       const answers = {};
       await Promise.all(ps.map((p) => ask(p, { screen: 'text', prompt: d.prompt, max: 60 }, 60000, '', () => ({ delay: 2500 + Math.random() * 6000, value: pick(C.BOT_QUIPS) })).then((v) => {
-        answers[p.id] = clean(v, 60) || pick(C.EMPTY_QUIP); d.written++;
+        answers[p.id] = safeText(clean(v, 60), '[bleeped by the network]') || pick(C.EMPTY_QUIP); d.written++;
       })));
       const order = shuffle(ps.map((p) => p.id));
       d.answers = order.map((id) => ({ text: answers[id] }));

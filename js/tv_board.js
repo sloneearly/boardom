@@ -1,9 +1,9 @@
 // Draws THE BACKLOT on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12051702';
-import { ITEMS } from './content.js?v=12051702';
-import { burst } from './fx.js?v=12051702';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12051702';
+import * as B from './board.js?v=12051724';
+import { ITEMS } from './content.js?v=12051724';
+import { burst } from './fx.js?v=12051724';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12051724';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -121,7 +121,7 @@ function sign(x, y, text, sub, fill = PAPER, color = INK) {
   font(13 * z); const w = Math.max(ctx.measureText(text).width, sub ? ctx.measureText(sub).width * 0.8 : 0) + 18 * z, h = (sub ? 34 : 22) * z;
   ctx.strokeStyle = INK; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - 26 * z); ctx.stroke();
   wobRect(sx - w / 2, sy - 26 * z - h, w, h, x + y, 1.5); fillStroke(fill, 3 * z);
-  txt(text, sx, sy - 26 * z - h + (sub ? 11 : 11.5) * z, 13 * z, color, 'center');
+  txt(text, sx, sy - 26 * z - h + (sub ? 11 : 11.5) * z, (sub ? 13 : 14) * z, color, 'center');
   if (sub) txt(sub, sx, sy - 26 * z - 9 * z, 10 * z, '#8e4a24', 'center');
 }
 function prop(p) {
@@ -132,9 +132,9 @@ function prop(p) {
     const hot = S.b.light <= 2;
     ctx.beginPath(); ctx.arc(x, y - 44 * z, 17 * z, 0, 7); fillStroke(hot ? (Math.sin(t * 10) > 0 ? '#ffe08a' : '#ff8a4a') : '#c9c9d6', 3 * z);
     txt(String(S.b.light), x, y - 43 * z, 20 * z, INK, 'center');
-    txt('SPOTLIGHT', x, y + 10 * z, 10 * z, hot ? '#ffe08a' : '#cdb8ee', 'center', 3);
+    txt('SPOTLIGHT', x, y + 11 * z, 13 * z, hot ? '#ffe08a' : '#cdb8ee', 'center', 3);
   } else if (p.kind === 'shop') {
-    sign(p.x - 40, p.y, 'CRAFT SERVICES', 'item shop');
+    sign(p.x - 40, p.y, 'SNACKS + ITEMS');
     // Catering Carl's snack table
     wobRect(x + 46 * z, y - 22 * z, 50 * z, 16 * z, 71, 1); fillStroke('#e86fa8', 3 * z);
     ctx.strokeStyle = INK; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.moveTo(x + 51 * z, y - 6 * z); ctx.lineTo(x + 51 * z, y + 4 * z); ctx.moveTo(x + 91 * z, y - 6 * z); ctx.lineTo(x + 91 * z, y + 4 * z); ctx.stroke();
@@ -151,11 +151,11 @@ function prop(p) {
     ctx.save(); ctx.translate(x, y - 14 * z); ctx.rotate(-0.6);
     wobRect(-10 * z, -11 * z, 46 * z, 22 * z, 81, 1); fillStroke('#55506a', 3.5 * z); ctx.restore();
     ctx.beginPath(); ctx.arc(x - 2 * z, y - 4 * z, 12 * z, 0, 7); fillStroke('#8e4a24', 3 * z);
-    txt('CANNON', x + 6 * z, y + 14 * z, 10 * z, '#cdb8ee', 'center', 3);
+    txt('CANNON', x + 6 * z, y + 15 * z, 13 * z, '#cdb8ee', 'center', 3);
   } else if (p.kind === 'vault') {
     wobRect(x - 26 * z, y - 44 * z, 52 * z, 44 * z, 83, 1.5); fillStroke('#5bb04a', 3.5 * z);
     ctx.beginPath(); ctx.arc(x, y - 22 * z, 11 * z, 0, 7); fillStroke('#c9c9d6', 3 * z);
-    txt('BANK', x, y - 52 * z, 11 * z, CREAM, 'center', 3);
+    txt('BANK', x, y - 53 * z, 14 * z, CREAM, 'center', 3);
     txt('$' + S.b.bank, x, y + 9 * z, 14 * z, '#ffe08a', 'center', 4);
   } else if (p.kind === 'wheel') {
     ctx.strokeStyle = INK; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 30 * z); ctx.stroke();
@@ -179,6 +179,24 @@ function taxMan(id) {
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 22 * z, by - 4 * z, 3 * z, 0, 7); ctx.arc(x + 30 * z, by - 4 * z, 3 * z, 0, 7); ctx.fill();
   txt('TAX', x + 26 * z, by + 8 * z, 8 * z, '#ffe08a', 'center');
 }
+// A small picture for every special space, so nobody has to learn what a letter means.
+// Each one is drawn around 0,0 in a box about 26 wide and 18 tall.
+const line = (pts, lw = 2.5, c = INK) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.stroke(); };
+const shape = (pts, fill, lw = 2) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); fillStroke(fill, lw); };
+const dot = (x, y, r, fill, lw = 2) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); fillStroke(fill, lw); };
+const ICONS = {
+  I() { shape([[-8, -4], [8, -4], [8, 7], [-8, 7]], '#fff4d6'); shape([[-9, -8], [9, -8], [9, -4], [-9, -4]], '#fff4d6'); line([[0, -8], [0, 7]], 3, '#d9463b'); dot(-3, -10, 2.5, '#d9463b', 1.5); dot(3, -10, 2.5, '#d9463b', 1.5); },          // gift box: item
+  P() { shape([[-8, -4], [8, -4], [9, 8], [-9, 8]], '#fff4d6'); ctx.beginPath(); ctx.arc(0, -4, 5, Math.PI, 0); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke(); txt('$', 0, 3, 11, '#2faa4a', 'center'); },                                        // shopping bag: shop
+  Z() { line([[-4, -5], [-7, -11]], 2); line([[4, -5], [7, -11]], 2); dot(-7, -11, 1.8, '#ffe08a', 1); dot(7, -11, 1.8, '#ffe08a', 1); dot(0, 1, 8, '#b6f08a'); dot(0, 0, 3.6, '#fff', 1.5); dot(0, 0, 1.6, INK, 0); },                                     // Zimblort
+  V() { line([[-9, 7], [8, -8]], 4.5); line([[9, 7], [-8, -8]], 4.5); line([[-9, 7], [8, -8]], 2, '#fff4d6'); line([[9, 7], [-8, -8]], 2, '#fff4d6'); line([[-9, 1], [-3, 7]], 2.5); line([[9, 1], [3, 7]], 2.5); },                                         // crossed swords: duel
+  L() { ['#d9463b', '#4a6fd1', '#5bb04a', '#fff4d6', '#e86fa8', '#3fb0a8'].forEach((c, i) => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 10, i * 1.047, (i + 1) * 1.047); ctx.closePath(); fillStroke(c, 1.2); }); dot(0, 0, 2, INK, 0); },                 // wheel
+  W() { ctx.save(); ctx.rotate(-0.5); shape([[-6, -4], [11, -3], [11, 3], [-6, 4]], '#c9c9d6'); ctx.restore(); dot(-3, 5, 5, '#8a5a2a'); dot(-3, 5, 1.5, INK, 0); },                                                                                         // cannon
+  T() { shape([[-10, -7], [10, -7], [10, 7], [-10, 7]], '#1a0f0a'); shape([[-10, -7], [10, -7], [6, -1], [-6, -1]], '#c8803a'); line([[-4, 2], [0, 6], [4, 2]], 2.5, '#ffe08a'); },                                                                        // open hatch: trapdoor
+  K() { for (const y of [6, 1, -4]) { ctx.beginPath(); ctx.ellipse(0, y, 9, 4, 0, 0, 7); fillStroke('#ffd23f', 2); } },                                                                                                                                 // coin stack: bank
+  D() { shape([[-10, -2], [10, -2], [10, 8], [-10, 8]], '#fff4d6'); shape([[-10, -9], [10, -9], [10, -3], [-10, -3]], '#fff4d6'); for (const x of [-7, -1, 5]) shape([[x, -9], [x + 3, -9], [x + 1, -3], [x - 2, -3]], INK, 0); },                             // clapperboard: director
+  X() { dot(0, -2, 7, '#fff', 2); shape([[-3.5, 4], [3.5, 4], [3, 9], [-3, 9]], '#8a8a96'); line([[-2, -1], [0, -4], [2, -1]], 1.5); },                                                                                                                 // light bulb: light switch
+  G() { const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4.5 : 10.5; pts.push([Math.cos(a) * r, Math.sin(a) * r + 1]); } shape(pts, '#fff4d6'); },                                                       // star: gold
+};
 function spaces() {
   const z = cam.z;
   for (const n of Object.values(B.NODES)) {
@@ -188,7 +206,8 @@ function spaces() {
     ctx.fillStyle = 'rgba(20,8,30,.45)'; ctx.beginPath(); ctx.ellipse(x + 2 * z, y + 4 * z, rx, ry, 0, 0, 7); ctx.fill();
     wobPath(x, y, rx, ry, n.x * 3 + n.y, 0.06, 16); fillStroke(ty.color, 3 * z);
     const dark = ['S', 'X', 'G', 'L'].includes(n.type);
-    if (ty.icon) txt(ty.icon, x, y + 1, (ty.icon.length > 1 ? 12 : 18) * z, dark ? INK : '#fff', 'center', dark ? 0 : 3.5);
+    if (ICONS[n.type]) { ctx.save(); ctx.translate(x, y - 1 * z); ctx.scale(z, z); ctx.lineJoin = 'round'; ICONS[n.type](); ctx.restore(); }
+    else if (ty.icon) txt(ty.icon, x, y + 1, (ty.icon.length > 1 ? 12 : 18) * z, dark ? INK : '#fff', 'center', dark ? 0 : 3.5);
     if (S.b.traps[n.id]) { // banana peel
       ctx.strokeStyle = INK; ctx.lineWidth = 5 * z; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x + 14 * z, y - 12 * z, 9 * z, 0.2, 2.4); ctx.stroke();
       ctx.strokeStyle = '#ffe24a'; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.arc(x + 14 * z, y - 12 * z, 9 * z, 0.2, 2.4); ctx.stroke(); ctx.lineCap = 'butt';

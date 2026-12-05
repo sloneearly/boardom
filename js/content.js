@@ -80,9 +80,9 @@ export const QUIP_PROMPTS = [
   'A bad thing to yell during a wedding',
   'The secret ingredient in gas station sushi',
   'A rejected party game minigame',
-  'What your dog is actually thinking',
+  'Why the Intern has not been paid',
   'A terrible slogan for a funeral home',
-  'The worst superpower',
+  'What the Tax Man does on his day off',
   'Something you should never microwave',
   'A text you do NOT want from your landlord',
   'The 11th commandment',
@@ -94,7 +94,7 @@ export const QUIP_PROMPTS = [
   'A weird thing to put on a resume',
   'The worst possible name for a cat',
   'What the ghost in your house wants',
-  'The worst thing to say on a first date',
+  'A show Hosto got fired from',
   'An Olympic sport that should exist',
   'What really happens in the Bermuda Triangle',
   'A terrible fortune cookie message',
@@ -109,14 +109,14 @@ export const EMPTY_QUIP = [
   '[typed nothing, which is honestly a choice]',
 ];
 export const BOT_QUIPS = [
-  'beep boop (that is the joke)',
-  'ERROR 404: funny not found',
-  'soup, but wet',
-  'my uncle, a toaster',
-  'I am not programmed for comedy',
-  'whatever the human next to me wrote',
-  'three raccoons in a trench coat',
-  '01101100 01101111 01101100',
+  'the intern wrote this',
+  'soup again',
+  'I vote for me',
+  'ask the Tax Man',
+  'a second, worse hat',
+  'whatever Carl is selling',
+  'this answer is a prop',
+  'I was told there would be coins',
 ];
 
 export const MG_RESULT_LINES = ['What a performance. From some of you.', 'Incredible. Truly. Barely.', 'I have seen enough.', 'The crowd goes wild.', ''];
