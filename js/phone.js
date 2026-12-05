@@ -1,9 +1,9 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12051724';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12051724';
-import * as OPS from './ops.js?v=12051724';
-import { drawBlob, useCtx, setFrame } from './draw.js?v=12051724';
-import { CHARACTERS } from './content.js?v=12051724';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12051752';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12051752';
+import * as OPS from './ops.js?v=12051752';
+import { drawBlob, useCtx, setFrame } from './draw.js?v=12051752';
+import { CHARACTERS } from './content.js?v=12051752';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -209,16 +209,31 @@ function colorBig(b) { if (me) b.style.background = me.color; }
 function crowdTools(v) {
   if (!v.hk) return;
   const g = el('div', { class: 'heckles' });
-  v.hk.forEach((h, i) => g.append(tapBtn(h, () => { send({ type: 'heckle', i }); snd('shout'); }, 'btn small')));
+  const hop = () => { const b = main.querySelector('.myblob'); if (b) { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); } };
+  v.hk.forEach((h, i) => g.append(tapBtn(h, () => { send({ type: 'heckle', i }); snd('shout'); hop(); }, 'btn small')));
   const inp = el('input', { type: 'text', maxlength: 10, placeholder: 'SHOUT...', class: 'shout', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Shout up to 10 letters at the TV' });
   const go = () => { const s = inp.value.trim(); if (!s) return inp.focus(); send({ type: 'shout', text: s }); snd('shout'); flash(me ? me.color : '#fff'); inp.value = ''; };
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
   main.append(g, el('div', { class: 'shoutrow' }, [inp, tapBtn('!', go, 'btn small')]));
 }
 
+// Your own blob on your own phone, so the controller looks like part of this game and not a form.
+let blobPic = null, blobOf = '';
+function myBlob() {
+  if (!me || !me.char) return null;
+  if (blobOf !== me.char) {
+    blobPic = document.createElement('canvas'); blobPic.width = 220; blobPic.height = 250; blobOf = me.char;
+    setFrame(0, { characters: CHARACTERS, players: [] });
+    const old = useCtx(blobPic.getContext('2d')); try { drawBlob(110, 232, 150, me.char, {}); } catch (e) { blobOf = ''; } useCtx(old);
+  }
+  const c = el('canvas', { width: 220, height: 250, class: 'myblob', 'aria-hidden': 'true' });
+  c.getContext('2d').drawImage(blobPic, 0, 0);
+  return c;
+}
 const SCREENS = {
   wait(v) {
     if (v.final) main.append(el('h2', { text: `You placed #${v.final}` }));
+    const mb = myBlob(); if (mb) main.append(mb);
     main.append(el('p', { text: v.msg || 'Look at the TV.' }));
     if (v.canRepick) main.append(tapBtn('Change character', () => send({ type: 'pickchar', char: null })));
     crowdTools(v);

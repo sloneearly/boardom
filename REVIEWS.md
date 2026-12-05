@@ -92,3 +92,72 @@ Timing from a real-speed game with 5 bots: intro 8 s, each bot turn 12 s, the mi
 ### Round 1 result
 
 Timing after the fixes, same setup: each bot turn about 6 s, five bot turns 35 s, one full round about 80 s.
+
+---
+
+## Round 2
+
+Build reviewed: round 1 fixes in. Each reviewer first checked their own round 1 fixes, then looked again. This round the captures covered every minigame's TV screen with 8 players and long names, the phone screens, the awards and the end screen.
+
+### Marrow, the veteran dev
+
+> "Icons on the spaces: good, I can tell a shop from a duel now. So why does the sidebar still say PEL, SHD and 2X in the item slots? Same disease, different organ. Next: I went through all 22 games at 8 players. Thirteen of them are a row of small blobs along the bottom third of the stage with 15 pixel labels over their heads and nothing in the other two thirds. And every player card says #1 before anyone has scored. And with 8 players I can't tell when my turn is coming."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| M6 | Round 1 icon fix | **Checked, works** | |
+| M7 | Item slots still use letter codes | **Fixed** | Seven small drawn item icons: two dice, a slow die, a banana peel, swap arrows, a glove, a magnet, a shield. |
+| M8 | Small cast on an empty stage, tiny labels | **Fixed** | In the 13 row games the cast now uses the whole width of the stage with a big group, and the blobs are up to 40% bigger with a small group. Name labels are bigger. |
+| M9 | "#1" on every card at the start | **Fixed** | Ranks show once somebody is ahead. |
+| M10 | No way to see whose turn is next | **Fixed** | A small arrow points at the card of the player who moves next. |
+
+### Dana, the player who wanted Mario Party
+
+> "Better. Bots are quick now and the host has learned to shut up on blue spaces. A round with 5 players is about 80 seconds. I'd play this. Remaining gripe: the bet prompt lands on my phone every single round while I'm trying to watch my friend fall in a trapdoor."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| D6 | Round 1 pacing fixes | **Checked, works** | 6 s plain bot turns. |
+| D7 | Bet prompt every round | **By design** | It is optional, it does not block anything, and it goes away on its own. It exists so a waiting phone has something to do, which was one of Slone's asks. |
+| D8 | Nothing to do as a spectator in a duel | **Already fine** | The audience screen has the heckle buttons and the shout box. |
+
+### The Verdict, the YouTube critic
+
+> "The bots have new material. 'A second, worse hat' got me, I'm annoyed to report. The over-the-top games now actually show up. My note this time is visual: half the minigames are eight potatoes standing in a line. The sets change behind them, the picture doesn't."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| V5 | Round 1 fixes | **Checked, works** | |
+| V6 | Many games share one picture | **Fixed in part** | See M8: the cast is bigger and fills the stage. The games that already had their own staging (Hot Soup's circle, Trapdoor Tango, Safe Landing, Tug o' Soup, the two big ones) are unchanged. Giving each row game its own staging is real art work and is **not now**. |
+
+### KayTee, the streamer
+
+> "H hides the code, the filter ate my test words, there's a minigame tick list so I can pull Quip Soup on a family stream. Two things. One: pressing P to get the admin PIN puts the code and the PIN on my stream. Two: I run a 6 second delay, so remote friends get 6 seconds less on every timer."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| K6 | Round 1 fixes | **Checked, works** | Code shows as ????. In strict mode "d4mn" came out as BLEEP!. |
+| K7 | P shows the PIN on stream | **Fixed** | While the code is hidden, the P screen hides the code and the PIN too and says to press H first. |
+| K8 | Stream delay eats the timers | **Fixed** | "Long timers" on the admin page gives every question 60% more time. |
+
+### NoSlop, the anti-AI critic
+
+> "You said it out loud in the README. Credit where due. The space icons look like somebody cared. Now look at the phone: cream buttons on a purple gradient, every screen, like a survey. Also your item slots are three-letter codes. Also your crowd applause is, by your own credits file, built out of thumps."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| N7 | Round 1 fixes | **Checked, works** | |
+| N8 | Phone looks like a form | **Fixed in part** | Your own blob now stands on your phone on every waiting screen, breathes, and jumps when you heckle. The buttons stay simple on purpose: they have to be readable and hittable without looking. |
+| N9 | Item codes | **Fixed** | See M7. |
+| N10 | Fake applause | **Not now** | True, and it is stated in the credits. None of the CC0 packs had a real crowd recording. It needs one good free recording. |
+| N11 | Shop signs in town are random nouns (SOUP, HATS, TAXES, WIGS) | **By design** | Soup is the game's prize, taxes are the Tax Man, hats are Hosto. They are this show's nouns. |
+
+### Ren, the accessibility and UX reviewer
+
+> "Shapes on the pads: works. Calm mode: works on the TV and the phone. The small buttons ('practice first', the heckles) were about 40 pixels tall, under the 44 that thumbs need."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| R6 | Round 1 fixes | **Checked, works** | |
+| R7 | Small buttons under 44 px | **Fixed** | All small buttons are at least 44 px tall. |
+| R8 | Calm mode leaves vibration on | **Already fine** | Calm mode is for flashing and shaking. Vibration is quiet feedback and each phone can turn it off for itself. |

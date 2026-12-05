@@ -1,19 +1,23 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12051724';
-import { ease, seg, bumpScale } from './fx.js?v=12051724';
-import { OX, drawSet, setOf } from './scenes.js?v=12051724';
-import * as OPS from './ops.js?v=12051724';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=12051724';
+import { gnow, SPEED } from './game.js?v=12051752';
+import { ease, seg, bumpScale } from './fx.js?v=12051752';
+import { OX, drawSet, setOf } from './scenes.js?v=12051752';
+import * as OPS from './ops.js?v=12051752';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=12051752';
 
 // The players taking part (everyone, or just the two in a duel).
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map(playerById).filter(Boolean) : S.players);
 export function mgPanel() { panel(40, 68, 870, 506, PAPER, 3); }
-function colX(i, n) { return 100 + (i + 0.5) * (750 / n); }
+// The cast stands in a row. With a big group the row uses the whole stage, with a small one the blobs get bigger.
+const rowW = (n) => (n > 5 ? 930 : 750);
+function colX(i, n) { return (950 - rowW(n)) / 2 + (i + 0.5) * (rowW(n) / n); }
+const ROW_GAMES = ['mash', 'swat', 'waiting', 'quickdraw', 'greed', 'math', 'colors', 'copy', 'orderup', 'stools', 'janken', 'favorite', 'stack'];
+const rawBlob = drawBlob;
 // Names under a row of characters. With 6+ players every other name drops a line so they stay big.
 function nameUnder(p, x, y, n, i = 0) {
-  if (n > 5) txtFit(p.name, x, y + (i % 2) * 17, Math.min(170, 1500 / n - 12), 15, INK, 'center');
-  else txtFit(p.name, x, y, Math.min(150, 750 / n - 8), 16, INK, 'center');
+  if (n > 5) txtFit(p.name, x, y + (i % 2) * 18, Math.min(200, 2 * rowW(n) / n - 12), 16, INK, 'center');
+  else txtFit(p.name, x, y, Math.min(180, rowW(n) / n - 8), 18, INK, 'center');
 }
 export function drawMgIntro() {
   const m = S.mg;
@@ -47,6 +51,8 @@ export function drawMg() {
   txt(m.name, 475, 92, 22, m.color, 'center', 4, INK);
   const ps = parts(), n = ps.length;
   const cx = (i) => colX(i, n);
+  const KB = ROW_GAMES.includes(m.id) ? Math.max(1, Math.min(1.4, rowW(n) / n / 100)) : 1;
+  const drawBlob = (x, y, s, c, o) => rawBlob(x, y, s * KB, c, o); // eslint-disable-line no-shadow
   if (m.practice) { panel(700, 80, 190, 30, '#f0b429', 13); txt('PRACTICE ROUND', 795, 96, 15, INK, 'center'); }
   if (m.id === 'mash' || m.id === 'swat') {
     const vals = m.id === 'mash' ? d.taps || {} : d.scores || {};
@@ -84,7 +90,7 @@ export function drawMg() {
     ps.forEach((p, i) => {
       const x = cx(i); const foul = (d.fouls || []).includes(p.id), pts = (d.points || {})[p.id] || 0;
       txt(pts ? '*'.repeat(pts) : '-', x, 372, 28, '#f0b429', 'center', 4);
-      if (foul) txtFit('TOO EARLY', x, 404, 750 / n - 8, 15, '#d9463b', 'center');
+      if (foul) txtFit('TOO EARLY', x, 404, rowW(n) / n - 8, 15, '#d9463b', 'center');
       drawBlob(x, 510, 48, p.char, { hop: d.state === 'draw' && !foul, alpha: foul ? 0.4 : 1, mood: foul ? 'sad' : '' });
       nameUnder(p, x, 536, n, i);
     });
@@ -113,7 +119,7 @@ export function drawMg() {
   if (m.id === 'greed') {
     txt('Matching numbers pay zero.', 475, 140, 20, INK, 'center');
     const counts = {}; if (d.revealed) for (const v of Object.values(d.picks || {})) counts[v] = (counts[v] || 0) + 1;
-    const bs = Math.min(80, 750 / n - 14);
+    const bs = Math.min(80, rowW(n) / n - 14);
     ps.forEach((p, i) => {
       const x = cx(i), v = d.picks && d.picks[p.id];
       ctx.save(); ctx.translate(x, 290);
@@ -160,7 +166,7 @@ export function drawMg() {
     panel(370, 336, 210, 46, '#fff', 8); txt(d.zthrow ? ICON[d.zthrow] : 'thinking...', 475, 360, 22, '#8a5bd1', 'center');
     ps.forEach((p, i) => {
       const x = cx(i), out = d.out && d.out[p.id] != null, th = d.throws && d.throws[p.id];
-      txtFit(out ? 'OUT' : th ? (d.zthrow ? ICON[th] : 'LOCKED') : '...', x, 424, 750 / n - 8, 16, out ? '#d9463b' : INK, 'center');
+      txtFit(out ? 'OUT' : th ? (d.zthrow ? ICON[th] : 'LOCKED') : '...', x, 424, rowW(n) / n - 8, 16, out ? '#d9463b' : INK, 'center');
       drawBlob(x, 510, 44, p.char, { alpha: out ? 0.35 : 1, mood: out ? 'sad' : '', hop: !out && !th });
       nameUnder(p, x, 534, n, i);
     });
@@ -170,17 +176,17 @@ export function drawMg() {
     wobText((d.question || '') + ' = ' + (d.answer != null ? d.answer : '?'), 475, 230, 76, '#3fb0a8', 9);
     ps.forEach((p, i) => {
       const x = cx(i), ok = d.answer != null && (d.correct || []).includes(p.id);
-      txtFit(((d.points || {})[p.id] || 0) + ' pts', x, 400, 750 / n - 8, 20, ok ? '#2faa4a' : INK, 'center');
+      txtFit(((d.points || {})[p.id] || 0) + ' pts', x, 400, rowW(n) / n - 8, 20, ok ? '#2faa4a' : INK, 'center');
       drawBlob(x, 510, 48, p.char, { hop: ok });
       nameUnder(p, x, 536, n, i);
     });
   }
-  const lab = (text, x, y, color = INK, size = 15) => txtFit(text, x, y, 750 / n - 8, size, color, 'center');
+  const lab = (text, x, y, color = INK, size = 15) => txtFit(text, x, y, rowW(n) / n - 8, size, color, 'center');
   if (m.id === 'stack') {
     const vals = d.scores || {}, max = Math.max(10, ...Object.values(vals));
     timeBar(d.left ?? 0, d.duration || 1, 114);
     ps.forEach((p, i) => {
-      const v = vals[p.id] || 0, x = cx(i), bw = Math.min(56, 750 / n - 24);
+      const v = vals[p.id] || 0, x = cx(i), bw = Math.min(56, rowW(n) / n - 24);
       for (let k = 0; k < v; k++) { const h = 200 / max; wobRect(x - bw / 2, 510 - (k + 1) * h, bw, h - 2, i * 7 + k, 1); fillStroke(k % 2 ? '#f0c22a' : '#e8553a', 2); }
       const top = 510 - v * (200 / max);
       drawBlob(x, top, 40, p.char, { hop: true });

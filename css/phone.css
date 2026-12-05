@@ -22,7 +22,7 @@ p.err { color: #ffb0a0; }
 .btn.picked { background: #ffe08a !important; opacity: 1 !important; transform: scale(1.03); }
 .btn:disabled { opacity: .45; }
 .btn.big { font-size: 42px; min-height: 40vh; border-radius: 30px 36px 28px 34px; color: #fff; text-shadow: 3px 3px 0 #2a160c; }
-.btn.small { font-size: 16px; padding: 10px 8px; box-shadow: 0 4px 0 #2a160c; }
+.btn.small { font-size: 16px; padding: 12px 8px; min-height: 44px; box-shadow: 0 4px 0 #2a160c; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .grid .btn { font-size: 24px; padding: 18px 6px; }
 .grid.tight .btn { padding: 12px 6px; }
@@ -82,3 +82,8 @@ input.shout { font-size: 20px; padding: 9px; text-align: left; }
 #main > .steercv { width: auto; max-width: 100%; }
 .opscv { touch-action: none; display: block; border-radius: 10px; user-select: none; -webkit-user-select: none; }
 #main > .opscv { width: 100%; max-width: none; animation: none; }
+#main > .myblob { width: 120px; height: auto; margin: 0 auto -4px; animation: bob 1.8s ease-in-out infinite; transform-origin: 50% 100%; }
+#main > .myblob.hop { animation: hop .45s ease-out; }
+@keyframes bob { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.04, 0.96); } }
+@keyframes hop { 0% { transform: translateY(0) scale(1.1, 0.85); } 45% { transform: translateY(-34px) scale(0.94, 1.1); } 100% { transform: translateY(0) scale(1, 1); } }
+@media (max-height: 560px) { #main > .myblob { width: 84px; } }

@@ -3,14 +3,14 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12051724';
-import { HOST_NAME, ITEMS, HOW } from './content.js?v=12051724';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12051724';
-import { drawBoard, drawWheel, tokenScreen, hopToken, squashToken } from './tv_board.js?v=12051724';
-import { mgPanel, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=12051724';
-import * as A from './audio.js?v=12051724';
-import * as FX from './fx.js?v=12051724';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12051724';
+import * as Game from './game.js?v=12051752';
+import { HOST_NAME, ITEMS, HOW } from './content.js?v=12051752';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12051752';
+import { drawBoard, drawWheel, tokenScreen, hopToken, squashToken } from './tv_board.js?v=12051752';
+import { mgPanel, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=12051752';
+import * as A from './audio.js?v=12051752';
+import * as FX from './fx.js?v=12051752';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12051752';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -149,18 +149,33 @@ function drawTopBar() {
 }
 const SB = { x: 935, w: 330 };
 function sbRow(i) { const n = S.players.length, h = Math.min(72, 600 / n - 6); return { y: 14 + i * (h + 6), h }; }
+// A tiny picture of each item for the pocket slots in the sidebar. Drawn around 0,0, about 28 by 16.
+const ITEM_ICONS = {
+  double() { for (const dx of [-8, 8]) { ctx.beginPath(); ctx.rect(dx - 6, -6, 12, 12); fillStroke('#fffaf0', 2); ctx.fillStyle = INK; for (const [px, py] of [[-3, -3], [3, 3]]) { ctx.beginPath(); ctx.arc(dx + px, py, 1.4, 0, 7); ctx.fill(); } } },
+  slow() { ctx.beginPath(); ctx.rect(-6, -6, 12, 12); fillStroke('#fffaf0', 2); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, 7); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-14, -3); ctx.lineTo(-9, -3); ctx.moveTo(-14, 2); ctx.lineTo(-10, 2); ctx.stroke(); },
+  peel() { ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, -6, 10, 0.5, 2.6); ctx.stroke(); ctx.strokeStyle = '#ffe24a'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, -6, 10, 0.5, 2.6); ctx.stroke(); ctx.lineCap = 'butt'; },
+  swap() { ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-10, -3); ctx.lineTo(9, -3); ctx.lineTo(5, -7); ctx.moveTo(10, 3); ctx.lineTo(-9, 3); ctx.lineTo(-5, 7); ctx.stroke(); },
+  glove() { ctx.beginPath(); ctx.rect(-6, -2, 11, 9); fillStroke('#fffaf0', 2); for (const dx of [-5, -1.5, 2]) { ctx.beginPath(); ctx.rect(dx, -8, 3, 7); fillStroke('#fffaf0', 1.5); } ctx.beginPath(); ctx.rect(5, 0, 5, 3); fillStroke('#fffaf0', 1.5); },
+  magnet() { ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, 1, 6, 0, Math.PI); ctx.moveTo(-6, 1); ctx.lineTo(-6, -6); ctx.moveTo(6, 1); ctx.lineTo(6, -6); ctx.stroke(); ctx.strokeStyle = '#e8324a'; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.arc(0, 1, 6, 0, Math.PI); ctx.moveTo(-6, 1); ctx.lineTo(-6, -3); ctx.moveTo(6, 1); ctx.lineTo(6, -3); ctx.stroke(); },
+  shield() { ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(7, -7); ctx.lineTo(7, 0); ctx.lineTo(0, 8); ctx.lineTo(-7, 0); ctx.closePath(); fillStroke('#4a6fd1', 2); },
+};
 function drawSidebar() {
   const ps = S.players; if (!ps.length) return;
   const { x, w } = SB;
   const curP = S.players[S.cur];
+  const ranked = ps.some((p) => p.place !== 1); // no point in eight '#1' tags before anybody has scored
+  // who moves after the current player: a small arrow on their card, so you can see your turn coming
+  let nextId = null;
+  if (S.phase === 'board' && S.b && S.b.order) { const k = curP ? S.b.order.indexOf(curP.id) : -1; nextId = S.b.order.slice(k + 1).find((id) => !(S.b.plan[id] && S.b.plan[id].done) && ps.some((p) => p.id === id)) || null; }
   ps.forEach((p, i) => {
     const { y, h } = sbRow(i);
     const isCur = curP && curP.id === p.id, y2 = y + h * 0.7;
     panel(x, y, w, h, isCur ? '#fff3a8' : CREAM, 30 + i);
+    if (p.id === nextId) quiet(() => { ctx.beginPath(); ctx.moveTo(x - 20, y + h / 2 - 10); ctx.lineTo(x - 4, y + h / 2); ctx.lineTo(x - 20, y + h / 2 + 10); ctx.closePath(); fillStroke('#fff3a8', 3); });
     drawBlob(x + 36, y + h - 8, h * 0.6 * FX.bumpScale('row' + p.id, 0.3), p.char, { hop: isCur || p.asking });
     FX.setTarget('c' + p.id, p.coins); FX.setTarget('s' + p.id, p.soups);
     txtFit(p.name, x + 72, y + h * 0.32, 196, 22, !p.connected ? '#9a7a60' : p.bot ? '#6a3fb0' : INK);
-    txt('#' + p.place, x + w - 12, y + h * 0.32, 20, p.place === 1 ? '#d9463b' : '#8e4a24', 'right');
+    if (ranked) txt('#' + p.place, x + w - 12, y + h * 0.32, 20, p.place === 1 ? '#d9463b' : '#8e4a24', 'right');
     if (!p.connected) txt('(phone asleep?)', x + 72, y2, 14, '#b04a2a');
     else {
       drawSoup(x + 82, y2, 18, false); txtFit('x' + p.soups, x + 95, y2, 42, 19 * FX.bumpScale('s' + p.id, 0.4), INK);
@@ -169,8 +184,8 @@ function drawSidebar() {
       // items in the pocket
       (p.items || []).slice(0, 2).forEach((it, k) => {
         const ix = x + 206 + k * 40;
-        wobRect(ix, y2 - 10, 36, 20, 300 + i * 3 + k, 1); fillStroke('#9af0e0', 2);
-        txt(ITEMS[it] ? ITEMS[it].code : '?', ix + 18, y2 + 1, 12, INK, 'center');
+        wobRect(ix, y2 - 11, 36, 22, 300 + i * 3 + k, 1); fillStroke('#9af0e0', 2);
+        quiet(() => { ctx.save(); ctx.translate(ix + 18, y2); if (ITEM_ICONS[it]) ITEM_ICONS[it](); ctx.restore(); });
       });
     }
   });
@@ -350,7 +365,8 @@ function drawPin() {
   txt('ADMIN', W / 2, 240, 30, '#d9463b', 'center');
   txt('On any phone or laptop, open', W / 2, 290, 18, INK, 'center');
   txtFit(JOIN_URL + '/admin', W / 2, 326, 560, 26, '#4a6fd1', 'center');
-  txt(`ROOM ${S.code}     PIN ${S.pin}`, W / 2, 390, 32, INK, 'center');
+  // with the code hidden (a stream), the admin PIN stays off the screen too
+  txt(S.opts && S.opts.hide ? 'Hidden. Press H to show the code and PIN.' : `ROOM ${S.code}     PIN ${S.pin}`, W / 2, 390, S.opts && S.opts.hide ? 24 : 32, INK, 'center');
   txt('Press P to hide this. Keep the PIN away from cheaters.', W / 2, 456, 15, '#8e4a24', 'center');
 }
 function drawResume() {
@@ -394,7 +410,7 @@ function frame(now) {
   FX.drawOver(dt);
   if (S.paused) drawPaused();
   if (showPin) drawPin();
-  if (note && performance.now() < note.until) quiet(() => { panel(W / 2 - 110, 60, 220, 44, PAPER, 8); txt(note.text, W / 2, 83, 22, INK, 'center'); });
+  if (note && performance.now() < note.until) quiet(() => { const nw = Math.max(220, note.text.length * 15 + 44); panel(W / 2 - nw / 2, 60, nw, 44, PAPER, 8); txt(note.text, W / 2, 83, 22, INK, 'center'); });
   ctx.restore();
   if (window.__collect) window.__boxes = BOXES.slice();
   requestAnimationFrame(frame);

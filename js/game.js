@@ -5,11 +5,11 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12051724';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12051724';
-import * as B from './board.js?v=12051724';
-import { MINIGAMES } from './minigames.js?v=12051724';
-import { blocked } from './words.js?v=12051724';
+import * as C from './content.js?v=12051752';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12051752';
+import * as B from './board.js?v=12051752';
+import { MINIGAMES } from './minigames.js?v=12051752';
+import { blocked } from './words.js?v=12051752';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -62,13 +62,14 @@ export const CUT_MS = 4800;
 // Room settings. The host changes them on the admin page or with keys on the TV. Saved on the TV.
 //   hide: keep the room code off the TV.   calm: no screen shake or flashes, on the TV and on phones.
 //   talk: what typed text may reach the TV: 'open', 'mod' (hateful words blocked), 'strict' (swearing too), 'off' (no shouts).
+//   slow: every question waits longer for an answer (stream delay, slow thumbs).
 //   off: minigames that never get picked.
 const OPTS_KEY = 'boardom_opts';
-export const opts = { hide: false, calm: false, talk: 'mod', off: [] };
+export const opts = { hide: false, calm: false, slow: false, talk: 'mod', off: [] };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch (e) {}
 if (!Array.isArray(opts.off)) opts.off = [];
 export function setOpt(k, v) {
-  if (k === 'hide' || k === 'calm') opts[k] = !!v;
+  if (k === 'hide' || k === 'calm' || k === 'slow') opts[k] = !!v;
   else if (k === 'talk' && ['open', 'mod', 'strict', 'off'].includes(v)) opts.talk = v;
   else if (k === 'off' && Array.isArray(v)) opts.off = v.filter((id) => MINIGAMES.some((m) => m.id === id)).slice(0, MINIGAMES.length - 3);
   else return;
@@ -201,6 +202,7 @@ export function ask(p, view, timeoutMs, def, bot, soft) {
   return new Promise((resolve, reject) => {
     const gen = G.gen, token = ++SEQ;
     const getDef = () => (typeof def === 'function' ? def() : def);
+    if (opts.slow) timeoutMs *= 1.6;
     let end = gnow() + timeoutMs * SPEED, last = gnow(), done = false, botAt = null, botVal;
     const entry = { p, token, soft: !!soft, left: () => Math.max(0, end - gnow()), fin, getDef };
     function stop() { done = true; clearInterval(iv); pendings.delete(entry); }
