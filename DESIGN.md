@@ -119,7 +119,7 @@ A round is slower on purpose. With 8 players expect about 3 to 4 minutes per rou
 
 - **Each phone runs its own body.** Moving and looking happen on the phone with no round trip, so it feels instant. The phone tells the TV where it is about 7 times a second.
 - **The TV is the referee.** It keeps health, splats, respawns, the bots and the clock, and tells every phone where everyone is about 8 times a second. Phones smooth the gaps.
-- **The shooter decides the hit.** If your crosshair is on a blob you can see, your phone fires and tells the TV who it hit. That is what makes it fair on a slow link: what you saw is what counts.
+- **The shooter decides the hit.** When you press FIRE with your crosshair on a blob you can see, your phone tells the TV who it hit. That is what makes it fair on a slow link: what you saw is what counts.
 - **Shared rules.** `js/ops.js` holds the map, walls, line of sight and aim test. The TV and every phone load the same file, so they always agree on where the walls are.
 - **Known limits.** No teams yet. A phone could cheat (it reports its own position and hits), which is fine among friends. On the relay route other blobs may trail by a fraction of a second.
 
@@ -201,8 +201,8 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 27 | Block Party | Skill | 1 vs all | 3-8 | One player drops blocks from their phone. Everyone else dodges on the TV |
 | 28 | Quip Soup | Funny | FFA | 3-8 | Write an answer, vote. **In** |
 | 29 | Bad Art Auction | Funny | FFA | 3-8 | Draw the prompt on your phone, then vote |
-| 30 | Blob Ops | Over the top | FFA | 2-8 | First-person shooter in a prop warehouse. Phone is your own first-person view: left thumb moves, right thumb looks, aiming at a blob fires. Three hits to splat, back in 3 seconds with a short shield. TV shows the map, scores and who splatted who. Most splats wins. **In** (teams not yet) |
-| 31 | Inebriated Steering | Over the top | FFA | 1-8 | Everyone chugs a drink and gets in a car. Phone is your windshield: double vision, sway, steering that answers late. Reach the finish. Three crashes and you are wrecked. **In** |
+| 30 | Blob Ops | Over the top | FFA | 2-8 | First-person shooter in a prop warehouse. Phone is your own first-person view: left thumb moves, right thumb looks, the FIRE button shoots. Three hits to splat, back in 3 seconds with a short shield. TV shows the map, scores and who splatted who. Most splats wins. **In** (teams not yet) |
+| 31 | Inebriated Steering | Over the top | FFA | 1-8 | Everyone chugs a drink and drives home through town at dusk. Phone is your windshield: shops, cross streets, traffic, double vision, sway, steering that answers late. Get home. Three crashes and you are wrecked. **In** |
 | 32 | Hosto Kaiju | Over the top | 1 vs all | 3-8 | One player is a giant Hosto Mosto stomping a tiny city. Everyone else runs |
 
 ### Rendering
@@ -212,7 +212,7 @@ Board moves to Three.js with a tilted camera. Characters and props stay as hand-
 ## Open questions for Slone
 
 1. Is "BOARDOM" the real name?
-2. Blob Ops shipped with auto-fire when aimed. After a real game: keep it, or add a fire button? Does it keep up on the relay route (each phone sends its position about 7 times a second)?
+2. Blob Ops: does it keep up on the relay route (each phone sends its position about 7 times a second)?
 3. Soup price and game length feel: wait for the first real playtest.
 4. The relay uses free public servers. Fine for game night. A private relay would be sturdier. Worth setting up?
 

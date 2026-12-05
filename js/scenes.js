@@ -2,9 +2,9 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById } from './draw.js?v=11272156';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=11272156';
-import { play, crowd } from './audio.js?v=11272156';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12051702';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12051702';
+import { play, crowd } from './audio.js?v=12051702';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -123,11 +123,22 @@ const SETS = {
     for (const [x, y, s2, c] of [[40, 340, 120, '#e0b070'], [150, 392, 70, '#c9965a'], [1130, 330, 130, '#e0b070'], [1070, 398, 64, '#c9965a'], [64, 262, 78, '#c9965a']]) { rect(x, y, s2, GY - y, c, x); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s2, GY); ctx.moveTo(x + s2, y); ctx.lineTo(x, GY); ink(3); }
     for (const x of [1180, 96]) { for (const [r, c] of [[40, '#fffaf0'], [27, '#d9463b'], [13, '#fffaf0']]) { ctx.beginPath(); ctx.arc(x, 160, r, 0, 7); fillStroke(c, 4); } }
   },
-  road() {
-    wall('#ffd9a8', '#ffb98a'); ctx.beginPath(); ctx.arc(250, 380, 90, 0, 7); ctx.fillStyle = '#fff0c0'; ctx.fill();
-    ctx.fillStyle = '#b98aa8'; for (let i = 0; i < 18; i++) { const h = 60 + hash(i, 4) * 150; ctx.fillRect(i * 74, GY - h, 68, h); ctx.fillStyle = hash(i, 2) > 0.5 ? '#a87a9a' : '#b98aa8'; }
-    ctx.fillStyle = '#ffe9a0'; for (let i = 0; i < 60; i++) if (hash(i, 6, Math.floor(t * 0.5)) > 0.4) ctx.fillRect(10 + (i % 18) * 74 + (i % 3) * 18, GY - 30 - (i % 5) * 26, 9, 12);
-    floor('#cfd0d8'); ctx.fillStyle = '#fffaf0'; for (let x = -((t * 300) % 160); x < W; x += 160) ctx.fillRect(x, 560, 90, 12);
+  road() { // a town street at dusk
+    wall('#3a2166', '#f09a70'); ctx.beginPath(); ctx.arc(1010, 120, 46, 0, 7); ctx.fillStyle = '#fff0c0'; ctx.fill();
+    ctx.fillStyle = '#4a2c7a'; for (let i = 0; i < 18; i++) { const h = 150 + hash(i, 4) * 170; ctx.fillRect(i * 74, GY - h, 70, h); }
+    const cols = ['#b5533c', '#d9a25f', '#3f8f8a', '#8a5bd1', '#c96f8e', '#6f7fb5', '#e0c9a0'], signs = ['SOUP', 'BAR', 'PAWN', 'HATS', 'TAXES', 'EGGS', 'WIGS', 'VHS'];
+    for (let i = 0, x = -20; x < W; i++) {
+      const w = 130 + Math.floor(hash(i, 7) * 3) * 34, h = 170 + Math.floor(hash(i, 8) * 3) * 52;
+      rect(x, GY - h, w, h, cols[i % cols.length], 20 + i, 4);
+      for (let wy = GY - h + 22; wy < GY - 120; wy += 48) for (let wx = x + 18; wx < x + w - 34; wx += 42) { ctx.fillStyle = hash(i, wx, wy + Math.floor(t * 0.3)) > 0.4 ? '#ffe08a' : '#3a2f5a'; ctx.fillRect(wx, wy, 22, 28); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(wx, wy, 22, 28); }
+      ctx.fillStyle = '#ffe9a0'; ctx.fillRect(x + 14, GY - 70, w - 28, 62); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(x + 14, GY - 70, w - 28, 62);
+      rect(x + 6, GY - 96, w - 12, 24, ['#e8553a', '#fff4d6', '#3fa34d', '#f0c22a', '#4a6fd1'][i % 5], 40 + i, 3);
+      ctx.fillStyle = INK; ctx.font = '17px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillText(signs[i % signs.length], x + w / 2, GY - 79);
+      x += w + 4;
+    }
+    floor('#4f4d63'); ctx.fillStyle = '#b3adc2'; ctx.fillRect(0, GY, W, 22); ctx.fillStyle = INK; ctx.fillRect(0, GY + 20, W, 4);
+    ctx.fillStyle = '#fffaf0'; for (let x = -((t * 300) % 160); x < W; x += 160) ctx.fillRect(x, 580, 90, 12);
+    for (const x of [150, 640, 1130]) { ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, GY + 20); ctx.lineTo(x, GY - 150); ctx.lineTo(x + 34, GY - 150); ctx.stroke(); ctx.fillStyle = 'rgba(255,224,138,.25)'; ctx.beginPath(); ctx.arc(x + 34, GY - 144, 30, 0, 7); ctx.fill(); ctx.fillStyle = '#fff4c0'; ctx.beginPath(); ctx.arc(x + 34, GY - 146, 8, 0, 7); ctx.fill(); }
   },
 };
 export function drawSet(name, dim = 0) {
@@ -350,7 +361,8 @@ function phonePic(ctl, x, y, s) {
     for (const [sx, look] of [[-34, 0], [34, 1]]) {
       ctx.beginPath(); ctx.arc(sx * s, 46 * s, 26 * s, 0, 7); ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 4; ctx.stroke();
       const kx = look ? Math.sin(t * 3) * 14 : Math.cos(t * 2) * 10, ky = look ? 0 : Math.sin(t * 2) * 10;
-      ctx.beginPath(); ctx.arc((sx + kx) * s, (46 + ky) * s, 12 * s, 0, 7); fillStroke('#ffe08a', 3);
+      if (look) { ctx.beginPath(); ctx.arc(sx * s, 46 * s, (Math.sin(t * 6) > 0 ? 20 : 23) * s, 0, 7); fillStroke(Math.sin(t * 6) > 0 ? '#ff8a70' : '#e8553a', 3); }
+      else { ctx.beginPath(); ctx.arc((sx + kx) * s, (46 + ky) * s, 12 * s, 0, 7); fillStroke('#ffe08a', 3); }
     }
     wobRect(-56 * s, -84 * s, 112 * s, 84 * s, 64, 1); fillStroke('#3a2166', 3);
     ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -42 * s, 10 * s, 0, 7); ctx.stroke();
@@ -368,10 +380,11 @@ export function drawHow(HOW) {
   drawSet(metaOf(m.id).set, 0.55);
   quiet(() => phonePic(metaOf(m.id).ctl, W / 2 - 250, 300, 1.05));
   wobText(m.name, W / 2, 96, 54, m.color, 9, 4, 900);
-  txtFit(HOW[m.id] || m.desc[0], W / 2 + 90, 270, 520, 46, INK, 'center');
-  if (m.practice) txt('PRACTICE', W / 2 + 90, 340, 26, '#d9463b', 'center');
-  else if (m.teams) txt('RED vs BLUE', W / 2 + 90, 340, 26, '#4a6fd1', 'center');
-  else if (m.duel) txtFit(`WINNER TAKES ${m.duel.pot}`, W / 2 + 90, 340, 420, 26, '#d9463b', 'center');
+  panel(W / 2 - 160, 216, 520, m.practice || m.teams || m.duel ? 164 : 104, PAPER, 77); // the one line you need, on a card so no set can hide it
+  txtFit(HOW[m.id] || m.desc[0], W / 2 + 100, 270, 480, 46, INK, 'center');
+  if (m.practice) txt('PRACTICE', W / 2 + 100, 340, 26, '#d9463b', 'center');
+  else if (m.teams) txt('RED vs BLUE', W / 2 + 100, 340, 26, '#4a6fd1', 'center');
+  else if (m.duel) txtFit(`WINNER TAKES ${m.duel.pot}`, W / 2 + 100, 340, 420, 26, '#d9463b', 'center');
   ps.forEach((p, i) => {
     const x = W / 2 + (i - (n - 1) / 2) * Math.min(120, 900 / n);
     if (m.teams) { ctx.beginPath(); ctx.ellipse(x, 560, 34, 11, 0, 0, 7); ctx.fillStyle = m.teams[0].includes(p.id) ? '#d9463b' : '#4a6fd1'; ctx.fill(); }

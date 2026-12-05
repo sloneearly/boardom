@@ -3,14 +3,14 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=11272156';
-import { HOST_NAME, ITEMS, HOW } from './content.js?v=11272156';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=11272156';
-import { drawBoard, drawWheel, tokenScreen, hopToken, squashToken } from './tv_board.js?v=11272156';
-import { mgPanel, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=11272156';
-import * as A from './audio.js?v=11272156';
-import * as FX from './fx.js?v=11272156';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=11272156';
+import * as Game from './game.js?v=12051702';
+import { HOST_NAME, ITEMS, HOW } from './content.js?v=12051702';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12051702';
+import { drawBoard, drawWheel, tokenScreen, hopToken, squashToken } from './tv_board.js?v=12051702';
+import { mgPanel, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=12051702';
+import * as A from './audio.js?v=12051702';
+import * as FX from './fx.js?v=12051702';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12051702';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 

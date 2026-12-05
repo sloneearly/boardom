@@ -1,9 +1,9 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=11272156';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=11272156';
-import * as OPS from './ops.js?v=11272156';
-import { drawBlob, useCtx, setFrame } from './draw.js?v=11272156';
-import { CHARACTERS } from './content.js?v=11272156';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12051702';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12051702';
+import * as OPS from './ops.js?v=12051702';
+import { drawBlob, useCtx, setFrame } from './draw.js?v=12051702';
+import { CHARACTERS } from './content.js?v=12051702';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -420,61 +420,150 @@ const SCREENS = {
     main.append(sc, cvs, el('p', { class: 'small', text: 'Tap the box to drop the can.' }));
   },
   // Inebriated Steering: your own windshield. The controls answer late and the road sways.
+  // Inebriated Steering: the drive home through town. Your phone is the windshield.
   steer(v) {
     const LEN = v.len || 1000, dur = v.duration || 60000, seed = v.seed || 1;
     const cw = Math.min(520, Math.max(260, main.clientWidth - 4)), ch = Math.max(260, Math.min(innerHeight - 110, 620));
     const cvs = el('canvas', { width: cw, height: ch, class: 'steercv', 'aria-label': 'Drag left and right to steer' });
-    const g = cvs.getContext('2d');
+    const g = cvs.getContext('2d'), INK = '#2a160c';
     const rnd = (i, s = 0) => { const q = Math.sin(i * 127.1 + seed * 0.013 + s * 311.7) * 43758.5453; return q - Math.floor(q); };
-    const curve = (z) => Math.sin(z * 0.011 + seed) * 0.9 + Math.sin(z * 0.027 + seed * 2) * 0.5;
-    const obs = []; for (let i = 0, z = 90; z < LEN - 30; i++, z += 42 + rnd(i) * 36) obs.push({ z, x: [-0.62, 0, 0.62][Math.floor(rnd(i, 1) * 3)], kind: Math.floor(rnd(i, 2) * 3), hit: false });
-    let z = 0, x = 0, speed = 0, lives = 3, input = 0, spin = 0, over = '', last = performance.now(), sent = 0, raf = 0;
+    const curve = (z) => (Math.sin(z * 0.011 + seed) * 0.9 + Math.sin(z * 0.027 + seed * 2) * 0.5) * 0.5; // town streets bend, they do not wind
+    // The town: a building every BL along both sides, and a cross street every 10th lot.
+    const BL = 16, BX = 1.55, isX = (slot) => slot >= 4 && (slot - 4) % 10 === 0;
+    const PAL = ['#b5533c', '#d9a25f', '#3f8f8a', '#8a5bd1', '#c96f8e', '#6f7fb5', '#e0c9a0', '#a8573f'], AWN = ['#e8553a', '#fff4d6', '#3fa34d', '#f0c22a', '#4a6fd1'];
+    const SIGNS = ['SOUP', 'BAR', 'PAWN', 'HATS', 'TAXES', 'EGGS', 'LOANS', 'WIGS', 'BAIT', 'VHS'];
+    const CARS = ['#f0c22a', '#4a6fd1', '#e8553a', '#fff4d6', '#3fa34d'];
+    const obs = []; for (let i = 0, z = 90; z < LEN - 30; i++, z += 42 + rnd(i) * 36) { const kind = Math.floor(rnd(i, 2) * 4); obs.push({ z, x: [-0.62, 0, 0.62][Math.floor(rnd(i, 1) * 3)], kind, c: CARS[Math.floor(rnd(i, 3) * CARS.length)], hit: false }); }
+    let z = 0, x = 0, speed = 0, lives = 3, input = 0, spin = 0, over = '', last = performance.now(), sent = 0, raf = 0, rumble = 0;
     const start = last, hist = [];
     const setIn = (e) => { const r = cvs.getBoundingClientRect(); input = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.6)); };
     cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); try { cvs.setPointerCapture(e.pointerId); } catch (err) {} setIn(e); });
     cvs.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setIn(e); });
     const report = (crash) => send({ type: 'score', d: Math.round(z), l: lives, crash: !!crash });
     const HALF = 0.44, hz = ch * 0.38, cxAt = (dz, k) => cw / 2 + curve(z + dz) * dz * dz * 0.02 - x * cw * HALF * k;
+    // where a spot dz ahead and xo road-halves to the side lands on screen: [x, y of the ground, pixels per unit]
+    const P = (dz, xo) => { const k = 5 / dz; return [cxAt(dz, k) + xo * cw * HALF * k, hz + k * (ch - hz), cw * HALF * k]; };
+    const quad = (a, b, h0, h1, fill, lw) => { g.beginPath(); g.moveTo(a[0], a[1] - h0 * a[2]); g.lineTo(b[0], b[1] - h0 * b[2]); g.lineTo(b[0], b[1] - h1 * b[2]); g.lineTo(a[0], a[1] - h1 * a[2]); g.closePath(); g.fillStyle = fill; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); } };
+    const building = (slot, s) => {
+      const z0 = slot * BL, id = slot * 2 + (s > 0 ? 1 : 0), H = 2.3 + Math.floor(rnd(id, 3) * 4) * 0.9, col = PAL[Math.floor(rnd(id, 4) * PAL.length)];
+      const at = (t) => P(Math.max(1.4, z0 + t * BL - z), s * BX), n = at(0), f = at(1), lw = Math.max(1, Math.min(4, n[2] * 0.03));
+      if (z0 - z > 1.4) { // the end wall, seen across a cross street, with the shop sign on it
+        const w = 7 * n[2], x0 = s > 0 ? n[0] : n[0] - w, h = H * n[2];
+        g.fillStyle = col; g.fillRect(x0, n[1] - h, w, h); g.fillStyle = 'rgba(20,8,40,.28)'; g.fillRect(x0, n[1] - h, w, h); g.lineWidth = lw; g.strokeStyle = INK; g.strokeRect(x0, n[1] - h, w, h);
+        if (isX(slot - 1) && n[2] > 14) { const sw = 1.5 * n[2], sx = s > 0 ? n[0] + 0.25 * n[2] : n[0] - 0.25 * n[2] - sw, sy = n[1] - 1.75 * n[2]; g.fillStyle = '#fff4d6'; g.fillRect(sx, sy, sw, 0.55 * n[2]); g.strokeRect(sx, sy, sw, 0.55 * n[2]); g.fillStyle = INK; g.font = Math.round(0.36 * n[2]) + 'px VCR, monospace'; g.textAlign = 'center'; g.fillText(SIGNS[Math.floor(rnd(id, 8) * SIGNS.length)], sx + sw / 2, sy + 0.41 * n[2]); }
+      }
+      quad(n, f, 0, H, col, lw);
+      quad(at(0.12), at(0.88), 0.15, 0.85, rnd(id, 5) > 0.25 ? '#ffe9a0' : '#3a2f5a', lw * 0.7);
+      quad(at(0.05), at(0.95), 0.95, 1.22, AWN[Math.floor(rnd(id, 6) * AWN.length)], lw * 0.7);
+      for (let h = 1.6, fl = 0; h + 0.5 < H - 0.1; h += 0.9, fl++) for (let c = 0; c < 3; c++) quad(at(0.2 + c * 0.3 - 0.09), at(0.2 + c * 0.3 + 0.09), h, h + 0.5, rnd(id, 10 + fl * 3 + c) > 0.45 ? '#ffe08a' : '#3a2f5a', 0);
+    };
+    const lamp = (dz, s) => {
+      const [sx, y, u] = P(dz, s * 1.22), top = y - 2.5 * u, ax = sx - s * 0.42 * u;
+      g.strokeStyle = INK; g.lineWidth = Math.max(1.5, u * 0.07); g.beginPath(); g.moveTo(sx, y); g.lineTo(sx, top); g.lineTo(ax, top); g.stroke();
+      g.fillStyle = 'rgba(255,224,138,.22)'; g.beginPath(); g.arc(ax, top + 0.1 * u, Math.min(46, 0.5 * u), 0, 7); g.fill();
+      g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(ax, top + 0.08 * u, Math.max(1.5, 0.11 * u), 0, 7); g.fill();
+    };
+    const prop = (dz, s, kind) => {
+      const [sx, y, u] = P(dz, s * (kind === 0 ? 1.38 : 1.24)); g.strokeStyle = INK; g.lineWidth = Math.max(1, u * 0.04);
+      if (kind === 0) { g.fillStyle = '#6b4a2f'; g.fillRect(sx - 0.05 * u, y - 0.9 * u, 0.1 * u, 0.9 * u); g.fillStyle = '#2f7a55'; g.beginPath(); g.arc(sx, y - 1.25 * u, 0.5 * u, 0, 7); g.fill(); g.stroke(); }
+      else if (kind === 1) { g.fillStyle = '#e8324a'; g.fillRect(sx - 0.08 * u, y - 0.32 * u, 0.16 * u, 0.32 * u); g.strokeRect(sx - 0.08 * u, y - 0.32 * u, 0.16 * u, 0.32 * u); g.fillRect(sx - 0.13 * u, y - 0.22 * u, 0.26 * u, 0.08 * u); }
+      else if (kind === 2) { g.fillStyle = '#4a6fd1'; g.fillRect(sx - 0.13 * u, y - 0.55 * u, 0.26 * u, 0.4 * u); g.strokeRect(sx - 0.13 * u, y - 0.55 * u, 0.26 * u, 0.4 * u); g.fillStyle = INK; g.fillRect(sx - 0.03 * u, y - 0.15 * u, 0.06 * u, 0.15 * u); }
+      else { g.fillStyle = '#c9965a'; g.fillRect(sx - 0.3 * u, y - 0.26 * u, 0.6 * u, 0.09 * u); g.strokeRect(sx - 0.3 * u, y - 0.26 * u, 0.6 * u, 0.09 * u); g.fillStyle = INK; g.fillRect(sx - 0.26 * u, y - 0.17 * u, 0.05 * u, 0.17 * u); g.fillRect(sx + 0.21 * u, y - 0.17 * u, 0.05 * u, 0.17 * u); }
+    };
+    const signal = (dz, tt) => { // a traffic light hanging over the near side of each cross street
+      const [sx, y, u] = P(dz, 1.2), top = y - 2.9 * u, ax = sx - 0.8 * u, on = Math.floor(tt / 2.5) % 3;
+      g.strokeStyle = INK; g.lineWidth = Math.max(1.5, u * 0.08); g.beginPath(); g.moveTo(sx, y); g.lineTo(sx, top); g.lineTo(ax, top); g.stroke();
+      g.fillStyle = INK; g.fillRect(ax - 0.13 * u, top, 0.26 * u, 0.68 * u);
+      ['#e8324a', '#f0c22a', '#3fd16a'].forEach((c, i) => { g.fillStyle = i === on ? c : '#4a3a3a'; g.beginPath(); g.arc(ax, top + (0.13 + i * 0.21) * u, 0.075 * u, 0, 7); g.fill(); });
+    };
+    const sideCar = (dz, s, c) => { // somebody waiting at the cross street
+      const [sx, y, u] = P(dz, s * 2.5), w = 1.0 * u; g.strokeStyle = INK; g.lineWidth = Math.max(1, u * 0.05);
+      g.fillStyle = c; g.fillRect(sx - w / 2, y - 0.42 * u, w, 0.3 * u); g.strokeRect(sx - w / 2, y - 0.42 * u, w, 0.3 * u);
+      g.fillStyle = '#7fb4e0'; g.fillRect(sx - w * 0.24, y - 0.64 * u, w * 0.5, 0.22 * u); g.strokeRect(sx - w * 0.24, y - 0.64 * u, w * 0.5, 0.22 * u);
+      g.fillStyle = INK; for (const wx of [-0.3, 0.3]) { g.beginPath(); g.arc(sx + wx * w, y - 0.1 * u, 0.11 * u, 0, 7); g.fill(); }
+      g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(sx - s * w / 2, y - 0.28 * u, 0.06 * u, 0, 7); g.fill();
+    };
+    const obstacle = (o, dz, tt) => {
+      const k = 5 / dz, y = hz + k * (ch - hz), sx = cxAt(dz, k) + o.x * cw * HALF * k, s = Math.min(170, 150 * k);
+      g.lineWidth = Math.max(1, s * 0.05); g.strokeStyle = INK;
+      if (o.kind === 0) { for (const dx of [-0.2, 0.2]) { g.fillStyle = '#f08a2a'; g.beginPath(); g.moveTo(sx + (dx - 0.16) * s, y); g.lineTo(sx + dx * s, y - s * 0.6); g.lineTo(sx + (dx + 0.16) * s, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillRect(sx + (dx - 0.08) * s, y - s * 0.34, s * 0.16, s * 0.09); } }
+      else if (o.kind === 1) { g.fillStyle = '#fff4d6'; g.fillRect(sx - s * 0.3, y - s * 0.52, s * 0.6, s * 0.2); g.strokeRect(sx - s * 0.3, y - s * 0.52, s * 0.6, s * 0.2); g.fillStyle = '#f08a2a'; for (let q = 0; q < 3; q++) g.fillRect(sx - s * 0.27 + q * s * 0.2, y - s * 0.5, s * 0.1, s * 0.16); g.fillStyle = INK; g.fillRect(sx - s * 0.26, y - s * 0.32, s * 0.05, s * 0.32); g.fillRect(sx + s * 0.21, y - s * 0.32, s * 0.05, s * 0.32); g.fillStyle = Math.sin(tt * 9) > 0 ? '#ffd23f' : '#8a6a1a'; g.beginPath(); g.arc(sx, y - s * 0.6, s * 0.07, 0, 7); g.fill(); g.stroke(); }
+      else if (o.kind === 2) { // a slow car, seen from behind
+        g.fillStyle = INK; g.fillRect(sx - s * 0.27, y - s * 0.1, s * 0.12, s * 0.1); g.fillRect(sx + s * 0.15, y - s * 0.1, s * 0.12, s * 0.1);
+        g.fillStyle = o.c; g.fillRect(sx - s * 0.3, y - s * 0.4, s * 0.6, s * 0.32); g.strokeRect(sx - s * 0.3, y - s * 0.4, s * 0.6, s * 0.32);
+        g.fillRect(sx - s * 0.22, y - s * 0.6, s * 0.44, s * 0.2); g.strokeRect(sx - s * 0.22, y - s * 0.6, s * 0.44, s * 0.2);
+        g.fillStyle = '#4a5f8a'; g.fillRect(sx - s * 0.17, y - s * 0.56, s * 0.34, s * 0.13);
+        g.fillStyle = '#ff3a2a'; g.fillRect(sx - s * 0.27, y - s * 0.33, s * 0.1, s * 0.07); g.fillRect(sx + s * 0.17, y - s * 0.33, s * 0.1, s * 0.07);
+        if (o.c === '#f0c22a') { g.fillStyle = '#fff4d6'; g.fillRect(sx - s * 0.08, y - s * 0.68, s * 0.16, s * 0.08); g.strokeRect(sx - s * 0.08, y - s * 0.68, s * 0.16, s * 0.08); }
+      } else { g.fillStyle = '#3f8f5a'; g.fillRect(sx - s * 0.28, y - s * 0.46, s * 0.56, s * 0.46); g.strokeRect(sx - s * 0.28, y - s * 0.46, s * 0.56, s * 0.46); g.fillStyle = '#2f6b45'; g.fillRect(sx - s * 0.31, y - s * 0.54, s * 0.62, s * 0.1); g.strokeRect(sx - s * 0.31, y - s * 0.54, s * 0.62, s * 0.1); }
+    };
     const loop = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000), tt = (now - start) / 1000; last = now;
+      const curb = Math.abs(x) > 1.05;
       if (!over && $('paused').style.display !== 'flex') {
         hist.push([now, input]); while (hist.length > 2 && hist[1][0] < now - 380) hist.shift();
         const late = hist[0][1], sway = Math.sin(tt * 1.1) * 0.45 + Math.sin(tt * 2.7) * 0.2;
-        const top = Math.abs(x) > 1.05 ? 0.4 : 1; speed += ((spin > 0 ? 0.1 : top) - speed) * dt * (spin > 0 ? 4 : 0.9);
+        const top = curb ? 0.4 : 1; speed += ((spin > 0 ? 0.1 : top) - speed) * dt * (spin > 0 ? 4 : 0.9);
         z += speed * 30 * dt;
         x += (late * 1.6 + sway * 0.5) * dt * (0.4 + speed) - curve(z) * speed * dt * 0.5;
-        x = Math.max(-1.7, Math.min(1.7, x));
+        x = Math.max(-1.4, Math.min(1.4, x));
+        if (curb && now - rumble > 180) { rumble = now; buzz(18); } // up on the sidewalk
         if (spin > 0) spin -= dt;
-        for (const o of obs) if (!o.hit && o.z - z < 1.6 && o.z - z > -1 && Math.abs(o.x - x) < 0.27) { o.hit = true; lives--; spin = 0.9; snd('lose'); buzz(200); flash('#d9463b'); report(true); if (lives <= 0) over = 'WRECKED'; }
-        if (z >= LEN) { z = LEN; over = 'FINISH!'; snd('land'); flash('#ffe08a'); report(); }
+        for (const o of obs) {
+          if (o.hit) continue;
+          if (o.kind === 2 && o.z - z < 140) o.z += 9 * dt; // traffic keeps rolling
+          if (o.z - z < 1.6 && o.z - z > -1 && Math.abs(o.x - x) < 0.27) { o.hit = true; lives--; spin = 0.9; snd('crash'); buzz(200); flash('#d9463b'); report(true); if (lives <= 0) over = 'WRECKED'; }
+        }
+        if (z >= LEN) { z = LEN; over = 'HOME!'; snd('land'); flash('#ffe08a'); report(); }
         if (now - start > dur) over = over || 'TIME!';
         if (now - sent > 200) { sent = now; report(); }
       }
       g.save(); g.clearRect(0, 0, cw, ch);
-      g.translate(cw / 2, ch / 2); g.rotate(Math.sin(tt * 1.3) * 0.06 + (spin > 0 ? Math.sin(spin * 22) * 0.35 : 0)); g.scale(1.2, 1.2); g.translate(-cw / 2, -ch / 2);
-      const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#ffb98a'); sky.addColorStop(1, '#ffe0b0'); g.fillStyle = sky; g.fillRect(-60, -60, cw + 120, hz + 62);
-      g.fillStyle = '#fff0c0'; g.beginPath(); g.arc(cw * 0.5 - curve(z) * 40, hz - 26, 34, 0, 7); g.fill();
+      g.translate(cw / 2, ch / 2 + (curb && !over ? Math.sin(tt * 40) * 2.5 : 0)); g.rotate(Math.sin(tt * 1.3) * 0.06 + (spin > 0 ? Math.sin(spin * 22) * 0.35 : 0)); g.scale(1.2, 1.2); g.translate(-cw / 2, -ch / 2);
+      // dusk sky, a moon, and the far end of town
+      const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#2b1a55'); sky.addColorStop(0.6, '#a04a8a'); sky.addColorStop(1, '#ffa070'); g.fillStyle = sky; g.fillRect(-60, -60, cw + 120, hz + 62);
+      g.fillStyle = '#fff4d6'; for (let i = 0; i < 14; i++) g.fillRect(rnd(i, 20) * cw, rnd(i, 21) * hz * 0.5, 2, 2);
+      const drift = -curve(z + 60) * 46;
+      g.fillStyle = '#fff0c0'; g.beginPath(); g.arc(cw * 0.76 + drift * 0.4, hz * 0.34, 20, 0, 7); g.fill();
+      for (let i = -2; i < 16; i++) { const bw = cw / 11, h = 18 + rnd(i + 40, 22) * hz * 0.42, bx = i * bw + drift; g.fillStyle = i % 2 ? '#3a2466' : '#46307a'; g.fillRect(bx, hz - h, bw + 1, h + 2); g.fillStyle = '#ffd98a'; for (let w = 0; w < 4; w++) if (rnd(i * 7 + w, 23) > 0.5) g.fillRect(bx + 4 + (w % 2) * bw * 0.45, hz - h + 5 + Math.floor(w / 2) * 9, 3, 4); }
+      // the street, one strip at a time from near to far
       for (let y = ch + 60; y > hz; y -= 3) {
-        const k = (y - hz) / (ch - hz), dz = 5 / k, wz = z + dz, band = Math.floor(wz / 5) % 2, cx = cxAt(dz, k), hw = cw * HALF * k;
-        g.fillStyle = band ? '#7cc068' : '#6db45a'; g.fillRect(-60, y - 3, cw + 120, 3.6);
-        g.fillStyle = band ? '#fffaf0' : '#d9463b'; g.fillRect(cx - hw * 1.12, y - 3, hw * 2.24, 3.6);
-        g.fillStyle = band ? '#62626e' : '#5a5a66'; g.fillRect(cx - hw, y - 3, hw * 2, 3.6);
-        if (band) { g.fillStyle = '#fffaf0'; g.fillRect(cx - hw * 0.03, y - 3, hw * 0.06, 3.6); }
+        const k = (y - hz) / (ch - hz), dz = 5 / k, wz = z + dz, band = Math.floor(wz / 5) % 2, cx = cxAt(dz, k), hw = cw * HALF * k, slot = Math.floor(wz / BL), into = wz - slot * BL;
+        if (isX(slot)) { g.fillStyle = '#4a4860'; g.fillRect(-60, y - 3, cw + 120, 3.6); if (Math.abs(into - BL / 2) < 0.22) { g.fillStyle = '#f0c22a'; for (let q = -9; q < 9; q += 2) if (Math.abs(q + 0.5) > 1.3) g.fillRect(cx + q * hw * 0.42, y - 3, hw * 0.42, 3.6); } continue; }
+        g.fillStyle = '#2f2748'; g.fillRect(-60, y - 3, cw + 120, 3.6);
+        g.fillStyle = Math.floor(wz / 2) % 2 ? '#b3adc2' : '#a8a2b8'; g.fillRect(cx - hw * BX, y - 3, hw * BX * 2, 3.6);
+        g.fillStyle = '#ebe6f2'; g.fillRect(cx - hw * 1.12, y - 3, hw * 2.24, 3.6);
+        g.fillStyle = band ? '#4f4d63' : '#494760'; g.fillRect(cx - hw, y - 3, hw * 2, 3.6);
+        const walk = (isX(slot + 1) && into > BL - 3.2) || (isX(slot - 1) && into < 3.2);
+        if (walk) { g.fillStyle = '#fffaf0'; for (let q = -5; q < 5; q++) g.fillRect(cx + (q + 0.2) * hw * 0.2, y - 3, hw * 0.12, 3.6); }
+        else if (band) { g.fillStyle = '#fffaf0'; g.fillRect(cx - hw * 0.345, y - 3, hw * 0.05, 3.6); g.fillRect(cx + hw * 0.295, y - 3, hw * 0.05, 3.6); }
       }
-      const fz = LEN - z; if (fz > 1 && fz < 110) { const k = 5 / fz, y = hz + k * (ch - hz), cx = cxAt(fz, k), hw = cw * HALF * k, h = Math.max(4, 70 * k); for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#2a160c' : '#fff'; g.fillRect(cx - hw + i * hw / 5, y - h, hw / 5 + 1, h); } }
-      for (let i = obs.length - 1; i >= 0; i--) {
-        const o = obs[i], dz = o.z - z; if (o.hit || dz < 1 || dz > 110) continue;
-        const k = 5 / dz, y = hz + k * (ch - hz), sx = cxAt(dz, k) + o.x * cw * HALF * k, s = Math.min(170, 150 * k);
-        g.lineWidth = Math.max(1, s * 0.05); g.strokeStyle = '#2a160c';
-        if (o.kind === 0) { g.fillStyle = '#f08a2a'; g.beginPath(); g.moveTo(sx - s * 0.3, y); g.lineTo(sx, y - s * 0.8); g.lineTo(sx + s * 0.3, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillRect(sx - s * 0.14, y - s * 0.42, s * 0.28, s * 0.1); }
-        else if (o.kind === 1) { g.fillStyle = '#d9463b'; g.fillRect(sx - s * 0.26, y - s * 0.7, s * 0.52, s * 0.7); g.strokeRect(sx - s * 0.26, y - s * 0.7, s * 0.52, s * 0.7); g.fillStyle = '#fff4d6'; g.fillRect(sx - s * 0.26, y - s * 0.45, s * 0.52, s * 0.14); }
-        else { g.fillStyle = '#f0c22a'; g.fillRect(sx - s * 0.24, y - s * 0.62, s * 0.48, s * 0.62); g.strokeRect(sx - s * 0.24, y - s * 0.62, s * 0.48, s * 0.62); g.fillStyle = '#d9463b'; g.fillRect(sx - s * 0.24, y - s * 0.4, s * 0.48, s * 0.18); }
+      // everything standing on the street, far ones first
+      const things = [], s0 = Math.floor((z + 1.5) / BL), s1 = Math.floor((z + 118) / BL);
+      for (let sl = s0; sl <= s1; sl++) {
+        const zs = sl * BL;
+        if (isX(sl)) { if (zs - z > 4.5) things.push([zs - z, () => signal(zs - z, tt)]); for (const s of [-1, 1]) if (rnd(sl, 30 + s) > 0.35 && zs + 8 - z > 2) things.push([zs + 8 - z, () => sideCar(zs + 8 - z, s, CARS[Math.floor(rnd(sl, 33 + s) * CARS.length)])]); continue; }
+        for (const s of [-1, 1]) {
+          things.push([zs + BL - z, () => building(sl, s)]);
+          if ((sl + (s > 0 ? 1 : 0)) % 2 === 0 && zs + 2 - z > 3) things.push([zs + 2 - z, () => lamp(zs + 2 - z, s)]);
+          const pk = Math.floor(rnd(sl * 2 + s, 34) * 7); if (pk < 4 && zs + 10 - z > 3) things.push([zs + 10 - z, () => prop(zs + 10 - z, s, pk)]);
+        }
       }
+      for (const o of obs) { const dz = o.z - z; if (!o.hit && dz > 1 && dz < 115) things.push([dz, () => obstacle(o, dz, tt)]); }
+      const fz = LEN - z;
+      if (fz > 1 && fz < 115) things.push([fz, () => { // home: a checkered line and a banner over the street
+        const a = P(fz, -1), b = P(fz, 1), u = a[2], h = Math.max(4, 0.22 * u);
+        for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? INK : '#fff'; g.fillRect(a[0] + i * (b[0] - a[0]) / 10, a[1] - h, (b[0] - a[0]) / 10 + 1, h); }
+        g.strokeStyle = INK; g.lineWidth = Math.max(1.5, u * 0.07); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0], a[1] - 2.6 * u); g.moveTo(b[0], b[1]); g.lineTo(b[0], b[1] - 2.6 * u); g.stroke();
+        g.fillStyle = '#ffe08a'; g.fillRect(a[0], a[1] - 2.6 * u, b[0] - a[0], 0.7 * u); g.strokeRect(a[0], a[1] - 2.6 * u, b[0] - a[0], 0.7 * u);
+        if (u > 12) { g.fillStyle = INK; g.font = Math.round(0.5 * u) + 'px VCR, monospace'; g.textAlign = 'center'; g.fillText('HOME', (a[0] + b[0]) / 2, a[1] - 2.08 * u); }
+      }]);
+      things.sort((a, b) => b[0] - a[0]); for (const th of things) th[1]();
       g.restore();
       g.globalAlpha = 0.3; g.drawImage(cvs, Math.sin(tt * 2.1) * 12, Math.cos(tt * 1.7) * 7); g.globalAlpha = 1; // seeing double
       // dashboard: your hands answer right away, the car does not
-      g.fillStyle = me ? me.color : '#e8553a'; g.strokeStyle = '#2a160c'; g.lineWidth = 5; g.beginPath(); g.moveTo(-10, ch + 10); g.lineTo(cw * 0.12, ch - 54); g.lineTo(cw * 0.88, ch - 54); g.lineTo(cw + 10, ch + 10); g.closePath(); g.fill(); g.stroke();
-      g.save(); g.translate(cw / 2, ch - 40); g.rotate(input * 1.3); g.strokeStyle = '#2a160c'; g.lineWidth = 17; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.stroke(); g.strokeStyle = '#fff4d6'; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.moveTo(-46, 0); g.lineTo(46, 0); g.stroke(); g.restore();
+      g.fillStyle = me ? me.color : '#e8553a'; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(-10, ch + 10); g.lineTo(cw * 0.12, ch - 54); g.lineTo(cw * 0.88, ch - 54); g.lineTo(cw + 10, ch + 10); g.closePath(); g.fill(); g.stroke();
+      g.save(); g.translate(cw / 2, ch - 40); g.rotate(input * 1.3); g.strokeStyle = INK; g.lineWidth = 17; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.stroke(); g.strokeStyle = '#fff4d6'; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.moveTo(-46, 0); g.lineTo(46, 0); g.stroke(); g.restore();
       g.fillStyle = 'rgba(20,8,30,.55)'; g.fillRect(10, 10, cw - 20, 16); g.fillStyle = '#ffe08a'; g.fillRect(12, 12, (cw - 24) * (z / LEN), 12);
       for (let i = 0; i < 3; i++) { g.fillStyle = i < lives ? '#e8324a' : 'rgba(20,8,30,.4)'; g.beginPath(); g.arc(24 + i * 26, 46, 9, 0, 7); g.fill(); }
       if (over) { g.fillStyle = 'rgba(20,8,30,.6)'; g.fillRect(0, 0, cw, ch); g.fillStyle = '#fff4d6'; g.font = '44px VCR, monospace'; g.textAlign = 'center'; g.fillText(over, cw / 2, ch / 2); }
@@ -491,19 +580,21 @@ const SCREENS = {
     const N = v.names.length, ME = v.me, dur = v.duration || 80000;
     const cw = Math.max(260, main.clientWidth), ch = Math.max(300, innerHeight - 76), land = innerWidth > innerHeight;
     const VH = land ? ch : Math.round(ch * 0.6), COLW = 3, NC = Math.ceil(cw / COLW), zb = new Float32Array(NC), PK = Math.tan(OPS.FOV / 2);
-    const cvs = el('canvas', { width: cw, height: ch, class: 'opscv', 'aria-label': 'Left side moves, right side looks' });
+    const cvs = el('canvas', { width: cw, height: ch, class: 'opscv', 'aria-label': 'Left side moves, right side looks, red button fires' });
     const g = cvs.getContext('2d');
     setFrame(0, { characters: CHARACTERS, players: [] });
     const spr = v.chars.map((cid) => { const c = document.createElement('canvas'); c.width = 140; c.height = 170; const old = useCtx(c.getContext('2d')); try { drawBlob(70, 160, 104, cid, {}); } catch (e) {} useCtx(old); return c; });
     const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'] }, INK = '#2a160c';
     const st = { x: v.spawn[0], y: v.spawn[1], a: v.spawn[2], hp: 100, dead: 0, sp: 0, inv: 1 };
     const oth = v.names.map(() => ({ x: 0, y: 0, tx: 0, ty: 0, hp: 100, dead: 1, inv: 0, seen: false, fire: 0 }));
-    let kills = 0, left = dur, feed = [], hurt = 0, flashT = 0, lastFire = 0, sent = 0, hit = -1, shots = 0, last = performance.now(), raf = 0, onTarget = false, walk = 0, deadFor = 0;
-    const touch = { move: null, look: null };
+    let hitT = 0, kills = 0, left = dur, feed = [], hurt = 0, flashT = 0, lastFire = 0, sent = 0, hit = -1, shots = 0, last = performance.now(), raf = 0, onTarget = false, walk = 0, deadFor = 0;
+    const touch = { move: null, look: null, fire: null }, KEYS = ['move', 'look', 'fire'];
+    const py = land ? ch - 70 : VH + (ch - VH) / 2, fireX = cw * (land ? 0.84 : 0.75), FIRE_R = 50;
+    let wantFire = false;
     const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
-    cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); const [x, y] = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {} const side = x < cw / 2 ? 'move' : 'look'; if (!touch[side]) touch[side] = { id: e.pointerId, x0: x, y0: y, x, y, px: x }; });
-    cvs.addEventListener('pointermove', (e) => { const [x, y] = pos(e); for (const k of ['move', 'look']) if (touch[k] && touch[k].id === e.pointerId) { touch[k].x = x; touch[k].y = y; } });
-    const up = (e) => { for (const k of ['move', 'look']) if (touch[k] && touch[k].id === e.pointerId) touch[k] = null; };
+    cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); const [x, y] = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {} let side = x < cw / 2 ? 'move' : 'look'; if (side === 'look' && Math.hypot(x - fireX, y - py) < FIRE_R + 12) { side = 'fire'; wantFire = true; } if (!touch[side]) touch[side] = { id: e.pointerId, x0: x, y0: y, x, y, px: x }; });
+    cvs.addEventListener('pointermove', (e) => { const [x, y] = pos(e); for (const k of KEYS) if (touch[k] && touch[k].id === e.pointerId) { touch[k].x = x; touch[k].y = y; } });
+    const up = (e) => { for (const k of KEYS) if (touch[k] && touch[k].id === e.pointerId) touch[k] = null; };
     cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
     const report = () => { sent = performance.now(); send({ type: 'ops', x: Math.round(st.x * 100) / 100, y: Math.round(st.y * 100) / 100, a: Math.round(st.a * 100) / 100, sp: st.sp, sh: shots, hit: hit < 0 ? undefined : hit }); hit = -1; };
     mgHandler = (m) => {
@@ -524,7 +615,7 @@ const SCREENS = {
       const frozen = $('paused').style.display === 'flex' || left <= 0;
       let moving = false;
       if (!st.dead && !frozen) {
-        if (touch.look) { st.a += (touch.look.x - touch.look.px) * 0.0085; touch.look.px = touch.look.x; }
+        for (const k of ['look', 'fire']) if (touch[k]) { st.a += (touch[k].x - touch[k].px) * 0.0085; touch[k].px = touch[k].x; } // dragging from the fire button turns you too
         if (touch.move) {
           const fx = Math.max(-1, Math.min(1, (touch.move.x - touch.move.x0) / 46)), fy = Math.max(-1, Math.min(1, (touch.move.y - touch.move.y0) / 46));
           const fwd = -fy, str = fx, c = Math.cos(st.a), s = Math.sin(st.a), sp = OPS.MOVE * dt;
@@ -532,13 +623,13 @@ const SCREENS = {
           if (!OPS.blocked(nx, st.y)) st.x = nx; if (!OPS.blocked(st.x, ny)) st.y = ny;
           moving = Math.abs(fx) + Math.abs(fy) > 0.15; if (moving) walk += dt * 11;
         }
-        // aim is fire: whoever is under the crosshair gets it
+        // the crosshair goes red on a blob. FIRE shoots, and a held button keeps shooting
         let best = -1, bd = 99;
         oth.forEach((o, i) => { if (i === ME || !o.seen || o.dead || o.inv) return; const d = OPS.aimedAt(st, o); if (d && d < bd) { bd = d; best = i; } });
         onTarget = best >= 0;
-        if (onTarget && now - lastFire > OPS.COOLDOWN) { lastFire = now; flashT = 1; shots++; hit = best; snd('shoot', 0.95 + Math.random() * 0.1, 0.7); buzz(12); report(); }
+        if ((touch.fire || wantFire) && now - lastFire > OPS.COOLDOWN) { lastFire = now; flashT = 1; shots++; hit = best; snd('shoot', 0.95 + Math.random() * 0.1, 0.7); buzz(onTarget ? 25 : 10); if (onTarget) hitT = 1; wantFire = false; report(); }
       }
-      if (st.dead) deadFor += dt;
+      if (st.dead) { deadFor += dt; wantFire = false; }
       if (now - sent > 140 && !frozen) report();
       for (const o of oth) { o.x += (o.tx - o.x) * Math.min(1, dt * 11); o.y += (o.ty - o.y) * Math.min(1, dt * 11); if (o.fire > 0) o.fire -= dt * 5; }
       // ---- draw the room
@@ -586,6 +677,7 @@ const SCREENS = {
         g.fillStyle = '#fff4d6'; g.fillRect(bx - 22, by - 84, 16, 16); g.strokeRect(bx - 22, by - 84, 16, 16);
         g.strokeStyle = onTarget ? '#ff5a4a' : '#fff4d6'; g.lineWidth = onTarget ? 4 : 2.5; g.beginPath(); g.arc(cw / 2, VH / 2, onTarget ? 13 : 9, 0, 7); g.moveTo(cw / 2 - 18, VH / 2); g.lineTo(cw / 2 - 6, VH / 2); g.moveTo(cw / 2 + 6, VH / 2); g.lineTo(cw / 2 + 18, VH / 2); g.stroke();
       }
+      if (hitT > 0) { const r = 14 + (1 - hitT) * 10; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); for (const [sx2, sy2] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.moveTo(cw / 2 + sx2 * r, VH / 2 + sy2 * r); g.lineTo(cw / 2 + sx2 * (r + 9), VH / 2 + sy2 * (r + 9)); } g.stroke(); hitT = Math.max(0, hitT - dt * 5); }
       if (hurt > 0) { g.fillStyle = `rgba(217,70,59,${0.45 * hurt})`; g.fillRect(0, 0, cw, VH); hurt = Math.max(0, hurt - dt * 2.5); }
       g.font = '18px VCR, monospace'; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = INK; g.fillStyle = '#fff4d6';
       g.strokeText('SPLATS ' + kills, 10, 24); g.fillText('SPLATS ' + kills, 10, 24);
@@ -599,7 +691,6 @@ const SCREENS = {
       }
       // ---- thumbs
       if (!land) { g.fillStyle = '#2a1b52'; g.fillRect(0, VH, cw, ch - VH); g.fillStyle = INK; g.fillRect(0, VH - 2, cw, 5); }
-      const py = land ? ch - 70 : VH + (ch - VH) / 2;
       const stick = (cx, t, lookPad) => {
         g.globalAlpha = land ? 0.45 : 1; g.strokeStyle = '#fff4d6'; g.lineWidth = 4; g.fillStyle = 'rgba(255,244,214,.12)';
         g.beginPath(); g.arc(cx, py, 48, 0, 7); g.fill(); g.stroke();
@@ -608,7 +699,16 @@ const SCREENS = {
         g.fillStyle = '#cdb8ee'; g.font = '13px VCR, monospace'; g.textAlign = 'center'; g.fillText(lookPad ? '< LOOK >' : 'MOVE', cx, py + 72 > ch - 4 ? py - 58 : py + 72);
         g.globalAlpha = 1;
       };
-      stick(cw * 0.25, touch.move, false); stick(cw * 0.75, touch.look, true);
+      stick(cw * 0.25, touch.move, false);
+      { // the fire button: press to shoot, drag from it (or anywhere on this side) to look
+        const t = touch.fire, down = !!t || now - lastFire < 90, kx = t ? Math.max(-14, Math.min(14, (t.x - t.x0) * 0.3)) : 0;
+        g.globalAlpha = land ? 0.7 : 1; g.lineWidth = 5; g.strokeStyle = INK;
+        g.fillStyle = '#8f2b22'; g.beginPath(); g.arc(fireX + kx, py + 6, FIRE_R, 0, 7); g.fill(); g.stroke();
+        g.fillStyle = down ? '#ff8a70' : '#e8553a'; g.beginPath(); g.arc(fireX + kx, py + (down ? 4 : 0), FIRE_R, 0, 7); g.fill(); g.stroke();
+        g.fillStyle = '#fff4d6'; g.font = '20px VCR, monospace'; g.textAlign = 'center'; g.fillText('FIRE', fireX + kx, py + (down ? 11 : 7));
+        g.fillStyle = '#cdb8ee'; g.font = '13px VCR, monospace'; g.fillText('< DRAG TO LOOK >', cw * 0.75, py + 80 > ch - 4 ? py - 64 : py + 80);
+        g.globalAlpha = 1;
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);

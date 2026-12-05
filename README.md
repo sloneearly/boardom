@@ -47,7 +47,7 @@ Routes: **Main Street** is the outer loop. **Middle Street** cuts through the lo
 
 Items: Double Dice, Slow Dice (choose 1 to 3), Banana Peel (trap a space), Swapper (trade places), Thief Glove (steal 7 coins), Soup Magnet (warp next to the soup), Shield (blocks one bad thing).
 
-There are 22 minigames so far. The newest is **Blob Ops**, a first-person shooter: your phone is your own view of the warehouse, left thumb moves, right thumb looks, and you fire by putting the crosshair on a blob. The TV shows the map and the score. The last 3 turns double every coin space.
+There are 22 minigames so far. The newest is **Blob Ops**, a first-person shooter: your phone is your own view of the warehouse, left thumb moves, right thumb looks, and the red FIRE button shoots (hold it to keep shooting, drag from it to turn). The TV shows the map and the score. The last 3 turns double every coin space.
 
 ## TV keys
 

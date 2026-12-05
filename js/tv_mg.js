@@ -1,10 +1,10 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=11272156';
-import { ease, seg, bumpScale } from './fx.js?v=11272156';
-import { OX, drawSet, setOf } from './scenes.js?v=11272156';
-import * as OPS from './ops.js?v=11272156';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=11272156';
+import { gnow, SPEED } from './game.js?v=12051702';
+import { ease, seg, bumpScale } from './fx.js?v=12051702';
+import { OX, drawSet, setOf } from './scenes.js?v=12051702';
+import * as OPS from './ops.js?v=12051702';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=12051702';
 
 // The players taking part (everyone, or just the two in a duel).
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map(playerById).filter(Boolean) : S.players);
@@ -340,6 +340,7 @@ export function drawMg() {
 function drawSteer(d, ps, n) {
   timeBar(d.left ?? 0, d.duration || 1, 114);
   const step = Math.min(64, 400 / n), x0 = 230, x1 = 850;
+  panel(8, 136, 934, n * step + 28, PAPER, 5);
   // finish line
   quiet(() => { for (let k = 0; k < Math.ceil(n * step / 12); k++) { ctx.fillStyle = k % 2 ? INK : '#fff'; ctx.fillRect(x1 + 6, 150 + k * 12, 12, 12); ctx.fillStyle = k % 2 ? '#fff' : INK; ctx.fillRect(x1 + 18, 150 + k * 12, 12, 12); } });
   ps.forEach((p, i) => {

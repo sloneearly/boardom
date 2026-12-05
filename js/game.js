@@ -5,10 +5,10 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=11272156';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=11272156';
-import * as B from './board.js?v=11272156';
-import { MINIGAMES } from './minigames.js?v=11272156';
+import * as C from './content.js?v=12051702';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12051702';
+import * as B from './board.js?v=12051702';
+import { MINIGAMES } from './minigames.js?v=12051702';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster

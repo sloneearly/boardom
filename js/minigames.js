@@ -10,9 +10,9 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=11272156';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean } from './game.js?v=11272156';
-import * as OPS from './ops.js?v=11272156';
+import * as C from './content.js?v=12051702';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean } from './game.js?v=12051702';
+import * as OPS from './ops.js?v=12051702';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -538,7 +538,7 @@ export const MINIGAMES = [
   },
   {
     id: 'steer', name: 'INEBRIATED STEERING', tag: 'OVER THE TOP', color: '#e8553a', duel: true,
-    desc: ['Everybody chugs a drink and gets in a car.', 'Your phone is the windshield. The steering is late and the road will not sit still.', 'Reach the finish. Three crashes and you are wrecked.'],
+    desc: ['Everybody chugs a drink and drives home through town.', 'Your phone is the windshield. The steering is late and the street will not sit still.', 'Get home. Three crashes and you are wrecked.'],
     async run(d, ps, o) {
       const LEN = o.practice ? 330 : 1000, dur = o.practice ? 20000 : 62000, seed = 1 + rand(99999), bots = {};
       d.len = LEN; d.prog = zero(ps); d.lives = zero(ps, 3); d.done = {}; d.duration = dur; d.left = dur;
@@ -574,7 +574,7 @@ export const MINIGAMES = [
   },
   {
     id: 'ops', name: 'BLOB OPS', tag: 'OVER THE TOP', color: '#3fa34d', min: 2, duel: true,
-    desc: ['A first-person shootout in the prop warehouse.', 'Left thumb moves. Right thumb looks. Aim at a blob and you fire.', 'Most splats wins.'],
+    desc: ['A first-person shootout in the prop warehouse.', 'Left thumb moves. Right thumb looks. Hit FIRE to shoot.', 'Most splats wins.'],
     // Each phone runs its own movement and sends where it is. The TV is the referee: it checks hits,
     // tracks health and splats, runs the bots, and tells every phone where everybody is.
     async run(d, ps, o) {
