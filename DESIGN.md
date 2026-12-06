@@ -104,7 +104,7 @@ Slone's notes: things "slip by", players have little control, it feels too fast,
 
 ### What changed because of it
 
-- **Pacing.** The game now waits for every host line to be typed and read before moving on. Each turn is its own moment: a banner with the player's blob, then their dice, then the move. Landing on a space has a beat before the space does anything. Bots take their time.
+- **Pacing.** The game now waits for every host line to be typed and read before moving on. Each turn is its own moment: a banner with the player's blob, then their dice, then the move. Landing on a space has a beat before the space does anything. (Bots were later sped up, see the review rounds.)
 - **Dice.** You roll on your own turn. Tap the die on your phone, it tumbles there, then a big die drops onto the TV, lands with a thud, and flies up to the step counter.
 - **Control.** Every waiting screen has heckle buttons and a 10-letter shout box. Heckles make your blob hop and talk on the TV. The phone flashes, plays a sound, and buttons squash on every tap. Coins tick up in the phone header.
 - **Sound.** Every sound is a real recording from Kenney's free CC0 packs, converted to MP3 in `assets/audio/`. `js/sounds.js` lists which file plays for which event, `js/audio.js` plays them. One family of UI sounds, a voice per character made from one short sample played at changing pitch (Hosto, Zimblort, Carl, the Tax Man, and each player), an announcer for countdowns and winners, a crowd, and 13 music loops (lobby, board, final turns, results, end, and a rotation for minigames). The crowd clap is built from many small impact samples because no free pack had real applause. M on the TV cycles all / no music / mute.
@@ -114,7 +114,7 @@ Slone's notes: things "slip by", players have little control, it feels too fast,
 
 ### Known trade-off
 
-A round is slower on purpose. With 8 players expect about 3 to 4 minutes per round including the minigame, so a 5-turn game is about 20 minutes and a 10-turn game about 35. If that is too long, the knobs are in `game.js` (banner and dice waits) and `playerTurn`.
+A round is slower on purpose for people, and the game waits for them. After the review rounds, bots no longer get the full ceremony: a plain bot turn is about 6 s. Measured at real speed with 5 bots, a round is about 80 s including the minigame. Human turns take longer because the game waits for the tap. The knobs are in `game.js` (`playerTurn`, `rollFor`, `landOn`).
 
 ## The review rounds (milestone 3.1)
 
