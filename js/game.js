@@ -5,11 +5,11 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12051832';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12051832';
-import * as B from './board.js?v=12051832';
-import { MINIGAMES } from './minigames.js?v=12051832';
-import { blocked } from './words.js?v=12051832';
+import * as C from './content.js?v=12051852';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12051852';
+import * as B from './board.js?v=12051852';
+import { MINIGAMES } from './minigames.js?v=12051852';
+import { blocked } from './words.js?v=12051852';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -631,7 +631,7 @@ async function playerTurn(p) {
   fx('turn', { pid: p.id, fast: !!p.bot }); sfx('turn');
   say(!p.bot && Math.random() < 0.3 ? fmt(pick(C.TURN_LINES), { name: p.name }) : '');
   if (!p.pending || p.pending.soft) setView(p, { ...bigView('YOUR TURN!'), flash: true });
-  await sleep(p.bot ? 800 : 1700, true);
+  await sleep(p.bot ? 950 : 1700, true); // long enough for the banner to clear before the dice drop
   let plan = G.b.plan[p.id];
   if (!plan || !plan.roll) plan = await rollFor(p);
   G.dice = plan.roll; touch();
