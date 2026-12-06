@@ -10,9 +10,10 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12051852';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12051852';
-import * as OPS from './ops.js?v=12051852';
+import * as C from './content.js?v=12061229';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12061229';
+import { BIG } from './biggames.js?v=12061229';
+import * as OPS from './ops.js?v=12061229';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -573,12 +574,13 @@ export const MINIGAMES = [
     },
   },
   {
-    id: 'ops', name: 'BLOB OPS', tag: 'OVER THE TOP', color: '#3fa34d', min: 2, duel: true,
+    id: 'ops', name: 'BLOB OPS', tag: 'OVER THE TOP', color: '#3fa34d', min: 2, duel: true, big: true,
     desc: ['A first-person shootout in the prop warehouse.', 'Left thumb moves. Right thumb looks. Hit FIRE to shoot.', 'Most splats wins.'],
     // Each phone runs its own movement and sends where it is. The TV is the referee: it checks hits,
     // tracks health and splats, runs the bots, and tells every phone where everybody is.
     async run(d, ps, o) {
-      const dur = o.practice ? 25000 : 80000, P = d.pl = {}, feed = d.feed = [];
+      const dur = o.lobby ? o.dur : o.practice ? 25000 : 80000, P = d.pl = {}, feed = d.feed = [];
+      d.lobby = !!o.lobby;
       d.duration = dur; d.left = dur; d.order = ps.map((p) => p.id);
       const others = (p) => ps.filter((q) => q !== p && !P[q.id].dead);
       const spawnFor = (p) => { // the spot farthest from anyone alive
@@ -601,11 +603,12 @@ export const MINIGAMES = [
       const shot = (p) => { P[p.id].shotAt = now; if (now - lastShotSfx > 90) { lastShotSfx = now; sfx('shoot'); } };
       onInput((p, m) => {
         const s = P[p.id]; if (m.type !== 'ops' || !s) return;
+        if (m.rdy && o.ready) o.ready(p);
         if (!s.dead && m.sp === s.sp && Number.isFinite(m.x) && Number.isFinite(m.y) && !OPS.solid(m.x, m.y)) { s.x = m.x; s.y = m.y; s.a = Number(m.a) || 0; }
         if (m.sh > s.shots) { s.shots = m.sh; shot(p); }
         if (m.hit != null && ps[m.hit]) damage(p, ps[m.hit]);
       });
-      ps.forEach((p, i) => setView(p, { screen: 'ops', me: i, names: ps.map((q) => q.name), chars: ps.map((q) => q.char), spawn: OPS.SPAWNS[i % OPS.SPAWNS.length], duration: dur * SPEED }));
+      ps.forEach((p, i) => setView(p, { screen: 'ops', me: i, names: ps.map((q) => q.name), chars: ps.map((q) => q.char), spawn: OPS.SPAWNS[i % OPS.SPAWNS.length], duration: dur * SPEED, ready: !!o.lobby }));
       sfx('opsstart');
       await tick(dur, (dt, el) => {
         now = el; d.left = dur - el; d.now = el;
@@ -640,6 +643,7 @@ export const MINIGAMES = [
           const f = feed.filter((x) => now - x.at < 4000).map((x) => x.a + ' > ' + x.b);
           ps.forEach((p) => { if (!p.bot) cast(p, { p: arr, k: P[p.id].k, l: Math.round((dur - el) * SPEED), f }); });
         }
+        return o.lobby && o.done();
       });
       d.left = 0; onInput(null);
       const scores = {};
@@ -648,5 +652,4 @@ export const MINIGAMES = [
     },
   },
 ];
-
-
+MINIGAMES.push(...BIG);

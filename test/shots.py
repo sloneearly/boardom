@@ -7,7 +7,7 @@ OUT, TVW, TVH = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 SPEED = sys.argv[4] if len(sys.argv) > 4 else '0.3'
 BASE = 'http://localhost:8080'
 os.makedirs(OUT, exist_ok=True)
-GAMES = ['mash', 'waiting', 'quickdraw', 'boxes', 'greed', 'quip', 'janken', 'math', 'swat', 'stools', 'tug', 'copy', 'colors', 'stack', 'hotsoup', 'favorite', 'trapdoor', 'rigged', 'landing', 'orderup', 'steer', 'ops']
+GAMES = ['mash', 'waiting', 'quickdraw', 'boxes', 'greed', 'quip', 'janken', 'math', 'swat', 'stools', 'tug', 'copy', 'colors', 'stack', 'hotsoup', 'favorite', 'trapdoor', 'rigged', 'landing', 'orderup', 'steer', 'ops', 'bumper', 'paint', 'derby', 'flood']
 if os.environ.get('GAMES'): GAMES = os.environ['GAMES'].split(',')
 
 OVERLAP_JS = """(() => {

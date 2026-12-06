@@ -1,9 +1,9 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12051852';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12051852';
-import * as OPS from './ops.js?v=12051852';
-import { drawBlob, useCtx, setFrame } from './draw.js?v=12051852';
-import { CHARACTERS } from './content.js?v=12051852';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061229';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12061229';
+import * as OPS from './ops.js?v=12061229';
+import { drawBlob, useCtx, setFrame } from './draw.js?v=12061229';
+import { CHARACTERS } from './content.js?v=12061229';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -252,40 +252,87 @@ const SCREENS = {
     if (v.practice) main.append(tapBtn('practice first', () => answer('practice'), 'btn small'));
   },
   dice(v) {
-    const n = v.n || 1, size = 150;
-    const cvs = el('canvas', { width: n * 190, height: 230, class: 'dicecv', 'aria-label': 'Tap to roll the dice' });
-    const g = cvs.getContext('2d'), label = el('h1', { text: 'TAP!' });
-    const ui = diceUI = { alive: true, state: 'idle', t0: performance.now(), vals: null, landAt: 0, raf: 0, land(vals) { ui.vals = vals; if (ui.state === 'idle') { ui.state = 'tumble'; ui.t0 = performance.now(); snd('rattle'); } } };
-    const roll = () => { if (ui.state !== 'idle') return; ui.state = 'tumble'; ui.t0 = performance.now(); snd('rattle'); buzz(30); label.textContent = '...'; answer(true); };
+    // The dice get the whole screen. They bounce off the walls for a moment, slow down, then land.
+    const n = v.n || 1, r = main.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(Math.max(240, Math.min(520, r.width - 32))), Hh = Math.round(Math.max(240, r.height - 120));
+    const size = Math.min(128, W * 0.34, Hh * 0.34), pad = size * 0.74, ROLL = 1.9;
+    const cvs = el('canvas', { width: W * dpr, height: Hh * dpr, class: 'dicecv', style: `width:${W}px;height:${Hh}px`, 'aria-label': 'Tap to roll the dice' });
+    const g = cvs.getContext('2d'), label = el('h1', { text: 'TAP TO ROLL' });
+    label.classList.add('mid');
+    const home = (i) => [W / 2 + (i - (n - 1) / 2) * size * 1.35, Hh / 2];
+    const dice = Array.from({ length: n }, (_, i) => ({ x: home(i)[0], y: home(i)[1], vx: 0, vy: 0, rot: 0, vr: 0, f: 1 + i, sw: 0 }));
+    const ui = diceUI = { alive: true, state: 'idle', t0: performance.now(), vals: null, landAt: 0, raf: 0, last: performance.now(),
+      throwAll() { ui.state = 'tumble'; ui.t0 = performance.now(); snd('rattle'); label.textContent = '...';
+        for (const d of dice) { const a = Math.random() * 6.283, sp = 900 + Math.random() * 500; d.vx = Math.cos(a) * sp; d.vy = Math.sin(a) * sp; d.vr = (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 8); } },
+      land(vals) { ui.vals = vals; if (ui.state === 'idle') ui.throwAll(); } };
+    const roll = () => { if (ui.state !== 'idle') return; ui.throwAll(); buzz(30); answer(true); };
     cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); roll(); });
     const face = (x, y, s, f, rot) => {
       g.save(); g.translate(x, y); g.rotate(rot);
       g.fillStyle = 'rgba(20,8,30,.35)'; g.fillRect(-s / 2 + 6, -s / 2 + 10, s, s);
-      g.fillStyle = '#fffaf0'; g.strokeStyle = '#2a160c'; g.lineWidth = 8; g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, 22) : g.rect(-s / 2, -s / 2, s, s); g.fill(); g.stroke();
-      const d = s * 0.27, r = s * 0.095, P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[f];
+      g.fillStyle = '#fffaf0'; g.strokeStyle = '#2a160c'; g.lineWidth = Math.max(5, s * 0.055); g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, s * 0.15) : g.rect(-s / 2, -s / 2, s, s); g.fill(); g.stroke();
+      const d = s * 0.27, rr = s * 0.095, P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[f];
       g.fillStyle = f === 1 ? '#d9463b' : '#2a160c';
-      for (const [px, py] of P) { g.beginPath(); g.arc(px * d, py * d, f === 1 ? r * 1.5 : r, 0, 7); g.fill(); }
+      for (const [px, py] of P) { g.beginPath(); g.arc(px * d, py * d, f === 1 ? rr * 1.5 : rr, 0, 7); g.fill(); }
       g.restore();
     };
     const loop = (now) => {
       if (!ui.alive) return;
+      const dt = Math.min(0.05, (now - ui.last) / 1000); ui.last = now;
       const tt = (now - ui.t0) / 1000;
-      if (ui.state === 'tumble' && ui.vals && tt > 0.85) { ui.state = 'landed'; ui.landAt = now; snd('land'); buzz([40, 30, 90]); flash('#fff'); label.textContent = String(ui.vals.reduce((a, b) => a + b, 0)); label.classList.add('pop'); }
-      if (ui.state === 'tumble' && tt > 0.4 && Math.floor(tt * 4) !== Math.floor((tt - 0.017) * 4)) snd('rattle');
-      g.clearRect(0, 0, cvs.width, cvs.height);
-      for (let i = 0; i < n; i++) {
-        const x = 95 + i * 190; let y = 120, rot = 0, f = 1 + ((Math.floor(now / 500) + i * 2) % 6), s = size;
-        if (ui.state === 'idle') { y += Math.sin(now / 260 + i) * 9; rot = Math.sin(now / 420 + i * 2) * 0.12; }
-        else if (ui.state === 'tumble') { y += -Math.abs(Math.sin(tt * 9 + i)) * 46; rot = tt * (13 + i * 4) * (i ? -1 : 1); f = 1 + Math.floor(Math.random() * 6); }
-        else { const a = (now - ui.landAt) / 1000; f = ui.vals[i] || 1; s = size * (1 + 0.3 * Math.exp(-a * 9) * Math.cos(a * 24)); }
-        face(x, y, s, f, rot);
+      if (ui.state === 'tumble' && ui.vals && tt > ROLL) {
+        ui.state = 'landed'; ui.landAt = now; snd('land'); buzz([40, 30, 90]); flash('#fff');
+        dice.forEach((d, i) => { d.f = ui.vals[i] || 1; d.rot0 = d.rot; d.rot1 = Math.round(d.rot / (Math.PI / 2)) * (Math.PI / 2); });
+        label.textContent = String(ui.vals.reduce((a, b) => a + b, 0)); label.classList.remove('mid'); label.classList.add('pop');
       }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh);
+      dice.forEach((d, i) => {
+        let s = size;
+        if (ui.state === 'idle') { d.y = home(i)[1] + Math.sin(now / 260 + i) * 9; d.rot = Math.sin(now / 420 + i * 2) * 0.12; d.f = 1 + ((Math.floor(now / 500) + i * 2) % 6); }
+        else if (ui.state === 'tumble') {
+          // slows down like a real die: fast and wild at first, a lazy last bounce or two
+          const drag = Math.exp(-dt * (tt < ROLL * 0.55 ? 0.5 : 2.3)); d.vx *= drag; d.vy *= drag; d.vr *= drag;
+          d.x += d.vx * dt; d.y += d.vy * dt; d.rot += d.vr * dt;
+          let hit = false;
+          if (d.x < pad) { d.x = pad; d.vx = Math.abs(d.vx); hit = true; } if (d.x > W - pad) { d.x = W - pad; d.vx = -Math.abs(d.vx); hit = true; }
+          if (d.y < pad) { d.y = pad; d.vy = Math.abs(d.vy); hit = true; } if (d.y > Hh - pad) { d.y = Hh - pad; d.vy = -Math.abs(d.vy); hit = true; }
+          if (hit) { const a = Math.atan2(d.vy, d.vx) + (Math.random() - 0.5) * 0.9, sp = Math.hypot(d.vx, d.vy); d.vx = Math.cos(a) * sp; d.vy = Math.sin(a) * sp; d.vr = -d.vr * (0.7 + Math.random() * 0.6); snd('rattle'); buzz(12); d.f = 1 + Math.floor(Math.random() * 6); }
+          d.sw += dt * (4 + Math.hypot(d.vx, d.vy) / 55); if (d.sw > 1) { d.sw = 0; d.f = 1 + Math.floor(Math.random() * 6); }
+          for (const o of dice) if (o !== d) { const dx = d.x - o.x, dy = d.y - o.y, q = Math.hypot(dx, dy); if (q < size * 1.1 && q > 0) { d.vx += dx / q * 60; d.vy += dy / q * 60; } }
+        } else {
+          const a = (now - ui.landAt) / 1000, k = Math.min(1, a / 0.18);
+          d.rot = d.rot0 + (d.rot1 - d.rot0) * k; s = size * (1 + 0.3 * Math.exp(-a * 9) * Math.cos(a * 24));
+        }
+        face(d.x, d.y, s, d.f, d.rot);
+      });
       ui.raf = requestAnimationFrame(loop);
     };
     ui.raf = requestAnimationFrame(loop);
     cleanups.push(() => { ui.alive = false; cancelAnimationFrame(ui.raf); if (diceUI === ui) diceUI = null; });
     main.append(cvs, label);
     if (v.vals) ui.land(v.vals); // the TV rolled for us (we were too slow)
+  },
+  timing(v) {
+    // A bar fills and empties (lucky box), or a needle sweeps (lie detector). One tap stops it.
+    const W = Math.round(Math.max(240, Math.min(520, main.clientWidth - 32))), Hh = 120, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cvs = el('canvas', { width: W * dpr, height: Hh * dpr, class: 'dicecv', style: `width:${W}px;height:${Hh}px` }), g = cvs.getContext('2d');
+    const t0 = performance.now(), zone = v.zone || [0.94, 1]; let stopped = null, raf = 0;
+    const pos = () => { const u = ((performance.now() - t0) / (v.period || 900)) % 2; return 1 - Math.abs(u - 1); };
+    const btn = tapBtn(v.mode === 'needle' ? 'STOP!' : 'HIT!', (b) => { if (stopped != null) return; stopped = pos(); b.disabled = true; const good = stopped >= zone[0] && stopped <= zone[1]; snd(good ? 'ok' : 'land'); buzz(good ? [40, 30, 90] : 40); if (good) flash('#ffe08a'); answer(Math.round(stopped * 1000) / 1000); }, 'btn big half');
+    colorBig(btn);
+    const loop = () => {
+      const k = stopped != null ? stopped : pos(), x0 = 12, bw = W - 24, y0 = 44, bh = 40;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh);
+      g.fillStyle = '#2a160c'; g.fillRect(x0 - 5, y0 - 5, bw + 10, bh + 10);
+      g.fillStyle = '#fff4d6'; g.fillRect(x0, y0, bw, bh);
+      g.fillStyle = v.mode === 'needle' ? '#5bb04a' : '#ffe08a'; g.fillRect(x0 + bw * zone[0], y0, bw * (zone[1] - zone[0]), bh);
+      if (v.mode === 'needle') { const x = x0 + bw * k; g.fillStyle = '#d9463b'; g.beginPath(); g.moveTo(x, y0 + bh + 8); g.lineTo(x - 13, y0 - 22); g.lineTo(x + 13, y0 - 22); g.closePath(); g.fill(); g.strokeStyle = '#2a160c'; g.lineWidth = 4; g.stroke(); }
+      else { g.fillStyle = k >= zone[0] ? '#e8553a' : '#5bb04a'; g.fillRect(x0, y0, bw * k, bh); g.fillStyle = '#fff4d6'; g.font = '15px VCR, monospace'; g.textAlign = 'right'; g.fillText('FULL', x0 + bw, y0 - 12); }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    cleanups.push(() => cancelAnimationFrame(raf));
+    main.append(el('h1', { class: 'mid', text: v.title || 'TIMING' }), el('p', { text: v.sub || '' }), cvs, btn);
   },
   pickchar(v) {
     const grid = el('div', { class: 'chars' });
@@ -608,9 +655,11 @@ const SCREENS = {
     let hitT = 0, kills = 0, left = dur, feed = [], hurt = 0, flashT = 0, lastFire = 0, sent = 0, hit = -1, shots = 0, last = performance.now(), raf = 0, onTarget = false, walk = 0, deadFor = 0;
     const touch = { move: null, look: null, fire: null }, KEYS = ['move', 'look', 'fire'];
     const py = land ? ch - 70 : VH + (ch - VH) / 2, fireX = cw * (land ? 0.84 : 0.75), FIRE_R = 50;
-    let wantFire = false;
+    const scX = land ? fireX - 104 : cw * 0.5, scY = land ? py + 10 : py - Math.min(62, (ch - VH) / 2 - 34), SC_R = 30, ZOOM = 2.3;
+    let wantFire = false, scoped = false, zk = 0; // zk eases 0..1 as the scope comes up
+    const rb = v.ready ? { x: cw / 2 - 84, y: 34, w: 168, h: 40 } : null; let rdy = false; // warm-up: tap READY when set
     const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
-    cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); const [x, y] = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {} let side = x < cw / 2 ? 'move' : 'look'; if (side === 'look' && Math.hypot(x - fireX, y - py) < FIRE_R + 12) { side = 'fire'; wantFire = true; } if (!touch[side]) touch[side] = { id: e.pointerId, x0: x, y0: y, x, y, px: x }; });
+    cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); const [x, y] = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {} if (rb && !rdy && x > rb.x && x < rb.x + rb.w && y > rb.y - 6 && y < rb.y + rb.h + 6) { rdy = true; snd('ok'); buzz(30); send({ type: 'ops', rdy: 1, x: st.x, y: st.y, a: st.a, sp: st.sp, sh: shots }); return; } if (Math.hypot(x - scX, y - scY) < SC_R + 8) { scoped = !scoped; snd('tap'); buzz(15); return; } let side = x < cw / 2 ? 'move' : 'look'; if (side === 'look' && Math.hypot(x - fireX, y - py) < FIRE_R + 12) { side = 'fire'; wantFire = true; } if (!touch[side]) touch[side] = { id: e.pointerId, x0: x, y0: y, x, y, px: x }; });
     cvs.addEventListener('pointermove', (e) => { const [x, y] = pos(e); for (const k of KEYS) if (touch[k] && touch[k].id === e.pointerId) { touch[k].x = x; touch[k].y = y; } });
     const up = (e) => { for (const k of KEYS) if (touch[k] && touch[k].id === e.pointerId) touch[k] = null; };
     cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
@@ -633,10 +682,10 @@ const SCREENS = {
       const frozen = $('paused').style.display === 'flex' || left <= 0;
       let moving = false;
       if (!st.dead && !frozen) {
-        for (const k of ['look', 'fire']) if (touch[k]) { st.a += (touch[k].x - touch[k].px) * 0.0085; touch[k].px = touch[k].x; } // dragging from the fire button turns you too
+        for (const k of ['look', 'fire']) if (touch[k]) { st.a += (touch[k].x - touch[k].px) * 0.0085 / (1 + (ZOOM - 1) * zk); touch[k].px = touch[k].x; } // dragging from the fire button turns you too
         if (touch.move) {
           const fx = Math.max(-1, Math.min(1, (touch.move.x - touch.move.x0) / 46)), fy = Math.max(-1, Math.min(1, (touch.move.y - touch.move.y0) / 46));
-          const fwd = -fy, str = fx, c = Math.cos(st.a), s = Math.sin(st.a), sp = OPS.MOVE * dt;
+          const fwd = -fy, str = fx, c = Math.cos(st.a), s = Math.sin(st.a), sp = OPS.MOVE * dt * (scoped ? 0.55 : 1);
           const nx = st.x + (c * fwd - s * str) * sp, ny = st.y + (s * fwd + c * str) * sp;
           if (!OPS.blocked(nx, st.y)) st.x = nx; if (!OPS.blocked(st.x, ny)) st.y = ny;
           moving = Math.abs(fx) + Math.abs(fy) > 0.15; if (moving) walk += dt * 11;
@@ -647,7 +696,9 @@ const SCREENS = {
         onTarget = best >= 0;
         if ((touch.fire || wantFire) && now - lastFire > OPS.COOLDOWN) { lastFire = now; flashT = 1; shots++; hit = best; snd('shoot', 0.95 + Math.random() * 0.1, 0.7); buzz(onTarget ? 25 : 10); if (onTarget) hitT = 1; wantFire = false; report(); }
       }
-      if (st.dead) { deadFor += dt; wantFire = false; }
+      if (st.dead) { deadFor += dt; wantFire = false; scoped = false; }
+      zk += ((scoped ? 1 : 0) - zk) * Math.min(1, dt * 12); if (Math.abs((scoped ? 1 : 0) - zk) < 0.004) zk = scoped ? 1 : 0;
+      const zm = 1 + (ZOOM - 1) * zk, pk = PK / zm;
       if (now - sent > 140 && !frozen) report();
       for (const o of oth) { o.x += (o.tx - o.x) * Math.min(1, dt * 11); o.y += (o.ty - o.y) * Math.min(1, dt * 11); if (o.fire > 0) o.fire -= dt * 5; }
       // ---- draw the room
@@ -655,9 +706,9 @@ const SCREENS = {
       g.fillStyle = '#3a2166'; g.fillRect(0, 0, cw, mid); g.fillStyle = '#e9d9b4'; g.fillRect(0, mid, cw, VH - mid);
       g.fillStyle = 'rgba(42,22,12,.13)'; for (let i = 1; i < 6; i++) g.fillRect(0, mid + (VH - mid) * (1 - i / 6) * 0.5, cw, 2);
       for (let c = 0; c < NC; c++) {
-        const ang = st.a + Math.atan(((c + 0.5) / NC * 2 - 1) * PK), r = OPS.ray(st.x, st.y, ang), dist = Math.max(0.05, r.d * Math.cos(ang - st.a));
+        const ang = st.a + Math.atan(((c + 0.5) / NC * 2 - 1) * pk), r = OPS.ray(st.x, st.y, ang), dist = Math.max(0.05, r.d * Math.cos(ang - st.a));
         zb[c] = dist;
-        const h = Math.min(VH * 3, VH / dist * 0.95), y0 = mid - h / 2, edge = r.frac < 0.035 || r.frac > 0.965, lw = Math.max(2, h * 0.02);
+        const h = Math.min(VH * 6, VH / dist * 0.95 * zm), y0 = mid - h / 2, edge = r.frac < 0.035 || r.frac > 0.965, lw = Math.max(2, h * 0.02);
         g.fillStyle = edge ? INK : WALL[r.type][r.side]; g.fillRect(c * COLW, y0, COLW, h);
         if (!edge && r.type === 2 && Math.abs(r.frac - 0.5) < 0.03) { g.fillStyle = INK; g.fillRect(c * COLW, y0, COLW, h); }
         if (!edge && r.type === 3 && Math.floor(r.frac * 8) % 2) { g.fillStyle = 'rgba(60,5,15,.25)'; g.fillRect(c * COLW, y0, COLW, h); }
@@ -668,7 +719,7 @@ const SCREENS = {
       oth.forEach((o, i) => { if (i === ME || !o.seen || o.dead) return; const dx = o.x - st.x, dy = o.y - st.y, depth = dx * Math.cos(st.a) + dy * Math.sin(st.a); if (depth > 0.15) vis.push([depth, -dx * Math.sin(st.a) + dy * Math.cos(st.a), i, o]); });
       vis.sort((a, b) => b[0] - a[0]);
       for (const [depth, lat, i, o] of vis) {
-        const sx = cw / 2 + lat / depth * (cw / 2) / PK, sh = VH / depth * 0.74, sw = sh * 140 / 170, x0 = sx - sw / 2, y0 = mid + VH / depth * 0.475 - sh;
+        const sx = cw / 2 + lat / depth * (cw / 2) / pk, sh = VH / depth * 0.74 * zm, sw = sh * 140 / 170, x0 = sx - sw / 2, y0 = mid + VH / depth * 0.475 * zm - sh;
         let shown = false;
         g.globalAlpha = o.inv ? 0.45 + 0.3 * Math.sin(now / 60) : 1;
         for (let c = Math.max(0, Math.floor(x0 / COLW)); c < Math.min(NC, Math.ceil((x0 + sw) / COLW)); c++) {
@@ -688,11 +739,23 @@ const SCREENS = {
       // ---- your blaster, crosshair, and the rest of the HUD
       const kick = flashT * 14; if (flashT > 0) flashT = Math.max(0, flashT - dt * 6);
       if (!st.dead) {
-        const bx = cw / 2 + cw * 0.17 + (moving ? Math.cos(walk * 0.5) * 5 : 0), by = VH + kick + (moving ? Math.abs(Math.sin(walk * 0.5)) * 6 : 0);
-        if (flashT > 0.3) { g.strokeStyle = '#ffe08a'; g.lineWidth = 5; g.beginPath(); g.moveTo(bx - 14, by - 74); g.lineTo(cw / 2, VH / 2); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(bx - 14, by - 78, 16 * flashT, 0, 7); g.fill(); }
-        g.fillStyle = me ? me.color : '#e8553a'; g.strokeStyle = INK; g.lineWidth = 5;
-        g.beginPath(); g.moveTo(bx - 34, by + 6); g.lineTo(bx - 26, by - 70); g.lineTo(bx - 2, by - 70); g.lineTo(bx + 30, by + 6); g.closePath(); g.fill(); g.stroke();
-        g.fillStyle = '#fff4d6'; g.fillRect(bx - 22, by - 84, 16, 16); g.strokeRect(bx - 22, by - 84, 16, 16);
+        // The blaster points at the crosshair, so the shot leaves along the barrel. Scoped, it sits dead centre.
+        const gx = cw / 2 + cw * 0.2 * (1 - zk) + (moving ? Math.cos(walk * 0.5) * 5 : 0), gy = VH + 22 + kick + (moving ? Math.abs(Math.sin(walk * 0.5)) * 6 : 0);
+        const tx = cw / 2, ty = VH / 2, far = Math.hypot(tx - gx, ty - gy), L = VH * (0.3 - 0.06 * zk);
+        g.save(); g.beginPath(); g.rect(0, 0, cw, VH); g.clip();
+        g.translate(gx, gy); g.rotate(Math.atan2(ty - gy, tx - gx) + Math.PI / 2);
+        if (flashT > 0.3) { g.strokeStyle = '#ffe08a'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -L - 10); g.lineTo(0, -far); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -L - 14, 16 * flashT, 0, 7); g.fill(); }
+        g.fillStyle = me ? me.color : '#e8553a'; g.strokeStyle = INK; g.lineWidth = 5; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(-36, 16); g.lineTo(-13, -L); g.lineTo(13, -L); g.lineTo(36, 16); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = 'rgba(42,22,12,.25)'; g.beginPath(); g.moveTo(6, 16); g.lineTo(3, -L); g.lineTo(13, -L); g.lineTo(36, 16); g.closePath(); g.fill();
+        g.fillStyle = '#fff4d6'; g.fillRect(-9, -L - 14, 18, 16); g.strokeRect(-9, -L - 14, 18, 16);
+        g.restore();
+        if (zk > 0.02) { // the scope: a round window with a thin cross
+          const R = Math.min(cw, VH) * 0.46;
+          g.fillStyle = `rgba(20,8,30,${0.86 * zk})`; g.beginPath(); g.rect(0, 0, cw, VH); g.arc(cw / 2, VH / 2, R, 0, Math.PI * 2, true); g.fill('evenodd');
+          g.globalAlpha = zk; g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.arc(cw / 2, VH / 2, R, 0, 7); g.stroke();
+          g.lineWidth = 1.5; g.beginPath(); g.moveTo(cw / 2 - R, VH / 2); g.lineTo(cw / 2 - 24, VH / 2); g.moveTo(cw / 2 + 24, VH / 2); g.lineTo(cw / 2 + R, VH / 2); g.moveTo(cw / 2, VH / 2 - R); g.lineTo(cw / 2, VH / 2 - 24); g.stroke(); g.globalAlpha = 1;
+        }
         g.strokeStyle = onTarget ? '#ff5a4a' : '#fff4d6'; g.lineWidth = onTarget ? 4 : 2.5; g.beginPath(); g.arc(cw / 2, VH / 2, onTarget ? 13 : 9, 0, 7); g.moveTo(cw / 2 - 18, VH / 2); g.lineTo(cw / 2 - 6, VH / 2); g.moveTo(cw / 2 + 6, VH / 2); g.lineTo(cw / 2 + 18, VH / 2); g.stroke();
       }
       if (hitT > 0) { const r = 14 + (1 - hitT) * 10; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); for (const [sx2, sy2] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.moveTo(cw / 2 + sx2 * r, VH / 2 + sy2 * r); g.lineTo(cw / 2 + sx2 * (r + 9), VH / 2 + sy2 * (r + 9)); } g.stroke(); hitT = Math.max(0, hitT - dt * 5); }
@@ -702,6 +765,7 @@ const SCREENS = {
       g.textAlign = 'right'; const secs = Math.max(0, Math.ceil(left / 1000)); g.strokeText(String(secs), cw - 10, 24); g.fillText(String(secs), cw - 10, 24);
       g.font = '12px VCR, monospace'; g.textAlign = 'center'; feed.slice(-2).forEach((f, i) => { g.strokeText(f, cw / 2, 20 + i * 15); g.fillText(f, cw / 2, 20 + i * 15); });
       g.fillStyle = INK; g.fillRect(10, VH - 24, 124, 14); g.fillStyle = st.hp > 40 ? '#5bb04a' : '#d9463b'; g.fillRect(12, VH - 22, 120 * st.hp / 100, 10);
+      if (rb) { g.fillStyle = rdy ? '#5bb04a' : '#fff4d6'; g.strokeStyle = INK; g.lineWidth = 4; g.fillRect(rb.x, rb.y, rb.w, rb.h); g.strokeRect(rb.x, rb.y, rb.w, rb.h); g.fillStyle = rdy ? '#fff' : INK; g.font = '20px VCR, monospace'; g.textAlign = 'center'; g.fillText(rdy ? 'READY!' : 'TAP: READY', cw / 2, rb.y + 27); }
       if (st.dead || left <= 0) {
         g.fillStyle = 'rgba(20,8,30,.7)'; g.fillRect(0, 0, cw, VH); g.fillStyle = '#fff4d6'; g.textAlign = 'center'; g.font = '40px VCR, monospace';
         g.fillText(left <= 0 ? 'TIME!' : 'SPLAT!', cw / 2, VH / 2 - 6);
@@ -725,6 +789,10 @@ const SCREENS = {
         g.fillStyle = down ? '#ff8a70' : '#e8553a'; g.beginPath(); g.arc(fireX + kx, py + (down ? 4 : 0), FIRE_R, 0, 7); g.fill(); g.stroke();
         g.fillStyle = '#fff4d6'; g.font = '20px VCR, monospace'; g.textAlign = 'center'; g.fillText('FIRE', fireX + kx, py + (down ? 11 : 7));
         g.fillStyle = '#cdb8ee'; g.font = '13px VCR, monospace'; g.fillText('< DRAG TO LOOK >', cw * 0.75, py + 80 > ch - 4 ? py - 64 : py + 80);
+        // the scope button: tap to zoom in, tap again to come back out
+        g.lineWidth = 4; g.strokeStyle = INK; g.fillStyle = scoped ? '#ffe08a' : '#4a6fd1'; g.beginPath(); g.arc(scX, scY, SC_R, 0, 7); g.fill(); g.stroke();
+        g.strokeStyle = scoped ? INK : '#fff4d6'; g.lineWidth = 3; g.beginPath(); g.arc(scX, scY - 4, 10, 0, 7); g.moveTo(scX - 15, scY - 4); g.lineTo(scX + 15, scY - 4); g.moveTo(scX, scY - 19); g.lineTo(scX, scY + 11); g.stroke();
+        g.fillStyle = scoped ? INK : '#fff4d6'; g.font = '10px VCR, monospace'; g.fillText('SCOPE', scX, scY + 23);
         g.globalAlpha = 1;
       }
       raf = requestAnimationFrame(loop);
@@ -732,6 +800,67 @@ const SCREENS = {
     raf = requestAnimationFrame(loop);
     cleanups.push(() => cancelAnimationFrame(raf));
     startTimerBar(dur);
+    main.append(cvs);
+  },
+  gp(v) {
+    // A gamepad for the big games. Thumb stick on the left, one button on the right. The game is on the TV.
+    const cw = Math.max(260, main.clientWidth), ch = Math.max(300, innerHeight - 76), land = innerWidth > innerHeight, INK = '#2a160c';
+    const cvs = el('canvas', { width: cw, height: ch, class: 'opscv gpcv', 'aria-label': 'Left side: thumb stick. Right side: ' + (v.btn || 'button') });
+    const g = cvs.getContext('2d');
+    const top = land ? 0 : Math.round(ch * 0.4), py = land ? ch * 0.6 : top + (ch - top) * 0.52, sx = cw * 0.27, bx = cw * 0.74, BR = Math.min(76, cw * 0.2), SR = Math.min(60, cw * 0.17);
+    setFrame(0, { characters: CHARACTERS, players: [] });
+    const spr = document.createElement('canvas'); spr.width = 140; spr.height = 170;
+    if (me && me.char) { const old = useCtx(spr.getContext('2d')); try { drawBlob(70, 160, 104, me.char, {}); } catch (e) {} useCtx(old); }
+    let stick = null, btnId = null, status = v.ready ? 'Try the controls. Tap READY when set.' : 'Watch the TV', ready = false, cdEnd = 0, cdLen = 1, lastSent = 0, lx = 0, ly = 0, la = 0, raf = 0, dirty = false;
+    const rb = v.ready ? { x: cw / 2 - 116, y: land ? 10 : top - 76, w: 232, h: 60 } : null;
+    const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
+    const vec = () => { if (!stick) return [0, 0]; let dx = (stick.x - stick.x0) / (SR * 0.8), dy = (stick.y - stick.y0) / (SR * 0.8); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } return [dx, dy]; };
+    const push = (force) => {
+      const [x, y] = vec(), a = btnId != null ? 1 : 0, now = performance.now();
+      if (!force && Math.abs(x - lx) < 0.04 && Math.abs(y - ly) < 0.04 && a === la) { dirty = false; return; }
+      if (!force && now - lastSent < 60) { dirty = true; return; }
+      lastSent = now; lx = x; ly = y; la = a; dirty = false;
+      send({ type: 'joy', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, a });
+    };
+    cvs.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); unlock(); const [x, y] = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
+      if (rb && !ready && x > rb.x && x < rb.x + rb.w && y > rb.y - 8 && y < rb.y + rb.h + 8) { ready = true; status = 'Ready! Keep practicing.'; send({ type: 'joy', x: lx, y: ly, a: la, rdy: 1 }); snd('ok'); buzz(30); return; }
+      if (x < cw * 0.5) { if (!stick) stick = { id: e.pointerId, x0: x, y0: y, x, y }; }
+      else if (btnId == null) { btnId = e.pointerId; buzz(15); snd('tap'); push(true); }
+    });
+    cvs.addEventListener('pointermove', (e) => { if (stick && stick.id === e.pointerId) { const [x, y] = pos(e); stick.x = x; stick.y = y; push(false); } });
+    const up = (e) => { if (stick && stick.id === e.pointerId) { stick = null; push(true); } if (btnId === e.pointerId) { btnId = null; push(true); } };
+    cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
+    mgHandler = (m) => { if (m.msg != null) status = m.msg; if (m.buzz) buzz(m.buzz); if (m.flash) flash(m.flash); if (m.cd) { cdLen = m.cd * 1000; cdEnd = performance.now() + cdLen; } };
+    const loop = (now) => {
+      if (dirty) push(false);
+      g.clearRect(0, 0, cw, ch);
+      g.textAlign = 'center'; g.lineJoin = 'round';
+      if (!land) {
+        g.drawImage(spr, cw / 2 - 52, 8, 104, 126);
+        g.font = '26px VCR, monospace'; g.lineWidth = 6; g.strokeStyle = INK; g.fillStyle = '#fff4d6'; g.strokeText(v.title || '', cw / 2, 162); g.fillText(v.title || '', cw / 2, 162);
+        g.font = '16px VCR, monospace'; g.fillStyle = '#ffe08a'; g.lineWidth = 4; g.strokeText(status, cw / 2, 190); g.fillText(status, cw / 2, 190);
+      }
+      if (rb) {
+        g.fillStyle = INK; g.beginPath(); g.roundRect ? g.roundRect(rb.x, rb.y + 6, rb.w, rb.h, 16) : g.rect(rb.x, rb.y + 6, rb.w, rb.h); g.fill();
+        g.fillStyle = ready ? '#5bb04a' : '#fff4d6'; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.roundRect ? g.roundRect(rb.x, rb.y + (ready ? 4 : 0), rb.w, rb.h, 16) : g.rect(rb.x, rb.y, rb.w, rb.h); g.fill(); g.stroke();
+        g.fillStyle = ready ? '#fff' : INK; g.font = '26px VCR, monospace'; g.fillText(ready ? 'READY!' : 'TAP: READY', cw / 2, rb.y + 39 + (ready ? 4 : 0));
+      }
+      // thumb stick: it sits wherever the thumb lands
+      const bxs = stick ? stick.x0 : sx, bys = stick ? stick.y0 : py, [vx, vy] = vec();
+      g.strokeStyle = '#fff4d6'; g.lineWidth = 5; g.fillStyle = 'rgba(255,244,214,.12)'; g.beginPath(); g.arc(bxs, bys, SR, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = stick ? '#ffe08a' : '#fff4d6'; g.strokeStyle = INK; g.beginPath(); g.arc(bxs + vx * SR * 0.8, bys + vy * SR * 0.8, SR * 0.46, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#cdb8ee'; g.font = '14px VCR, monospace'; g.fillText('MOVE', sx, Math.min(ch - 8, py + SR + 30));
+      // the button
+      const down = btnId != null, cool = Math.max(0, (cdEnd - now) / cdLen);
+      g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = '#8f2b22'; g.beginPath(); g.arc(bx, py + 8, BR, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = cool > 0 ? '#a8736a' : down ? '#ff8a70' : '#e8553a'; g.beginPath(); g.arc(bx, py + (down ? 6 : 0), BR, 0, 7); g.fill(); g.stroke();
+      if (cool > 0) { g.fillStyle = 'rgba(42,22,12,.35)'; g.beginPath(); g.moveTo(bx, py); g.arc(bx, py, BR - 3, -Math.PI / 2, -Math.PI / 2 + cool * Math.PI * 2); g.closePath(); g.fill(); }
+      g.fillStyle = '#fff4d6'; g.font = (v.btn && v.btn.length > 5 ? 22 : 26) + 'px VCR, monospace'; g.fillText(v.btn || 'GO', bx, py + 9 + (down ? 6 : 0));
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    cleanups.push(() => cancelAnimationFrame(raf));
     main.append(cvs);
   },
   again(v) {

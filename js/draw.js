@@ -158,11 +158,16 @@ export function drawBlob(x, y, s, cid, o = {}) {
     ctx.beginPath(); ctx.arc(exx, eyy, er, 0, Math.PI * 2); fillStroke('#fff', Math.max(1.5, s * 0.04));
     ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(exx + er * 0.1, eyy + er * 0.1, er * 0.5, 0, Math.PI * 2); ctx.fill();
   }
-  // mouth + tongue
-  const my = cy + ry * 0.32;
-  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.045);
-  ctx.beginPath(); ctx.arc(x, my - s * 0.04, s * 0.12, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-  if (o.mood !== 'sad') { ctx.fillStyle = '#e8324a'; ctx.beginPath(); ctx.ellipse(x + s * 0.02, my + s * 0.08, s * 0.06, s * 0.07, 0, 0, Math.PI * 2); ctx.fill(); }
+  // mouth: an open grin with the tongue inside it, so the tongue is part of the face
+  const my = cy + ry * 0.27, mw = s * 0.15, mh = s * 0.17;
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.045); ctx.lineJoin = 'round';
+  if (o.mood === 'sad') { ctx.beginPath(); ctx.arc(x, my + s * 0.16, s * 0.11, 1.2 * Math.PI, 1.8 * Math.PI); ctx.stroke(); }
+  else {
+    const mouth = () => { ctx.beginPath(); ctx.moveTo(x - mw, my); ctx.quadraticCurveTo(x, my + s * 0.04, x + mw, my); ctx.bezierCurveTo(x + mw * 0.95, my + mh * 1.15, x - mw * 0.95, my + mh * 1.15, x - mw, my); ctx.closePath(); };
+    mouth(); ctx.fillStyle = '#4a1020'; ctx.fill();
+    ctx.save(); mouth(); ctx.clip(); ctx.fillStyle = '#e8324a'; ctx.beginPath(); ctx.ellipse(x + s * 0.02, my + mh * 0.95, mw * 0.6, mh * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    mouth(); ctx.stroke();
+  }
   drawHat(c.hat, x, cy - ry, s, seed);
   ctx.restore();
   boxSkip--;

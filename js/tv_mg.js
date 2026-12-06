@@ -1,10 +1,11 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12051852';
-import { ease, seg, bumpScale } from './fx.js?v=12051852';
-import { OX, drawSet, setOf } from './scenes.js?v=12051852';
-import * as OPS from './ops.js?v=12051852';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=12051852';
+import { gnow, SPEED } from './game.js?v=12061229';
+import { ease, seg, bumpScale } from './fx.js?v=12061229';
+import { OX, drawSet, setOf } from './scenes.js?v=12061229';
+import { BIGDRAW } from './tv_big.js?v=12061229';
+import * as OPS from './ops.js?v=12061229';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=12061229';
 
 // The players taking part (everyone, or just the two in a duel).
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map(playerById).filter(Boolean) : S.players);
@@ -325,6 +326,7 @@ export function drawMg() {
   }
   if (m.id === 'steer') drawSteer(d, ps, n);
   if (m.id === 'ops') drawOps(d, ps);
+  if (BIGDRAW[m.id]) { timeBar(d.left ?? 0, d.duration || 1, 114); BIGDRAW[m.id](d, ps); }
   if (m.id === 'orderup') {
     const len = (d.order || []).length, cw = Math.min(140, 760 / Math.max(1, len));
     txt(d.state === 'show' ? 'MEMORIZE!' : d.state === 'input' ? 'YOUR TURN' : '', 475, 132, 20, '#8e4a24', 'center');
@@ -403,6 +405,52 @@ function drawOps(d, ps) {
   });
   const f = (d.feed || []).filter((x) => now - x.at < 3500).slice(-1)[0];
   if (f) txtFit(`${f.a} splatted ${f.b}`, 345, 618, 620, 20, '#8e4a24', 'center');
+}
+// The warm-up before a big game: the game running for practice on the left, the controls and who is ready on the right.
+export function drawReadyUp(HOW, CONTROLS) {
+  const m = S.mg, ps = parts(), n = ps.length, fx = 36, fy = 96, fw = 730, k = fw / 950, fh = Math.round(570 * k);
+  drawSet(setOf(m.id), 0.55);
+  wobText(m.name, fx + fw / 2, 52, 46, m.color, 8, 4, 700);
+  quiet(() => {
+    ctx.save(); ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
+    ctx.translate(fx, fy); ctx.scale(k, k); ctx.translate(0, -62);
+    ctx.save(); ctx.translate(-OX, 0); drawSet(setOf(m.id), 0.2); ctx.restore();
+    if (m.data && (m.data.pl || m.data.left != null)) drawMg();
+    ctx.restore();
+    ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.strokeRect(fx, fy, fw, fh);
+  });
+  panel(fx + fw / 2 - 110, fy + fh - 20, 220, 34, '#f0b429', 701); txt('WARM UP', fx + fw / 2, fy + fh - 2, 18, INK, 'center');
+  panel(fx + 20, fy + fh + 22, fw - 40, 56, PAPER, 702);
+  txtFit(HOW[m.id] || m.desc[0], fx + fw / 2, fy + fh + 51, fw - 90, 28, INK, 'center');
+  // controls
+  const rx = 800, rw = 444, rows = CONTROLS[m.id] || [], rh = 50, ch = rows.length * rh + 52;
+  panel(rx, 96, rw, ch, PAPER, 703);
+  txt('CONTROLS', rx + 20, 122, 20, '#8a5bd1');
+  rows.forEach(([pic, what, how], i) => {
+    const y = 168 + i * rh, ix = rx + 44;
+    quiet(() => {
+      if (pic === 'stick') { ctx.beginPath(); ctx.arc(ix, y, 19, 0, 7); fillStroke('#e9d9b4', 3.5); ctx.beginPath(); ctx.arc(ix + Math.cos(t * 3) * 7, y + Math.sin(t * 3) * 7, 9, 0, 7); fillStroke('#ffe08a', 3); }
+      else if (pic === 'drag') { ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ix - 17, y); ctx.lineTo(ix + 17, y); ctx.moveTo(ix - 17, y); ctx.lineTo(ix - 9, y - 8); ctx.moveTo(ix - 17, y); ctx.lineTo(ix - 9, y + 8); ctx.moveTo(ix + 17, y); ctx.lineTo(ix + 9, y - 8); ctx.moveTo(ix + 17, y); ctx.lineTo(ix + 9, y + 8); ctx.stroke(); ctx.lineCap = 'butt'; }
+      else { ctx.beginPath(); ctx.arc(ix, y + 3, 18, 0, 7); fillStroke(pic === 'btn2' ? '#2f4f9a' : '#8f2b22', 3); ctx.beginPath(); ctx.arc(ix, y + (Math.sin(t * 5 + i) > 0.6 ? 2 : -1), 18, 0, 7); fillStroke(pic === 'btn2' ? '#4a6fd1' : '#e8553a', 3.5); }
+    });
+    txt(what, rx + 82, y - 8, 22, INK);
+    txtFit(how, rx + 82, y + 15, rw - 100, 15, '#8e4a24');
+  });
+  // who is ready
+  const py = 96 + ch + 14, cols = n > 4 ? 2 : 1, per = Math.ceil(n / cols), ph2 = 612 - py, rh2 = Math.min(58, (ph2 - 60) / per);
+  panel(rx, py, rw, ph2, PAPER, 704);
+  const rd = ps.filter((p) => p.ready).length, left = m.lobby ? Math.max(0, m.lobby.dur - (gnow() - m.lobby.t0) / SPEED) : 0;
+  txt(rd === n ? 'ALL READY!' : 'ALL READY?', rx + 20, py + 26, 20, rd === n ? '#2faa4a' : '#8a5bd1');
+  txt(`starts in ${Math.ceil(left / 1000)}`, rx + rw - 20, py + 26, 15, '#8e4a24', 'right');
+  ps.forEach((p, i) => {
+    const c = Math.floor(i / per), x = rx + 16 + c * (rw / cols), y = py + 48 + rh2 / 2 + (i - c * per) * rh2, w = rw / cols - 24;
+    quiet(() => { wobRect(x, y - rh2 / 2 + 3, w, rh2 - 6, 710 + i, 1); fillStroke(p.ready ? '#c9f0b0' : '#efe2c2', 3); });
+    drawBlob(x + 24, y + rh2 * 0.3, Math.min(34, rh2 * 0.62), p.char, { hop: p.ready });
+    txtFit(p.name, x + 48, y - (rh2 > 44 ? 7 : 0), w - 56, 16, INK);
+    if (rh2 > 44) txt(p.ready ? 'READY' : 'warming up...', x + 48, y + 12, 13, p.ready ? '#2faa4a' : '#8e4a24');
+    else if (p.ready) quiet(() => { ctx.strokeStyle = '#2faa4a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + w - 26, y); ctx.lineTo(x + w - 20, y + 6); ctx.lineTo(x + w - 10, y - 8); ctx.stroke(); ctx.lineCap = 'butt'; });
+  });
+  txt('TAP READY ON YOUR PHONE WHEN YOU HAVE GOT IT', fx + fw / 2, 636, 17, '#fff4d6', 'center', 5);
 }
 // Each Copy Blob pad has its own shape as well as its own color, so color is never the only clue.
 function padShape(i, x, y, r) {

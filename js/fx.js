@@ -1,7 +1,7 @@
 // BOARDOM TV "juice": screen shake, particles, flashes, banners, the stage curtain and the dice.
 // Nothing in here changes the rules. It only makes things that happen feel like they happened.
-import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12051852';
-import { play } from './audio.js?v=12051852';
+import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12061229';
+import { play } from './audio.js?v=12061229';
 
 export const opts = { shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), calm: false };
 export const ease = {
@@ -126,21 +126,32 @@ export function drawDie(x, y, s, face, rot = 0) {
   ctx.restore();
 }
 // Dice drop in, tumble, land with a thud, show the total, then fly off to the corner.
-export function dice(vals, o = {}) { die = { vals, age: 0, rate: o.fast ? 1.75 : 1, cx: o.cx == null ? 462 : o.cx, cy: o.cy == null ? 300 : o.cy, landed: false, char: o.char, to: o.to || [886, 33] }; play('rattle'); }
+// A person's roll is "wild": the dice bounce around the lot first, and only land once the phone has shown the roll.
+export function dice(vals, o = {}) {
+  const cx = o.cx == null ? 462 : o.cx, cy = o.cy == null ? 300 : o.cy, wild = !!o.wild && !o.fast;
+  die = { vals, age: 0, rate: o.fast ? 1.45 : 1, cx, cy, landed: false, char: o.char, to: o.to || [886, 33], wild, land: wild ? 2.3 : 0.95, hops: -1 };
+  if (wild) die.paths = vals.map((_, i) => { const pts = [[cx + (Math.random() - 0.5) * 700, -90]]; for (let k = 0; k < 5; k++) pts.push([170 + Math.random() * 590, 170 + Math.random() * 270]); pts.push([cx + (i - (vals.length - 1) / 2) * 150, cy]); return pts; });
+  play('rattle');
+}
 function drawDice(dt) {
   if (!die) return;
-  const d = die, n = d.vals.length, LAND = 0.95, GO = 2.3, END = 2.65;
+  const d = die, n = d.vals.length, LAND = d.land, GO = LAND + 1.45, END = GO + 0.35;
   const prev = d.age; d.age += dt * d.rate;
   if (d.age > END) { die = null; return; }
-  if (prev < 0.3 && d.age >= 0.3) play('rattle');
-  if (prev < 0.6 && d.age >= 0.6) play('rattle');
+  if (!d.wild) { if (prev < 0.3 && d.age >= 0.3) play('rattle'); if (prev < 0.6 && d.age >= 0.6) play('rattle'); }
   if (!d.landed && d.age >= LAND) { d.landed = true; play('thunk'); play('dice'); shake(0.38); burst('dust', d.cx, d.cy + 50, 12, { w: 120 }); burst('star', d.cx, d.cy, 8, { speed: 420 }); }
   quiet(() => {
     const fly = ease.inCubic(seg(d.age, GO, END));
     d.vals.forEach((v, i) => {
       const off = (i - (n - 1) / 2) * 150;
       let x = d.cx + off, y, s = 120, rot = 0, face = v;
-      if (d.age < LAND) { const k = d.age / LAND; y = -90 + (d.cy + 90) * ease.outBounce(k); rot = (1 - k) * (9 + i * 3) * (i ? -1 : 1); face = 1 + Math.floor(hash(Math.floor(d.age * 16), i) * 6); x += (1 - k) * (i ? 90 : -90); }
+      if (d.age < LAND && d.wild) {
+        // hop from point to point, each hop a little slower than the one before
+        const pts = d.paths[i], segs = pts.length - 1, u = Math.pow(d.age / LAND, 0.8) * segs, k = Math.min(segs - 1, Math.floor(u)), f = u - k;
+        if (i === 0 && k !== d.hops) { d.hops = k; if (k) { play('rattle'); burst('dust', pts[k][0], pts[k][1] + 40, 5, { w: 60 }); } }
+        x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f; y = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f - Math.sin(f * Math.PI) * (k ? 80 : 0);
+        rot = (1 - d.age / LAND) * (16 + i * 5) * (i ? -1 : 1); face = 1 + Math.floor(hash(Math.floor(d.age * 14), i) * 6);
+      } else if (d.age < LAND) { const k = d.age / LAND; y = -90 + (d.cy + 90) * ease.outBounce(k); rot = (1 - k) * (9 + i * 3) * (i ? -1 : 1); face = 1 + Math.floor(hash(Math.floor(d.age * 16), i) * 6); x += (1 - k) * (i ? 90 : -90); }
       else { y = d.cy; s = 120 * (1 + 0.28 * Math.exp(-(d.age - LAND) * 9) * Math.cos((d.age - LAND) * 24)); }
       x += (d.to[0] - x) * fly; y += (d.to[1] - y) * fly; s *= 1 - fly * 0.8;
       drawDie(x, y, s, face, rot);

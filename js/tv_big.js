@@ -1,0 +1,154 @@
+// How the big real-time minigames look on the TV. The rules are in biggames.js.
+// Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12061229';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12061229';
+
+const colorOf = (p) => charById(p.char).color;
+
+// ---------------------------------------------------------------- BUMPER BLOBS: a plate floating in a pot of soup
+function drawBumper(d, ps) {
+  const { CX, CY, KY, RAD } = BUMP, R = d.R || BUMP.R0, sy = (y) => CY + (y - CY) * KY;
+  quiet(() => {
+    wobRect(30, 136, 660, 450, 600, 2); fillStroke('#3a2166', 5);
+    ctx.save(); ctx.beginPath(); ctx.rect(33, 139, 654, 444); ctx.clip();
+    ctx.beginPath(); ctx.ellipse(CX, CY + 14, 318, 318 * KY, 0, 0, 7); fillStroke('#8e4a24', 6);
+    ctx.beginPath(); ctx.ellipse(CX, CY + 4, 296, 296 * KY, 0, 0, 7); fillStroke('#f0902a', 5);
+    for (let i = 0; i < 9; i++) { const a = i * 2.4 + t * 0.2, rr = 240 + hash(i, 4) * 40, s = 5 + ((t * 0.7 + i * 0.37) % 1) * 9; ctx.beginPath(); ctx.arc(CX + Math.cos(a) * rr, CY + 4 + Math.sin(a) * rr * KY, s, 0, 7); ctx.strokeStyle = 'rgba(255,244,214,.6)'; ctx.lineWidth = 3; ctx.stroke(); }
+    // the plate: a side and a top
+    ctx.beginPath(); ctx.ellipse(CX, CY + 15, R, R * KY, 0, 0, 7); fillStroke('#b8a37a', 5);
+    ctx.beginPath(); ctx.ellipse(CX, CY, R, R * KY, 0, 0, 7); fillStroke('#fff4d6', 5);
+    ctx.beginPath(); ctx.ellipse(CX, CY, R * 0.62, R * 0.62 * KY, 0, 0, 7); ctx.strokeStyle = 'rgba(42,22,12,.14)'; ctx.lineWidth = 5; ctx.stroke();
+    if (!d.lobby && R < BUMP.R0 - 2 && Math.floor(t * 4) % 2) { ctx.beginPath(); ctx.ellipse(CX, CY, R - 5, (R - 5) * KY, 0, 0, 7); ctx.strokeStyle = 'rgba(217,70,59,.7)'; ctx.lineWidth = 5; ctx.stroke(); }
+    const list = ps.map((p) => [p, d.pl && d.pl[p.id]]).filter((x) => x[1]).sort((a, b) => a[1].y - b[1].y);
+    for (const [p, s] of list) {
+      const k = s.out ? Math.min(1, s.out / 0.6) : 0; if (k >= 1) continue;
+      const x = s.x, y = sy(s.y) + RAD * 0.5 + k * 46;
+      if (s.dash > 0) { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - s.fx * 20, y - 20 - s.fy * 14); ctx.lineTo(x - s.fx * 62, y - 20 - s.fy * 42); ctx.stroke(); ctx.lineCap = 'butt'; }
+      ctx.globalAlpha = 1 - k; drawBlob(x, y, 50 * (1 - k * 0.5), p.char, { mood: s.out ? 'sad' : '' }); ctx.globalAlpha = 1;
+      if (!s.out && s.cd <= 0) { ctx.beginPath(); ctx.arc(x + 22, y - 44, 5, 0, 7); fillStroke('#ffe08a', 2); } // dash is ready
+    }
+    ctx.restore();
+  });
+  const rows = ps.map((p) => ({ p, v: (d.pts && d.pts[p.id]) || 0, s: d.pl && d.pl[p.id] })).sort((a, b) => b.v - a.v), step = Math.min(46, 340 / rows.length);
+  panel(704, 136, 216, rows.length * step + 62, PAPER, 5);
+  txt(d.lobby ? 'WARM UP' : `ROUND ${d.round || 1} / ${d.rounds || 2}`, 812, 160, 18, '#d9463b', 'center');
+  rows.forEach((r, i) => {
+    const y = 198 + i * step, out = r.s && r.s.out;
+    ctx.globalAlpha = out ? 0.4 : 1; drawBlob(728, y + 12, Math.min(28, step * 0.6), r.p.char, { mood: out ? 'sad' : '' }); ctx.globalAlpha = 1;
+    txtFit(r.p.name, 750, y, 118, 16, out ? '#9a7a60' : INK);
+    if (!d.lobby) txt(String(r.v), 906, y, 22, '#d9463b', 'right');
+  });
+  if (d.msg) wobText(d.msg, CX, CY - 30, 50, '#d9463b', 9, 3, 620);
+}
+
+// ---------------------------------------------------------------- PAINT THE SET: the floor is a grid of tiles
+function drawPaint(d, ps) {
+  const { COLS, ROWS, CELL, X0, Y0 } = PAINT, W = COLS * CELL, H = ROWS * CELL, cols = ps.map(colorOf), g = d.grid || [];
+  quiet(() => {
+    wobRect(X0 - 5, Y0 - 5, W + 10, H + 10, 610, 2); fillStroke('#efe2c2', 5);
+    for (let i = 0; i < g.length; i++) { if (g[i] < 0) continue; ctx.fillStyle = cols[g[i]]; ctx.fillRect(X0 + (i % COLS) * CELL, Y0 + Math.floor(i / COLS) * CELL, CELL + 0.5, CELL + 0.5); }
+    ctx.strokeStyle = 'rgba(42,22,12,.1)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = 1; x < COLS; x++) { ctx.moveTo(X0 + x * CELL, Y0); ctx.lineTo(X0 + x * CELL, Y0 + H); } for (let y = 1; y < ROWS; y++) { ctx.moveTo(X0, Y0 + y * CELL); ctx.lineTo(X0 + W, Y0 + y * CELL); }
+    ctx.stroke();
+    for (const s of d.splats || []) { const k = ((d.now || 0) - s.at) / 420; if (k < 0 || k > 1) continue; ctx.beginPath(); ctx.arc(X0 + s.x, Y0 + s.y, s.r * (0.4 + 0.6 * k), 0, 7); ctx.strokeStyle = `rgba(255,255,255,${1 - k})`; ctx.lineWidth = 8; ctx.stroke(); }
+    for (const c of d.cans || []) { // a paint can, bobbing
+      const x = X0 + c.x, y = Y0 + c.y + Math.sin(t * 5 + c.x) * 3;
+      wobRect(x - 13, y - 14, 26, 28, 620, 1); fillStroke('#c9c9d6', 3.5); ctx.fillStyle = '#e8327a'; ctx.fillRect(x - 11, y - 4, 22, 9);
+      ctx.beginPath(); ctx.arc(x, y - 14, 11, Math.PI, 0); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+    }
+    const list = ps.map((p, i) => [p, d.pl && d.pl[p.id], i]).filter((x) => x[1]).sort((a, b) => a[1].y - b[1].y);
+    for (const [p, s] of list) {
+      const x = X0 + s.x, y = Y0 + s.y;
+      ctx.beginPath(); ctx.ellipse(x, y + 10, 22, 11, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+      drawBlob(x, y + 13, s.boost > 0 ? 42 : 36, p.char, { mood: s.stun > 0 ? 'sad' : '' });
+      if (s.cd <= 0) { ctx.beginPath(); ctx.arc(x + 17, y - 26, 5, 0, 7); fillStroke('#ffe08a', 2); }
+    }
+  });
+  // who owns how much, as one bar along the bottom
+  const total = Math.max(1, g.length), cnt = d.count || []; let x = X0;
+  quiet(() => { wobRect(X0 - 3, 591, W + 6, 20, 630, 1); fillStroke('#efe2c2', 4); });
+  ps.forEach((p, i) => { const w = W * (cnt[i] || 0) / total; if (w < 1) return; ctx.fillStyle = cols[i]; ctx.fillRect(x, 593, w, 16); if (w > 44) quiet(() => txt(Math.round((cnt[i] || 0) / total * 100) + '%', x + w / 2, 601.5, 13, '#fff', 'center', 3)); x += w; });
+}
+
+// ---------------------------------------------------------------- BLOB DERBY: a top-down race track
+function drawDerby(d, ps) {
+  const { N, pts, HW } = TRACK, at = (i) => pts[((i % N) + N) % N];
+  const road = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+  quiet(() => {
+    wobRect(34, 136, 882, 450, 640, 2); fillStroke('#5bb04a', 5);
+    ctx.save(); ctx.beginPath(); ctx.rect(37, 139, 876, 444); ctx.clip();
+    ctx.fillStyle = 'rgba(42,22,12,.07)'; for (let i = 0; i < 12; i += 2) ctx.fillRect(34 + i * 74, 136, 74, 450);
+    ctx.lineJoin = 'round';
+    road(); ctx.strokeStyle = INK; ctx.lineWidth = HW * 2 + 12; ctx.stroke();
+    road(); ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = HW * 2 + 2; ctx.setLineDash([16, 16]); ctx.stroke(); ctx.setLineDash([]);
+    road(); ctx.strokeStyle = '#6a6480'; ctx.lineWidth = HW * 2 - 8; ctx.stroke();
+    road(); ctx.strokeStyle = 'rgba(255,244,214,.5)'; ctx.lineWidth = 3; ctx.setLineDash([14, 18]); ctx.stroke(); ctx.setLineDash([]);
+    { // start line
+      const [x, y] = at(0), [x2, y2] = at(1), h = Math.atan2(y2 - y, x2 - x);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(h);
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? INK : '#fff4d6'; ctx.fillRect(-8 + j * 8, -HW + 4 + i * (HW * 2 - 8) / 8, 8, (HW * 2 - 8) / 8); }
+      ctx.restore();
+    }
+    for (const k of TRACK.slicks) { const [x, y] = at(k); ctx.beginPath(); ctx.ellipse(x, y, 19, 12, 0.3, 0, 7); fillStroke('#2a2033', 3); ctx.beginPath(); ctx.ellipse(x - 5, y - 3, 6, 3, 0.3, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fill(); }
+    for (const k of TRACK.pads) { const [x, y] = at(k), [x2, y2] = at(k + 1); ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(y2 - y, x2 - x)); for (const dx of [-10, 2]) { ctx.beginPath(); ctx.moveTo(dx, -13); ctx.lineTo(dx + 12, 0); ctx.lineTo(dx, 13); ctx.strokeStyle = Math.floor(t * 6) % 2 ? '#ffe08a' : '#ff8a3a'; ctx.lineWidth = 6; ctx.stroke(); } ctx.restore(); }
+    const list = ps.map((p) => [p, d.pl && d.pl[p.id]]).filter((x) => x[1]).sort((a, b) => a[1].y - b[1].y);
+    for (const [p, s] of list) {
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.h);
+      if (s.boost > 0) { ctx.beginPath(); ctx.moveTo(-15, -7); ctx.lineTo(-30 - Math.random() * 12, 0); ctx.lineTo(-15, 7); ctx.closePath(); fillStroke('#ff8a3a', 2.5); }
+      wobRect(-16, -11, 32, 22, 650, 1); fillStroke(colorOf(p), 3.5);
+      ctx.fillStyle = INK; for (const [wx, wy] of [[-11, -14], [7, -14], [-11, 9], [7, 9]]) ctx.fillRect(wx, wy, 8, 5);
+      ctx.restore();
+      drawBlob(s.x, s.y + 6, 27, p.char, { mood: s.spin > 0 ? 'sad' : '' });
+    }
+    ctx.restore();
+  });
+  // the running order sits on the infield
+  const order = (d.order || []).map((id) => ps.find((p) => p.id === id)).filter(Boolean), rowsN = Math.ceil(order.length / 2), rh = Math.min(30, 118 / Math.max(1, rowsN));
+  panel(255, 268, 440, rowsN * rh + 22, PAPER, 660);
+  order.forEach((p, i) => {
+    const s = d.pl[p.id], col = i < rowsN ? 0 : 1, x = 272 + col * 216, y = 290 + (i - col * rowsN) * rh;
+    txt(String(i + 1), x, y, 17, '#d9463b');
+    txtFit(p.name, x + 22, y, 118, 15, INK);
+    txt(s.fin ? 'DONE' : d.lobby ? '' : 'L' + Math.min(TRACK.LAPS, Math.max(1, Math.floor(s.prog / N) + 1)), x + 196, y, 14, s.fin ? '#2faa4a' : '#8e4a24', 'right');
+  });
+}
+
+// ---------------------------------------------------------------- SOUP'S UP: climb the shelves, the soup rises
+function drawFlood(d, ps) {
+  const X0 = 40, Y0 = 136, HH = 448, BASE = Y0 + HH, { W, ROW } = FLOOD, cam = d.cam || 0, ys = (h) => BASE - (h - cam);
+  let lead = 0, dry = 0;
+  quiet(() => {
+    ctx.save(); ctx.beginPath(); ctx.rect(X0, Y0, W, HH); ctx.clip();
+    ctx.fillStyle = '#d6ece4'; ctx.fillRect(X0, Y0, W, HH);
+    ctx.strokeStyle = 'rgba(42,22,12,.08)'; ctx.lineWidth = 2; ctx.beginPath();
+    const r0 = Math.floor(cam / ROW);
+    for (let r = r0; r < r0 + 8; r++) { const y = ys(r * ROW) + 20; ctx.moveTo(X0, y); ctx.lineTo(X0 + W, y); }
+    for (let x = 0; x <= W; x += 87) { ctx.moveTo(X0 + x, Y0); ctx.lineTo(X0 + x, BASE); }
+    ctx.stroke();
+    for (let r = Math.max(0, r0); r < r0 + 8; r++) for (const [a, b] of shelves(r, d.lobby)) {
+      const y = ys(r * ROW);
+      if (r > 0) { ctx.fillStyle = INK; ctx.fillRect(X0 + a + 12, y + 10, 5, 12); ctx.fillRect(X0 + b - 17, y + 10, 5, 12); }
+      wobRect(X0 + a, y, b - a, r === 0 ? 60 : 13, r * 7 + a, 1); fillStroke(r === 0 ? '#8e4a24' : '#c8803a', 3.5);
+    }
+    for (const p of ps) {
+      const s = d.pl && d.pl[p.id]; if (!s || s.out) continue;
+      dry++; lead = Math.max(lead, s.h);
+      const x = X0 + s.x, y = ys(s.h) + 1, sq = s.stun > 0 ? 0.7 : 1;
+      ctx.save(); ctx.translate(x, y); ctx.scale(1 / sq, sq); drawBlob(0, 0, 40, p.char, { mood: s.stun > 0 ? 'sad' : '' }); ctx.restore();
+      if (y < Y0 + 8) { ctx.beginPath(); ctx.moveTo(x, Y0 + 6); ctx.lineTo(x - 12, Y0 + 24); ctx.lineTo(x + 12, Y0 + 24); ctx.closePath(); fillStroke(colorOf(p), 3); } // above the screen: an arrow shows where
+    }
+    // the soup
+    const sy = ys(d.soup == null ? -110 : d.soup);
+    ctx.beginPath(); ctx.moveTo(X0, BASE + 4);
+    for (let x = 0; x <= W; x += 29) ctx.lineTo(X0 + x, sy + Math.sin(x * 0.03 + t * 3) * 4);
+    ctx.lineTo(X0 + W, BASE + 4); ctx.closePath(); ctx.fillStyle = 'rgba(240,144,42,.93)'; ctx.fill();
+    ctx.beginPath(); for (let x = 0; x <= W; x += 29) { const y = sy + Math.sin(x * 0.03 + t * 3) * 4; x ? ctx.lineTo(X0 + x, y) : ctx.moveTo(X0 + x, y); } ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+    for (let i = 0; i < 10; i++) { const k = (t * 0.6 + i * 0.31) % 1; ctx.beginPath(); ctx.arc(X0 + hash(i, 9) * W, sy + 26 + hash(i, 5) * 60 - k * 18, 4 + k * 6, 0, 7); ctx.strokeStyle = 'rgba(255,244,214,.7)'; ctx.lineWidth = 2.5; ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(X0, Y0, W, HH);
+  });
+  panel(X0 + 12, Y0 + 12, 210, 34, PAPER, 670);
+  txt(d.lobby ? 'WARM UP' : `DRY: ${dry}   UP: ${Math.round(lead / ROW)}`, X0 + 117, Y0 + 30, 17, INK, 'center');
+}
+
+export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood };

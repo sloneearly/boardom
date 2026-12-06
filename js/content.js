@@ -33,6 +33,15 @@ export const HOW = {
   tug: 'MASH TO PULL', copy: 'COPY THE PATTERN', colors: 'TAP THE INK COLOR', stack: 'TAP TO DROP', hotsoup: 'PASS THE POT',
   favorite: 'IMPRESS THE HOST', trapdoor: 'PICK A SAFE TILE', rigged: 'BET WHERE FEW BET', landing: 'OPEN LATE. NOT TOO LATE.', orderup: 'REMEMBER THE ORDER',
   steer: 'STEER. TRY.', ops: 'AIM. HIT FIRE.',
+  bumper: 'SHOVE THEM OFF THE PLATE', paint: 'PAINT THE MOST FLOOR', derby: '5 LAPS. STAY ON THE ROAD.', flood: 'CLIMB. STAY DRY.',
+};
+// What each control does in the big games, for the warm-up screen. First word is the picture: stick, drag or btn.
+export const CONTROLS = {
+  ops: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'FIRE', 'red button'], ['btn2', 'SCOPE', 'blue button']],
+  bumper: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'hits hard']],
+  paint: [['stick', 'MOVE', 'left thumb'], ['btn', 'SPLAT', 'big circle of paint']],
+  derby: [['stick', 'STEER', 'point where to go'], ['btn', 'BOOST', '3 per race']],
+  flood: [['stick', 'LEFT / RIGHT', 'left thumb'], ['btn', 'JUMP', 'hold to keep hopping']],
 };
 
 // code = the 3 letters shown on the TV sidebar. use = can be played before a roll.

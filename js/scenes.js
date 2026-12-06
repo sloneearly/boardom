@@ -2,9 +2,9 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12051852';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12051852';
-import { play, crowd } from './audio.js?v=12051852';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12061229';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12061229';
+import { play, crowd } from './audio.js?v=12061229';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -17,6 +17,7 @@ export const META = {
   colors: { set: 'class', ctl: 'pick', tune: 'mgC' }, stack: { set: 'site', ctl: 'tap', tune: 'mgE' }, hotsoup: { set: 'kitchen', ctl: 'pick', tune: 'mgA' },
   favorite: { set: 'throne', ctl: 'pick', tune: 'mgD' }, trapdoor: { set: 'dungeon', ctl: 'pick', tune: 'mgB' }, rigged: { set: 'vault', ctl: 'pick', tune: 'mgD' },
   landing: { set: 'sky', ctl: 'tap', tune: 'mgF' }, orderup: { set: 'kitchen', ctl: 'pick', tune: 'mgC' }, steer: { set: 'road', ctl: 'steer', tune: 'drive' }, ops: { set: 'arena', ctl: 'twin', tune: 'ops' },
+  bumper: { set: 'kitchen', ctl: 'twin', tune: 'mgE' }, paint: { set: 'club', ctl: 'twin', tune: 'mgF' }, derby: { set: 'road', ctl: 'twin', tune: 'drive' }, flood: { set: 'kitchen', ctl: 'twin', tune: 'mgA' },
 };
 const metaOf = (id) => META[id] || { set: 'club', ctl: 'tap', tune: 'mgA' };
 

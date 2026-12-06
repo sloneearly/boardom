@@ -1,9 +1,11 @@
-// Draws THE BACKLOT on the TV: a tilted 2.5D view of the map in board.js.
+// Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12051852';
-import { ITEMS } from './content.js?v=12051852';
-import { burst } from './fx.js?v=12051852';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12051852';
+import * as B from './board.js?v=12061229';
+import { ITEMS } from './content.js?v=12061229';
+import { gnow, SPEED } from './game.js?v=12061229';
+import { play } from './audio.js?v=12061229';
+import { burst } from './fx.js?v=12061229';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12061229';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -14,8 +16,14 @@ const PN = (id, dz = 0) => { const n = B.NODES[id]; return P(n.x, n.y, n.z + dz)
 
 // ---------------------------------------------------------------- token animation
 const anim = {}; // pid -> { from, to, k, kind }
-const DUR = { walk: 0.26, jump: 0.62, slide: 0.42 };
+const DUR = { walk: 0.32, jump: 0.66, slide: 0.46, fly: 1.5 };
 const hops = {}, squashes = {};
+// The cannon: the blob hops into the barrel, the fuse burns, then it flies across the floor.
+const CAN = B.PROPS.find((q) => q.kind === 'cannon'), MOUTH = [CAN.x + 40, CAN.y - 8, 58];
+const loads = {}; // pid -> seconds since the blob started climbing in
+let boom = 0;
+export function cannonFx(pid) { loads[pid] = 0; }
+const LOAD_IN = 0.6;
 export function hopToken(pid) { hops[pid] = 0; }
 export function squashToken(pid) { squashes[pid] = 0; }
 function stepAnim(dt) {
@@ -25,23 +33,31 @@ function stepAnim(dt) {
     if (a.to !== p.pos) {
       const e = B.NODES[a.to] && B.NODES[a.to].next.find((x) => x.to === p.pos);
       if (e) anim[p.id] = a = { from: a.to, to: p.pos, k: 0, kind: e.jump ? 'jump' : e.slide ? 'slide' : 'walk', pop: 1 };
+      else if (loads[p.id] != null) { delete loads[p.id]; boom = 1; anim[p.id] = a = { from: p.pos, to: p.pos, k: 0, kind: 'fly', pop: 1 }; const [bx, by] = P(...MOUTH); burst('dust', bx, by, 16, { w: 40, size: 14 }); burst('star', bx, by, 12, { speed: 480 }); }
       else anim[p.id] = a = { from: p.pos, to: p.pos, k: 1, kind: 'walk', pop: 0 }; // teleport: pop in
     }
     if (a.k < 1) {
       a.k = Math.min(1, a.k + dt / DUR[a.kind]);
-      if (a.k >= 1) { squashes[p.id] = a.kind === 'walk' ? 0.12 : 0; const [sx, sy] = P(...tokenWorld(p)); burst('dust', sx, sy + 4, a.kind === 'jump' ? 12 : 3, { w: 30, size: a.kind === 'jump' ? 12 : 7 }); }
+      if (a.k >= 1) { const big = a.kind === 'jump' || a.kind === 'fly'; squashes[p.id] = a.kind === 'walk' ? 0.12 : 0; const [sx, sy] = P(...tokenWorld(p)); burst('dust', sx, sy + 4, big ? 14 : 3, { w: 30, size: big ? 12 : 7 }); }
     }
+    if (loads[p.id] != null) loads[p.id] += dt;
     if (hops[p.id] != null) { hops[p.id] += dt; if (hops[p.id] > 0.7) delete hops[p.id]; }
     if (squashes[p.id] != null) { squashes[p.id] += dt; if (squashes[p.id] > 0.6) delete squashes[p.id]; }
     if (a.pop < 1) a.pop = Math.min(1, a.pop + dt * 3);
   }
 }
 const moving = (p) => anim[p.id] && anim[p.id].k < 1;
+const flying = (p) => loads[p.id] != null || (anim[p.id] && anim[p.id].kind === 'fly' && anim[p.id].k < 1);
 // World position of a token, including the hop between spaces and spreading out a crowd.
 function tokenWorld(p) {
   const a = anim[p.id] || { from: p.pos, to: p.pos, k: 1, kind: 'walk' };
   const A = B.NODES[a.from] || B.NODES[B.START], Z = B.NODES[a.to] || B.NODES[B.START];
   const k = a.k, e = k * k * (3 - 2 * k);
+  if (loads[p.id] != null) { // hopping up into the cannon
+    const q = Math.min(1, loads[p.id] / LOAD_IN);
+    return [Z.x + (MOUTH[0] - Z.x) * q, Z.y + (MOUTH[1] - Z.y) * q, MOUTH[2] * q + Math.sin(q * Math.PI) * 46];
+  }
+  if (a.kind === 'fly' && k < 1) return [MOUTH[0] + (Z.x - MOUTH[0]) * k, MOUTH[1] + (Z.y - MOUTH[1]) * k, MOUTH[2] * (1 - k) + Math.sin(k * Math.PI) * 250];
   let x = A.x + (Z.x - A.x) * e, y = A.y + (Z.y - A.y) * e, z = A.z + (Z.z - A.z) * e;
   if (k < 1) z += Math.sin(k * Math.PI) * (a.kind === 'jump' ? 120 : a.kind === 'slide' ? 8 : 22);
   if (hops[p.id] != null) z += Math.abs(Math.sin(hops[p.id] * 9)) * 26 * (1 - hops[p.id] / 0.7);
@@ -57,7 +73,8 @@ export function tokenScreen(p) { const [x, y, z] = tokenWorld(p); return P(x, y,
 function stepCamera(dt) {
   let target = FIT;
   const cur = S.players[S.cur];
-  if (S.phase === 'board' && cur && !S.wheel) {
+  if (boom > 0) boom = Math.max(0, boom - dt * 2.5);
+  if (S.phase === 'board' && cur && !S.wheel && !flying(cur)) {
     const [x, y] = tokenWorld(cur);
     target = { x: Math.max(330, Math.min(670, x)), y: Math.max(200, Math.min(400, y)), z: 1.12 };
   }
@@ -65,54 +82,82 @@ function stepCamera(dt) {
   cam.x += (target.x - cam.x) * k; cam.y += (target.y - cam.y) * k; cam.z += (target.z - cam.z) * k;
 }
 
-// ---------------------------------------------------------------- pieces of the lot
-function ground() {
-  // asphalt
-  const c = [P(-80, -130), P(1080, -130), P(1080, 660), P(-80, 660)];
-  ctx.beginPath(); c.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
-  fillStroke('#3a2f66', 5);
-  // painted parking lines, for texture
-  ctx.strokeStyle = 'rgba(251,232,200,.10)'; ctx.lineWidth = 3 * cam.z;
-  for (let i = 0; i < 7; i++) { const [x1, y1] = P(380 + i * 40, 420), [x2, y2] = P(368 + i * 40, 480); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
-  // Middle Street glows when the Spotlight is about to fire
+// ---------------------------------------------------------------- pieces of the casino floor
+const poly = (pts, fill, lw = 0) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); if (lw) fillStroke(fill, lw); else { ctx.fillStyle = fill; ctx.fill(); } };
+const shade = (hex, k = 0.62) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const FLOOR = { x0: -80, x1: 1080, y0: -130, y1: 660 }, WALL_H = 100;
+function floor() {
+  const z = cam.z, F = FLOOR;
+  // back wall: a velvet curtain with a gold rail of bulbs
+  poly([P(F.x0, F.y0, 0), P(F.x1, F.y0, 0), P(F.x1, F.y0, WALL_H), P(F.x0, F.y0, WALL_H)], '#6a1a34', 5);
+  ctx.strokeStyle = 'rgba(20,8,30,.35)'; ctx.lineWidth = 5 * z;
+  for (let x = F.x0 + 30; x < F.x1; x += 58) { const [a, b] = P(x, F.y0, 4), [c, d] = P(x + Math.sin(x) * 6, F.y0, WALL_H - 14); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+  poly([P(F.x0, F.y0, WALL_H - 14), P(F.x1, F.y0, WALL_H - 14), P(F.x1, F.y0, WALL_H), P(F.x0, F.y0, WALL_H)], '#c9972a', 3);
+  for (let i = 0; i < 30; i++) { const [x, y] = P(F.x0 + 20 + i * 39.3, F.y0, WALL_H - 7); ctx.beginPath(); ctx.arc(x, y, 3.2 * z, 0, 7); ctx.fillStyle = (i + Math.floor(t * 3)) % 3 === 0 ? '#fff4d6' : '#7a5a1a'; ctx.fill(); }
+  // carpet with a diamond pattern
+  const rim = [P(F.x0, F.y0), P(F.x1, F.y0), P(F.x1, F.y1), P(F.x0, F.y1)];
+  poly(rim, '#4a1838', 5);
+  ctx.save(); poly(rim, '#4a1838'); ctx.clip();
+  ctx.strokeStyle = 'rgba(240,194,42,.09)'; ctx.lineWidth = 2 * z;
+  for (let i = -9; i < 14; i++) for (const d of [1, -1]) { const [a, b] = P(i * 90 + (d < 0 ? 790 : 0), F.y0), [c, e] = P(i * 90 + (d < 0 ? 0 : 790), F.y1); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, e); ctx.stroke(); }
+  ctx.restore();
+  // the front lip of the stage, with chaser bulbs
+  poly([P(F.x0, F.y1, 0), P(F.x1, F.y1, 0), P(F.x1, F.y1, -34), P(F.x0, F.y1, -34)], '#2a0f22', 5);
+  for (let i = 0; i < 30; i++) { const [x, y] = P(F.x0 + 20 + i * 39.3, F.y1, -17); ctx.beginPath(); ctx.arc(x, y, 3.6 * z, 0, 7); ctx.fillStyle = (i + Math.floor(t * 2)) % 2 === 0 ? '#ffe08a' : '#7a5a1a'; ctx.fill(); }
+  // the felt: one giant gaming table inside The Strip
+  const felt = (k) => { ctx.beginPath(); for (let i = 0; i < B.RING_N; i++) { const n = B.NODES['r' + i], [x, y] = P(500 + (n.x - 500) * k, 300 + (n.y - 300) * k); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); };
+  felt(0.94); fillStroke('#174f38', 4 * z); felt(0.9); ctx.fillStyle = '#1f6a4a'; ctx.fill();
+  felt(0.855); ctx.strokeStyle = 'rgba(240,194,42,.45)'; ctx.lineWidth = 2 * z; ctx.stroke();
+  // faint table markings
+  ctx.globalAlpha = 0.16;
+  for (const [x, y, s] of [[296, 520, 'PASS LINE'], [704, 520, '2 TO 1'], [300, 262, 'ODD'], [700, 262, 'EVEN']]) { const [a, b] = P(x, y); txt(s, a, b, 15 * z, '#fff4d6', 'center', 0); }
+  ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 2 * z;
+  for (const [x0, x1] of [[150, 440], [560, 850]]) { ctx.beginPath(); for (const y of [498, 540]) { const [a, b] = P(x0, y), [c, d] = P(x1, y); ctx.moveTo(a, b); ctx.lineTo(c, d); } ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  // High Roller Row glows when the Spotlight is about to fire
   const light = S.b.light;
   if (light <= 2) {
-    const [x1, y1] = PN('m0'), [x2, y2] = PN('m6');
-    ctx.strokeStyle = light === 0 ? 'rgba(255,240,150,.85)' : `rgba(255,224,138,${0.18 + 0.12 * Math.sin(t * 8)})`;
-    ctx.lineWidth = 74 * cam.z; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.lineCap = 'butt';
+    const [x1, y1] = PN('w0'), [x2, y2] = PN('e3');
+    ctx.strokeStyle = light === 0 ? 'rgba(255,240,150,.85)' : `rgba(255,224,138,${0.2 + 0.14 * Math.sin(t * 8)})`;
+    ctx.lineWidth = 78 * z; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.lineCap = 'butt';
   }
 }
-function roads() {
+// The roulette table in the middle of the floor. The hub space sits on its centre.
+function roulette() {
+  const z = cam.z, [x, y] = P(500, 300), R = 60 * z, COL = ['#d9463b', '#2a2a33'];
+  ctx.save(); ctx.translate(x, y + 8 * z); ctx.scale(1, KY); ctx.beginPath(); ctx.arc(0, 0, R + 7 * z, 0, 7); fillStroke('#3b2a1a', 4 * z); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, KY);
+  ctx.beginPath(); ctx.arc(0, 0, R + 7 * z, 0, 7); fillStroke('#8e4a24', 4 * z);
+  const spin = S.wheel ? t * 5 : t * 0.25;
+  for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, spin + i * Math.PI / 8, spin + (i + 1) * Math.PI / 8); ctx.closePath(); fillStroke(i === 0 ? '#2faa6a' : COL[i % 2], 1.5 * z); }
+  ctx.beginPath(); ctx.arc(0, 0, R * 0.56, 0, 7); fillStroke('#c9972a', 3 * z);
+  ctx.restore();
+}
+const seg = (a, b, w, color, dy = 0) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1] + dy); ctx.lineTo(b[0], b[1] + dy); ctx.stroke(); };
+// Walkways. Floor paths are raised stone slabs. The balcony is a red carpet deck on posts.
+function roads(high) {
+  const z = cam.z, edges = [];
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const pass of [0, 1]) {
-    for (const n of Object.values(B.NODES)) for (const e of n.next) {
-      const m = B.NODES[e.to];
-      const [x1, y1] = P(n.x, n.y, n.z), [x2, y2] = P(m.x, m.y, m.z);
-      const high = n.z > 0 || m.z > 0;
-      if (e.jump) {
-        if (pass === 0) continue;
-        // dotted arc for a jump
-        ctx.setLineDash([3 * cam.z, 9 * cam.z]); ctx.strokeStyle = 'rgba(255,224,138,.8)'; ctx.lineWidth = 3 * cam.z;
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2 + 30 * cam.z, Math.min(y1, y2) - 30 * cam.z, x2, y2); ctx.stroke(); ctx.setLineDash([]);
-        continue;
-      }
-      if (pass === 0) {
-        ctx.strokeStyle = high ? '#6b4a2a' : '#54478a'; ctx.lineWidth = (high ? 13 : 24) * cam.z;
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-      } else if (!high) {
-        ctx.setLineDash([8 * cam.z, 9 * cam.z]); ctx.strokeStyle = 'rgba(251,232,200,.45)'; ctx.lineWidth = 2.5 * cam.z;
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
-      } else {
-        // rungs on the ladder, planks on the catwalk
-        ctx.strokeStyle = INK; ctx.lineWidth = 2 * cam.z;
-        for (let k = 0.2; k < 1; k += 0.2) { const x = x1 + (x2 - x1) * k, y = y1 + (y2 - y1) * k; ctx.beginPath(); ctx.moveTo(x - 6 * cam.z, y - 3 * cam.z); ctx.lineTo(x + 6 * cam.z, y + 3 * cam.z); ctx.stroke(); }
-      }
+  for (const n of Object.values(B.NODES)) for (const e of n.next) { const m = B.NODES[e.to]; if ((n.z > 0 || m.z > 0) === high) edges.push([P(n.x, n.y, n.z), P(m.x, m.y, m.z), e, n, m]); }
+  if (!high) {
+    for (const [a, b] of edges) seg(a, b, 35 * z, INK, 7 * z);
+    for (const [a, b] of edges) seg(a, b, 35 * z, INK);
+    for (const [a, b] of edges) seg(a, b, 28 * z, '#d8c69a');
+    ctx.setLineDash([7 * z, 10 * z]); for (const [a, b] of edges) seg(a, b, 2.5 * z, 'rgba(42,22,12,.3)'); ctx.setLineDash([]);
+  } else {
+    // posts first, so the deck sits on top of them
+    for (const id of B.BALCONY) { const n = B.NODES[id]; ctx.lineCap = 'butt'; seg(P(n.x, n.y, n.z - 6), P(n.x, n.y, 0), 9 * z, INK); seg(P(n.x, n.y, n.z - 6), P(n.x, n.y, 2), 5 * z, '#c9972a'); ctx.lineCap = 'round'; }
+    for (const [a, b, e, n, m] of edges) {
+      if (e.jump) { ctx.setLineDash([3 * z, 9 * z]); ctx.strokeStyle = 'rgba(255,224,138,.85)'; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2 + 30 * z, Math.min(a[1], b[1]) - 30 * z, b[0], b[1]); ctx.stroke(); ctx.setLineDash([]); continue; }
+      const deck = n.type !== '-' && m.type !== '-' && !e.slide && n.z === m.z;
+      seg(a, b, (deck ? 24 : 17) * z, INK, deck ? 6 * z : 0); seg(a, b, (deck ? 24 : 17) * z, INK);
+      seg(a, b, (deck ? 18 : 11) * z, e.slide ? '#c9972a' : deck ? '#a8243a' : '#b08a5a');
+      if (!deck && !e.slide) { ctx.strokeStyle = INK; ctx.lineWidth = 2 * z; for (let k = 0.2; k < 1; k += 0.2) { const x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k; ctx.beginPath(); ctx.moveTo(x - 6 * z, y - 3 * z); ctx.lineTo(x + 6 * z, y + 3 * z); ctx.stroke(); } }
     }
-    if (pass === 0) {
-      // posts holding the catwalk up
-      ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 5 * cam.z;
-      for (const id of ['c0', 'c1', 'c2', 'c3', 'c4', 'c5']) { const n = B.NODES[id]; const [x1, y1] = P(n.x, n.y, n.z), [x2, y2] = P(n.x, n.y, 0); ctx.beginPath(); ctx.moveTo(x1, y1 + 6 * cam.z); ctx.lineTo(x2, y2); ctx.stroke(); }
-    }
+    // gold rail along the back of the deck
+    const c0 = B.NODES.c0, c5 = B.NODES.c5;
+    seg(P(c0.x - 22, c0.y - 14, c0.z + 20), P(c5.x + 22, c5.y - 14, c5.z + 20), 5 * z, INK); seg(P(c0.x - 22, c0.y - 14, c0.z + 20), P(c5.x + 22, c5.y - 14, c5.z + 20), 2.5 * z, '#f0c22a');
+    for (let x = c0.x - 22; x <= c5.x + 22; x += 58) seg(P(x, c0.y - 14, c0.z + 20), P(x, c0.y - 14, c0.z + 2), 2.5 * z, INK);
   }
   ctx.lineCap = 'butt';
 }
@@ -124,8 +169,16 @@ function sign(x, y, text, sub, fill = PAPER, color = INK) {
   txt(text, sx, sy - 26 * z - h + (sub ? 11 : 11.5) * z, (sub ? 13 : 14) * z, color, 'center');
   if (sub) txt(sub, sx, sy - 26 * z - 9 * z, 10 * z, '#8e4a24', 'center');
 }
+// One stack of giant casino chips.
+function chipStack(x, y, n, colors, r) {
+  const z = cam.z;
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.ellipse(x, y - i * 6 * z, r * z, r * 0.42 * z, 0, 0, 7); fillStroke(colors[i % colors.length], 2.5 * z); }
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2.5 * z; const ty = y - (n - 1) * 6 * z;
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.7 * z, ty + Math.sin(a) * r * 0.3 * z); ctx.lineTo(x + Math.cos(a) * r * 0.95 * z, ty + Math.sin(a) * r * 0.4 * z); ctx.stroke(); }
+}
 function prop(p) {
   const z = cam.z, [x, y] = P(p.x, p.y);
+  const R = (dx, dy, w, h, fill, lw = 3, seed = 7) => { wobRect(x + dx * z, y + dy * z, w * z, h * z, p.x + seed, 1); fillStroke(fill, lw * z); };
   if (p.kind === 'spotlight') {
     // lamp tower with the countdown on it
     ctx.strokeStyle = INK; ctx.lineWidth = 4 * z; ctx.beginPath(); ctx.moveTo(x - 9 * z, y); ctx.lineTo(x, y - 34 * z); ctx.lineTo(x + 9 * z, y); ctx.stroke();
@@ -134,36 +187,91 @@ function prop(p) {
     txt(String(S.b.light), x, y - 43 * z, 20 * z, INK, 'center');
     txt('SPOTLIGHT', x, y + 11 * z, 13 * z, hot ? '#ffe08a' : '#cdb8ee', 'center', 3);
   } else if (p.kind === 'shop') {
-    sign(p.x - 40, p.y, 'SNACKS + ITEMS');
-    // Catering Carl's snack table
-    wobRect(x + 46 * z, y - 22 * z, 50 * z, 16 * z, 71, 1); fillStroke('#e86fa8', 3 * z);
-    ctx.strokeStyle = INK; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.moveTo(x + 51 * z, y - 6 * z); ctx.lineTo(x + 51 * z, y + 4 * z); ctx.moveTo(x + 91 * z, y - 6 * z); ctx.lineTo(x + 91 * z, y + 4 * z); ctx.stroke();
-    for (const [dx, c] of [[56, '#f0c22a'], [70, '#5bb04a'], [84, '#e8553a']]) { ctx.beginPath(); ctx.arc(x + dx * z, y - 27 * z, 5 * z, 0, 7); fillStroke(c, 2 * z); }
-  } else if (p.kind === 'flat') {
-    // a painted stage flat, propped up from behind
-    ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 4 * z; ctx.beginPath(); ctx.moveTo(x - 40 * z, y - 40 * z); ctx.lineTo(x - 58 * z, y + 4 * z); ctx.moveTo(x + 40 * z, y - 40 * z); ctx.lineTo(x + 58 * z, y + 4 * z); ctx.stroke();
-    wobRect(x - 56 * z, y - 62 * z, 112 * z, 60 * z, p.x, 2); fillStroke(p.color, 3.5 * z);
-    wobRect(x - 48 * z, y - 54 * z, 96 * z, 26 * z, p.x + 1, 1); fillStroke(PAPER, 2.5 * z);
-    txtFit(p.text, x, y - 40 * z, 88 * z, 14 * z, INK, 'center');
-  } else if (p.kind === 'crates') {
-    for (const [dx, dy, s] of [[0, 0, 26], [24, 2, 22], [10, -20, 20]]) { wobRect(x + (dx - 13) * z, y + (dy - s) * z, s * z, s * z, p.x + dx, 1); fillStroke('#c8803a', 3 * z); ctx.beginPath(); ctx.moveTo(x + (dx - 13) * z, y + (dy - s) * z); ctx.lineTo(x + (dx - 13 + s) * z, y + dy * z); ctx.strokeStyle = INK; ctx.lineWidth = 2 * z; ctx.stroke(); }
-  } else if (p.kind === 'cannon') {
-    ctx.save(); ctx.translate(x, y - 14 * z); ctx.rotate(-0.6);
-    wobRect(-10 * z, -11 * z, 46 * z, 22 * z, 81, 1); fillStroke('#55506a', 3.5 * z); ctx.restore();
-    ctx.beginPath(); ctx.arc(x - 2 * z, y - 4 * z, 12 * z, 0, 7); fillStroke('#8e4a24', 3 * z);
-    txt('CANNON', x + 6 * z, y + 15 * z, 13 * z, '#cdb8ee', 'center', 3);
+    // Catering Carl's snack bar: counter, striped awning, sign on top
+    R(-44, -30, 88, 30, '#e86fa8'); poly([[x + 44 * z, y - 30 * z], [x + 56 * z, y - 38 * z], [x + 56 * z, y - 8 * z], [x + 44 * z, y]], '#b04a7a', 3 * z);
+    for (const [dx, c] of [[-28, '#f0c22a'], [-8, '#5bb04a'], [12, '#e8553a'], [30, '#3fb0a8']]) { ctx.beginPath(); ctx.arc(x + dx * z, y - 36 * z, 6 * z, 0, 7); fillStroke(c, 2 * z); }
+    ctx.strokeStyle = INK; ctx.lineWidth = 3 * z; for (const dx of [-42, 42]) { ctx.beginPath(); ctx.moveTo(x + dx * z, y - 30 * z); ctx.lineTo(x + dx * z, y - 70 * z); ctx.stroke(); }
+    for (let i = 0; i < 6; i++) poly([[x + (-48 + i * 16) * z, y - 84 * z], [x + (-32 + i * 16) * z, y - 84 * z], [x + (-30 + i * 16) * z, y - 66 * z], [x + (-50 + i * 16) * z, y - 66 * z]], i % 2 ? '#fff4d6' : '#e8553a', 2.5 * z);
+    R(-50, -104, 100, 19, PAPER, 3, 3); txt('SNACKS + ITEMS', x, y - 94 * z, 11.5 * z, INK, 'center');
   } else if (p.kind === 'vault') {
-    wobRect(x - 26 * z, y - 44 * z, 52 * z, 44 * z, 83, 1.5); fillStroke('#5bb04a', 3.5 * z);
-    ctx.beginPath(); ctx.arc(x, y - 22 * z, 11 * z, 0, 7); fillStroke('#c9c9d6', 3 * z);
-    txt('BANK', x, y - 53 * z, 14 * z, CREAM, 'center', 3);
-    txt('$' + S.b.bank, x, y + 9 * z, 14 * z, '#ffe08a', 'center', 4);
-  } else if (p.kind === 'wheel') {
-    ctx.strokeStyle = INK; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 30 * z); ctx.stroke();
-    for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(x, y - 34 * z); ctx.arc(x, y - 34 * z, 18 * z, i * Math.PI / 3 + t * 0.6, (i + 1) * Math.PI / 3 + t * 0.6); ctx.closePath(); fillStroke(['#d9463b', '#f0b429', '#4a6fd1', '#5bb04a', '#e86fa8', '#8a5bd1'][i], 2 * z); }
+    // the Bank: a fat safe with a spinning door wheel
+    poly([[x + 34 * z, y - 62 * z], [x + 48 * z, y - 72 * z], [x + 48 * z, y - 10 * z], [x + 34 * z, y]], '#3d7a32', 3 * z);
+    poly([[x - 34 * z, y - 62 * z], [x - 20 * z, y - 72 * z], [x + 48 * z, y - 72 * z], [x + 34 * z, y - 62 * z]], '#7ccf6a', 3 * z);
+    R(-34, -62, 68, 62, '#5bb04a', 3.5);
+    ctx.beginPath(); ctx.arc(x, y - 31 * z, 19 * z, 0, 7); fillStroke('#c9c9d6', 3 * z);
+    ctx.strokeStyle = INK; ctx.lineWidth = 3 * z; for (let k = 0; k < 3; k++) { const a = t * 0.5 + k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * 14 * z, y - 31 * z - Math.sin(a) * 14 * z); ctx.lineTo(x + Math.cos(a) * 14 * z, y - 31 * z + Math.sin(a) * 14 * z); ctx.stroke(); }
+    txt('BANK', x, y - 84 * z, 15 * z, CREAM, 'center', 4);
+    R(-24, 4, 48, 18, INK, 0, 5); txt('$' + S.b.bank, x, y + 13.5 * z, 13 * z, '#ffe08a', 'center');
+  } else if (p.kind === 'slots') {
+    // three one-armed bandits against the back wall
+    for (let i = 0; i < 3; i++) {
+      const dx = (i - 1) * 44;
+      R(dx - 17, -58, 34, 58, ['#d9463b', '#8a5bd1', '#3fb0a8'][i], 3, i);
+      R(dx - 12, -46, 24, 16, '#fff4d6', 2, i + 3);
+      for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x + (dx - 7 + k * 7) * z, y - 38 * z, 2.6 * z, 0, 7); ctx.fillStyle = ['#d9463b', '#f0c22a', '#5bb04a', '#4a6fd1'][Math.floor(t * (3 + i) + k * 1.7 + i) % 4]; ctx.fill(); }
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.5 * z; ctx.beginPath(); ctx.moveTo(x + (dx + 17) * z, y - 30 * z); ctx.lineTo(x + (dx + 23) * z, y - 44 * z); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + (dx + 23) * z, y - 46 * z, 3.5 * z, 0, 7); fillStroke('#f0c22a', 2 * z);
+      ctx.beginPath(); ctx.arc(x + dx * z, y - 62 * z, 5 * z, Math.PI, 0); fillStroke(Math.floor(t * 2 + i) % 2 ? '#ffe08a' : '#ff8a4a', 2 * z);
+    }
+  } else if (p.kind === 'neon') {
+    const on = hash(Math.floor(t * 7), 3) > 0.12;
+    R(-58, -34, 116, 30, '#2a0f22', 3);
+    ctx.globalAlpha = on ? 1 : 0.35; txt(p.text, x, y - 18.5 * z, 19 * z, p.color, 'center', 0); ctx.globalAlpha = 1;
+  } else if (p.kind === 'chips') {
+    const C1 = ['#d9463b', '#fff4d6'], C2 = ['#4a6fd1', '#fff4d6'], C3 = ['#2a2a33', '#f0c22a'];
+    chipStack(x - 22 * z, y - 4 * z, 5, C2, 17); chipStack(x + 22 * z, y - 6 * z, p.n ? 4 : 8, C3, 17); chipStack(x, y + 8 * z, p.n ? 2 : 3, C1, 17);
+  } else if (p.kind === 'cards') {
+    for (const [rot, dx, c, suit] of [[-0.28, -14, '#d9463b', 0], [0.2, 14, INK, 1]]) {
+      ctx.save(); ctx.translate(x + dx * z, y - 26 * z); ctx.rotate(rot);
+      wobRect(-17 * z, -26 * z, 34 * z, 52 * z, p.x + dx, 1); fillStroke('#fff4d6', 3 * z);
+      ctx.fillStyle = c; ctx.beginPath();
+      if (suit === 0) { ctx.moveTo(0, -13 * z); ctx.lineTo(9 * z, 0); ctx.lineTo(0, 13 * z); ctx.lineTo(-9 * z, 0); }
+      else { ctx.moveTo(0, -13 * z); ctx.bezierCurveTo(16 * z, 2 * z, 6 * z, 12 * z, 0, 5 * z); ctx.bezierCurveTo(-6 * z, 12 * z, -16 * z, 2 * z, 0, -13 * z); ctx.rect(-2 * z, 4 * z, 4 * z, 9 * z); }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  } else if (p.kind === 'dice') {
+    for (const [dx, dy, s, f] of [[-16, 0, 30, 5], [16, 6, 24, 2]]) {
+      const bx = x + dx * z, by = y + dy * z, q = s * z;
+      poly([[bx - q / 2, by - q], [bx - q / 2 + q * 0.3, by - q * 1.3], [bx + q / 2 + q * 0.3, by - q * 1.3], [bx + q / 2, by - q]], '#fff4d6', 2.5 * z);
+      poly([[bx + q / 2, by - q], [bx + q / 2 + q * 0.3, by - q * 1.3], [bx + q / 2 + q * 0.3, by - q * 0.3], [bx + q / 2, by]], '#cdb892', 2.5 * z);
+      wobRect(bx - q / 2, by - q, q, q, p.x + dx, 1); fillStroke('#fffaf0', 3 * z);
+      ctx.fillStyle = INK; const pips = f === 5 ? [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]] : [[-1, -1], [1, 1]];
+      for (const [px, py] of pips) { ctx.beginPath(); ctx.arc(bx + px * q * 0.27, by - q / 2 + py * q * 0.27, q * 0.09, 0, 7); ctx.fill(); }
+    }
+  } else if (p.kind === 'cannon') {
+    // wheels, a fat barrel aimed across the floor. It swells while a blob is inside, and kicks when it fires.
+    const loaded = Object.values(loads).some((v) => v > LOAD_IN), kick = boom * 12, sw = loaded ? 1 + 0.07 * Math.sin(t * 30) : 1;
+    ctx.save(); ctx.translate(x - kick * z, y - 16 * z + kick * 0.5 * z); ctx.rotate(-0.72); ctx.scale(1, sw);
+    wobRect(-16 * z, -15 * z, 68 * z, 30 * z, 81, 1); fillStroke('#55506a', 3.5 * z);
+    wobRect(44 * z, -18 * z, 12 * z, 36 * z, 82, 1); fillStroke('#3a3650', 3 * z);
+    wobRect(-22 * z, -11 * z, 10 * z, 22 * z, 83, 1); fillStroke('#3a3650', 3 * z);
+    ctx.restore();
+    for (const dx of [-14, 12]) { ctx.beginPath(); ctx.arc(x + dx * z - kick * z, y - 5 * z, 13 * z, 0, 7); fillStroke('#8e4a24', 3 * z); ctx.beginPath(); ctx.arc(x + dx * z - kick * z, y - 5 * z, 4 * z, 0, 7); fillStroke('#c9972a', 2 * z); }
+    if (loaded) { const [mx, my] = P(...MOUTH); ctx.beginPath(); ctx.arc(mx - 62 * z, my + 44 * z, (4 + 3 * Math.sin(t * 40)) * z, 0, 7); ctx.fillStyle = '#ffe08a'; ctx.fill(); }
+    txt('CANNON', x, y + 19 * z, 13 * z, '#fff4d6', 'center', 3.5);
+  } else if (p.kind === 'booth') {
+    // Security: a guard booth with a flashing light on the roof
+    poly([[x + 28 * z, y - 52 * z], [x + 40 * z, y - 60 * z], [x + 40 * z, y - 8 * z], [x + 28 * z, y]], '#1f3668', 3 * z);
+    R(-28, -52, 56, 52, '#2f4f9a', 3.5);
+    R(-20, -44, 40, 22, '#bfe3ff', 2.5, 2);
+    ctx.beginPath(); ctx.arc(x, y - 26 * z, 9 * z, Math.PI, 0); fillStroke('#55506a', 2 * z); R(-11, -37, 22, 5, INK, 0, 4); // the guard, mostly hat
+    poly([[x - 34 * z, y - 52 * z], [x - 20 * z, y - 62 * z], [x + 44 * z, y - 62 * z], [x + 32 * z, y - 52 * z]], '#fff4d6', 3 * z);
+    const red = Math.floor(t * 4) % 2;
+    ctx.beginPath(); ctx.arc(x + 4 * z, y - 63 * z, 7 * z, Math.PI, 0); fillStroke(red ? '#ff5a4a' : '#5a8aff', 2.5 * z);
+    R(-26, -18, 52, 14, '#fff4d6', 2, 6); txt('SECURITY', x, y - 10.5 * z, 9.5 * z, INK, 'center');
+  } else if (p.kind === 'table') {
+    // Zimblort deals at a card table
+    drawZimblort(x, y - 22 * z, 46 * z);
+    ctx.strokeStyle = INK; ctx.lineWidth = 5 * z; for (const dx of [-34, 34]) { ctx.beginPath(); ctx.moveTo(x + dx * z, y - 12 * z); ctx.lineTo(x + dx * z, y + 6 * z); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(x, y - 8 * z, 54 * z, 17 * z, 0, 0, 7); fillStroke('#8e4a24', 3.5 * z);
+    ctx.beginPath(); ctx.ellipse(x, y - 12 * z, 54 * z, 17 * z, 0, 0, 7); fillStroke('#8e4a24', 3.5 * z);
+    ctx.beginPath(); ctx.ellipse(x, y - 12 * z, 46 * z, 12.5 * z, 0, 0, 7); fillStroke('#2faa6a', 2.5 * z);
+    for (const [dx, r] of [[-16, -0.3], [-4, 0], [8, 0.3]]) { ctx.save(); ctx.translate(x + dx * z, y - 13 * z); ctx.rotate(r); ctx.scale(1, 0.6); wobRect(-6 * z, -8 * z, 12 * z, 16 * z, dx, 0.6); fillStroke('#fff4d6', 2 * z); ctx.restore(); }
+    chipStack(x + 30 * z, y - 12 * z, 3, ['#d9463b', '#fff4d6'], 8);
   }
 }
-function barricade(id) {
-  const z = cam.z, [x, y] = PN(id);
+function barricade() {
+  const z = cam.z, [x, y] = PN(B.GATE_AT[S.b.gate]);
   for (const d of [-1, 1]) { ctx.strokeStyle = INK; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.moveTo(x + d * 20 * z, y - 30 * z); ctx.lineTo(x + d * 24 * z, y + 2 * z); ctx.stroke(); }
   wobRect(x - 30 * z, y - 34 * z, 60 * z, 15 * z, 91, 1); fillStroke('#f0b429', 3 * z);
   ctx.save(); ctx.beginPath(); ctx.rect(x - 28 * z, y - 33 * z, 56 * z, 13 * z); ctx.clip(); ctx.strokeStyle = INK; ctx.lineWidth = 5 * z;
@@ -196,18 +304,25 @@ const ICONS = {
   D() { shape([[-10, -2], [10, -2], [10, 8], [-10, 8]], '#fff4d6'); shape([[-10, -9], [10, -9], [10, -3], [-10, -3]], '#fff4d6'); for (const x of [-7, -1, 5]) shape([[x, -9], [x + 3, -9], [x + 1, -3], [x - 2, -3]], INK, 0); },                             // clapperboard: director
   X() { dot(0, -2, 7, '#fff', 2); shape([[-3.5, 4], [3.5, 4], [3, 9], [-3, 9]], '#8a8a96'); line([[-2, -1], [0, -4], [2, -1]], 1.5); },                                                                                                                 // light bulb: light switch
   G() { const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4.5 : 10.5; pts.push([Math.cos(a) * r, Math.sin(a) * r + 1]); } shape(pts, '#fff4d6'); },                                                       // star: gold
+  C() { shape([[-8, -8], [8, -8], [8, 1], [0, 9], [-8, 1]], '#f0c22a'); const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2 : 5; pts.push([Math.cos(a) * r, Math.sin(a) * r - 1]); } shape(pts, '#fff4d6', 1.2); }, // badge: Security
+  U() { shape([[-9, -8], [9, -8], [9, 8], [-9, 8]], '#ffe08a'); txt('7', 0, 1, 15, '#d9463b', 'center'); for (const [x, y] of [[-6.5, -5.5], [6.5, -5.5], [-6.5, 5.5], [6.5, 5.5]]) dot(x, y, 1, INK, 0); },                                                 // lucky box
 };
-function spaces() {
+// Every space is a fat casino chip: a side, a top, and marks around the rim.
+function spaces(high) {
   const z = cam.z;
   for (const n of Object.values(B.NODES)) {
+    if ((n.z > 0) !== high) continue;
     const [x, y] = P(n.x, n.y, n.z), ty = B.TYPES[n.type];
-    const rx = (n.type === 'S' ? 27 : 21) * z, ry = rx * 0.66;
-    if (n.type === '-') { wobPath(x, y, 9 * z, 6 * z, n.x, 0.06, 10); fillStroke(ty.color, 2.5 * z); continue; }
-    ctx.fillStyle = 'rgba(20,8,30,.45)'; ctx.beginPath(); ctx.ellipse(x + 2 * z, y + 4 * z, rx, ry, 0, 0, 7); ctx.fill();
-    wobPath(x, y, rx, ry, n.x * 3 + n.y, 0.06, 16); fillStroke(ty.color, 3 * z);
-    const dark = ['S', 'X', 'G', 'L'].includes(n.type);
+    const rx = (n.type === 'S' || n.id === 'hub' ? 26 : 21) * z, ry = rx * 0.66, th = 6 * z;
+    if (n.type === '-') { wobRect(x - 12 * z, y - 5 * z, 24 * z, 10 * z, n.x, 0.6); fillStroke(ty.color, 2.5 * z); continue; }
+    ctx.fillStyle = 'rgba(20,8,30,.35)'; ctx.beginPath(); ctx.ellipse(x + 3 * z, y + th + 4 * z, rx, ry, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, y + th, rx, ry, 0, 0, Math.PI); ctx.lineTo(x - rx, y); ctx.lineTo(x + rx, y); ctx.closePath(); fillStroke(shade(ty.color), 3 * z);
+    wobPath(x, y, rx, ry, n.x * 3 + n.y, 0.05, 16); fillStroke(ty.color, 3 * z);
+    const pale = ['S', 'X', 'G', 'U'].includes(n.type);
+    ctx.strokeStyle = pale ? 'rgba(42,22,12,.3)' : 'rgba(255,255,255,.75)'; ctx.lineWidth = 3.5 * z;
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.52; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * rx * 0.8, y + Math.sin(a) * ry * 0.8); ctx.lineTo(x + Math.cos(a) * rx * 0.96, y + Math.sin(a) * ry * 0.96); ctx.stroke(); }
     if (ICONS[n.type]) { ctx.save(); ctx.translate(x, y - 1 * z); ctx.scale(z, z); ctx.lineJoin = 'round'; ICONS[n.type](); ctx.restore(); }
-    else if (ty.icon) txt(ty.icon, x, y + 1, (ty.icon.length > 1 ? 12 : 18) * z, dark ? INK : '#fff', 'center', dark ? 0 : 3.5);
+    else if (ty.icon) txt(ty.icon, x, y + 1, (ty.icon.length > 1 ? 12 : 18) * z, pale ? INK : '#fff', 'center', pale ? 0 : 3.5);
     if (S.b.traps[n.id]) { // banana peel
       ctx.strokeStyle = INK; ctx.lineWidth = 5 * z; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x + 14 * z, y - 12 * z, 9 * z, 0.2, 2.4); ctx.stroke();
       ctx.strokeStyle = '#ffe24a'; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.arc(x + 14 * z, y - 12 * z, 9 * z, 0.2, 2.4); ctx.stroke(); ctx.lineCap = 'butt';
@@ -225,33 +340,42 @@ function arrows() {
     ctx.restore();
   });
 }
+function token(p, w, isCur) {
+  const z = cam.z, a = anim[p.id], [x, y] = P(w[0], w[1], w[2]);
+  const ld = loads[p.id];
+  if (ld != null && ld >= LOAD_IN) return; // inside the cannon
+  if (w[2] > 4) { const [gx, gy] = P(w[0], w[1], 0); ctx.fillStyle = 'rgba(20,8,30,.25)'; ctx.beginPath(); ctx.ellipse(gx, gy, 14 * z, 6 * z, 0, 0, 7); ctx.fill(); }
+  if (isCur && !flying(p)) { ctx.fillStyle = 'rgba(255,240,150,.55)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 30 * z, 13 * z, 0, 0, 7); ctx.fill(); }
+  const sq = squashes[p.id], sk = sq == null ? 0 : 0.3 * Math.exp(-sq * 9) * Math.cos(sq * 22);
+  const size = (isCur ? 46 : 36) * z * (a ? 0.4 + 0.6 * a.pop : 1) * (ld != null ? 1 - 0.45 * ld / LOAD_IN : 1);
+  ctx.save(); ctx.translate(x, y + 5 * z);
+  if (a && a.kind === 'fly' && a.k < 1) { ctx.translate(0, -size * 0.5); ctx.rotate(a.k * 14); ctx.translate(0, size * 0.5); }
+  ctx.scale(1 + sk, 1 - sk);
+  drawBlob(0, 0, size, p.char, { walk: moving(p) && !flying(p), alpha: (p.connected ? 1 : 0.45) * (a ? a.pop : 1) });
+  ctx.restore();
+}
 
 // ---------------------------------------------------------------- the whole board
 export function drawBoard(dt) {
   stepAnim(dt); stepCamera(dt);
   quiet(() => {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, VIEW.w + 20, VIEW.h + 6); ctx.clip();
-    ground(); roads();
-    for (const p of B.PROPS) prop(p);
-    drawZimblort(...((([x, y]) => [x + 34 * cam.z, y + 4 * cam.z])(PN('m3'))), 46 * cam.z);
-    spaces();
-    if (S.b.gate) barricade(S.b.gate === 'm' ? 'm0' : 'r7');
-    if (S.b.tax) taxMan(S.b.tax);
-    for (const id of S.b.soups) { const [x, y] = PN(id); drawSoup(x, y - 44 * cam.z, 34 * cam.z); }
-    arrows();
-    // tokens, back to front
-    const cur = S.players[S.cur];
-    const list = S.players.map((p) => ({ p, w: tokenWorld(p) })).sort((a, b) => a.w[1] - b.w[1]);
-    for (const { p, w } of list) {
-      const [x, y] = P(w[0], w[1], w[2]), isCur = cur && cur.id === p.id;
-      if (w[2] > 4) { const [gx, gy] = P(w[0], w[1], 0); ctx.fillStyle = 'rgba(20,8,30,.25)'; ctx.beginPath(); ctx.ellipse(gx, gy, 14 * cam.z, 6 * cam.z, 0, 0, 7); ctx.fill(); }
-      if (isCur) { ctx.fillStyle = 'rgba(255,240,150,.55)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 30 * cam.z, 13 * cam.z, 0, 0, 7); ctx.fill(); }
-      const a = anim[p.id];
-      const sq = squashes[p.id], sk = sq == null ? 0 : 0.3 * Math.exp(-sq * 9) * Math.cos(sq * 22);
-      ctx.save(); ctx.translate(x, y + 5 * cam.z); ctx.scale(1 + sk, 1 - sk);
-      drawBlob(0, 0, (isCur ? 46 : 36) * cam.z * (a ? 0.4 + 0.6 * a.pop : 1), p.char, { walk: moving(p), alpha: (p.connected ? 1 : 0.45) * (a ? a.pop : 1) });
-      ctx.restore();
+    floor(); roulette(); roads(false); spaces(false);
+    // everything that stands up is drawn back to front, so nothing ends up under a tile or a path
+    const cur = S.players[S.cur], items = [], up = [], top = [];
+    for (const p of B.PROPS) items.push({ y: p.y, fn: () => prop(p) });
+    if (S.b.gate) items.push({ y: B.NODES[B.GATE_AT[S.b.gate]].y + 1, fn: barricade });
+    if (S.b.tax) items.push({ y: B.NODES[S.b.tax].y - 2, fn: () => taxMan(S.b.tax) });
+    for (const id of S.b.soups) { const n = B.NODES[id], fn = () => { const [x, y] = PN(id); drawSoup(x, y - 44 * cam.z, 34 * cam.z); }; (n.z > 0 ? up : items).push({ y: n.y - 1, x: n.x - 1, fn }); }
+    for (const p of S.players) {
+      const w = tokenWorld(p), isCur = !!cur && cur.id === p.id, fn = () => token(p, w, isCur);
+      if (flying(p)) top.push({ fn }); else if (w[2] > 10) up.push({ y: w[1], x: w[0], fn }); else items.push({ y: w[1], fn });
     }
+    items.push({ y: B.NODES.c0.y, fn: () => { roads(true); spaces(true); up.sort((a, b) => a.y - b.y || a.x - b.x); for (const it of up) it.fn(); } });
+    items.sort((a, b) => a.y - b.y);
+    for (const it of items) it.fn();
+    arrows();
+    for (const it of top) it.fn();
     ctx.restore();
   });
 }
@@ -276,6 +400,64 @@ export function drawWheel() {
   });
   txt('WHEEL OF WHATEVER', cx, 92, 34, '#fff4d6', 'center', 7);
   if (w.idx != null) txt(w.labels[w.idx], cx, 540, 44, '#ffe08a', 'center', 8);
+}
+
+// ---------------------------------------------------------------- slot list, lucky box, Security check
+let slotAt = -1;
+export function drawShow() {
+  const w = S.show; if (!w) return;
+  const pl = S.players.find((p) => p.id === w.pid), cx = 462, el = (gnow() - w.t0) / SPEED;
+  ctx.fillStyle = 'rgba(20,8,30,.62)'; ctx.fillRect(0, 0, 925, 596);
+  if (w.kind === 'slot') {
+    // The pink bar runs down the list, slows, and stops on what really happens.
+    const n = w.opts.length, rh = 62, top = 322 - (n * rh) / 2, k = Math.min(1, el / w.dur), total = n * 4 + w.idx;
+    const hi = w.done ? w.idx : Math.floor(total * (1 - Math.pow(1 - k, 2.4))) % n;
+    if (hi !== slotAt) { slotAt = hi; if (!w.done) play('tick'); }
+    txt(w.title, cx + 60, top - 34, 30, '#fff4d6', 'center', 7);
+    w.opts.forEach((o, i) => {
+      const y = top + i * rh, on = i === hi, grow = on && w.done ? 1 + 0.06 * Math.sin(t * 9) : 1;
+      quiet(() => { ctx.save(); ctx.translate(cx + 60, y + rh / 2 - 4); ctx.scale(grow, grow); wobRect(-290, -25, 580, 50, 500 + i, 1.5); fillStroke(on ? '#e8327a' : 'rgba(42,22,12,.78)', on ? 5 : 0); ctx.restore(); });
+      txtFit(o, cx + 60, y + rh / 2 - 3, 540, 24, on ? '#fff' : '#cdb8ee', 'center');
+    });
+    if (pl) quiet(() => drawBlob(cx - 300, 400, 110, pl.char, { hop: !w.done }));
+  } else if (w.kind === 'lucky') {
+    const open = w.val != null, bob = open ? 0 : Math.abs(Math.sin(el / 1000 * 3.3)) * 34;
+    txt('LUCKY BOX', cx, 96, 38, '#ffe08a', 'center', 8);
+    quiet(() => {
+      if (pl) drawBlob(cx, 470 - bob, 120, pl.char, { hop: false });
+      const y = 232 - (open ? 0 : Math.max(0, bob - 26) * 0.6), s = open ? 1.18 : 1;
+      ctx.save(); ctx.translate(cx, y); ctx.scale(s, s); ctx.rotate(open ? 0 : Math.sin(t * 3) * 0.05);
+      wobRect(-56, -56, 112, 112, 520, 2); fillStroke(open ? '#fff4d6' : '#ffb03a', 6);
+      for (const [x, yy] of [[-42, -42], [42, -42], [-42, 42], [42, 42]]) { ctx.beginPath(); ctx.arc(x, yy, 5, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
+      ctx.restore();
+    });
+    if (open) { wobText('+' + w.val, cx, 236, 64, '#d9463b', 8); }
+    else {
+      txt('7', cx, 238, 76, '#d9463b', 'center', 0);
+      // the same bar the phone shows, so the room can watch the timing
+      const lv = 1 - Math.abs(((el / 950) % 2) - 1);
+      quiet(() => { wobRect(cx - 170, 318, 340, 30, 530, 1); fillStroke('#2a160c', 4); wobRect(cx - 166, 322, 332 * lv, 22, 531, 0.5); fillStroke(lv > 0.94 ? '#ffe08a' : '#5bb04a', 0); });
+      txt('TAP YOUR PHONE WHEN IT IS FULL', cx, 560, 20, '#fff4d6', 'center', 5);
+    }
+  } else if (w.kind === 'check') {
+    panel(cx - 300, 96, 600, 400, PAPER, 540);
+    txt('SECURITY CHECK', cx, 132, 34, '#2f4f9a', 'center');
+    quiet(() => {
+      const red = Math.floor(t * 4) % 2;
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + d * 236, 132, 15, Math.PI, 0); fillStroke((d > 0) === !!red ? '#ff5a4a' : '#5a8aff', 4); }
+      if (pl) drawBlob(cx - 150, 400, 130, pl.char, { hop: !w.res, mood: w.res === 'BUSTED' ? 'sad' : '' });
+      // the lie detector dial
+      const gx = cx + 120, gy = 330, a = w.res ? (w.res === 'CLEAN' ? -Math.PI / 2 : -0.5) : -Math.PI / 2 + Math.sin(el / 1000 * 4.1) * 1.2;
+      ctx.beginPath(); ctx.arc(gx, gy, 96, Math.PI, 0); ctx.closePath(); fillStroke('#fff4d6', 5);
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.arc(gx, gy, 92, -Math.PI / 2 - 0.34, -Math.PI / 2 + 0.34); ctx.closePath(); ctx.fillStyle = '#5bb04a'; ctx.fill();
+      ctx.strokeStyle = '#d9463b'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(a) * 84, gy + Math.sin(a) * 84); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.arc(gx, gy, 9, 0, 7); fillStroke(INK, 0);
+    });
+    if (pl) txtFit(pl.name, cx - 150, 432, 250, 22, INK, 'center');
+    txtFit(`${w.amount} coins from illegal bets`, cx + 120, 372, 270, 20, '#8e4a24', 'center');
+    if (w.res) { quiet(() => { ctx.save(); ctx.translate(cx, 232); ctx.rotate(-0.12); wobRect(-150, -40, 300, 80, 550, 2); fillStroke('#fff4d6', 7); ctx.restore(); }); ctx.save(); ctx.translate(cx, 232); ctx.rotate(-0.12); txt(w.res, 0, 2, 54, w.res === 'CLEAN' ? '#2faa4a' : '#d9463b', 'center'); ctx.restore(); }
+    else txt('STOP THE NEEDLE IN THE GREEN', cx, 468, 18, '#8e4a24', 'center');
+  }
 }
 
 export const itemCode = (id) => (ITEMS[id] ? ITEMS[id].code : '?');

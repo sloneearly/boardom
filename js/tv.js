@@ -3,14 +3,14 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12051852';
-import { HOST_NAME, ITEMS, HOW } from './content.js?v=12051852';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12051852';
-import { drawBoard, drawWheel, tokenScreen, hopToken, squashToken } from './tv_board.js?v=12051852';
-import { mgPanel, drawMg, drawCountdown, drawResults } from './tv_mg.js?v=12051852';
-import * as A from './audio.js?v=12051852';
-import * as FX from './fx.js?v=12051852';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12051852';
+import * as Game from './game.js?v=12061229';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12061229';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12061229';
+import { drawBoard, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx } from './tv_board.js?v=12061229';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12061229';
+import * as A from './audio.js?v=12061229';
+import * as FX from './fx.js?v=12061229';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12061229';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -65,13 +65,14 @@ const JUICE = {
 const FXH = {
   banner: (m) => FX.banner(m.text, { ...m, full: m.full || isFull() }),
   curtain: (m) => FX.curtain(m.close),
-  dice: (m) => FX.dice(m.vals, { fast: m.fast }),
+  dice: (m) => FX.dice(m.vals, { fast: m.fast, wild: m.wild }),
   turn: (m) => { const p = playerById(m.pid); if (!p) return; FX.banner(p.name, { char: p.char, bg: charById(p.char).color, sfx: 'swish', shake: m.fast ? 0 : 0.12, hold: m.fast ? 0.35 : 1.0 }); if (!m.fast) speak(m.pid, p.name); },
   land: (m) => {
     const [x, y] = tokenXY(m.pid); FX.burst('dust', x, y + 6, 8, { w: 44 }); squashToken(m.pid);
-    if (m.label && !['Blue', 'Red', 'Gold', 'Start', 'Ladder'].includes(m.label)) pops.push({ pid: m.pid, text: m.label.toUpperCase(), color: '#fff4d6', age: 0, tag: true });
+    if (m.label && !['Blue', 'Red', 'Gold', 'Start', 'Stairs'].includes(m.label)) pops.push({ pid: m.pid, text: m.label.toUpperCase(), color: '#fff4d6', age: 0, tag: true });
   },
   fork: (m) => hopToken(m.pid),
+  cannon: (m) => cannonFx(m.pid),
   count: () => FX.bump('count'),
   go: () => { FX.bump('count'); FX.shake(0.45); FX.flash('#fff', 0.35, 0.2); },
   win: (m) => { if (m.none) return A.crowd('aww'); FX.rain('confetti', m.big ? 7 : 2.8); A.crowd('cheer'); FX.shake(0.25); },
@@ -220,7 +221,7 @@ function drawCaption() {
 function drawFull(dt) {
   const m = S.mg;
   if (S.phase === 'mg_cut') drawCut((Game.gnow() - m.cutAt) / Game.SPEED / 1000);
-  else if (S.phase === 'mg_intro') drawHow(HOW);
+  else if (S.phase === 'mg_intro') { if (m.lobby) drawReadyUp(HOW, CONTROLS); else drawHow(HOW); }
   else if (S.phase === 'mg' && m.countdown != null) { drawSet(setOf(m.id)); drawCast(); drawCountdown(); }
   else if (S.phase === 'mg') { drawSet(setOf(m.id), 0.2); ctx.save(); ctx.translate(OX, 0); drawMg(); ctx.restore(); }
   else if (S.phase === 'mg_results') drawResults(dt);
@@ -398,6 +399,7 @@ function frame(now) {
     const overlay = ['awards', 'end'].includes(S.phase);
     if (S.phase !== 'end') drawBoard(overlay ? 0 : dt);
     if (S.wheel) drawWheel();
+    if (S.show) drawShow();
     drawTopBar();
     drawSidebar();
     if (S.phase === 'awards') drawAwards();
