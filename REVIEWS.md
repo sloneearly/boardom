@@ -132,11 +132,11 @@ Build reviewed: round 1 fixes in. Each reviewer first checked their own round 1 
 
 ### KayTee, the streamer
 
-> "H hides the code, the filter ate my test words, there's a minigame tick list so I can pull Quip Soup on a family stream. Two things. One: pressing P to get the admin PIN puts the code and the PIN on my stream. Two: I run a 6 second delay, so remote friends get 6 seconds less on every timer."
+> "H hides the code, the filter blocks my test words, there's a minigame tick list so I can pull Quip Soup on a family stream. Two things. One: pressing P to get the admin PIN puts the code and the PIN on my stream. Two: I run a 6 second delay, so remote friends get 6 seconds less on every timer."
 
 | # | Finding | Call | What happened |
 | --- | --- | --- | --- |
-| K6 | Round 1 fixes | **Checked, works** | Code shows as ????. In strict mode "d4mn" came out as BLEEP!. |
+| K6 | Round 1 fixes | **Checked, works** | Code shows as ???? in a capture. The filter blocked "d4mn" in strict mode in a direct test of the filter. The BLEEP! on the TV was not captured. |
 | K7 | P shows the PIN on stream | **Fixed** | While the code is hidden, the P screen hides the code and the PIN too and says to press H first. |
 | K8 | Stream delay eats the timers | **Fixed** | "Long timers" on the admin page gives every question 60% more time. |
 
