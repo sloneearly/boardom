@@ -23,9 +23,9 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 1 | Hosting on GitHub Pages, 4-letter room codes over WebRTC, autosave and resume, admin page, bots, one-window debug page, Hosto Mosto, new look | **Done** |
 | 2 | New board (branching paths, items, shops, hazards), simultaneous rolls, minigame framework (how-to card + practice round, teams, duels), 11 more games (20 total), relay connection for strict Wi-Fi | **Done** (see below for what moved to later) |
 | 2.5 | The feel pass: sound and talking noises, shake, particles, banners, a stage curtain, dice you roll on your phone, minigame sets with cutscenes, slower pacing, less text, shout box | **Done** |
-| 3 | The big games. Inebriated Steering and Blob Ops (first-person shooter) are **in**. Real recorded sound and music are **in**. Next: Hosto Kaiju, real-time TV games (Bumper Blobs, Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party), Three.js | In progress |
+| 3 | The big games. Inebriated Steering and Blob Ops (first-person shooter) are **in**. Real recorded sound and music are **in**. Real-time TV games started in 3.2 (Bumper Blobs, Paint the Set, Blob Derby, Soup's Up). Next: Hosto Kaiju, more TV games (Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party), Three.js | In progress |
 | 3.1 | Three rounds of harsh reviews by six personas (`REVIEWERS.md`, `REVIEWS.md`): quicker bots, quieter host, icons for spaces and items, room settings for streams and accessibility, shorter long minigames, host lines that name players | **Done** |
-| 3.2 | Slone's own playtest notes, all twelve: casino board with a new route (`js/board.js`), four big minigames on the TV with the phone as a gamepad (`js/biggames.js`), a warm-up screen before big games, bets on yourself and Security, lucky boxes, the slot-style event list, roaming dice, the Blob Ops gun and scope, cannon flight, tongues. Then two more review rounds. **Done.** |
+| 3.2 | Slone's own playtest notes, all twelve: casino board with a new route (`js/board.js`), four big minigames on the TV with the phone as a gamepad (`js/biggames.js`), a warm-up screen before big games, bets on yourself and Security, lucky boxes, the slot-style event list, roaming dice, the Blob Ops gun and scope, cannon flight, tongues. Then two more review rounds | **Done** |
 
 ## What milestone 1 built
 
@@ -134,7 +134,7 @@ What it taught, for next time:
 
 Slone played a solo session with bots and wrote twelve notes. All twelve were built. The big calls:
 
-- **Pacing.** The note: too fast to follow, but faster than Mario Party is still the goal. Mario Party footage could not be watched from here, so the target comes from written sources: a 20-turn Mario Party game runs about an hour with four players (about 3 minutes a round), Super Mario Party about 6 minutes a round, and most Mario Party minigames last about 30 seconds. BOARDOM now runs about 2 minutes a round with four players: turns of 6 to 12 s for bots and 12 to 18 s for people, and a minigame block of 30 to 90 s. What was slowed: the dice (the phone rolls for about 2 s, then the TV), each step, the pause after landing, and the gap between turns. What was not slowed: waiting on bots to make choices.
+- **Pacing.** The note: too fast to follow, but faster than Mario Party is still the goal. Mario Party footage could not be watched from here, so the target comes from written sources: a 20-turn Mario Party game runs about an hour with four players (about 3 minutes a round), Super Mario Party about 6 minutes a round, and most Mario Party minigames last about 30 seconds. BOARDOM now runs about 2 minutes a round with four players (measured with one phone and 3 bots): bot turns of 6 to 11 s, about 12 s for a person who taps at once and more with thinking time, and a minigame block of 30 to 90 s. What was slowed: the dice (the phone rolls for about 2 s, then the TV), each step, the pause after landing, and the gap between turns. What was not slowed: waiting on bots to make choices.
 - **Minigames.** The note: small games made it feel like a browser toy, and Blob Ops is the model. Four big games were added, all played on the TV with the phone as a gamepad (stick plus one button): Bumper Blobs, Paint the Set, Blob Derby, Soup's Up. The picker now weights big games 3, mid-size 1, small 0.5, opens every show with a big one, and never plays two games that are not big in a row. Duels only use short games.
 - **Warm-up.** Big games skip the how-to card. The game runs with nothing at stake, the TV shows it in a frame beside the controls and a ready list, and it starts when everyone taps READY. 45 s at most the first time, 20 s after, 10 s once more than half the people are ready.
 - **Board.** Same theme, new route and new look. The Strip is the outer loop of 32 spaces. High Roller Row crosses it left to right and the Alley top to bottom, meeting at a roulette table that is also the Wheel space. The VIP Balcony is a raised walkway over the back half. Six forks, up from four. Everything that stands up (props, players, the balcony) is drawn back to front in one sorted list, which is also what fixed the cannon being drawn under the tiles.
@@ -219,7 +219,7 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 17 | Hosto's Favorite | Pure BS | FFA | 2-8 | Do anything. The host picks a winner for a reason revealed after. **In** |
 | 18 | Trapdoor Tango | Luck | FFA | 2-8 | Stand on a tile. Half of them drop. Repeat. **In** |
 | 19 | Rigged Wheel | Luck / mind games | FFA | 3-8 | Bet on a wheel slice. The slice with the fewest bets wins. **In** |
-| 20 | Bumper Blobs | Skill | FFA | 2-8 | Top-down arena on the TV. Knock rivals off. Phone is a joystick |
+| 20 | Bumper Blobs | Skill, big | FFA | 2-8 | A plate floating in soup, on the TV. Shove rivals off. Phone is a gamepad: stick and DASH. The plate shrinks. Two rounds. **In** |
 | 21 | Dodge Pool | Skill | FFA | 2-8 | Dodge bouncing balls. Last blob standing |
 | 22 | Sharpshooter | Skill | FFA | 1-8 | Drag your crosshair on the TV and pop targets. Do not shoot Zimblort |
 | 23 | Hurdle Hustle | Skill | FFA | 1-8 | Side-view race. Tap to jump, hold to duck |
@@ -232,6 +232,9 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 30 | Blob Ops | Over the top | FFA | 2-8 | First-person shooter in a prop warehouse. Phone is your own first-person view: left thumb moves, right thumb looks, the FIRE button shoots. Three hits to splat, back in 3 seconds with a short shield. TV shows the map, scores and who splatted who. Most splats wins. **In** (teams not yet) |
 | 31 | Inebriated Steering | Over the top | FFA | 1-8 | Everyone chugs a drink and drives home through town at dusk. Phone is your windshield: shops, cross streets, traffic, double vision, sway, steering that answers late. Get home. Three crashes and you are wrecked. **In** |
 | 32 | Hosto Kaiju | Over the top | 1 vs all | 3-8 | One player is a giant Hosto Mosto stomping a tiny city. Everyone else runs |
+| 33 | Paint the Set | Skill, big | FFA | 2-8 | Roll around a tiled floor on the TV and it turns your color. SPLAT paints a circle and shoves rivals. Paint cans. Most floor after 50 s wins. **In** |
+| 34 | Blob Derby | Skill, big | FFA | 2-8 | A five-lap race seen from above. The stick points where you want to go. Three boosts, oil slicks, boost pads. **In** |
+| 35 | Soup's Up | Skill, big | FFA | 2-8 | Side view. The kitchen fills with soup. Jump up staggered shelves. Land on a rival to bonk them. Last dry blob wins. **In** |
 
 ### Rendering
 
