@@ -78,6 +78,19 @@ You can: pause, skip a stuck wait, skip or redo the current step, undo the last 
 
 The PIN is random for every room. To use your own, open the TV page as `/tv/?pin=1234`.
 
+### Room settings
+
+On the admin page, under "Room settings". They are remembered on the TV computer.
+
+| Setting | What it does | TV key |
+| --- | --- | --- |
+| Room code hidden | Shows `????` on the TV in place of the code. For streams: give the code out in private. While it is on, the P screen hides the code and PIN too | **H** |
+| Room locked | Nobody new can join. People already in can reconnect | |
+| Calm mode | No screen shake and no flashes, on the TV and on every phone | **C** |
+| Long timers | Every question waits 60% longer for an answer. For streams with a delay, or slow thumbs | |
+| Names, shouts and written answers | Anything goes / block hateful words (default) / block hateful words and swearing / no shouts at all. A blocked shout shows as BLEEP! | |
+| Minigame tick list | Untick a game and it is never picked | |
+
 ## Testing alone
 
 Open **/debug/** (works from the live site or a local server). It puts the TV, the admin panel and up to 8 fake phones in one browser window, with no internet needed. Use the menus for speed and to pick one minigame. Add bots with the B key on the TV, the VIP phone, or the admin panel.
@@ -105,6 +118,7 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `js/audio.js`, `js/sounds.js`, `js/fx.js` | The sound player, the list of which sound file plays for which event, and all screen effects |
 | `assets/audio/` | Sound effects, voice lines and music (see `CREDITS.md` in there). Rebuild with `tools/audio.py` |
 | `js/ops.js` | Blob Ops map and rules shared by the TV and the phones |
+| `js/words.js` | The word filter |
 | `js/game.js` | Rules, turns, items, bots, saving, admin commands |
 | `js/board.js` | The Backlot map: spaces, paths, forks. Edit to change the board |
 | `js/minigames.js` | Every minigame. Add a new one here |
@@ -114,6 +128,7 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `debug/` | One-window test page |
 | `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback |
 | `DESIGN.md` | Design notes and the plan for the next milestones |
+| `REVIEWERS.md`, `REVIEWS.md` | Six harsh reviewer personas, and the three review rounds the game was put through |
 
 ## How this was made
 

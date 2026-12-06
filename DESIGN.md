@@ -24,6 +24,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 2 | New board (branching paths, items, shops, hazards), simultaneous rolls, minigame framework (how-to card + practice round, teams, duels), 11 more games (20 total), relay connection for strict Wi-Fi | **Done** (see below for what moved to later) |
 | 2.5 | The feel pass: sound and talking noises, shake, particles, banners, a stage curtain, dice you roll on your phone, minigame sets with cutscenes, slower pacing, less text, shout box | **Done** |
 | 3 | The big games. Inebriated Steering and Blob Ops (first-person shooter) are **in**. Real recorded sound and music are **in**. Next: Hosto Kaiju, real-time TV games (Bumper Blobs, Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party), Three.js | In progress |
+| 3.1 | Three rounds of harsh reviews by six personas (`REVIEWERS.md`, `REVIEWS.md`): quicker bots, quieter host, icons for spaces and items, room settings for streams and accessibility, shorter long minigames, host lines that name players | **Done** |
 
 ## What milestone 1 built
 
@@ -114,6 +115,19 @@ Slone's notes: things "slip by", players have little control, it feels too fast,
 ### Known trade-off
 
 A round is slower on purpose. With 8 players expect about 3 to 4 minutes per round including the minigame, so a 5-turn game is about 20 minutes and a 10-turn game about 35. If that is too long, the knobs are in `game.js` (banner and dice waits) and `playerTurn`.
+
+## The review rounds (milestone 3.1)
+
+Slone asked for the game to be torn apart by harsh reviewers before going further. Six personas were built from research into how real critics talk (`REVIEWERS.md`): a veteran dev, a Mario Party player, a YouTube critic, a streamer, an anti-AI critic and an accessibility reviewer. Each reviewed the build three times, and every finding was fixed or answered (`REVIEWS.md`).
+
+What it taught, for next time:
+
+- **Time everything with a stopwatch.** The worst problems were about seconds: 12 s bot turns, a 59 s elimination game where a player who went out early held a dead phone for 53 s. None of that showed in screenshots.
+- **Letters are not icons.** Space types and items were labeled with letters and three-letter codes. They read as debug text.
+- **The overlap check has blind spots.** Bigger blobs passed it and still put hats through score labels, because it does not look at a blob mid-hop. A real-speed capture caught it.
+- **The host is the hook.** He should talk less about what the screen already shows and more about the people in the room.
+- **Say how it was made.** The README now does.
+- **A persona review is not a playtest.** It found real things. It cannot find what is fun.
 
 ## How Blob Ops works (milestone 3)
 

@@ -107,7 +107,7 @@ Build reviewed: round 1 fixes in. Each reviewer first checked their own round 1 
 | --- | --- | --- | --- |
 | M6 | Round 1 icon fix | **Checked, works** | |
 | M7 | Item slots still use letter codes | **Fixed** | Seven small drawn item icons: two dice, a slow die, a banana peel, swap arrows, a glove, a magnet, a shield. |
-| M8 | Small cast on an empty stage, tiny labels | **Fixed** | In the 13 row games the cast now uses the whole width of the stage with a big group, and the blobs are up to 40% bigger with a small group. Name labels are bigger. |
+| M8 | Small cast on an empty stage, tiny labels | **Fixed** | In the row games the cast now uses the whole width of the stage with a big group, and the name labels are bigger. (This round also made the blobs bigger. Round 3 found that put hats on top of the score labels, so that part was taken back out.) |
 | M9 | "#1" on every card at the start | **Fixed** | Ranks show once somebody is ahead. |
 | M10 | No way to see whose turn is next | **Fixed** | A small arrow points at the card of the player who moves next. |
 
@@ -128,7 +128,7 @@ Build reviewed: round 1 fixes in. Each reviewer first checked their own round 1 
 | # | Finding | Call | What happened |
 | --- | --- | --- | --- |
 | V5 | Round 1 fixes | **Checked, works** | |
-| V6 | Many games share one picture | **Fixed in part** | See M8: the cast is bigger and fills the stage. The games that already had their own staging (Hot Soup's circle, Trapdoor Tango, Safe Landing, Tug o' Soup, the two big ones) are unchanged. Giving each row game its own staging is real art work and is **not now**. |
+| V6 | Many games share one picture | **Fixed in part** | See M8: the cast fills the stage with a big group. The games that already had their own staging (Hot Soup's circle, Trapdoor Tango, Safe Landing, Tug o' Soup, the two big ones) are unchanged. Giving each row game its own staging is real art work and is **not now**. |
 
 ### KayTee, the streamer
 
@@ -161,3 +161,105 @@ Build reviewed: round 1 fixes in. Each reviewer first checked their own round 1 
 | R6 | Round 1 fixes | **Checked, works** | |
 | R7 | Small buttons under 44 px | **Fixed** | All small buttons are at least 44 px tall. |
 | R8 | Calm mode leaves vibration on | **Already fine** | Calm mode is for flashing and shaking. Vibration is quiet feedback and each phone can turn it off for itself. |
+
+---
+
+## Round 3
+
+Build reviewed: round 2 fixes in. This round used two new captures: a real phone playing its own turns at real speed next to 4 bots, and a stopwatch on every minigame with 6 players.
+
+How long each minigame ran, from GO to FINISH, before this round's fixes:
+
+| Game | Seconds | Game | Seconds |
+| --- | --- | --- | --- |
+| Greed Machine | 5 | Stack Attack | 23 |
+| Rigged Wheel | 7 | Trapdoor Tango | 24 |
+| Mashterpiece | 8 | Color Panic | 28 |
+| Pick a Box | 9 | Janken Gauntlet | 28 |
+| Hosto's Favorite | 9 | Musical Stools | 30 |
+| Tug o' Soup | 13 | **Clash of Calculations** | **36** |
+| The Waiting Game | 14 | **Hot Soup** | **41** |
+| Quick Draw | 15 | Inebriated Steering | 56 |
+| Order Up | 16 | **Copy Blob** | **59** |
+| Swat the Zimblorts | 16 | Blob Ops | 80 |
+| Quip Soup | 17 | | |
+| Safe Landing | 17 | | |
+
+### Marrow, the veteran dev
+
+> "Item icons, next-turn arrow, ranks: all in, all work. Now the stopwatch. Copy Blob runs a full minute, and it is an elimination game. In the phone capture the human went out at second 11 and then held a dead phone for 53 seconds while robots traded patterns. That is the single worst minute in the build. Hot Soup has the same shape at 41 seconds. Also: in the 5-player capture your new bigger blobs put their hats straight through the '3 / 3' labels. You tested at 8 and shipped at 5."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| M11 | Round 2 fixes | **Checked, works** | With one exception, next row. |
+| M12 | Bigger blobs cover their labels at 5 players | **Fixed** | Took the size increase out. A hopping blob with a tall hat reached its label even at a small increase, and the overlap check does not look at hops. The wide row and bigger name labels stay. Copy Blob's progress labels moved up out of reach. |
+| M13 | Copy Blob: 59 s, eliminated players wait | **Fixed** | Four rounds, not six (3 to 6 pads), shorter input time, bots slip up more. Now about 24 s. |
+| M14 | Hot Soup: 41 s, same problem | **Fixed** | Shorter fuse. Now about 25 s. |
+
+### Dana, the player who wanted Mario Party
+
+> "Recommended, with friends. Turn flow on the phone is clean: YOUR TURN, tap the die, steps count down, done. Math went on for five questions and I was bored by the fourth. And I'd like the host to notice who actually won. He says 'What a performance' whether I won or my cat did."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| D9 | Clash of Calculations: 36 s | **Fixed** | Four questions, a little less time each. Now about 27 s. |
+| D10 | Host does not notice who won | **Fixed** | After most minigames the host now names the winner and whoever came last. Six new lines. |
+| D11 | Blob Ops runs 80 s, Steering 56 s | **By design** | They are the two big games and they are meant to be the long ones. Everything else is now under 31 s. |
+
+### The Verdict, the YouTube critic
+
+> "Three rounds ago this was a top hat reading a spreadsheet aloud. Now the host picks on people by name, the bots have a personality, and the first-person shooter has a fire button. I have run out of cheap shots. Expensive ones: there is still nothing here that Mario Party did not think of first except the phones and the host, and the host is carrying it. Lean on him more."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| V7 | Lean on the host | **Fixed in part** | See D10. More of this is writing work best done by Slone and his friends, with their own in-jokes, in `js/content.js`. |
+| V8 | Nothing new besides phones and a host | **Not now** | Fair. The plan's answer is the big games: Hosto Kaiju and the 1-vs-all games in milestone 3. |
+
+### KayTee, the streamer
+
+> "Long timers and the PIN fix work. Last hole: if I kick someone they can type the code and walk back in, and anyone who saw the code before I hid it can join any time."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| K9 | Round 2 fixes | **Checked, works** | |
+| K10 | No way to close the door | **Fixed** | "Room: locked" on the admin page. Nobody new can join. People already in the game can still reconnect. |
+| K11 | Audience play for chat | **Not now** | Same as K4. |
+
+### NoSlop, the anti-AI critic
+
+> "I asked for things only a person who played it would add. The next-turn arrow and a blob that hops on your phone when you heckle are that. The stopwatch table is that. Shrinking Copy Blob because a stopwatch said so is that. Fine. Here is what I still don't accept. One: this review log is an AI marking its own homework in six funny voices. Two: every number in the game, from soup price to how often a bot fails, was picked by a model and has never met a human player. Three: the jokes are still a model's jokes. You have been honest about all three. Honest is not the same as fixed."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| N12 | The reviews are the AI reviewing itself | **True, cannot be fixed from here** | Said at the top of this file and in `REVIEWERS.md`. The real test is the playtest checklist at the end of `DESIGN.md`. |
+| N13 | Nothing is tuned by play | **True, not now** | The only numbers changed in these rounds were ones a stopwatch or a screenshot could justify. Balance needs people. |
+| N14 | The jokes are a model's jokes | **True, partly by design** | They are short, in one voice, and all in one editable file. Slone's own lines would be better than mine. |
+
+### Ren, the accessibility and UX reviewer
+
+> "Buttons are a proper size. Calm mode, shapes and the tick list cover the worst barriers. What is left needs real users: whether the 10 second answer timers are enough for someone using a switch or a screen reader, and whether the VCR font is readable for a dyslexic player. I would not guess at either."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| R9 | Round 2 fixes | **Checked, works** | |
+| R10 | Timers for slow input | **Fixed earlier** | Long timers (round 2) also covers this. |
+| R11 | Font readability | **Not now** | The VCR font was Slone's call. A plain-font switch on the phone would be the fix if a player asks. |
+
+---
+
+## What three rounds changed
+
+- **Pacing:** bot turns went from 12 s to about 6 s. The host stopped narrating plain spaces. Repeat cutscenes are short. The three longest ordinary minigames were cut from 36 to 59 s down to 24 to 27 s.
+- **Readability:** drawn icons for every special space and every item. Bigger captions and name labels. Wider casts with big groups. A next-turn arrow. A results board that fits its list.
+- **Room settings (admin page, or H and C on the TV):** hide the room code, lock the room, calm mode, long timers, a word filter for names, shouts and written answers, and a tick list of minigames.
+- **Voice:** new bot answers, host lines that name the winner and the loser, three prompts about the show's own cast.
+- **Honesty:** the README says how the game was made.
+- **Phones:** your blob on your waiting screen, shapes on the Copy Blob pads, 44 px minimum buttons.
+
+## Still open after three rounds
+
+1. A real playtest. Nothing in this file replaces one.
+2. Fake applause: needs one free crowd recording.
+3. Audience mode for people beyond the 8 seats.
+4. Each row minigame getting staging of its own.
+5. The name.

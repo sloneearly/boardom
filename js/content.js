@@ -119,4 +119,13 @@ export const BOT_QUIPS = [
   'I was told there would be coins',
 ];
 
+// {win} is the winner's name, {lose} is whoever came last.
+export const MG_NAMED_LINES = [
+  '{win} takes it. {lose}, we need to talk.',
+  '{win} wins. {lose} was also there.',
+  'A star is born. It is {win}. Sorry, {lose}.',
+  '{lose} made {win} look good. Team effort.',
+  '{win}! And in last place, with dignity: {lose}.',
+  'Somebody check {win} for cheating. Nobody check {lose}.',
+];
 export const MG_RESULT_LINES = ['What a performance. From some of you.', 'Incredible. Truly. Barely.', 'I have seen enough.', 'The crowd goes wild.', ''];

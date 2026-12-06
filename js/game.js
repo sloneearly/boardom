@@ -5,11 +5,11 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12051752';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12051752';
-import * as B from './board.js?v=12051752';
-import { MINIGAMES } from './minigames.js?v=12051752';
-import { blocked } from './words.js?v=12051752';
+import * as C from './content.js?v=12051832';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12051832';
+import * as B from './board.js?v=12051832';
+import { MINIGAMES } from './minigames.js?v=12051832';
+import { blocked } from './words.js?v=12051832';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -63,13 +63,14 @@ export const CUT_MS = 4800;
 //   hide: keep the room code off the TV.   calm: no screen shake or flashes, on the TV and on phones.
 //   talk: what typed text may reach the TV: 'open', 'mod' (hateful words blocked), 'strict' (swearing too), 'off' (no shouts).
 //   slow: every question waits longer for an answer (stream delay, slow thumbs).
+//   lock: nobody new can join (people already in can still come back).
 //   off: minigames that never get picked.
 const OPTS_KEY = 'boardom_opts';
-export const opts = { hide: false, calm: false, slow: false, talk: 'mod', off: [] };
+export const opts = { hide: false, calm: false, slow: false, lock: false, talk: 'mod', off: [] };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch (e) {}
 if (!Array.isArray(opts.off)) opts.off = [];
 export function setOpt(k, v) {
-  if (k === 'hide' || k === 'calm' || k === 'slow') opts[k] = !!v;
+  if (k === 'hide' || k === 'calm' || k === 'slow' || k === 'lock') opts[k] = !!v;
   else if (k === 'talk' && ['open', 'mod', 'strict', 'off'].includes(v)) opts.talk = v;
   else if (k === 'off' && Array.isArray(v)) opts.off = v.filter((id) => MINIGAMES.some((m) => m.id === id)).slice(0, MINIGAMES.length - 3);
   else return;
@@ -373,6 +374,7 @@ function onConn(conn) {
         if (seat) return attach(seat);
         return conn.send({ type: 'need_join', inProgress: true });
       }
+      if (opts.lock) return conn.send({ type: 'error', msg: 'This room is locked. Ask the host to let you in.' });
       if (G.players.length >= MAX_PLAYERS) return conn.send({ type: 'error', msg: 'Room is full (8 max). Heckle from the couch.' });
       if (G.players.some((q) => q.name === name)) name = (name.slice(0, 10) + ' ' + (G.players.length + 1)).slice(0, 12);
       const p = makePlayer(name);
@@ -1030,7 +1032,10 @@ async function runMinigame(o = {}) {
   G.phase = 'mg_results'; G.mg.resultsAt = gnow(); G.mg.paid = false;
   // The winners get their moment first. The coins come after.
   fx('win', { none: !tops.length }); sfx(tops.length ? 'fanfare' : 'sad');
-  say(!tops.length ? 'Nobody wins. Impressive, in a way.' : o.duel ? '' : pick(C.MG_RESULT_LINES));
+  // The host talks about the people in the room, by name: the winner, or whoever came last.
+  const winner = tops.length === 1 ? byId(tops[0]) : null, lastR = G.mg.results[G.mg.results.length - 1], loser = lastR && !tops.includes(lastR.pid) && ps.length > 2 ? byId(lastR.pid) : null;
+  const named = winner && loser && Math.random() < 0.6 ? fmt(pick(C.MG_NAMED_LINES), { win: winner.name, lose: loser.name }) : null;
+  say(!tops.length ? 'Nobody wins. Impressive, in a way.' : o.duel ? '' : named || pick(C.MG_RESULT_LINES));
   for (const p of ps) setView(p, bigView(tops.includes(p.id) ? 'YOU WIN!' : tops.length ? 'Not this time.' : 'Oof.'));
   await sleep(3200, true);
   G.mg.paid = true;

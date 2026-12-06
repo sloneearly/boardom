@@ -10,9 +10,9 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12051752';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12051752';
-import * as OPS from './ops.js?v=12051752';
+import * as C from './content.js?v=12051832';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12051832';
+import * as OPS from './ops.js?v=12051832';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -177,7 +177,7 @@ export const MINIGAMES = [
     id: 'math', name: 'CLASH OF CALCULATIONS', tag: 'BRAINS', color: '#3fb0a8', duel: true,
     desc: ['Math questions. Answer on your phone.', 'Fastest correct answer gets 3 points, other correct answers get 2.', 'Wrong answers lose a point. Math is brutal.'],
     async run(d, ps, o) {
-      const total = o.practice ? 1 : 5;
+      const total = o.practice ? 1 : 4;
       d.points = zero(ps); d.total = total;
       for (let q = 1; q <= total; q++) {
         const a = 2 + rand(12), b = 2 + rand(12);
@@ -188,8 +188,8 @@ export const MINIGAMES = [
         const opts = shuffle([...set]).map((v) => ({ id: String(v), label: String(v) }));
         d.q = q; d.question = `${a} ${op} ${b}`; d.answer = null; d.correct = [];
         const order = [];
-        await Promise.all(ps.map((p) => ask(p, { screen: 'choice', prompt: `${a} ${op} ${b} = ?`, options: opts, grid: true }, 9000, null,
-          () => ({ delay: 1500 + Math.random() * 4500, value: Math.random() < 0.7 ? String(ans) : pick(opts).id })).then((v) => {
+        await Promise.all(ps.map((p) => ask(p, { screen: 'choice', prompt: `${a} ${op} ${b} = ?`, options: opts, grid: true }, 8000, null,
+          () => ({ delay: 1500 + Math.random() * 3800, value: Math.random() < 0.7 ? String(ans) : pick(opts).id })).then((v) => {
           if (v !== null) order.push({ id: p.id, ok: Number(v) === ans });
         })));
         let first = true;
@@ -299,7 +299,7 @@ export const MINIGAMES = [
     async run(d, ps, o) {
       d.alive = ps.map((p) => p.id); d.out = {}; d.round = 0; d.seq = []; d.lit = -1; d.state = 'show'; d.prog = {};
       const survived = zero(ps);
-      const rounds = o.practice ? 1 : 6;
+      const rounds = o.practice ? 1 : 4; // 3, 4, 5 and 6 pads. Longer than that and the people who are out sit too long
       let seq = [rand(4), rand(4)];
       for (let r = 1; r <= rounds && d.alive.length > (ps.length > 1 ? 1 : 0); r++) {
         seq = [...seq, rand(4)]; d.seq = seq; d.round = r; d.state = 'show'; d.prog = {}; d.failed = [];
@@ -318,8 +318,8 @@ export const MINIGAMES = [
         };
         onInput((p, m) => { if (m.type === 'pad') press(p, Number(m.i)); });
         for (const p of alive) setView(p, { screen: 'pads', round: r, len: seq.length });
-        const bots = alive.filter((p) => p.bot).map((p) => ({ p, next: 500 + rand(500), wrongAt: Math.random() < 0.1 + r * 0.04 ? rand(seq.length) : -1 }));
-        const limit = 3500 + seq.length * 1300;
+        const bots = alive.filter((p) => p.bot).map((p) => ({ p, next: 500 + rand(500), wrongAt: Math.random() < 0.12 + r * 0.08 ? rand(seq.length) : -1 }));
+        const limit = 3000 + seq.length * 1100;
         d.left = limit; d.duration = limit;
         await tick(limit, (dt, el) => {
           d.left = limit - el;
@@ -390,14 +390,14 @@ export const MINIGAMES = [
         const alive = () => ps.filter((p) => d.alive.includes(p.id));
         d.round = r; d.boom = null; d.heat = 0; d.passes = 0;
         let holder = pick(alive()); d.holder = holder.id;
-        const fuse = 5500 + Math.random() * 8500, start = gnow();
+        const fuse = 4500 + Math.random() * 6500, start = gnow();
         const elapsed = () => (gnow() - start) / SPEED;
         say(r === 1 ? `${holder.name} has the pot. Pass it!` : 'A fresh pot! Even hotter.');
         while (elapsed() < fuse) {
           const others = alive().filter((p) => p !== holder);
           for (const p of others) if (!p.pending) setView(p, waitView('Pray the pot does not come to you.'));
           const left = fuse - elapsed();
-          d.heat = Math.min(1, elapsed() / 14000);
+          d.heat = Math.min(1, elapsed() / 11000);
           const v = await ask(holder, { screen: 'choice', prompt: 'YOU HAVE THE SOUP! Pass it to:', options: others.map((x) => ({ id: x.id, label: x.name })), grid: others.length > 3, vibrate: true }, left, null,
             () => ({ delay: 450 + rand(900), value: pick(others).id }));
           if (v === null) break; // still holding it when it boiled over
