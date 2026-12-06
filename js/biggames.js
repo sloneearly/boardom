@@ -1,12 +1,18 @@
 // BOARDOM big minigames: real-time games that last about a minute.
 // The TV runs the whole game and draws it (tv_big.js). Every phone is a gamepad: one thumb stick and one button.
 // In the ready-up lobby (o.lobby) the game runs with nothing at stake until o.done() says everyone is ready.
-import { tick, sleep, sfx, setView, onInput, cast } from './game.js?v=12061229';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12061321';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };
+const one = (a) => a[Math.floor(Math.random() * a.length)];
+// A player who is out gets the heckle buttons instead of a dead gamepad.
+const bench = (p, msg) => { if (!p.bot) setView(p, waitView(msg)); };
+// The host chips in during a big game, but never more than once every few seconds.
+let lastSaid = 0;
+const quip = (line) => { const n = Date.now(); if (n - lastSaid < 3500) return; lastSaid = n; say(line); };
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 
 // Turns every phone into a gamepad and returns the live input for each player.
@@ -22,7 +28,9 @@ function pads(ps, view, o) {
     if (m.a && !s.a) s.hit = true;
     s.a = !!m.a;
   });
-  ps.forEach((p) => setView(p, { screen: 'gp', ready: !!o.lobby, ...view }));
+  const v = { screen: 'gp', ready: !!o.lobby, lobbyMs: o.lobby ? (o.dur || 0) * SPEED : 0, ...view };
+  ps.forEach((p) => setView(p, v));
+  I.$show = (p) => setView(p, v); // puts the gamepad back after a player was out
   return I;
 }
 // Runs step() in small slices so fast test speeds do not make blobs tunnel through things.
@@ -36,18 +44,18 @@ const bumper = {
   desc: ['Shove everyone else off the plate.', 'The thumb stick moves you. DASH hits hard.', 'The plate shrinks. Last blob on it wins the round.'],
   async run(d, ps, o) {
     const { CX, CY, R0, R1, RAD } = BUMP, rounds = o.lobby || o.practice ? 1 : 2, roundMs = lenOf(o, 32000, 20000);
-    const I = pads(ps, { title: 'BUMPER BLOBS', btn: 'DASH' }, o), P = d.pl = {}, pts = d.pts = zero(ps);
+    const I = pads(ps, { title: 'BUMPER BLOBS', btn: 'DASH' }, o), P = d.pl = {}, pts = d.pts = zero(ps), life = zero(ps); // life: time on the plate, breaks ties
     d.rounds = rounds; d.duration = roundMs; d.lobby = !!o.lobby;
     let lastHit = -999, now = 0;
     const place = (p, i, r) => { const a = (i / ps.length) * Math.PI * 2 + r * 0.7, q = R0 * 0.62; P[p.id] = { x: CX + Math.cos(a) * q, y: CY + Math.sin(a) * q, vx: 0, vy: 0, out: 0, cd: 0, dash: 0, fx: -Math.cos(a), fy: -Math.sin(a), ai: p.bot ? { t: 0, jx: 0, jy: 0, mean: 0.5 + Math.random() * 0.5 } : null }; };
     for (let r = 0; r < rounds; r++) {
       d.round = r + 1; d.R = R0; d.left = roundMs; let outN = 0;
-      ps.forEach((p, i) => place(p, i, r));
+      ps.forEach((p, i) => { place(p, i, r); if (r > 0) I.$show(p); tell(p, { off: 0, msg: 'Round ' + (r + 1) }); });
       if (r > 0) { d.msg = 'ROUND ' + (r + 1); sfx('round'); await sleep(1700, true); d.msg = ''; }
       const step = (dt) => {
         for (const p of ps) {
           const s = P[p.id];
-          if (s.out) { s.out += dt; if (o.lobby && s.out > 1.6) place(p, ps.indexOf(p), Math.random() * 9); continue; }
+          if (s.out) { s.out += dt; if (o.lobby && s.out > 1.6) { place(p, ps.indexOf(p), Math.random() * 9); tell(p, { off: 0, msg: 'Back on the plate.' }); } continue; }
           let ix = 0, iy = 0, press = false;
           if (s.ai) {
             const ai = s.ai, dc = Math.hypot(s.x - CX, s.y - CY);
@@ -75,8 +83,8 @@ const bumper = {
         }
         for (const p of ps) {
           const s = P[p.id]; if (s.out || Math.hypot(s.x - CX, s.y - CY) <= d.R + 4) continue;
-          s.out = 0.001; sfx('gulp'); tell(p, { msg: o.lobby ? 'SPLASH! Back in a second.' : 'SPLASH! You are out.', buzz: [80, 40, 120], flash: '#e8553a' });
-          if (!o.lobby) pts[p.id] += outN++;
+          s.out = 0.001; sfx('gulp'); tell(p, { off: 1, msg: o.lobby ? 'SPLASH! Back in a second.' : 'SPLASH! Out until the next round.', buzz: [80, 40, 120], flash: '#e8553a' });
+          if (!o.lobby) { pts[p.id] += outN++; life[p.id] += now; bench(p, 'SPLASH! Heckle them until the next round.'); quip(one([`${p.name} is in the soup.`, `Goodbye, ${p.name}.`, `${p.name} slid right off.`, `And ${p.name} is garnish.`])); }
         }
       };
       await tick(roundMs, (dt, el) => {
@@ -88,12 +96,12 @@ const bumper = {
       if (!o.lobby) {
         // anyone still on the plate: the closer to the middle, the better
         const alive = ps.filter((p) => !P[p.id].out).sort((a, b) => Math.hypot(P[b.id].x - CX, P[b.id].y - CY) - Math.hypot(P[a.id].x - CX, P[a.id].y - CY));
-        for (const p of alive) pts[p.id] += outN++;
+        for (const p of alive) { pts[p.id] += outN++; life[p.id] += roundMs; }
         d.msg = alive.length === 1 ? alive[0].name + ' HOLDS THE PLATE' : 'TIME'; sfx('whistle'); await sleep(1500, true); d.msg = '';
       }
     }
     onInput(null);
-    return { scores: { ...pts }, labels: labelsOf(ps, (p) => `${pts[p.id]} pt${pts[p.id] === 1 ? '' : 's'}`) };
+    return { scores: Object.fromEntries(ps.map((p) => [p.id, pts[p.id] * 1e6 + life[p.id]])), labels: labelsOf(ps, (p) => `${pts[p.id]} pt${pts[p.id] === 1 ? '' : 's'}, ${Math.round(life[p.id] / 1000)} s on the plate`) };
   },
 };
 
@@ -138,7 +146,8 @@ const paint = {
       canT -= dt; if (canT <= 0 && d.cans.length < 3) { canT = 4.5; d.cans.push({ x: 40 + Math.random() * (W - 80), y: 40 + Math.random() * (H - 80) }); sfx('pick'); }
       cntT -= dt; if (cntT <= 0) { cntT = 0.2; const c = ps.map(() => 0); for (const g of grid) if (g >= 0) c[g]++; d.count = c; }
     };
-    await tick(dur, (dt, el) => { now = el; d.now = el; d.left = dur - el; sliced(dt, step); return o.lobby && o.done(); }, 16);
+    let warned = false;
+    await tick(dur, (dt, el) => { now = el; d.now = el; d.left = dur - el; sliced(dt, step); if (!o.lobby && !warned && dur - el < 10000) { warned = true; sfx('tick'); quip('Ten seconds. Paint faster.'); } return o.lobby && o.done(); }, 16);
     onInput(null);
     const c = ps.map(() => 0); for (const g of grid) if (g >= 0) c[g]++;
     return { scores: Object.fromEntries(ps.map((p, i) => [p.id, c[i]])), labels: Object.fromEntries(ps.map((p, i) => [p.id, Math.round(c[i] / grid.length * 100) + '% of the floor'])) };
@@ -169,7 +178,7 @@ const derby = {
       const idx = N - 3 - Math.floor(i / 2) * 3, [x, y] = at(idx), [x2, y2] = at(idx + 1), h = Math.atan2(y2 - y, x2 - x), side = (i % 2 ? 1 : -1) * 17;
       P[p.id] = { x: x - Math.sin(h) * side, y: y + Math.cos(h) * side, h, v: 0, idx, prog: idx - N, boosts: 3, boost: 0, spin: 0, off: false, fin: 0, ai: p.bot ? { skill: 0.8 + Math.random() * 0.16, lane: (Math.random() - 0.5) * 34, t: 0 } : null };
     });
-    let firstFin = 0, now = 0;
+    let firstFin = 0, now = 0, lastLap = false;
     const step = (dt) => {
       for (const p of ps) {
         const s = P[p.id]; let ix = 0, iy = 0, press = false;
@@ -193,7 +202,8 @@ const derby = {
         s.prog += best - s.idx; s.idx = ((best % N) + N) % N; s.off = bd > HW + 4;
         if (!s.spin && !s.fin) for (const k of TRACK.slicks) { const [x, y] = at(k); if (Math.hypot(x - s.x, y - s.y) < 20) { s.spin = 0.7; sfx('bad'); tell(p, { msg: 'OIL!', buzz: [40, 40, 40] }); } }
         if (s.boost <= 0.2 && !s.fin) for (const k of TRACK.pads) { const [x, y] = at(k); if (Math.hypot(x - s.x, y - s.y) < 26) { s.boost = 0.9; sfx('pick'); } }
-        if (!o.lobby && !o.practice && !s.fin && s.prog >= LAPS * N) { s.fin = now; if (!firstFin) firstFin = now; sfx(firstFin === now ? 'fanfare' : 'coin'); tell(p, { msg: 'FINISHED!', buzz: [60, 40, 120], flash: '#ffe08a' }); }
+        if (!o.lobby && !o.practice && !lastLap && s.prog >= (LAPS - 1) * N) { lastLap = true; sfx('round'); quip(`Last lap. ${p.name} leads.`); }
+        if (!o.lobby && !o.practice && !s.fin && s.prog >= LAPS * N) { s.fin = now; if (!firstFin) { firstFin = now; quip(`${p.name} takes the flag!`); } sfx(firstFin === now ? 'fanfare' : 'coin'); tell(p, { msg: 'FINISHED!', buzz: [60, 40, 120], flash: '#ffe08a' }); }
       }
       for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
         const a = P[ps[i].id], b = P[ps[j].id], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy); if (dd >= 30 || dd < 0.01) continue;
@@ -256,7 +266,7 @@ const flood = {
             if (ai.tx != null) { const dx = ai.tx - s.x; ix = clamp(dx / 30, -1, 1); ai.wait -= dt; if (Math.abs(dx) < 8 && ai.wait <= 0) { press = true; ai.air = ai.goal; ai.tx = null; } }
             else if (still) ix = Math.sin(now / 700 + s.x) * 0.6;
           } else if (ai.air) ix = clamp((clamp(s.x, ai.air[0], ai.air[1]) - s.x) / 20, -1, 1);
-        } else { const inp = I[p.id]; ix = inp.x; press = inp.hit || inp.a; inp.hit = false; }
+        } else { const inp = I[p.id]; ix = inp.x; press = inp.hit || inp.a || inp.y < -0.62; inp.hit = false; } // flicking the stick up jumps too, so one thumb can play
         if (s.stun > 0) { ix *= 0.3; press = false; }
         if (Math.abs(ix) > 0.15) s.face = ix > 0 ? 1 : -1;
         s.x = clamp(s.x + ix * 245 * dt, 16, W - 16);
@@ -266,7 +276,7 @@ const flood = {
           if (s.vh <= 0) for (let r = Math.floor(s.h / ROW); r >= Math.max(0, Math.ceil(nh / ROW)); r--) { if (shelves(r, still).some(([a, b]) => s.x >= a - 10 && s.x <= b + 10)) { s.h = r * ROW; s.vh = 0; s.ground = true; break; } }
           if (!s.ground) s.h = nh;
         }
-        if (s.h < d.soup - 4) { s.out = now || 1; sfx('gulp'); tell(p, { msg: 'SOUPED! You are out.', buzz: [80, 40, 160], flash: '#f0902a' }); }
+        if (s.h < d.soup - 4) { s.out = now || 1; sfx('gulp'); tell(p, { off: 1, msg: 'SOUPED! You are out.', buzz: [80, 40, 160], flash: '#f0902a' }); if (!still) { bench(p, 'SOUPED! Heckle the dry ones.'); const left = alive.filter((q) => !P[q.id].out).length; quip(left === 2 ? `${p.name} is soup. Two blobs left.` : one([`${p.name} is soup now.`, `${p.name} went for a swim.`, `One less blob. Bye, ${p.name}.`])); } }
       }
       // bonk: land on a rival's head and they get squashed for a moment
       for (const p of alive) for (const q of alive) {

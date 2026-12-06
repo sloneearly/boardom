@@ -3,14 +3,14 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12061229';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12061229';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12061229';
-import { drawBoard, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx } from './tv_board.js?v=12061229';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12061229';
-import * as A from './audio.js?v=12061229';
-import * as FX from './fx.js?v=12061229';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12061229';
+import * as Game from './game.js?v=12061321';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12061321';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12061321';
+import { drawBoard, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx } from './tv_board.js?v=12061321';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12061321';
+import * as A from './audio.js?v=12061321';
+import * as FX from './fx.js?v=12061321';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12061321';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -142,6 +142,14 @@ function drawTopBar() {
   panel(20, 12, 200, 40, CREAM, 4);
   txt(`TURN ${Math.max(1, Math.min(S.turn, S.maxTurns))} / ${S.maxTurns}`, 120, 33, 22, INK, 'center');
   if (S.frenzy) { panel(236, 12, 150, 40, '#d9463b', 5); txt('DOUBLE!', 311, 33, 18, '#fff', 'center'); }
+  // who is holding money from betting on themselves. Everybody should know who Security is after.
+  const dirty = S.phase === 'board' ? S.players.filter((p) => p.dirty > 0) : [];
+  if (dirty.length) {
+    const s = 'DIRTY MONEY: ' + dirty.map((p) => `${p.name} ${p.dirty}`).join('   '), x0 = S.frenzy ? 400 : 236;
+    font(18); const w = Math.min(860 - x0 - 60, ctx.measureText(s).width + 28);
+    quiet(() => { wobRect(x0, 13, w, 38, 77, 1.5); fillStroke('#2a160c', 0); });
+    txtFit(s, x0 + 14, 33, w - 28, 18, '#ff9a8a');
+  }
   // steps left: the die flies up here after a roll
   if (S.phase === 'board' && S.dice > 0 && !S.wheel && !FX.diceBusy()) {
     FX.setTarget('steps', S.dice);

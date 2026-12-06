@@ -25,6 +25,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 2.5 | The feel pass: sound and talking noises, shake, particles, banners, a stage curtain, dice you roll on your phone, minigame sets with cutscenes, slower pacing, less text, shout box | **Done** |
 | 3 | The big games. Inebriated Steering and Blob Ops (first-person shooter) are **in**. Real recorded sound and music are **in**. Next: Hosto Kaiju, real-time TV games (Bumper Blobs, Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party), Three.js | In progress |
 | 3.1 | Three rounds of harsh reviews by six personas (`REVIEWERS.md`, `REVIEWS.md`): quicker bots, quieter host, icons for spaces and items, room settings for streams and accessibility, shorter long minigames, host lines that name players | **Done** |
+| 3.2 | Slone's own playtest notes, all twelve: casino board with a new route (`js/board.js`), four big minigames on the TV with the phone as a gamepad (`js/biggames.js`), a warm-up screen before big games, bets on yourself and Security, lucky boxes, the slot-style event list, roaming dice, the Blob Ops gun and scope, cannon flight, tongues. Then two more review rounds. **Done.** |
 
 ## What milestone 1 built
 
@@ -128,6 +129,19 @@ What it taught, for next time:
 - **The host is the hook.** He should talk less about what the screen already shows and more about the people in the room.
 - **Say how it was made.** The README now does.
 - **A persona review is not a playtest.** It found real things. It cannot find what is fun.
+
+## The playtest notes pass (milestone 3.2)
+
+Slone played a solo session with bots and wrote twelve notes. All twelve were built. The big calls:
+
+- **Pacing.** The note: too fast to follow, but faster than Mario Party is still the goal. Mario Party footage could not be watched from here, so the target comes from written sources: a 20-turn Mario Party game runs about an hour with four players (about 3 minutes a round), Super Mario Party about 6 minutes a round, and most Mario Party minigames last about 30 seconds. BOARDOM now runs about 2 minutes a round with four players: turns of 6 to 12 s for bots and 12 to 18 s for people, and a minigame block of 30 to 90 s. What was slowed: the dice (the phone rolls for about 2 s, then the TV), each step, the pause after landing, and the gap between turns. What was not slowed: waiting on bots to make choices.
+- **Minigames.** The note: small games made it feel like a browser toy, and Blob Ops is the model. Four big games were added, all played on the TV with the phone as a gamepad (stick plus one button): Bumper Blobs, Paint the Set, Blob Derby, Soup's Up. The picker now weights big games 3, mid-size 1, small 0.5, opens every show with a big one, and never plays two games that are not big in a row. Duels only use short games.
+- **Warm-up.** Big games skip the how-to card. The game runs with nothing at stake, the TV shows it in a frame beside the controls and a ready list, and it starts when everyone taps READY. 45 s at most the first time, 20 s after, 10 s once more than half the people are ready.
+- **Board.** Same theme, new route and new look. The Strip is the outer loop of 32 spaces. High Roller Row crosses it left to right and the Alley top to bottom, meeting at a roulette table that is also the Wheel space. The VIP Balcony is a raised walkway over the back half. Six forks, up from four. Everything that stands up (props, players, the balcony) is drawn back to front in one sorted list, which is also what fixed the cannon being drawn under the tiles.
+- **Betting on yourself.** Pays 6 where a normal bet pays 3. The winnings are tracked as dirty money and listed on the TV. Landing on Security (three spaces, plus one random event) starts a lie detector on your phone: stop the needle in the green or the dirty money goes to the Bank.
+- **Slot list and lucky box.** Random events and free items are shown as a list with a highlight that runs down it and stops. The list is the real draw. The lucky box is a bar that fills and empties on the phone; the tap position sets the payout.
+
+Things to watch in the next real playtest, because they are first guesses: whether High Roller Row and the Alley are worth taking, the self-bet payout against the Security odds, the plate size and dash strength in Bumper Blobs, the soup speed in Soup's Up, lap count and speed in Blob Derby, and whether thumb stick lag over the relay route is acceptable.
 
 ## How Blob Ops works (milestone 3)
 
@@ -239,3 +253,8 @@ Board moves to Three.js with a tilted camera. Characters and props stay as hand-
 - Did soups feel too rare or too easy?
 - Were any phone screens confusing?
 - What did people yell at the TV?
+- New in 3.2: did the stick and button feel responsive in Bumper Blobs, Paint the Set, Blob Derby and Soup's Up? On which phones and networks did they lag?
+- Did anyone take High Roller Row, the Alley or the VIP Balcony on purpose? Was it worth it?
+- Did people bet on themselves? Did Security ever catch anyone?
+- Was the warm-up before big games welcome or in the way?
+- Did the dice, the event list and the lucky box feel like a moment, or like a wait?

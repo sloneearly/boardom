@@ -5,11 +5,11 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12061229';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12061229';
-import * as B from './board.js?v=12061229';
-import { MINIGAMES } from './minigames.js?v=12061229';
-import { blocked } from './words.js?v=12061229';
+import * as C from './content.js?v=12061321';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12061321';
+import * as B from './board.js?v=12061321';
+import { MINIGAMES } from './minigames.js?v=12061321';
+import { blocked } from './words.js?v=12061321';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -221,7 +221,7 @@ export function ask(p, view, timeoutMs, def, bot, soft) {
       if (p.bot) {
         if (botAt == null) {
           const b = (bot && bot()) || {};
-          botAt = n + (b.delay != null ? b.delay : 900 + Math.random() * 1300) * SPEED;
+          botAt = n + (b.delay != null ? b.delay : G.phase === 'board' ? 500 + Math.random() * 700 : 900 + Math.random() * 1300) * SPEED; // bots do not dither on the board
           botVal = 'value' in b ? b.value : autoAnswer(view, getDef);
         }
         if (n >= botAt) return fin(botVal);
@@ -805,7 +805,7 @@ async function landOn(p) {
     if (plain && Math.random() > (p.bot ? 0.1 : 0.3)) { say(''); await sleep(p.bot ? 800 : 1300, true); } // the coins already said it
     else { say(line); await sleep(1500); }
   };
-  if (t === 'U' || (t === 'B' && Math.random() < 0.12)) await luckyBox(p); // a lucky box sometimes pops up on a blue space too
+  if (t === 'U' || (t === 'B' && Math.random() < 0.06)) await luckyBox(p); // a lucky box sometimes pops up on a blue space too
   else if (t === 'C') await security(p);
   else if (t === 'B' || t === 'S' || t === 'X') await gain(3 * mult, fmt(pick(C.BLUE_LINES), { n: 3 * mult }), true);
   else if (t === 'G') await gain(8 * mult, `Gold space! +${8 * mult} coins. The view is nice up here.`);
@@ -876,7 +876,7 @@ async function wheel(p) {
 // VS space: pick a rival, both put coins in the pot, and a minigame decides who takes it.
 async function duel(p) {
   const others = G.players.filter((q) => q !== p && q.coins > 0);
-  const duelGames = MINIGAMES.filter((m) => m.duel);
+  const duelGames = MINIGAMES.filter((m) => m.duel && !m.big && m.id !== 'steer' && !opts.off.includes(m.id)); // a duel stops the turn order, so it is always a short game
   if (!others.length || p.coins < 1 || !duelGames.length) { addCoins(p, 3); sfx('coin'); say('Nobody to duel. Have 3 coins.'); await sleep(1500); return; }
   say('DUEL! Pick a victim.'); sfx('event');
   const pid = await ask(p, { screen: 'choice', prompt: 'DUEL WHO?', options: others.map((o) => ({ id: o.id, label: o.name, sub: `${o.coins} coins` })), grid: others.length > 4, vibrate: true }, 12000, () => pick(others).id,
@@ -931,20 +931,22 @@ async function randomEvent(p) {
   sfx('event');
   say(`${p.name} landed on a ? space...`);
   await sleep(1100);
-  const total = EVENTS.reduce((s, e) => s + e.w, 0);
-  let r = Math.random() * total, ev = EVENTS[0];
-  for (const e of EVENTS) { r -= e.w; if (r <= 0) { ev = e; break; } }
-  const list = shuffle([ev, ...shuffle(EVENTS.filter((e) => e !== ev)).slice(0, 4)]);
+  // Five events go on the list (likelier ones get on it more often), then one of those five is drawn.
+  // So what the TV shows is the real draw, not a winner hidden among decoys.
+  const draw = (pool) => { let r = Math.random() * pool.reduce((s, e) => s + e.w, 0); for (const e of pool) { r -= e.w; if (r <= 0) return e; } return pool[0]; };
+  const list = []; while (list.length < 5) list.push(draw(EVENTS.filter((e) => !list.includes(e))));
+  const ev = draw(list);
   await slotPick(p, 'WHAT HAPPENS?', list.map((e) => e.label), list.indexOf(ev));
   await ev.run(p);
   await sleep(2400);
 }
 // A lucky box: a bar fills and empties fast on your phone. Tap when it is full for the most coins.
 async function luckyBox(p) {
-  G.show = { kind: 'lucky', pid: p.id, t0: gnow(), val: null }; sfx('event');
+  const period = 950 * (opts.slow ? 1.6 : 1); // long timers also slow the bar
+  G.show = { kind: 'lucky', pid: p.id, t0: gnow(), val: null, period }; sfx('event');
   say('LUCKY BOX! Hit it when the bar is full.');
   await sleep(900, true);
-  const v = await ask(p, { screen: 'timing', mode: 'fill', title: 'LUCKY BOX', sub: 'Tap when the bar is FULL', period: 950, vibrate: true }, 9000, 0.25, () => ({ delay: 1200 + rand(1600), value: Math.min(1, Math.abs(gauss()) * 0.3 + Math.random() * 0.7) }));
+  const v = await ask(p, { screen: 'timing', mode: 'fill', title: 'LUCKY BOX', sub: 'Tap when the bar is FULL', period, vibrate: true }, 9000, 0.25, () => ({ delay: 1200 + rand(1600), value: Math.min(1, Math.abs(gauss()) * 0.3 + Math.random() * 0.7) }));
   const pos = Math.max(0, Math.min(1, Number(v) || 0)), n = (pos >= 0.94 ? 20 : 2 + Math.round(pos * 12)) * (G.frenzy ? 2 : 1);
   G.show.val = n; fx('reveal'); addCoins(p, n); sfx(pos >= 0.94 ? 'soup' : 'coin');
   say(pos >= 0.94 ? `JACKPOT! ${n} coins. Show-off.` : pos < 0.3 ? `${n} coins. That was a weak hit.` : `${n} coins out of the box.`);
@@ -959,7 +961,7 @@ async function security(p) {
   G.show = { kind: 'check', pid: p.id, amount, t0: gnow(), res: null };
   say(`SECURITY CHECK! ${p.name} has ${amount} coins from illegal bets.`);
   await sleep(2400);
-  const v = await ask(p, { screen: 'timing', mode: 'needle', title: 'LIE DETECTOR', sub: 'Stop the needle in the GREEN', zone: [0.39, 0.61], period: 760, vibrate: true }, 9000, 0, () => ({ delay: 1000 + rand(1500), value: Math.random() < 0.5 ? 0.5 : 0.85 }));
+  const v = await ask(p, { screen: 'timing', mode: 'needle', title: 'LIE DETECTOR', sub: 'Stop the needle in the GREEN', zone: [0.39, 0.61], period: 760 * (opts.slow ? 1.6 : 1), vibrate: true }, 9000, 0, () => ({ delay: 1000 + rand(1500), value: Math.random() < 0.5 ? 0.5 : 0.85 }));
   const pass = Number(v) >= 0.39 && Number(v) <= 0.61;
   G.show.res = pass ? 'CLEAN' : 'BUSTED'; fx('reveal');
   if (pass) { sfx('coin'); say(`The needle says ${p.name} is honest. The needle is wrong. The money is clean now.`); }
@@ -1000,7 +1002,7 @@ function payByRank(scores, higherBetter = true) {
   return deltas;
 }
 // Games that ask for the same thing from your thumbs. The picker avoids two from one family in a row.
-const FAMILY = { mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains' };
+const FAMILY = { mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains', favorite: 'pick', hotsoup: 'pick' };
 let lastFam = null;
 // How big a game is. Big ones last about a minute and need real play. Small ones are one or two taps.
 const SMALL_TAGS = ['SIMPLE', 'LUCK', 'PURE NONSENSE', 'FUNNY'];
@@ -1018,9 +1020,9 @@ function nextMinigame(n) {
   const bigs = ok.filter((m) => sizeOf(m) === 'big');
   if (bigs.length && !G.b.seen.some((id) => bigs.some((m) => m.id === id)) && (G.turn <= 1 || G.turn >= Math.ceil(G.maxTurns / 2))) return took(pick(bigs));
   // Otherwise a weighted draw: big games most often, nothing that was on in the last few rounds,
-  // never the same kind of game twice running, and never two small ones back to back.
+  // never the same kind of game twice running, and after any game that is not big the next one is big.
   const recent = G.bag.slice(-Math.min(7, Math.max(0, ok.length - 3)));
-  let pool = ok.filter((m) => !recent.includes(m.id) && (FAMILY[m.id] || m.id) !== lastFam && !(lastSize === 'small' && sizeOf(m) === 'small'));
+  let pool = ok.filter((m) => !recent.includes(m.id) && (FAMILY[m.id] || m.id) !== lastFam && !(lastSize && lastSize !== 'big' && sizeOf(m) !== 'big'));
   if (!pool.length) pool = ok.filter((m) => !recent.includes(m.id));
   if (!pool.length) pool = ok;
   let r = Math.random() * pool.reduce((s, m) => s + SIZE_W[sizeOf(m)], 0);
@@ -1062,11 +1064,19 @@ async function runMinigame(o = {}) {
   if (mg.big) {
     // Big games get a warm-up instead of a how-to card: everyone plays with nothing at stake,
     // the TV lists the controls, and each player taps READY when they have the hang of it.
-    G.phase = 'mg_intro'; G.mg.practice = true; G.mg.lobby = { t0: gnow(), dur: LOBBY_MS };
-    const rdy = new Set(); let stop = false;
-    const ready = (p) => { if (stop || rdy.has(p.id) || !G.mg || !G.mg.lobby) return; rdy.add(p.id); p.ready = true; sfx('pick'); touch(); if (ps.every((q) => rdy.has(q.id))) stop = true; };
+    // It ends when everyone is ready. One slow player cannot hold the room: once more than half
+    // the people are ready the clock drops to 10 seconds, and a game seen before gets a shorter warm-up.
+    const lobbyMs = firstTime ? LOBBY_MS : 20000, lob = G.mg.lobby = { t0: gnow(), dur: lobbyMs, skip: false };
+    G.phase = 'mg_intro'; G.mg.practice = true;
+    const rdy = new Set(), people = ps.filter((p) => !p.bot); let stop = false, rushed = false;
+    const ready = (p) => {
+      if (stop || rdy.has(p.id) || !G.mg || !G.mg.lobby) return;
+      rdy.add(p.id); p.ready = true; sfx('pick'); touch();
+      if (ps.every((q) => rdy.has(q.id))) stop = true;
+      else if (!rushed && people.length > 1 && people.filter((q) => rdy.has(q.id)).length * 2 > people.length && lob.dur - (gnow() - lob.t0) / SPEED > 10000) { rushed = true; lob.t0 = gnow(); lob.dur = 10000; }
+    };
     for (const p of ps) if (p.bot) sleep(2600 + rand(3600), true).then(() => ready(p)).catch(() => {});
-    await mg.run(G.mg.data, ps, { practice: true, lobby: true, teams, ready, done: () => stop, dur: LOBBY_MS });
+    await mg.run(G.mg.data, ps, { practice: true, lobby: true, teams, ready, done: () => stop || lob.skip || (gnow() - lob.t0) / SPEED >= lob.dur, dur: lobbyMs });
     stop = true; G.mgInput = null;
     if (!G.b.seen.includes(mg.id)) G.b.seen.push(mg.id);
     G.mg.lobby = null; G.mg.data = {}; G.mg.practice = false;
@@ -1105,7 +1115,9 @@ async function runMinigame(o = {}) {
     const [a, b] = ps, sa = deltas[a.id] || 0, sb = deltas[b.id] || 0;
     deltas = { [a.id]: sa > sb ? o.duel.pot : sa === sb ? o.duel.pot / 2 : 0, [b.id]: sb > sa ? o.duel.pot : sa === sb ? o.duel.pot / 2 : 0 };
   }
-  G.mg.results = ps.map((p) => ({ pid: p.id, delta: deltas[p.id] || 0, label: (res.labels && res.labels[p.id]) || '' })).sort((a, b) => b.delta - a.delta);
+  // listed best first. Players on the same payout stay in the order they finished.
+  const rankOf = (pid) => (res.scores ? (res.scores[pid] || 0) * (res.higher !== false ? 1 : -1) : 0);
+  G.mg.results = ps.map((p) => ({ pid: p.id, delta: deltas[p.id] || 0, label: (res.labels && res.labels[p.id]) || '' })).sort((a, b) => b.delta - a.delta || rankOf(b.pid) - rankOf(a.pid));
   const best = Math.max(...G.mg.results.map((r) => r.delta));
   const tops = G.mg.results.filter((r) => r.delta === best && best > 0).map((r) => r.pid);
   G.mg.tops = tops;
@@ -1197,7 +1209,8 @@ function adminCmd(m) {
   switch (m.cmd) {
     case 'pause': setPaused(!!m.on); break;
     case 'opt': setOpt(m.k, m.v); break;
-    case 'skipwait': // answer every open question with its default, right now
+    case 'skipwait': // answer every open question with its default, right now. Also ends a warm-up.
+      if (G.mg && G.mg.lobby) G.mg.lobby.skip = true;
       for (const e of [...pendings]) if (!e.soft) e.fin(e.getDef());
       break;
     case 'skipstep': if (inGame() && G.step.kind !== 'end') { interrupt(); G.step = nextStep(G.step); runLoop(); } break;

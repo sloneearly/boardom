@@ -1,7 +1,7 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12061229';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12061229';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12061321';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12061321';
 
 const colorOf = (p) => charById(p.char).color;
 
@@ -42,11 +42,26 @@ function drawBumper(d, ps) {
 }
 
 // ---------------------------------------------------------------- PAINT THE SET: the floor is a grid of tiles
+// Eight small marks, one per player: bar, ring, cross, plus, upright bar, slash, box, vee. Adds to the current path.
+function mark(k, x, y) {
+  const s = 5;
+  if (k === 0) { ctx.moveTo(x - s, y); ctx.lineTo(x + s, y); }
+  else if (k === 1) { ctx.moveTo(x + s, y); ctx.arc(x, y, s, 0, Math.PI * 2); }
+  else if (k === 2) { ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s); }
+  else if (k === 3) { ctx.moveTo(x - s, y); ctx.lineTo(x + s, y); ctx.moveTo(x, y - s); ctx.lineTo(x, y + s); }
+  else if (k === 4) { ctx.moveTo(x, y - s); ctx.lineTo(x, y + s); }
+  else if (k === 5) { ctx.moveTo(x - s, y + s); ctx.lineTo(x + s, y - s); }
+  else if (k === 6) { ctx.rect(x - s + 1, y - s + 1, s * 2 - 2, s * 2 - 2); }
+  else { ctx.moveTo(x - s, y - s + 1); ctx.lineTo(x, y + s - 1); ctx.lineTo(x + s, y - s + 1); }
+}
 function drawPaint(d, ps) {
   const { COLS, ROWS, CELL, X0, Y0 } = PAINT, W = COLS * CELL, H = ROWS * CELL, cols = ps.map(colorOf), g = d.grid || [];
   quiet(() => {
     wobRect(X0 - 5, Y0 - 5, W + 10, H + 10, 610, 2); fillStroke('#efe2c2', 5);
     for (let i = 0; i < g.length; i++) { if (g[i] < 0) continue; ctx.fillStyle = cols[g[i]]; ctx.fillRect(X0 + (i % COLS) * CELL, Y0 + Math.floor(i / COLS) * CELL, CELL + 0.5, CELL + 0.5); }
+    // every player's tiles also carry their own small mark, so color is never the only clue
+    ctx.strokeStyle = 'rgba(42,22,12,.3)'; ctx.lineWidth = 2;
+    ps.forEach((p, k) => { ctx.beginPath(); for (let i = 0; i < g.length; i++) if (g[i] === k) mark(k, X0 + (i % COLS + 0.5) * CELL, Y0 + (Math.floor(i / COLS) + 0.5) * CELL); ctx.stroke(); });
     ctx.strokeStyle = 'rgba(42,22,12,.1)'; ctx.lineWidth = 1; ctx.beginPath();
     for (let x = 1; x < COLS; x++) { ctx.moveTo(X0 + x * CELL, Y0); ctx.lineTo(X0 + x * CELL, Y0 + H); } for (let y = 1; y < ROWS; y++) { ctx.moveTo(X0, Y0 + y * CELL); ctx.lineTo(X0 + W, Y0 + y * CELL); }
     ctx.stroke();
@@ -67,7 +82,13 @@ function drawPaint(d, ps) {
   // who owns how much, as one bar along the bottom
   const total = Math.max(1, g.length), cnt = d.count || []; let x = X0;
   quiet(() => { wobRect(X0 - 3, 591, W + 6, 20, 630, 1); fillStroke('#efe2c2', 4); });
-  ps.forEach((p, i) => { const w = W * (cnt[i] || 0) / total; if (w < 1) return; ctx.fillStyle = cols[i]; ctx.fillRect(x, 593, w, 16); if (w > 44) quiet(() => txt(Math.round((cnt[i] || 0) / total * 100) + '%', x + w / 2, 601.5, 13, '#fff', 'center', 3)); x += w; });
+  ps.forEach((p, i) => {
+    const w = W * (cnt[i] || 0) / total; if (w < 1) return;
+    ctx.fillStyle = cols[i]; ctx.fillRect(x, 593, w, 16);
+    if (w > 26) quiet(() => drawBlob(x + Math.min(16, w / 2), 608, 22, p.char, {}));
+    if (w > 70) quiet(() => txt(Math.round((cnt[i] || 0) / total * 100) + '%', x + w / 2 + 12, 601.5, 13, '#fff', 'center', 3));
+    x += w;
+  });
 }
 
 // ---------------------------------------------------------------- BLOB DERBY: a top-down race track

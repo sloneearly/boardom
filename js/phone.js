@@ -1,9 +1,9 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061229';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12061229';
-import * as OPS from './ops.js?v=12061229';
-import { drawBlob, useCtx, setFrame } from './draw.js?v=12061229';
-import { CHARACTERS } from './content.js?v=12061229';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061321';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12061321';
+import * as OPS from './ops.js?v=12061321';
+import { drawBlob, useCtx, setFrame } from './draw.js?v=12061321';
+import { CHARACTERS } from './content.js?v=12061321';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -811,7 +811,7 @@ const SCREENS = {
     setFrame(0, { characters: CHARACTERS, players: [] });
     const spr = document.createElement('canvas'); spr.width = 140; spr.height = 170;
     if (me && me.char) { const old = useCtx(spr.getContext('2d')); try { drawBlob(70, 160, 104, me.char, {}); } catch (e) {} useCtx(old); }
-    let stick = null, btnId = null, status = v.ready ? 'Try the controls. Tap READY when set.' : 'Watch the TV', ready = false, cdEnd = 0, cdLen = 1, lastSent = 0, lx = 0, ly = 0, la = 0, raf = 0, dirty = false;
+    let stick = null, btnId = null, status = v.ready ? 'Try the controls. Tap READY when set.' : 'Watch the TV', ready = false, cdEnd = 0, cdLen = 1, lastSent = 0, lx = 0, ly = 0, la = 0, raf = 0, dirty = false, off = false;
     const rb = v.ready ? { x: cw / 2 - 116, y: land ? 10 : top - 76, w: 232, h: 60 } : null;
     const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
     const vec = () => { if (!stick) return [0, 0]; let dx = (stick.x - stick.x0) / (SR * 0.8), dy = (stick.y - stick.y0) / (SR * 0.8); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } return [dx, dy]; };
@@ -831,7 +831,7 @@ const SCREENS = {
     cvs.addEventListener('pointermove', (e) => { if (stick && stick.id === e.pointerId) { const [x, y] = pos(e); stick.x = x; stick.y = y; push(false); } });
     const up = (e) => { if (stick && stick.id === e.pointerId) { stick = null; push(true); } if (btnId === e.pointerId) { btnId = null; push(true); } };
     cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
-    mgHandler = (m) => { if (m.msg != null) status = m.msg; if (m.buzz) buzz(m.buzz); if (m.flash) flash(m.flash); if (m.cd) { cdLen = m.cd * 1000; cdEnd = performance.now() + cdLen; } };
+    mgHandler = (m) => { if (m.off != null) off = !!m.off; if (m.msg != null) status = m.msg; if (m.buzz) buzz(m.buzz); if (m.flash) flash(m.flash); if (m.cd) { cdLen = m.cd * 1000; cdEnd = performance.now() + cdLen; } };
     const loop = (now) => {
       if (dirty) push(false);
       g.clearRect(0, 0, cw, ch);
@@ -846,7 +846,8 @@ const SCREENS = {
         g.fillStyle = ready ? '#5bb04a' : '#fff4d6'; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.roundRect ? g.roundRect(rb.x, rb.y + (ready ? 4 : 0), rb.w, rb.h, 16) : g.rect(rb.x, rb.y, rb.w, rb.h); g.fill(); g.stroke();
         g.fillStyle = ready ? '#fff' : INK; g.font = '26px VCR, monospace'; g.fillText(ready ? 'READY!' : 'TAP: READY', cw / 2, rb.y + 39 + (ready ? 4 : 0));
       }
-      // thumb stick: it sits wherever the thumb lands
+      // thumb stick: it sits wherever the thumb lands. Everything fades when you are out of the game.
+      g.globalAlpha = off ? 0.3 : 1;
       const bxs = stick ? stick.x0 : sx, bys = stick ? stick.y0 : py, [vx, vy] = vec();
       g.strokeStyle = '#fff4d6'; g.lineWidth = 5; g.fillStyle = 'rgba(255,244,214,.12)'; g.beginPath(); g.arc(bxs, bys, SR, 0, 7); g.fill(); g.stroke();
       g.fillStyle = stick ? '#ffe08a' : '#fff4d6'; g.strokeStyle = INK; g.beginPath(); g.arc(bxs + vx * SR * 0.8, bys + vy * SR * 0.8, SR * 0.46, 0, 7); g.fill(); g.stroke();
@@ -857,10 +858,12 @@ const SCREENS = {
       g.fillStyle = cool > 0 ? '#a8736a' : down ? '#ff8a70' : '#e8553a'; g.beginPath(); g.arc(bx, py + (down ? 6 : 0), BR, 0, 7); g.fill(); g.stroke();
       if (cool > 0) { g.fillStyle = 'rgba(42,22,12,.35)'; g.beginPath(); g.moveTo(bx, py); g.arc(bx, py, BR - 3, -Math.PI / 2, -Math.PI / 2 + cool * Math.PI * 2); g.closePath(); g.fill(); }
       g.fillStyle = '#fff4d6'; g.font = (v.btn && v.btn.length > 5 ? 22 : 26) + 'px VCR, monospace'; g.fillText(v.btn || 'GO', bx, py + 9 + (down ? 6 : 0));
+      g.globalAlpha = 1;
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     cleanups.push(() => cancelAnimationFrame(raf));
+    if (v.ready && v.lobbyMs) startTimerBar(v.lobbyMs);
     main.append(cvs);
   },
   again(v) {

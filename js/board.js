@@ -32,7 +32,7 @@ export const TYPES = {
   '-': { name: 'Stairs',     color: '#b08a5a', icon: '' },
 };
 
-const RING = 'S B U W R I B Q B R B C K T B Q B P I D X R V B B Q U R B D Q B'.split(' ');
+const RING = 'S B U W R I B Q B R B C K T B Q B P I D X R V B B Q U R B D Q C'.split(' ');
 const WEST = 'B G Z R'.split(' '), EAST = 'Q G C B'.split(' ');
 const CAT = 'G I G G Q G'.split(' ');
 

@@ -60,6 +60,8 @@ There are 26 minigames. Six are big ones that last about a minute and take real 
 | Soup's Up | The kitchen floods with soup. Jump from shelf to shelf. Last dry blob wins |
 | Inebriated Steering | Drive home through town without hitting anything |
 
+The four newest (Bumper Blobs, Paint the Set, Blob Derby, Soup's Up) were built in one pass and have only been tuned against bots and a stopwatch. Expect their numbers to change after real play. They borrow openly from party game staples: sumo on a shrinking platform, turf painting, a top-down race, and a rising-water climb. The lucky box and the slot-style event list come from Mario Party.
+
 In Bumper Blobs, Paint the Set, Blob Derby and Soup's Up the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. The last 3 turns double every coin space.
 
 ## TV keys

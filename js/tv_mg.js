@@ -1,11 +1,11 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12061229';
-import { ease, seg, bumpScale } from './fx.js?v=12061229';
-import { OX, drawSet, setOf } from './scenes.js?v=12061229';
-import { BIGDRAW } from './tv_big.js?v=12061229';
-import * as OPS from './ops.js?v=12061229';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=12061229';
+import { gnow, SPEED } from './game.js?v=12061321';
+import { ease, seg, bumpScale } from './fx.js?v=12061321';
+import { OX, drawSet, setOf } from './scenes.js?v=12061321';
+import { BIGDRAW } from './tv_big.js?v=12061321';
+import * as OPS from './ops.js?v=12061321';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=12061321';
 
 // The players taking part (everyone, or just the two in a duel).
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map(playerById).filter(Boolean) : S.players);
@@ -48,11 +48,11 @@ function timeBar(left, dur, y) {
 }
 export function drawMg() {
   const m = S.mg, d = m.data || {};
-  txt(m.name, 475, 92, 22, m.color, 'center', 4, INK);
+  if (!m.lobby) txt(m.name, 475, 92, 22, m.color, 'center', 4, INK);
   const ps = parts(), n = ps.length;
   const cx = (i) => colX(i, n);
 
-  if (m.practice) { panel(700, 80, 190, 30, '#f0b429', 13); txt('PRACTICE ROUND', 795, 96, 15, INK, 'center'); }
+  if (m.practice && !m.lobby) { panel(700, 80, 190, 30, '#f0b429', 13); txt('PRACTICE ROUND', 795, 96, 15, INK, 'center'); }
   if (m.id === 'mash' || m.id === 'swat') {
     const vals = m.id === 'mash' ? d.taps || {} : d.scores || {};
     const max = Math.max(m.id === 'mash' ? 50 : 20, ...Object.values(vals));
@@ -326,7 +326,7 @@ export function drawMg() {
   }
   if (m.id === 'steer') drawSteer(d, ps, n);
   if (m.id === 'ops') drawOps(d, ps);
-  if (BIGDRAW[m.id]) { timeBar(d.left ?? 0, d.duration || 1, 114); BIGDRAW[m.id](d, ps); }
+  if (BIGDRAW[m.id]) { if (!m.lobby) timeBar(d.left ?? 0, d.duration || 1, 114); BIGDRAW[m.id](d, ps); }
   if (m.id === 'orderup') {
     const len = (d.order || []).length, cw = Math.min(140, 760 / Math.max(1, len));
     txt(d.state === 'show' ? 'MEMORIZE!' : d.state === 'input' ? 'YOUR TURN' : '', 475, 132, 20, '#8e4a24', 'center');
@@ -413,7 +413,7 @@ export function drawReadyUp(HOW, CONTROLS) {
   wobText(m.name, fx + fw / 2, 52, 46, m.color, 8, 4, 700);
   quiet(() => {
     ctx.save(); ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
-    ctx.translate(fx, fy); ctx.scale(k, k); ctx.translate(0, -62);
+    ctx.translate(fx, fy); ctx.scale(k, k); ctx.translate(0, -86);
     ctx.save(); ctx.translate(-OX, 0); drawSet(setOf(m.id), 0.2); ctx.restore();
     if (m.data && (m.data.pl || m.data.left != null)) drawMg();
     ctx.restore();
@@ -423,7 +423,7 @@ export function drawReadyUp(HOW, CONTROLS) {
   panel(fx + 20, fy + fh + 22, fw - 40, 56, PAPER, 702);
   txtFit(HOW[m.id] || m.desc[0], fx + fw / 2, fy + fh + 51, fw - 90, 28, INK, 'center');
   // controls
-  const rx = 800, rw = 444, rows = CONTROLS[m.id] || [], rh = 50, ch = rows.length * rh + 52;
+  const rx = 800, rw = 444, rows = CONTROLS[m.id] || [], rh = 54, ch = rows.length * rh + 52;
   panel(rx, 96, rw, ch, PAPER, 703);
   txt('CONTROLS', rx + 20, 122, 20, '#8a5bd1');
   rows.forEach(([pic, what, how], i) => {
@@ -433,8 +433,8 @@ export function drawReadyUp(HOW, CONTROLS) {
       else if (pic === 'drag') { ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ix - 17, y); ctx.lineTo(ix + 17, y); ctx.moveTo(ix - 17, y); ctx.lineTo(ix - 9, y - 8); ctx.moveTo(ix - 17, y); ctx.lineTo(ix - 9, y + 8); ctx.moveTo(ix + 17, y); ctx.lineTo(ix + 9, y - 8); ctx.moveTo(ix + 17, y); ctx.lineTo(ix + 9, y + 8); ctx.stroke(); ctx.lineCap = 'butt'; }
       else { ctx.beginPath(); ctx.arc(ix, y + 3, 18, 0, 7); fillStroke(pic === 'btn2' ? '#2f4f9a' : '#8f2b22', 3); ctx.beginPath(); ctx.arc(ix, y + (Math.sin(t * 5 + i) > 0.6 ? 2 : -1), 18, 0, 7); fillStroke(pic === 'btn2' ? '#4a6fd1' : '#e8553a', 3.5); }
     });
-    txt(what, rx + 82, y - 8, 22, INK);
-    txtFit(how, rx + 82, y + 15, rw - 100, 15, '#8e4a24');
+    txt(what, rx + 82, y - 9, 24, INK);
+    txtFit(how, rx + 82, y + 16, rw - 100, 17, '#8e4a24');
   });
   // who is ready
   const py = 96 + ch + 14, cols = n > 4 ? 2 : 1, per = Math.ceil(n / cols), ph2 = 612 - py, rh2 = Math.min(58, (ph2 - 60) / per);
@@ -486,7 +486,7 @@ export function drawResults() {
   // the board is as tall as the list, and sits in the middle of the stage
   const step = Math.min(56, 372 / Math.max(1, rs.length)), ph = rs.length * step + (m.betWinners ? 64 : 34), py = 160 + (436 - ph) / 2;
   panel(110, py, 730, ph, PAPER, 3);
-  if (m.betWinners) txtFit('BETS +3: ' + m.betWinners.join(', '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
+  if (m.betWinners) txtFit('BETS PAID: ' + m.betWinners.join(', '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
   rs.forEach((r, i) => {
     const p = playerById(r.pid); if (!p) return;
     const y = py + 40 + i * step - Math.max(0, 14 - step * 0.25);

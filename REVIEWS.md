@@ -1,6 +1,6 @@
 # BOARDOM: review log
 
-Three rounds. Six reviewers each round (see `REVIEWERS.md`). Every finding is marked **Fixed**, **Already fine**, **By design** or **Not now**, with the reason.
+Five rounds. Six reviewers each round (see `REVIEWERS.md`). Rounds 1 to 3 reviewed the build from early December. Rounds 4 and 5 reviewed the build made from Slone's own playtest notes. Every finding is marked **Fixed**, **Already fine**, **By design** or **Not now**, with the reason.
 
 These reviews are role-played by the AI that builds the game. They were written from real captures of the running build (TV at 1280x720 and 1920x1080, two phone sizes, timed bot games) and from the game's text and code. They are not a human playtest.
 
@@ -247,6 +247,147 @@ How long each minigame ran, from GO to FINISH, before this round's fixes:
 
 ---
 
+## Round 4
+
+Build reviewed: the one made from Slone's playtest notes (commit `b0c7fa1`). New in it: the casino board with a new route, four big minigames played on the TV with the phone as a gamepad, a warm-up screen before big games, bets on yourself and Security, the lucky box, the slot-style event list, the roaming dice, and the Blob Ops gun and scope.
+
+Timing from a real-speed game with one phone and 3 bots:
+
+| What | Round 3 build | This build |
+| --- | --- | --- |
+| A bot's turn | about 6 s | 11 to 14 s |
+| A person's turn (tapping at once) | not timed | about 12 s |
+| All four turns of a round | not timed | about 50 s |
+| A big minigame, banner to back on the board | not timed (Blob Ops itself ran 80 s) | 85 s (Blob Derby) |
+| A small minigame, banner to back on the board | about 30 s | 28 to 56 s |
+| One full round | about 80 s with 5 bots | 1 min 25 s to 2 min 20 s with one phone and 3 bots |
+
+For scale: reviews and guides put a 20-turn Mario Party game at about an hour with four players, so about 3 minutes a round. Super Mario Party runs about 6 minutes a round. This build sits at roughly two thirds of Mario Party's round time, which is what the notes asked for: faster than Mario Party, slow enough to follow.
+
+### Marrow, the veteran dev
+
+> "The floor finally looks like a place. Three things. One: the warm-up screen says the game's name twice and says 'practice' three different ways. Pick one. Two: I got a lucky box on three of the first four turns. A treat every turn is a tax on my time. Three: betting on myself pays double and there are two Security spaces on a board of 52. That is not a risk, it is free money, and nobody at the table can even see who is holding dirty coins."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| M15 | Warm-up repeats the title, a practice tag and a clock | **Fixed** | The preview inside the frame now shows only the game. One title, one WARM UP tag, one countdown. |
+| M16 | Lucky boxes far too often | **Fixed** | The chance of one popping up on a blue space went from 12% to 6%. The three lucky box spaces stay. |
+| M17 | Betting on yourself has no real risk | **Fixed in part** | A third Security space, right before Start. A random event can also send Security after you. The numbers still need real play. |
+| M18 | Nobody can see who holds dirty money | **Fixed** | The top of the board lists it: "DIRTY MONEY: NAME 6". |
+| M19 | A player who is out still holds a live gamepad | **Fixed** | The pad fades when you are out. In round 5 this became the heckle screen. |
+| M20 | The phone does not show how long the warm-up lasts | **Fixed** | The timer bar on the phone runs during the warm-up. |
+
+### Dana, the player who wanted Mario Party
+
+> "This is the first build where I'd say a round feels like a round. I can see what a space did before the next thing happens. But I am not waiting 13 seconds for a robot. And the warm-up is great the first time and a speed bump the fifth time."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| D12 | Bot turns are 11 to 14 s | **Fixed** | Bots now answer board questions (item, fork, shop) in about a second. Their turns are 6 to 11 s. The animations they trigger still play in full, because the notes asked for time to follow them. |
+| D13 | The warm-up is as long every time | **Fixed** | 45 s at most the first time a game shows up, 20 s after that. It always ends early when everyone is ready. |
+| D14 | Out early in Bumper Blobs or Soup's Up, then nothing to do | **Fixed in round 5** | See D16. |
+| D15 | Three-way tie paid everyone the top prize in Bumper Blobs | **Fixed** | Ties on points are broken by time spent on the plate. |
+
+### The Verdict, the YouTube critic
+
+> "So the game about soup is a casino now. The host still talks about interns and prop boxes while standing on a roulette table. Is this a TV studio or a casino? Nobody tells me, so I assume nobody decided. Also the die takes a lap of honor around my phone every single turn."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| V9 | Studio or casino? | **Fixed** | It is a game show whose studio has been turned into a casino, and the host now says so in the intro: "The studio is a casino now. Do not ask." The crew (Intern, Carl, Director) stay. |
+| V10 | The roaming die | **By design** | Slone asked for exactly this in his notes: a slower, messier roll that feels like a real die. |
+| V11 | The four new games are covers of games I know | **True, not now** | They are staples on purpose. The notes asked for Mario Party style skill games. Giving each one a twist that only BOARDOM would have is on the open list. |
+
+### KayTee, the streamer
+
+> "One viewer who never taps READY now costs my stream 45 seconds, every big game. And the four new games are played on the TV picture. Anyone watching through stream delay is driving blind."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| K12 | One player can stall every warm-up | **Fixed** | Once more than half the people are ready the clock drops to 10 s. "Skip wait" on the admin page also ends a warm-up. |
+| K13 | TV-played games do not work over stream delay | **Already fine, with a limit** | The board itself already needs the TV. For a remote session the host can switch those four games off in the tick list and keep Blob Ops, which is drawn on each phone. |
+
+### NoSlop, the anti-AI critic
+
+> "Four 'big' games written in one sitting, tuned by watching bots fall off a plate. The race track is a formula with a dent in it. And the slot machine list is a lie: four of the five lines are props and the winner was picked before the list was drawn. A person who cared would make the list the actual draw."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| N15 | The event list shows decoys | **Fixed** | Five events are drawn onto the list, then one of those five is drawn as the result. What the TV shows is now the real draw. |
+| N16 | New games tuned only against bots | **True, said plainly** | The README now says the four new games have only been tuned against bots and a stopwatch. |
+| N17 | Mechanics borrowed without saying so | **Fixed** | The README names what was borrowed: sumo on a shrinking platform, turf painting, a top-down race, a rising-water climb, and Mario Party's lucky box and event list. |
+
+### Ren, the accessibility and UX reviewer
+
+> "The lie detector and the lucky box are reaction tests with a sweep under a second. A slow thumb now loses coins. Paint the Set tells you who owns the floor by color only. And the control list on the warm-up screen is 15 pixel text."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| R12 | Timing events punish slow reactions | **Fixed** | The "long timers" room setting now also slows both sweeps by 60%. |
+| R13 | Paint the Set uses color alone | **Fixed** | Every player's tiles carry their own small mark (bar, ring, cross, plus and so on), and each slice of the score bar has the player's blob on it. |
+| R14 | Small text on the warm-up screen | **Fixed** | Control names 24 px, the line under them 17 px. |
+| R15 | The big games need two thumbs | **Fixed in part in round 5** | See R16. |
+
+## Round 5
+
+Build reviewed: round 4's fixes. Timing from a new real-speed game: bot turns 6 to 11 s, a person's turn about 12 s, a round with a big minigame about 2 min 5 s, a round with a small one about 1 min 25 s.
+
+### Marrow, the veteran dev
+
+> "Round 4 fixes hold. New: you tripled the forks. The phone says 'HIGH ROLLER ROW' and the TV shows two unlabeled arrows. I should be able to look up and see which road is which."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| M21 | Round 4 fixes | **Checked, works** | |
+| M22 | Road names are only on the phone | **Fixed** | The names are painted on the floor: HIGH ROLLER ROW, THE ALLEY, THE STRIP, and VIP on the balcony carpet. |
+
+### Dana, the player who wanted Mario Party
+
+> "Bots are fine now. But I got Hosto's Favorite and then Greed Machine back to back, two pick-a-button rounds, right after being told small games were rare. A duel also dropped a 70 second race into the middle of the turn order. And when I fell in the soup at second 6 I sat there holding a grey controller for 40 seconds."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| D16 | Out early, nothing to do | **Fixed** | A player who is out in Bumper Blobs or Soup's Up gets the heckle buttons and the shout box. In Bumper Blobs the gamepad comes back for round 2. |
+| D17 | Two small rounds in a row | **Fixed** | After any game that is not a big one, the next one is always big. Hosto's Favorite and Hot Soup now count as "pick" games, so they never follow another pick game. |
+| D18 | A duel started a long game | **Fixed** | Duels only use short games now. |
+
+### The Verdict, the YouTube critic
+
+> "'Do not ask.' Fine. New complaint: the host is the best thing here and during the big games he goes silent for a minute. A blob falls into soup and the man with the microphone has nothing to say?"
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| V12 | The host is silent during big games | **Fixed** | He now calls the moments: who fell in, the last lap and the leader, who took the flag, ten seconds left, two blobs left. Never more than once every few seconds. |
+
+### KayTee, the streamer
+
+> "Skip works. The dirty money line is the kind of thing chat loves, and it was in tiny text."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| K14 | Round 4 fixes | **Checked, works** | |
+| K15 | Dirty money line too small | **Fixed** | 18 px. |
+
+### NoSlop, the anti-AI critic
+
+> "The list is honest now and the README admits what was borrowed and what was never played. I will take that. What I will not take: three new roads and nobody knows if any of them is worth walking. The gold on High Roller Row, the Spotlight, three Security spaces, +6 for a self bet. Those are numbers a model typed. And once again the reviewers are the author in six hats."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| N18 | The new routes and payouts are untuned | **True, not now** | They are first guesses. The playtest checklist in `DESIGN.md` now lists them by name. |
+| N19 | The reviews are the AI reviewing itself | **True** | Same as N12. Slone's own notes found more than three rounds of these reviews did. |
+
+### Ren, the accessibility and UX reviewer
+
+> "Marks on the paint tiles work. Soup's Up still needs a second thumb to jump."
+
+| # | Finding | Call | What happened |
+| --- | --- | --- | --- |
+| R16 | Soup's Up needs two thumbs | **Fixed** | Flicking the stick up also jumps, so it can be played with one thumb. |
+| R17 | The other big games need two thumbs | **Not now** | Dash, splat and boost are extras in those games, so they can be played with the stick alone, at a disadvantage. A one-thumb mode needs testing with someone who needs it. They can also be switched off in the tick list. |
+
+---
+
 ## What three rounds changed
 
 - **Pacing:** bot turns went from 12 s to about 6 s. The host stopped narrating plain spaces. Repeat cutscenes are short. The three longest ordinary minigames were cut from 36 to 59 s down to 24 to 27 s.
@@ -256,10 +397,21 @@ How long each minigame ran, from GO to FINISH, before this round's fixes:
 - **Honesty:** the README says how the game was made.
 - **Phones:** your blob on your waiting screen, shapes on the Copy Blob pads, 44 px minimum buttons.
 
-## Still open after three rounds
+## What rounds 4 and 5 changed
 
-1. A real playtest. Nothing in this file replaces one.
+- **Warm-up:** one title and one clock, shorter on repeats, cannot be stalled by one player, timer on the phone.
+- **Board:** rarer lucky boxes, a third Security space, a dirty money list on the TV, road names painted on the floor, an honest event list.
+- **Pacing:** quicker bots, duels kept short, never two small minigames in a row.
+- **Big games:** the host calls the moments, players who are out can heckle, ties in Bumper Blobs are broken, Paint the Set no longer relies on color, Soup's Up can be played with one thumb.
+- **Honesty:** the README says which games are new and untested by people, and what was borrowed.
+
+## Still open after five rounds
+
+1. A real playtest. Nothing in this file replaces one. Slone's own notes after one solo session produced twelve changes that five rounds of these reviews had not.
 2. Fake applause: needs one free crowd recording.
 3. Audience mode for people beyond the 8 seats.
 4. Each row minigame getting staging of its own.
 5. The name.
+6. The four new big games, the new routes, the self-bet payout and the Security odds have never been played by people.
+7. A twist for each new big game that only BOARDOM would have.
+8. A one-thumb mode for the gamepad games.

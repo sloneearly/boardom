@@ -1,11 +1,11 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12061229';
-import { ITEMS } from './content.js?v=12061229';
-import { gnow, SPEED } from './game.js?v=12061229';
-import { play } from './audio.js?v=12061229';
-import { burst } from './fx.js?v=12061229';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12061229';
+import * as B from './board.js?v=12061321';
+import { ITEMS } from './content.js?v=12061321';
+import { gnow, SPEED } from './game.js?v=12061321';
+import { play } from './audio.js?v=12061321';
+import { burst } from './fx.js?v=12061321';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12061321';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -110,9 +110,12 @@ function floor() {
   felt(0.855); ctx.strokeStyle = 'rgba(240,194,42,.45)'; ctx.lineWidth = 2 * z; ctx.stroke();
   // faint table markings
   ctx.globalAlpha = 0.16;
-  for (const [x, y, s] of [[296, 520, 'PASS LINE'], [704, 520, '2 TO 1'], [300, 262, 'ODD'], [700, 262, 'EVEN']]) { const [a, b] = P(x, y); txt(s, a, b, 15 * z, '#fff4d6', 'center', 0); }
+  for (const [x, y, s] of [[296, 520, 'PASS LINE'], [704, 520, '2 TO 1']]) { const [a, b] = P(x, y); txt(s, a, b, 15 * z, '#fff4d6', 'center', 0); }
   ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 2 * z;
   for (const [x0, x1] of [[150, 440], [560, 850]]) { ctx.beginPath(); for (const y of [498, 540]) { const [a, b] = P(x0, y), [c, d] = P(x1, y); ctx.moveTo(a, b); ctx.lineTo(c, d); } ctx.stroke(); }
+  // the road names, painted on the floor, so a fork on the phone can be matched to the TV
+  ctx.globalAlpha = 0.5;
+  for (const [x, y, s] of [[290, 268, 'HIGH ROLLER ROW'], [712, 268, 'HIGH ROLLER ROW'], [424, 150, 'THE ALLEY'], [500, 622, 'THE STRIP']]) { const [a, b] = P(x, y); txt(s, a, b, 13 * z, '#ffe08a', 'center', 0); }
   ctx.globalAlpha = 1;
   // High Roller Row glows when the Spotlight is about to fire
   const light = S.b.light;
@@ -154,6 +157,7 @@ function roads(high) {
       seg(a, b, (deck ? 18 : 11) * z, e.slide ? '#c9972a' : deck ? '#a8243a' : '#b08a5a');
       if (!deck && !e.slide) { ctx.strokeStyle = INK; ctx.lineWidth = 2 * z; for (let k = 0.2; k < 1; k += 0.2) { const x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k; ctx.beginPath(); ctx.moveTo(x - 6 * z, y - 3 * z); ctx.lineTo(x + 6 * z, y + 3 * z); ctx.stroke(); } }
     }
+    for (const [u, v] of [['c0', 'c1'], ['c3', 'c4']]) { const a = PN(u), b = PN(v); txt('VIP', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1, 12 * z, '#ffe08a', 'center', 0); }
     // gold rail along the back of the deck
     const c0 = B.NODES.c0, c5 = B.NODES.c5;
     seg(P(c0.x - 22, c0.y - 14, c0.z + 20), P(c5.x + 22, c5.y - 14, c5.z + 20), 5 * z, INK); seg(P(c0.x - 22, c0.y - 14, c0.z + 20), P(c5.x + 22, c5.y - 14, c5.z + 20), 2.5 * z, '#f0c22a');
@@ -435,7 +439,7 @@ export function drawShow() {
     else {
       txt('7', cx, 238, 76, '#d9463b', 'center', 0);
       // the same bar the phone shows, so the room can watch the timing
-      const lv = 1 - Math.abs(((el / 950) % 2) - 1);
+      const lv = 1 - Math.abs(((el / (w.period || 950)) % 2) - 1);
       quiet(() => { wobRect(cx - 170, 318, 340, 30, 530, 1); fillStroke('#2a160c', 4); wobRect(cx - 166, 322, 332 * lv, 22, 531, 0.5); fillStroke(lv > 0.94 ? '#ffe08a' : '#5bb04a', 0); });
       txt('TAP YOUR PHONE WHEN IT IS FULL', cx, 560, 20, '#fff4d6', 'center', 5);
     }

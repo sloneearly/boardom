@@ -23,6 +23,7 @@ export const HECKLES = ['BOO!', 'LET\'S GO!', 'RIGGED', 'NICE', 'HURRY UP', 'LOL
 
 export const INTRO_LINES = [
   'Welcome to BOARDOM! I am Hosto Mosto.',
+  'The studio is a casino now. Do not ask.',
   'Find the Golden Soup. Most soup wins.',
 ];
 
@@ -41,7 +42,7 @@ export const CONTROLS = {
   bumper: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'hits hard']],
   paint: [['stick', 'MOVE', 'left thumb'], ['btn', 'SPLAT', 'big circle of paint']],
   derby: [['stick', 'STEER', 'point where to go'], ['btn', 'BOOST', '3 per race']],
-  flood: [['stick', 'LEFT / RIGHT', 'left thumb'], ['btn', 'JUMP', 'hold to keep hopping']],
+  flood: [['stick', 'LEFT / RIGHT', 'left thumb'], ['btn', 'JUMP', 'or flick the stick up']],
 };
 
 // code = the 3 letters shown on the TV sidebar. use = can be played before a roll.
