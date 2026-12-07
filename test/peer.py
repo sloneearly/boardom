@@ -36,7 +36,7 @@ async def main():
             await ph.fill('input.code', code.lower()); await ph.fill('input[placeholder="YOUR NAME"]', name); await ph.click('text=JOIN')
             got = await wait_for(lambda: ph.evaluate("!!document.querySelector('.chars')"))
             check(f'{name} joined with the code and sees character select', got)
-            await ph.click(f'.char >> nth={i}')
+            await ph.click(f'.char >> nth={i}'); await ph.wait_for_selector('.hats'); await ph.click(f'.hats .btn >> nth={i + 1}')
             phs.append((c, ph, name))
         # wrong code
         c3 = await b.new_context(viewport={'width': 390, 'height': 800}); bad = await c3.new_page()

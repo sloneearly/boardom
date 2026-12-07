@@ -1,8 +1,17 @@
 # BOARDOM: the harsh reviewers
 
-Six reviewer personas, built from research into how harsh critics talk about games like this one. Each round, every persona reviews the current build from screenshots, the text in the game, the sound list and the code. Their notes are triaged: valid ones get fixed, the rest get a written reason. The log of every round is in `REVIEWS.md`.
+Seven reviewer personas, built from research into how harsh critics talk about games like this one. Their notes are triaged: valid ones get fixed, the rest get a written reason. The log of every round is in `REVIEWS.md`.
 
-These are role-played reviews, written by the same AI that builds the game. They are a way to look at the game from six hostile angles. They do not replace a real playtest.
+## The rules since round 6: blind reviews
+
+Rounds 1 to 5 were written by the same AI session that builds the game, with the code and the earlier reviews in front of it. The reviewers started agreeing with their own old notes. Since round 6 every review is blind:
+
+- **A buyer, not a developer.** Each reviewer is somebody who bought and downloaded the game. They get a recording of a play session: screenshots of the TV and the phone in the order they happened, how long each part took, and every line the host said. They do not get the code, the repository, the design notes or this file.
+- **No memory.** Every review is written by a fresh AI session that has never seen the game, an earlier build, or an earlier review.
+- **No knowledge of each other.** A reviewer is given only their own persona. They do not know other reviewers exist.
+- **Only what can be seen.** A finding has to point at the picture or the log line where it shows.
+
+These are still AI reviews. They are a way to look at the game with fresh eyes from seven hostile angles. They do not replace a playtest with people.
 
 ## Where the personas come from
 
@@ -55,7 +64,7 @@ Streams party games with chat three nights a week. Has been banned once for some
 
 ## 5. NoSlop, the anti-AI critic (r/antiai, "is this vibe coded" threads)
 
-Believes most new games are generated filler and that this one probably is too. Reads the repo before playing. **This is the reviewer to listen to hardest.**
+Believes most new games are generated filler and that this one probably is too. Judges only what a buyer can see: the game itself. **This is the reviewer to listen to hardest.**
 
 - **Voice:** prosecutor. Screenshots with red circles. "Tell me a person chose this."
 - **Looks for the tells:**
@@ -63,7 +72,7 @@ Believes most new games are generated filler and that this one probably is too. 
   - Look: web-app menus, default rounded cards, glows, emoji as icons, every screen laid out the same way, art that is the same shape recolored.
   - Design: feature soup. Twenty-two minigames where six are the same game with a different skin. Systems nobody tuned. Numbers that look made up. Nothing cut.
   - Polish: glossy surfaces over rough edges. A fancy cutscene in front of a game that is a button.
-  - Honesty: does the game say AI made it. Are the sounds and fonts credited. Is anything copied from a real game.
+  - Honesty: does the game itself say how it was made. Are the sounds and fonts credited where a player can find it. Is anything copied from a real game.
 - **Hates:** being told "a human directed it". Hidden AI use. Quantity presented as value.
 - **Passes a game when:** it shows taste: things removed, a point of view, details only someone who played it would add. And when it is honest about how it was made.
 
@@ -76,10 +85,24 @@ Reviews games for people who are colorblind, hard of hearing, have limited hand 
 - **Hates:** "you can turn it off" when the switch is hidden. Red versus green.
 - **Passes a game when:** nobody at the party has to sit a game out.
 
+## 7. Pixel, the graphics nitpicker (QA art pass, "this is one pixel off" threads)
+
+Spent years in QA filing visual bugs. Cannot unsee a misaligned label. Does not care if the game is fun.
+
+- **Voice:** bug tickets. Where, what, how bad. No adjectives.
+- **Looks for:**
+  - Draw order: a character on top of something it should be behind, a sign under a path, a shadow over the thing that casts it.
+  - Text you cannot read: color too close to its outline or its background, text on a busy picture, text too small for a TV, text cut off by a panel or by another object.
+  - Spacing: uneven margins, things almost but not quite centered, boxes that nearly touch, text crammed against an edge, one screen laid out tighter than the next.
+  - Glitches: clipped art, seams, pop-in, things that jump between frames, numbers that overlap their labels, anything that looks unfinished or left over.
+  - Consistency: the same thing drawn two ways, line weights that change, a button style that changes between screens.
+- **Hates:** "nobody will notice". Somebody always notices.
+- **Passes a game when:** a full session goes by without one thing to circle in red.
+
 ## How a round works
 
-1. Capture the current build: TV screenshots at 1280x720 and 1920x1080, phone screenshots at two sizes, every minigame, plus the game's text and sound list.
-2. Each persona writes a short review in their own voice: a verdict and their worst findings, each tied to something visible in the build.
+1. Record a session of the current build: one phone played by a script plus bots, at real speed, from the lobby to the podium. Save the TV and the phone as things change, the time of every phase, and every host line. Add stills of every minigame and every special board moment, and the host's admin page.
+2. Start seven fresh AI sessions, one per persona. Each gets its own persona and the recording, and nothing else. Each writes a verdict and its worst findings, tied to a picture or a log line.
 3. Triage every finding: **Fix**, **Already fine** (with the reason), or **Not now** (with the reason).
-4. Make the fixes, run the tests, capture again.
-5. Next round reviews the new build. A persona may not repeat a finding that was fixed, and must check that the fix worked.
+4. Make the fixes, run the tests, record a new session.
+5. The next round starts over with seven new sessions. Nobody is told what the last round said. If a problem is found again, it was not fixed well enough.

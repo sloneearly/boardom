@@ -2,9 +2,9 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12061321';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12061321';
-import { play, crowd } from './audio.js?v=12061321';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12061802';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12061802';
+import { play, crowd } from './audio.js?v=12061802';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -17,7 +17,8 @@ export const META = {
   colors: { set: 'class', ctl: 'pick', tune: 'mgC' }, stack: { set: 'site', ctl: 'tap', tune: 'mgE' }, hotsoup: { set: 'kitchen', ctl: 'pick', tune: 'mgA' },
   favorite: { set: 'throne', ctl: 'pick', tune: 'mgD' }, trapdoor: { set: 'dungeon', ctl: 'pick', tune: 'mgB' }, rigged: { set: 'vault', ctl: 'pick', tune: 'mgD' },
   landing: { set: 'sky', ctl: 'tap', tune: 'mgF' }, orderup: { set: 'kitchen', ctl: 'pick', tune: 'mgC' }, steer: { set: 'road', ctl: 'steer', tune: 'drive' }, ops: { set: 'arena', ctl: 'twin', tune: 'ops' },
-  bumper: { set: 'kitchen', ctl: 'twin', tune: 'mgE' }, paint: { set: 'club', ctl: 'twin', tune: 'mgF' }, derby: { set: 'road', ctl: 'twin', tune: 'drive' }, flood: { set: 'kitchen', ctl: 'twin', tune: 'mgA' },
+  bumper: { set: 'kitchen', ctl: 'twin', tune: 'mgE' }, paint: { set: 'club', ctl: 'twin', tune: 'mgF' }, derby: { set: 'road', ctl: 'twin', tune: 'drive' }, ball: { set: 'kitchen', ctl: 'twin', tune: 'mgA' }, cycles: { set: 'club', ctl: 'twin', tune: 'mgE' }, putt: { set: 'yard', ctl: 'twin', tune: 'mgC' }, heist: { set: 'vault', ctl: 'twin', tune: 'mgB' },
+  flood: { set: 'kitchen', ctl: 'twin', tune: 'mgA' },
 };
 const metaOf = (id) => META[id] || { set: 'club', ctl: 'tap', tune: 'mgA' };
 
@@ -337,7 +338,8 @@ export function drawCast() {
 }
 
 // ---------------------------------------------------------------- how-to card
-function phonePic(ctl, x, y, s) {
+export const ctlOf = (id) => metaOf(id).ctl;
+export function phonePic(ctl, x, y, s) {
   const w = 150 * s, h = 250 * s;
   ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.5) * 0.03);
   wobRect(-w / 2, -h / 2, w, h, 61, 2); fillStroke('#2a160c', 0); wobRect(-w / 2 + 8 * s, -h / 2 + 14 * s, w - 16 * s, h - 34 * s, 62, 1); fillStroke('#5b2d86', 0);

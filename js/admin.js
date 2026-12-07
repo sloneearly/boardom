@@ -1,6 +1,6 @@
 // BOARDOM admin page. Connects to the TV like a phone does, but with the admin PIN,
 // and can fix things while the game is running.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061321';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061802';
 
 const $ = (id) => document.getElementById(id);
 let link = null, st = null, authed = false;
@@ -119,6 +119,8 @@ function render() {
   const ended = st.step && st.step.kind === 'end';
 
   p.append(el('section', {}, [el('h1', { text: 'BOARDOM admin' }), statusNode()]));
+  // Pause is the one button a host needs in a hurry, so it is big, at the top, and works at any point in a game.
+  if (st.phase !== 'lobby' && st.phase !== 'resume') { const pb = btn(st.paused ? 'RESUME THE SHOW' : 'PAUSE THE SHOW', () => cmd('pause', { on: !st.paused }), st.paused ? 'on' : 'warn'); pb.style.cssText = 'width:100%;font-size:22px;padding:16px;position:sticky;top:6px;z-index:2'; p.append(pb); }
 
   // show control
   const show = el('section', {}, [el('h2', { text: 'The show' })]);
@@ -127,7 +129,6 @@ function render() {
     b1.append(btn('Start: 5 turns', () => cmd('start', { turns: 5 })), btn('Start: 10 turns', () => cmd('start', { turns: 10 })), btn('Start: 15 turns', () => cmd('start', { turns: 15 })), btn('Add bot', () => cmd('addbot'), '', st.players.length >= 8));
   } else {
     b1.append(
-      btn(st.paused ? 'RESUME' : 'PAUSE', () => cmd('pause', { on: !st.paused }), st.paused ? 'on' : 'warn'),
       btn('Skip the wait', () => cmd('skipwait'), '', !st.players.some((x) => x.waiting)),
       sure('Skip this step', () => cmd('skipstep'), 'warn', !inGame || ended),
       sure('Redo this step', () => cmd('redo'), 'warn', !inGame || ended),
@@ -138,7 +139,7 @@ function render() {
     );
   }
   show.append(b1);
-  if (inGame) show.append(el('div', { class: 'hint', text: 'Skip the wait: answers for anyone who is taking too long. Skip this step: jumps past the current turn or minigame. Redo: replays it from its start. Undo: goes back one more step. A step is the group roll, one player moving, or one minigame.' }));
+  if (inGame) show.append(el('div', { class: 'hint', text: 'Pause also works from the VIP\'s phone (the II button) and with SPACE or P on the TV. Skip the wait: answers for anyone who is taking too long. Skip this step: jumps past the current turn or minigame. Redo: replays it from its start. Undo: goes back one more step. A step is the group roll, one player moving, or one minigame.' }));
   p.append(show);
 
   // minigames
@@ -178,6 +179,7 @@ function render() {
         pl.vip ? el('span', { class: 'tag', text: 'VIP' }) : null,
         st.cur === pl.id ? el('span', { class: 'tag turn', text: 'their turn' }) : null,
         pl.waiting ? el('span', { class: 'tag turn', text: 'waiting on them' }) : null,
+        pl.dirty ? el('span', { class: 'tag bad', text: 'dirty $' + pl.dirty }) : null,
       ]),
       el('div', { class: 'fields' }, [
         stepper('Coins', pl.coins, (v) => cmd('set', { pid: pl.id, coins: v }), 0, 9999, 5, pl.id, 'coins'),

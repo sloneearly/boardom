@@ -1,12 +1,13 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12061321';
-import { ease, seg, bumpScale } from './fx.js?v=12061321';
-import { OX, drawSet, setOf } from './scenes.js?v=12061321';
-import { BIGDRAW } from './tv_big.js?v=12061321';
-import * as OPS from './ops.js?v=12061321';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, quiet } from './draw.js?v=12061321';
+import { gnow, SPEED } from './game.js?v=12061802';
+import { ease, seg, bumpScale } from './fx.js?v=12061802';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12061802';
+import { BIGDRAW } from './tv_big.js?v=12061802';
+import * as OPS from './ops.js?v=12061802';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12061802';
 
+const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
 // The players taking part (everyone, or just the two in a duel).
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map(playerById).filter(Boolean) : S.players);
 export function mgPanel() { panel(40, 68, 870, 506, PAPER, 3); }
@@ -53,9 +54,33 @@ export function drawMg() {
   const cx = (i) => colX(i, n);
 
   if (m.practice && !m.lobby) { panel(700, 80, 190, 30, '#f0b429', 13); txt('PRACTICE ROUND', 795, 96, 15, INK, 'center'); }
-  if (m.id === 'mash' || m.id === 'swat') {
-    const vals = m.id === 'mash' ? d.taps || {} : d.scores || {};
-    const max = Math.max(m.id === 'mash' ? 50 : 20, ...Object.values(vals));
+  if (m.id === 'swat') {
+    // The whacking happens on the phones. On the TV every blob stands at its own hole with a mallet:
+    // a Zimblort keeps popping up, and each swat a player lands brings the mallet down on it. A bomb goes off in their face.
+    timeBar(d.left ?? 0, d.duration || 1, 114);
+    const size = Math.min(64, rowW(n) / n * 0.62);
+    ps.forEach((p, i) => {
+      const x = cx(i), v = (d.scores || {})[p.id] || 0, st = swatSt[p.id] || (swatSt[p.id] = { last: 0, hit: -9, bomb: -9 });
+      if (v > st.last) st.hit = t; if (v < st.last) st.bomb = t; st.last = v;
+      const sinceHit = t - st.hit, sinceBomb = t - st.bomb, up = sinceHit < 0.45 ? 0.15 : 0.55 + 0.45 * Math.sin(t * 4 + i * 1.9);
+      quiet(() => {
+        ctx.beginPath(); ctx.ellipse(x, 404, size * 0.62, size * 0.2, 0, 0, 7); fillStroke('#3b2a1a', 4);
+        ctx.save(); ctx.beginPath(); ctx.rect(x - size, 300 - size, size * 2, 104 + size); ctx.clip(); drawZimblort(x, 404 + size * (1 - Math.max(0.1, up)), size); ctx.restore();
+        ctx.beginPath(); ctx.ellipse(x, 404, size * 0.62, size * 0.2, 0, 0, Math.PI); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+        if (sinceHit < 0.3) for (let k = 0; k < 5; k++) { const a = k * 1.26 + i, r = size * (0.5 + sinceHit * 2); txt('*', x + Math.cos(a) * r, 380 + Math.sin(a) * r * 0.5 - size * 0.4, 20, '#ffe08a', 'center', 3); }
+        if (sinceBomb < 0.6) { ctx.beginPath(); ctx.arc(x, 392, size * (0.5 + sinceBomb), 0, 7); ctx.fillStyle = `rgba(217,70,59,${0.8 - sinceBomb})`; ctx.fill(); txt('BOMB!', x, 360, 16, '#d9463b', 'center', 3); }
+        // the blob and its mallet: wound back, then down on the Zimblort
+        const sw = sinceHit < 0.25 ? 1 - sinceHit / 0.25 : 0;
+        drawBlob(x + size * 0.5, 510, size * 0.8, p.char, { mood: sinceBomb < 1 ? 'sad' : '', hop: false });
+        ctx.save(); ctx.translate(x + size * 0.34, 478); ctx.rotate(-0.5 - sw * 1.1); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-size * 0.2, -size * 0.9); ctx.stroke(); wobRect(-size * 0.48, -size * 1.18, size * 0.56, size * 0.34, 450 + i, 1); fillStroke('#c9802a', 4); ctx.restore();
+      });
+      txt(String(v), x, 300 - size * 0.4, 28, v < 0 ? '#d9463b' : INK, 'center');
+      nameUnder(p, x, 536, n, i);
+    });
+  }
+  if (m.id === 'mash') {
+    const vals = d.taps || {};
+    const max = Math.max(50, ...Object.values(vals));
     timeBar(d.left ?? 0, d.duration || 1, 114);
     ps.forEach((p, i) => {
       const v = vals[p.id] || 0, h = Math.max(0, v) / max * 200, x = cx(i);
@@ -353,18 +378,21 @@ function drawSteer(d, ps, n) {
   ps.forEach((p, i) => {
     const y = 150 + i * step + step / 2, k = Math.max(0, Math.min(1, (d.prog[p.id] || 0) / (d.len || 1))), x = x0 + k * (x1 - x0 - 30);
     const out = d.done && d.done[p.id] === -1, fin = d.done && d.done[p.id] > 0, c = charById(p.char).color;
+    const lv = d.lives[p.id] == null ? 3 : d.lives[p.id], ss = steerSt[p.id] || (steerSt[p.id] = { l: 3, at: -9 }); if (lv < ss.l) ss.at = t; ss.l = lv;
+    const crash = t - ss.at; // seconds since this car last hit something
     wobRect(x0 - 20, y - step * 0.36, x1 - x0 + 40, step * 0.72, 200 + i, 1); fillStroke('#7a7a86', 3);
     quiet(() => { ctx.fillStyle = '#fffaf0'; for (let dx = ((t * -60) % 40); dx < x1 - x0; dx += 40) if (dx > 0) ctx.fillRect(x0 + dx, y - 2, 20, 4); });
     txtFit(p.name, 20, y, 180, 16, out ? '#b04a2a' : INK);
     quiet(() => {
       const lives = d.lives[p.id] == null ? 3 : d.lives[p.id];
       for (let h = 0; h < 3; h++) { ctx.beginPath(); ctx.arc(30 + h * 16, y + 16, 5, 0, 7); ctx.fillStyle = h < lives ? '#e8324a' : '#c9b9a0'; ctx.fill(); }
-      ctx.save(); ctx.translate(x, y + 2); ctx.rotate(out ? Math.PI : fin ? 0 : Math.sin(t * 5 + i * 2) * 0.16);
+      ctx.save(); ctx.translate(x, y + 2); ctx.rotate(out ? Math.PI : fin ? 0 : crash < 0.7 ? crash * 18 : Math.sin(t * 5 + i * 2) * 0.16);
       const s = Math.min(1, step / 56);
       wobRect(-34 * s, -8 * s, 68 * s, 22 * s, 300 + i, 1); fillStroke(c, 3);
       for (const wx of [-20, 20]) { ctx.beginPath(); ctx.arc(wx * s, 15 * s, 8 * s, 0, 7); fillStroke('#2a160c', 2); }
       drawBlob(0, -4 * s, 30 * s, p.char, { mood: out ? 'sad' : '' });
       ctx.restore();
+      if (crash < 0.9 && !out) { for (let k = 0; k < 6; k++) { const a = k * 1.05 + i; txt('*', x + Math.cos(a) * (20 + crash * 50), y + Math.sin(a) * (12 + crash * 26), 20, '#ffe08a', 'center', 3); } txt('CRASH!', x + 70, y - step * 0.2, Math.min(18, step * 0.34), '#d9463b', 'center', 3); }
       if (out) { ctx.fillStyle = 'rgba(90,90,100,.6)'; for (let q = 0; q < 3; q++) { ctx.beginPath(); ctx.arc(x + Math.sin(t * 3 + q) * 8, y - 24 - ((t * 30 + q * 14) % 40), 7 + q * 2, 0, 7); ctx.fill(); } }
     });
     if (fin) txt('#' + (Object.values(d.done).filter((v) => v > 0 && v < d.done[p.id]).length + 1), x1 + 62, y, 22, '#2faa4a', 'center');
@@ -405,6 +433,62 @@ function drawOps(d, ps) {
   });
   const f = (d.feed || []).filter((x) => now - x.at < 3500).slice(-1)[0];
   if (f) txtFit(`${f.a} splatted ${f.b}`, 345, 618, 620, 20, '#8e4a24', 'center');
+  killCam(d, ps);
+}
+// The kill cam: when somebody is on a streak, the TV cuts to the last two seconds through their eyes,
+// like a replay on a worn tape. It plays a little slow, holds on the splat, and cuts back.
+const cam = { id: 0, t0: 0 };
+const FP_WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'] };
+function killCam(d, ps) {
+  const c = d.cam; if (!c || !c.frames.length || !ps[c.k]) return;
+  if (cam.id !== c.id || cam.d !== d) { cam.id = c.id; cam.d = d; cam.t0 = t; }
+  const el = t - cam.t0, span = (c.frames[c.frames.length - 1].t - c.frames[0].t) / 1000, PLAY = span / 0.7, HOLD = 1.1, IN = 0.22;
+  if (el > PLAY + HOLD + IN) return;
+  const x0 = 96, y0 = 190, w = 500, h = 310, hit = el > PLAY;
+  // find the two taped moments either side of now and blend them
+  const at = c.frames[0].t + Math.min(span, el * 0.7) * 1000; let i = 0; while (i < c.frames.length - 2 && c.frames[i + 1].t < at) i++;
+  const A = c.frames[i], B = c.frames[Math.min(i + 1, c.frames.length - 1)], q = B.t > A.t ? Math.max(0, Math.min(1, (at - A.t) / (B.t - A.t))) : 1;
+  const mix = (j) => { const a = A.s[j], b = B.s[j]; return { x: a[0] + (b[0] - a[0]) * q, y: a[1] + (b[1] - a[1]) * q, a: a[2] + OPS.wrap(b[2] - a[2]) * q, dead: a[3] }; };
+  const eye = mix(c.k);
+  quiet(() => {
+    ctx.save();
+    const jit = el < IN || el > PLAY + HOLD ? (hash(Math.floor(t * 40), 1) - 0.5) * 26 : (hash(Math.floor(t * 12), 2) > 0.9 ? 3 : 0);
+    ctx.translate(jit, 0);
+    wobRect(x0 - 8, y0 - 8, w + 16, h + 16, 430, 1.5); fillStroke(INK, 0);
+    ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
+    const COLW = 5, NC = Math.ceil(w / COLW), pk = Math.tan(OPS.FOV / 2), mid = y0 + h / 2, zb = [];
+    ctx.fillStyle = '#3a2166'; ctx.fillRect(x0, y0, w, h / 2); ctx.fillStyle = '#e9d9b4'; ctx.fillRect(x0, mid, w, h / 2);
+    for (let k = 0; k < NC; k++) {
+      const ang = eye.a + Math.atan(((k + 0.5) / NC * 2 - 1) * pk), r = OPS.ray(eye.x, eye.y, ang), dist = Math.max(0.05, r.d * Math.cos(ang - eye.a)); zb[k] = dist;
+      const hh = Math.min(h * 6, h / dist * 0.95), edge = r.frac < 0.035 || r.frac > 0.965, lw = Math.max(2, hh * 0.02);
+      ctx.fillStyle = edge ? INK : FP_WALL[r.type][r.side]; ctx.fillRect(x0 + k * COLW, mid - hh / 2, COLW + 0.5, hh);
+      ctx.fillStyle = INK; ctx.fillRect(x0 + k * COLW, mid - hh / 2, COLW + 0.5, lw); ctx.fillRect(x0 + k * COLW, mid + hh / 2 - lw, COLW + 0.5, lw);
+    }
+    // everyone else, far ones first
+    const vis = [];
+    ps.forEach((p, j) => { if (j === c.k) return; const o = mix(j); if (o.dead) return; const dx = o.x - eye.x, dy = o.y - eye.y, depth = dx * Math.cos(eye.a) + dy * Math.sin(eye.a); if (depth > 0.2) vis.push([depth, -dx * Math.sin(eye.a) + dy * Math.cos(eye.a), p, j]); });
+    vis.sort((a, b) => b[0] - a[0]);
+    for (const [depth, lat, p, j] of vis) {
+      const sx = x0 + w / 2 + lat / depth * (w / 2) / pk, col = Math.floor((sx - x0) / COLW); if (col < 0 || col >= NC || zb[col] < depth) continue;
+      const size = h / depth * 0.45, fy = mid + h / depth * 0.43, splat = hit && j === c.v;
+      if (splat) { const u = Math.min(1, (el - PLAY) / 0.35); ctx.save(); ctx.translate(sx, fy); ctx.scale(1 + u * 0.9, 1 - u * 0.75); drawBlob(0, 0, size, p.char, { mood: 'sad' }); ctx.restore(); }
+      else drawBlob(sx, fy, size, p.char, {});
+    }
+    // the blaster, the shot and the crosshair
+    const col = charById(ps[c.k].char).color, flashK = hit ? Math.max(0, 1 - (el - PLAY) / 0.25) : 0;
+    if (flashK > 0) { ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x0 + w * 0.66, y0 + h - 60); ctx.lineTo(x0 + w / 2, mid); ctx.stroke(); ctx.fillStyle = `rgba(255,255,255,${0.7 * flashK})`; ctx.fillRect(x0, y0, w, h); }
+    ctx.save(); ctx.translate(x0 + w * 0.7, y0 + h + 14 + flashK * 10); ctx.rotate(-0.42); ctx.beginPath(); ctx.moveTo(-30, 10); ctx.lineTo(-11, -96); ctx.lineTo(11, -96); ctx.lineTo(30, 10); ctx.closePath(); fillStroke(col, 5); ctx.restore();
+    ctx.strokeStyle = hit ? '#ff5a4a' : '#fff4d6'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x0 + w / 2, mid, 10, 0, 7); ctx.moveTo(x0 + w / 2 - 20, mid); ctx.lineTo(x0 + w / 2 - 6, mid); ctx.moveTo(x0 + w / 2 + 6, mid); ctx.lineTo(x0 + w / 2 + 20, mid); ctx.stroke();
+    // worn tape: scan lines and a band of static that rolls down
+    ctx.fillStyle = 'rgba(20,8,30,.16)'; for (let y = y0; y < y0 + h; y += 4) ctx.fillRect(x0, y, w, 1.5);
+    const by = y0 + ((t * 90) % (h + 40)) - 20; ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x0, by, w, 14);
+    if (el < IN || el > PLAY + HOLD) for (let k = 0; k < 40; k++) { ctx.fillStyle = hash(k, Math.floor(t * 30)) > 0.5 ? 'rgba(255,255,255,.55)' : 'rgba(20,8,30,.6)'; ctx.fillRect(x0, y0 + hash(k, Math.floor(t * 30), 3) * h, w, 3 + hash(k, 5) * 9); }
+    ctx.restore();
+  });
+  panel(x0 + 6, y0 - 26, 176, 34, '#d9463b', 431); txt('KILL CAM', x0 + 106, y0 - 8, 20, '#fff', 'center');
+  quiet(() => { if (Math.floor(t * 2) % 2) { ctx.beginPath(); ctx.arc(x0 + 26, y0 - 9, 7, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); } });
+  panel(x0 + w - 300, y0 + h - 8, 294, 34, PAPER, 432); txtFit(`${ps[c.k].name}  ${c.streak} IN A ROW`, x0 + w - 153, y0 + h + 10, 270, 18, INK, 'center');
+  if (hit) wobText('SPLAT!', x0 + w / 2, y0 + 70, 46, '#ffe08a', 8, 5);
 }
 // The warm-up before a big game: the game running for practice on the left, the controls and who is ready on the right.
 export function drawReadyUp(HOW, CONTROLS) {
@@ -415,17 +499,22 @@ export function drawReadyUp(HOW, CONTROLS) {
     ctx.save(); ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
     ctx.translate(fx, fy); ctx.scale(k, k); ctx.translate(0, -86);
     ctx.save(); ctx.translate(-OX, 0); drawSet(setOf(m.id), 0.2); ctx.restore();
-    if (m.data && (m.data.pl || m.data.left != null)) drawMg();
+    if (m.data && Object.keys(m.data).length) drawMg(); else { ctx.save(); ctx.translate(-OX, 0); drawCast(); ctx.restore(); } // nothing to practice: the cast waits on the set
     ctx.restore();
     ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.strokeRect(fx, fy, fw, fh);
   });
   panel(fx + fw / 2 - 110, fy + fh - 20, 220, 34, '#f0b429', 701); txt('WARM UP', fx + fw / 2, fy + fh - 2, 18, INK, 'center');
   panel(fx + 20, fy + fh + 22, fw - 40, 56, PAPER, 702);
   txtFit(HOW[m.id] || m.desc[0], fx + fw / 2, fy + fh + 51, fw - 90, 28, INK, 'center');
-  // controls
-  const rx = 800, rw = 444, rows = CONTROLS[m.id] || [], rh = 54, ch = rows.length * rh + 52;
+  if (m.duel || m.teams) { panel(fx + fw - 236, fy + 10, 222, 36, m.duel ? '#d9463b' : '#4a6fd1', 705); txtFit(m.duel ? `WINNER TAKES ${m.duel.pot}` : 'RED vs BLUE', fx + fw - 125, fy + 29, 200, 18, '#fff', 'center'); }
+  // controls: a row for each stick and button in the big games, a picture of the phone for the rest
+  const rx = 800, rw = 444, rows = CONTROLS[m.id] || [], rh = 54, ch = rows.length ? rows.length * rh + 52 : 222;
   panel(rx, 96, rw, ch, PAPER, 703);
-  txt('CONTROLS', rx + 20, 122, 20, '#8a5bd1');
+  txt(rows.length ? 'CONTROLS' : 'ON YOUR PHONE', rx + 20, 122, 20, '#8a5bd1');
+  if (!rows.length) {
+    quiet(() => phonePic(ctlOf(m.id), rx + 84, 214, 0.62));
+    (m.desc || []).slice(0, 2).forEach((line, i) => txtMid(line, rx + 168, 178 + i * 66, rw - 190, 17, 3, i ? '#8e4a24' : INK));
+  }
   rows.forEach(([pic, what, how], i) => {
     const y = 168 + i * rh, ix = rx + 44;
     quiet(() => {
@@ -484,9 +573,9 @@ export function drawResults() {
   if (listK <= 0) return;
   ctx.save(); ctx.translate(OX, (1 - listK) * 640);
   // the board is as tall as the list, and sits in the middle of the stage
-  const step = Math.min(56, 372 / Math.max(1, rs.length)), ph = rs.length * step + (m.betWinners ? 64 : 34), py = 160 + (436 - ph) / 2;
+  const step = Math.min(56, 372 / Math.max(1, rs.length)), ph = rs.length * step + (m.betWinners || m.betLosers ? 64 : 34), py = 160 + (436 - ph) / 2;
   panel(110, py, 730, ph, PAPER, 3);
-  if (m.betWinners) txtFit('BETS PAID: ' + m.betWinners.join(', '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
+  if (m.betWinners || m.betLosers) txtFit('BETS:  ' + [...(m.betWinners || []), ...(m.betLosers || [])].join('   '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
   rs.forEach((r, i) => {
     const p = playerById(r.pid); if (!p) return;
     const y = py + 40 + i * step - Math.max(0, 14 - step * 0.25);

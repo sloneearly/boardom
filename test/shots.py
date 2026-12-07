@@ -7,7 +7,7 @@ OUT, TVW, TVH = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 SPEED = sys.argv[4] if len(sys.argv) > 4 else '0.3'
 BASE = 'http://localhost:8080'
 os.makedirs(OUT, exist_ok=True)
-GAMES = ['mash', 'waiting', 'quickdraw', 'boxes', 'greed', 'quip', 'janken', 'math', 'swat', 'stools', 'tug', 'copy', 'colors', 'stack', 'hotsoup', 'favorite', 'trapdoor', 'rigged', 'landing', 'orderup', 'steer', 'ops', 'bumper', 'paint', 'derby', 'flood']
+GAMES = ['mash', 'waiting', 'quickdraw', 'boxes', 'greed', 'quip', 'janken', 'math', 'swat', 'stools', 'tug', 'copy', 'colors', 'stack', 'hotsoup', 'favorite', 'trapdoor', 'rigged', 'landing', 'orderup', 'steer', 'ops', 'bumper', 'paint', 'derby', 'flood', 'ball', 'cycles', 'putt', 'heist']
 if os.environ.get('GAMES'): GAMES = os.environ['GAMES'].split(',')
 
 OVERLAP_JS = """(() => {
@@ -23,7 +23,7 @@ OVERLAP_JS = """(() => {
 })()"""
 PHONE_JS = """(() => {
   const out = [], W = innerWidth, H = innerHeight, main = document.getElementById('main');
-  const els = [...main.querySelectorAll('button, p, h1, h2, input, textarea, canvas, .big-num, .hole'), ...document.querySelectorAll('#hdr > *')].filter(e => e.offsetParent !== null);
+  const els = [...main.querySelectorAll('button, p, h1, h2, input, textarea, canvas, .big-num, .hole'), ...document.querySelectorAll('#hdr > *, #warm > *, #deals button, #deals p, #deals h2, #offer > *, #offer button')].filter(e => e.offsetParent !== null);
   for (const e of els) {
     const r = e.getBoundingClientRect();
     if (r.left < -0.5 || r.right > W + 0.5) out.push('off the side: ' + e.textContent.slice(0, 30));
@@ -41,10 +41,13 @@ PHONE_JS = """(() => {
 })()"""
 ACT_JS = """(() => {
   const m = document.getElementById('main');
+  // warm-up: play for a moment, then tap READY on the bar under the header
+  const wb = document.getElementById('warm');
+  if (wb && wb.style.display !== 'none' && wb.className !== 'set' && Math.random() < 0.08) { wb.querySelector('button').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); return 'ready'; }
   const ta = m.querySelector('textarea');
   if (ta && !ta.value) { ta.value = 'a suspiciously long answer about soup and wet socks, okay?!'; ta.dispatchEvent(new Event('input')); return 'typed'; }
   const holes = [...m.querySelectorAll('.hole')].filter(h => h.dataset.kind === 'z');
-  const bs = [...m.querySelectorAll('button:not(:disabled)')].filter(b => !/Change character|BOT|different code|QUICK|NORMAL|LONG|PLAY AGAIN|WAIT\\.\\.\\./.test(b.textContent) && !b.closest('.heckles') && !b.closest('.shoutrow'));
+  const bs = [...m.querySelectorAll('button:not(:disabled)')].filter(b => !/Change blob|Change outfit|BOT|different code|QUICK|NORMAL|LONG|PLAY AGAIN|WAIT\\.\\.\\./.test(b.textContent) && !b.closest('.heckles') && !b.closest('.shoutrow'));
   const cv = m.querySelector('.stackcv');
   const sc = m.querySelector('.steercv');
   if (sc) { const r = sc.getBoundingClientRect(); sc.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width * (0.35 + Math.random() * 0.3), buttons: 1 })); return 'steer'; }
@@ -87,6 +90,7 @@ async def main():
         async def snap_ph(ph, size, label):
             global shots
             iss = await ph.evaluate(PHONE_JS)
+            if iss: await asyncio.sleep(0.35); iss = await ph.evaluate(PHONE_JS) # screens slide in. Only what is still wrong once they have settled counts
             for o in iss: problems.append(f'PHONE {size} {label}: {o}')
             key = size + label
             if key in seen_ph and not iss: return
@@ -102,7 +106,7 @@ async def main():
             await ph.wait_for_selector('input.code'); await snap_ph(ph, size, 'join')
             await ph.fill('input[placeholder="YOUR NAME"]', name); await ph.click('text=JOIN')
             await ph.wait_for_selector('.chars'); await snap_ph(ph, size, 'pickchar')
-            await ph.click(f'.char >> nth={i + 1}')
+            await ph.click(f'.char >> nth={i + 1}'); await ph.wait_for_selector('.hats'); await snap_ph(ph, size, 'outfit'); await ph.click(f'.hats .btn >> nth={i + 2}')
             await asyncio.sleep(0.4)
         await snap_ph(phones[0][0], phones[0][1], 'vip'); await snap_ph(phones[1][0], phones[1][1], 'lobbywait')
         await snap_tv('lobby_two')
@@ -132,6 +136,25 @@ async def main():
         # pause overlay
         await tv.keyboard.press(' '); await asyncio.sleep(0.4); await snap_tv('paused', True); await snap_ph(phones[0][0], phones[0][1], 'paused')
         await tv.keyboard.press(' ')
+        # the back room on both phones: the menu, every kind of deal, and an offer arriving
+        ids0 = await tv.evaluate('window.__state().players.map(p => p.id)')
+        for pid in ids0: await tv.evaluate(f"window.__admin({{cmd:'set', pid:'{pid}', coins: 60, dirty: 9}})")
+        await asyncio.sleep(0.4)
+        TAPD = "(sel) => { const b = [...document.querySelectorAll(sel)].filter(x => x.offsetParent !== null); const t = b[Math.min(b.length - 1, 1)] || b[0]; if (t) t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); return !!t; }"
+        for ph, size, name, i in phones:
+            if not await ph.evaluate("document.getElementById('dealsBtn').style.display !== 'none'"): problems.append(f'PHONE {size}: no DEALS button on the board'); continue
+            for kind in range(4):
+                await ph.evaluate(TAPD, '#dealsBtn'); await asyncio.sleep(0.2); await snap_ph(ph, size, 'deals_menu')
+                await ph.evaluate(f"document.querySelectorAll('#deals .list .btn')[{kind}].dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true, cancelable: true }}))"); await asyncio.sleep(0.2); await snap_ph(ph, size, f'deals_{kind}_a')
+                for step in 'bcd':
+                    if not await ph.evaluate("document.getElementById('deals').style.display !== 'none'"): break
+                    await ph.evaluate(TAPD, '#deals .grid .btn, #deals .list .btn'); await asyncio.sleep(0.2); await snap_ph(ph, size, f'deals_{kind}_{step}')
+                if await ph.evaluate("document.getElementById('deals').style.display !== 'none'"): await ph.evaluate(TAPD, '#dealsBtn')
+                await asyncio.sleep(0.3); await snap_ph(ph, size, f'deals_{kind}_sent')
+        # one phone offers the other a side bet, so the offer strip gets checked too
+        await asyncio.sleep(1.0)
+        for ph, size, name, i in phones:
+            if await ph.evaluate("document.getElementById('offer').style.display !== 'none'"): await snap_ph(ph, size, 'offer'); await ph.evaluate(TAPD, '#offer button')
         # long names everywhere
         ids = await tv.evaluate('window.__state().players.map(p => p.id)')
         for k, pid in enumerate(ids): await tv.evaluate(f"window.__admin({{cmd:'set', pid:'{pid}', name:'WWWWWWWWWW{k:02d}', coins: 888, soups: 88}})")

@@ -35,6 +35,11 @@ export const SFX = {
   question: { f: ['question_001', 'question_002', 'question_003'], v: 0.45 },
   frenzy: { f: ['jingles-saxophone_06'], v: 0.8, also: [['say_hurry', 0.7]] },
   zap: { f: ['zap1'], v: 0.45 },
+  // the Tax Ghost: ordinary sounds played far too slowly
+  ghost: { f: ['lowdown'], v: 0.9, r: [0.42, 0.46], also: [['ghostb', 0], ['ghostc', 0.25]] },
+  ghostb: { f: ['bong_001'], v: 0.9, r: [0.28, 0.3] },
+  ghostc: { f: ['question_004'], v: 0.5, r: [0.3, 0.34] },
+  haunt: { f: ['woosh7'], v: 0.45, r: [0.4, 0.5] },
   bomb: { f: seq('explosioncrunch_', 0, 2), v: 1 },
   // show business
   whoosh: { f: ['woosh2', 'woosh3', 'woosh8'], v: 0.7 },

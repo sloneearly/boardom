@@ -1,7 +1,7 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12061321';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12061321';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12061802';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12061802';
 
 const colorOf = (p) => charById(p.char).color;
 
@@ -23,7 +23,11 @@ function drawBumper(d, ps) {
     for (const [p, s] of list) {
       const k = s.out ? Math.min(1, s.out / 0.6) : 0; if (k >= 1) continue;
       const x = s.x, y = sy(s.y) + RAD * 0.5 + k * 46;
-      if (s.dash > 0) { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - s.fx * 20, y - 20 - s.fy * 14); ctx.lineTo(x - s.fx * 62, y - 20 - s.fy * 42); ctx.stroke(); ctx.lineCap = 'butt'; }
+      if (s.dash > 0) { // dash streaks: three speed lines in the blob's own color with a dark edge, so they show on the pale plate
+        ctx.lineCap = 'round'; const px = -s.fy, py = s.fx;
+        for (const [w, c] of [[11, INK], [6, colorOf(p)]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (const o of [-13, 0, 13]) { const len = o ? 44 : 62; ctx.moveTo(x - s.fx * 22 + px * o, y - 20 - (s.fy * 22 - py * o) * KY); ctx.lineTo(x - s.fx * len + px * o, y - 20 - (s.fy * len - py * o) * KY); } ctx.stroke(); }
+        ctx.lineCap = 'butt';
+      }
       ctx.globalAlpha = 1 - k; drawBlob(x, y, 50 * (1 - k * 0.5), p.char, { mood: s.out ? 'sad' : '' }); ctx.globalAlpha = 1;
       if (!s.out && s.cd <= 0) { ctx.beginPath(); ctx.arc(x + 22, y - 44, 5, 0, 7); fillStroke('#ffe08a', 2); } // dash is ready
     }
@@ -172,4 +176,5 @@ function drawFlood(d, ps) {
   txt(d.lobby ? 'WARM UP' : `DRY: ${dry}   UP: ${Math.round(lead / ROW)}`, X0 + 117, Y0 + 30, 17, INK, 'center');
 }
 
-export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood };
+import { BIGDRAW2 } from './tv_big2.js?v=12061802';
+export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2 };

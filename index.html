@@ -6,20 +6,24 @@
 <meta name="theme-color" content="#2a1b52">
 <link rel="icon" href="assets/icon.svg">
 <title>BOARDOM</title>
-<link rel="stylesheet" href="css/phone.css?v=12061321">
+<link rel="stylesheet" href="css/phone.css?v=12061802">
 </head>
 <body>
-<div id="hdr" style="display:none"><div class="dot" id="dot"></div><div class="name" id="nm"></div><div class="stat" id="st"></div></div>
+<div id="hdr" style="display:none"><div class="dot" id="dot"></div><div class="name" id="nm"></div><button id="dealsBtn" style="display:none">DEALS</button><div class="statbox"><div class="stat" id="st"></div><div id="dirty"></div></div><button id="pauseBtn" style="display:none" aria-label="Pause the game">II</button></div>
 <div id="timer"></div>
+<div id="warm" style="display:none"></div>
 <div id="main"><h1>BOARDOM</h1><p>loading...</p></div>
 <div id="flash"></div>
-<div id="paused"><div>PAUSED</div><small>The show will be right back.</small></div>
+<div id="offer" style="display:none"></div>
+<div id="deals" style="display:none"></div>
+<div id="toast" style="display:none"></div>
+<div id="paused"><div>PAUSED</div><small>The show will be right back.</small><button id="resumeBtn" class="btn" style="display:none">RESUME</button></div>
 <div id="banner">Reconnecting...</div>
 <script>
   // If something breaks on a phone, say so on screen instead of failing silently.
   window.addEventListener('error', function (e) { var b = document.getElementById('banner'); if (b) { b.style.display = 'block'; b.textContent = 'Error: ' + (e.message || 'script failed') + ' ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || ''); } });
 </script>
 <script src="vendor/peerjs.min.js"></script>
-<script type="module" src="js/phone.js?v=12061321"></script>
+<script type="module" src="js/phone.js?v=12061802"></script>
 </body>
 </html>

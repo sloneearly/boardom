@@ -1,9 +1,9 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061321';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12061321';
-import * as OPS from './ops.js?v=12061321';
-import { drawBlob, useCtx, setFrame } from './draw.js?v=12061321';
-import { CHARACTERS } from './content.js?v=12061321';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061802';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12061802';
+import * as OPS from './ops.js?v=12061802';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12061802';
+import { CHARACTERS } from './content.js?v=12061802';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -22,6 +22,8 @@ let view = null, me = null, renderedKey = '';
 let timerRAF = null, localTimers = [], cleanups = [];
 let diceUI = null, lastCoins = null, lastSoups = null;
 let mgHandler = null;     // the screen on show can listen for small real-time messages from the TV
+let warm = 0;             // 1: a warm-up is on and we have not tapped READY. 2: we have. 0: no warm-up
+let deals = null, dealsOn = false, dealStep = {}; // the back room: what the TV last told us, whether the panel is open, where we are in it
 
 // ---------------------------------------------------------------- feedback: every touch makes a sound and a flash
 // (iPhones cannot vibrate from a web page, so sound and motion carry it there.)
@@ -80,15 +82,35 @@ function onMsg(m) {
     showJoin();
   }
   if (m.type === 'error') showJoin(m.msg);
-  if (m.type === 'paused') $('paused').style.display = m.on ? 'flex' : 'none';
+  if (m.type === 'paused') showPaused(m.on);
   if (m.type === 'mg') { if (mgHandler) mgHandler(m.d); return; }
+  if (m.type === 'toast') showToast(m.text, m.good);
+  if (m.type === 'warm') { warm = m.warm || 0; drawWarm(); }
   if (m.type === 'view') {
     calm = !!m.calm;
-    me = m.me; view = m.view;
-    $('paused').style.display = m.paused ? 'flex' : 'none';
+    me = m.me; view = m.view; warm = m.warm || 0; deals = m.deals || null;
+    if (me && me.char) setHats({ [me.char]: me.hat });
+    showPaused(m.paused);
     store.set('seen', String(Date.now()));
-    drawHeader(); render();
+    drawHeader(); drawWarm(); drawDeals(); render();
   }
+}
+
+// Lock the page against zooming. iPhone Safari ignores user-scalable=no, so fast taps or two thumbs on a
+// game canvas could zoom the page in and leave it stuck. Block the pinch gesture, the double-tap, and any
+// default touch handling on canvases. If the page still ends up zoomed, snap it back.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchstart', (e) => { if (e.touches.length > 1 || (e.target && e.target.tagName === 'CANVAS')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || (e.target && e.target.tagName === 'CANVAS')) e.preventDefault(); }, { passive: false }); // one finger may still scroll a long list
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => { const now = Date.now(), tag = e.target && e.target.tagName; if (now - lastTouchEnd < 350 && tag !== 'INPUT' && tag !== 'TEXTAREA') e.preventDefault(); lastTouchEnd = now; }, { passive: false });
+document.addEventListener('dblclick', (e) => e.preventDefault());
+if (window.visualViewport) {
+  const vp = document.querySelector('meta[name=viewport]'), base = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
+  window.visualViewport.addEventListener('resize', () => {
+    const a = document.activeElement, typing = a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
+    if (window.visualViewport.scale > 1.02 && !typing && vp) { vp.setAttribute('content', base + ', minimum-scale=1'); setTimeout(() => vp.setAttribute('content', base), 300); }
+  });
 }
 
 // Keep the screen awake during the game where the browser allows it.
@@ -102,8 +124,10 @@ function drawHeader() {
   if (!me) return;
   $('hdr').style.display = 'flex';
   $('dot').style.background = me.color;
-  $('nm').textContent = me.name + (me.vip ? ' (VIP)' : '');
+  $('nm').textContent = me.name + (me.vip && !me.inGame ? ' (VIP)' : ''); // in a game the pause button marks the VIP, and the name needs the room
   $('st').textContent = `SOUP ${me.soups}  $${me.coins}`;
+  $('dirty').textContent = me.dirty ? `dirty $${me.dirty}` : '';
+  $('pauseBtn').style.display = me.vip && me.inGame ? '' : 'none';
   if (lastCoins != null && (me.coins !== lastCoins || me.soups !== lastSoups)) {
     const d = me.coins - lastCoins, up = me.soups > lastSoups || d > 0;
     const st = $('st'); st.classList.remove('bump'); void st.offsetWidth; st.classList.add('bump');
@@ -147,6 +171,82 @@ function startTimerBar(duration) {
     if (k > 0) timerRAF = requestAnimationFrame(tick);
   };
   tick();
+}
+
+// ---------------------------------------------------------------- pause, warm-up bar, private messages
+function showPaused(on) { $('paused').style.display = on ? 'flex' : 'none'; $('resumeBtn').style.display = on && me && me.vip ? '' : 'none'; }
+for (const id of ['pauseBtn', 'resumeBtn']) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); snd('tap'); send({ type: 'pause' }); });
+// The warm-up bar sits under the header during practice. The gamepad, Blob Ops and the rule card have their own READY.
+const ownReady = () => view && ['gp', 'ops', 'ready'].includes(view.screen);
+function drawWarm() {
+  const w = $('warm'), on = warm > 0 && !ownReady();
+  w.style.display = on ? 'flex' : 'none'; if (!on) return;
+  w.className = warm === 2 ? 'set' : '';
+  w.innerHTML = '';
+  w.append(el('span', { text: warm === 2 ? 'READY! Waiting for the rest.' : 'PRACTICE. Nothing counts yet.' }));
+  const b = el('button', { text: 'READY' });
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); snd('ok'); buzz(30); warm = 2; drawWarm(); send({ type: 'ready' }); });
+  w.append(b);
+}
+// Height left for a game canvas: the window minus whatever bars are showing above the game.
+const roomH = () => innerHeight - ($('warm').style.display === 'none' ? 0 : $('warm').offsetHeight);
+let toastT = 0;
+function showToast(text, good) {
+  const t = $('toast'); t.textContent = text; t.className = good ? 'good' : ''; t.style.display = 'block';
+  snd(good ? 'coin' : 'tap'); buzz(good ? [30, 30, 60] : 25);
+  clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 4200);
+}
+
+// ---------------------------------------------------------------- the back room: bribes, hit jobs, side bets, snitching
+// None of this shows on the TV. The TV (the referee) checks every deal, so the phone only has to ask.
+$('dealsBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); snd('tap'); dealsOn = !dealsOn; dealStep = {}; drawDeals(); });
+function drawDeals() {
+  const open = !!deals && deals.open && joined, btn = $('dealsBtn'), box = $('deals'), off = $('offer');
+  btn.style.display = open ? '' : 'none'; btn.textContent = dealsOn ? 'CLOSE' : 'DEALS';
+  btn.classList.toggle('hot', open && !dealsOn && deals.offers.length > 0);
+  // an offer from somebody else sits on top of whatever the phone is showing
+  const o = open && deals.offers[0];
+  if (o) {
+    if (off.dataset.id !== o.id) { off.dataset.id = o.id; buzz([60, 40, 60]); snd('turn'); }
+    off.innerHTML = ''; off.style.display = 'block';
+    const ans = (yes) => { send({ type: 'deal', kind: 'answer', id: o.id, yes }); off.style.display = 'none'; snd(yes ? 'ok' : 'tap'); };
+    const y = el('button', { class: 'yes', text: 'TAKE IT' }), n = el('button', { text: 'NO' });
+    y.addEventListener('pointerdown', (e) => { e.preventDefault(); ans(true); }); n.addEventListener('pointerdown', (e) => { e.preventDefault(); ans(false); });
+    off.append(el('div', { text: 'OFFER: ' + o.text }), el('div', { class: 'row' }, [y, n]));
+  } else { off.style.display = 'none'; off.dataset.id = ''; }
+  if (!open) dealsOn = false;
+  box.style.display = dealsOn ? 'flex' : 'none'; box.innerHTML = '';
+  if (!dealsOn) return;
+  const S = dealStep, go = (patch) => { dealStep = { ...S, ...patch }; drawDeals(); };
+  const pickRow = (title, list, fn, grid) => { box.append(el('h2', { text: title })); const g = el('div', { class: grid ? 'grid' : 'list' }); for (const [label, val, sub] of list) { const b = tapBtn(label, () => fn(val)); if (sub) b.append(el('small', { text: sub })); g.append(b); } box.append(g); };
+  const back = () => box.append(tapBtn('Back', () => { dealStep = {}; drawDeals(); }, 'btn small'));
+  const nameOf = (id) => (deals.others.find((q) => q.id === id) || {}).name || '?';
+  const fire = (msg) => { send({ type: 'deal', ...msg }); dealsOn = false; dealStep = {}; drawDeals(); };
+  const people = (skip) => deals.others.filter((q) => q.id !== skip).map((q) => [q.name, q.id]);
+  const amounts = (kind) => deals.amounts[kind].map((a) => [String(a), a, me && a > me.coins ? 'too much' : '']);
+  if (!S.kind) {
+    box.append(el('h2', { text: 'THE BACK ROOM' }), el('p', { text: 'The TV does not see any of this.' }));
+    if (me && me.dirty) box.append(el('p', { class: 'mine', text: `You hold ${me.dirty} dirty coins. Security can take them.` }));
+    pickRow('', [['BRIBE', 'bribe', 'hand someone coins, with a note'], ['HIT JOB', 'hit', 'pay someone to duel a rival'], ['SIDE BET', 'side', 'you against one rival, next minigame'], [deals.snitched ? 'SNITCH (used this turn)' : 'SNITCH', 'snitch', `tip off Security. Half of a bust is yours. Wrong? Pay ${deals.fine}`]], (k) => { if (k === 'snitch' && deals.snitched) return; go({ kind: k }); });
+    for (const line of [...deals.jobs.map((j) => 'YOUR JOB: ' + j), ...deals.hired, ...deals.side.map((s) => 'SIDE BET: ' + s)]) box.append(el('p', { class: 'mine', text: line }));
+    return;
+  }
+  if (S.kind === 'bribe') {
+    if (!S.to) pickRow('Bribe who?', people(), (id) => go({ to: id }), true);
+    else if (!S.amount) pickRow(`How much for ${nameOf(S.to)}?`, amounts('bribe'), (a) => { if (me && a <= me.coins) go({ amount: a }); }, true);
+    else pickRow('With a note:', deals.notes.map((n, i) => [n, i]), (i) => fire({ kind: 'bribe', to: S.to, amount: S.amount, note: i }));
+  } else if (S.kind === 'hit') {
+    if (!S.to) pickRow('Who does the job?', people(), (id) => go({ to: id }), true);
+    else if (!S.target) pickRow(`${nameOf(S.to)} duels who?`, people(S.to), (id) => go({ target: id }), true);
+    else pickRow('Pay how much? Up front.', amounts('hit'), (a) => { if (me && a <= me.coins) fire({ kind: 'hit', to: S.to, target: S.target, amount: a }); }, true);
+  } else if (S.kind === 'side') {
+    if (!S.to) pickRow('Bet against who?', people(), (id) => go({ to: id }), true);
+    else { box.append(el('p', { text: `Whoever places higher in the next minigame takes both stakes.` })); pickRow('Stake:', amounts('side'), (a) => { if (me && a <= me.coins) fire({ kind: 'side', to: S.to, amount: a }); }, true); }
+  } else if (S.kind === 'snitch') {
+    box.append(el('p', { text: `If they hold dirty money, Security checks them before the next turn. If they are clean, you pay them ${deals.fine}.` }));
+    pickRow('Snitch on who?', people(), (id) => fire({ kind: 'snitch', to: id }), true);
+  }
+  back();
 }
 
 // ---------------------------------------------------------------- joining
@@ -221,8 +321,8 @@ function crowdTools(v) {
 let blobPic = null, blobOf = '';
 function myBlob() {
   if (!me || !me.char) return null;
-  if (blobOf !== me.char) {
-    blobPic = document.createElement('canvas'); blobPic.width = 220; blobPic.height = 250; blobOf = me.char;
+  if (blobOf !== me.char + '/' + me.hat) {
+    blobPic = document.createElement('canvas'); blobPic.width = 220; blobPic.height = 250; blobOf = me.char + '/' + me.hat;
     setFrame(0, { characters: CHARACTERS, players: [] });
     const old = useCtx(blobPic.getContext('2d')); try { drawBlob(110, 232, 150, me.char, {}); } catch (e) { blobOf = ''; } useCtx(old);
   }
@@ -235,7 +335,7 @@ const SCREENS = {
     if (v.final) main.append(el('h2', { text: `You placed #${v.final}` }));
     const mb = myBlob(); if (mb) main.append(mb);
     main.append(el('p', { text: v.msg || 'Look at the TV.' }));
-    if (v.canRepick) main.append(tapBtn('Change character', () => send({ type: 'pickchar', char: null })));
+    if (v.canRepick) main.append(el('div', { class: 'row' }, [tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Change outfit', () => send({ type: 'pickhat', hat: null }), 'btn small')]));
     crowdTools(v);
   },
   // one big word, plus the heckle buttons so there is always something to press
@@ -247,9 +347,37 @@ const SCREENS = {
   ready(v) {
     main.append(el('h2', { text: v.name }), el('p', { class: 'how', text: v.how }));
     if (v.team) main.append(el('p', { class: 'team ' + (v.team[0] === 'R' ? 'red' : 'blue'), text: v.team }));
-    const b = tapBtn('READY!', (btn) => { btn.disabled = true; answer('go'); }, 'btn big half'); colorBig(b);
+    const b = tapBtn(warm === 2 ? 'READY!' : 'READY?', (btn) => { btn.disabled = true; btn.textContent = 'READY!'; warm = 2; send({ type: 'ready' }); snd('ok'); flash(me ? me.color : '#fff'); }, 'btn big half'); colorBig(b);
+    if (warm === 2) b.disabled = true;
     main.append(b);
-    if (v.practice) main.append(tapBtn('practice first', () => answer('practice'), 'btn small'));
+  },
+  // The wardrobe: any accessory on any blob. Shown once in the lobby, after picking a blob.
+  outfit(v) {
+    const grid = el('div', { class: 'hats' });
+    setFrame(0, { characters: CHARACTERS, players: [] });
+    for (const hat of v.hats) {
+      const cv = el('canvas', { width: 150, height: 176, 'aria-hidden': 'true' });
+      const old = useCtx(cv.getContext('2d')); try { drawBlob(75, 164, 104, v.char, { hat }); } catch (e) {} useCtx(old);
+      const b = tapBtn('', () => send({ type: 'pickhat', hat }), 'btn' + (hat === v.own ? ' picked' : ''));
+      b.setAttribute('aria-label', hat === 'none' ? 'No accessory' : hat);
+      b.append(cv); grid.append(b);
+    }
+    main.append(el('h2', { text: 'Dress your blob' }), grid, tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'));
+  },
+  // A bet slip: pick who wins, pick a stake, place it. The stake leaves your pocket right away.
+  bet(v) {
+    let on = null, stake = v.stakes[0] || 0;
+    const who = el('div', { class: 'grid' + (v.options.length > 6 ? ' tight' : '') }), row = el('div', { class: 'stakes' });
+    const place = tapBtn('PICK SOMEONE', (btn) => { if (!on) return; btn.disabled = true; btn.classList.add('picked'); answer({ on, stake }); });
+    place.disabled = true;
+    const sync = () => {
+      who.querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.id === on)); row.querySelectorAll('button').forEach((b) => b.classList.toggle('sel', Number(b.dataset.s) === stake));
+      place.disabled = !on; if (on) place.textContent = `BET ${stake} TO WIN ${stake * (on === v.self ? v.sx : v.x)}`;
+    };
+    for (const o of v.options) { const b = tapBtn(o.label, () => { on = o.id; sync(); }); b.dataset.id = o.id; if (o.id === v.self) b.append(el('small', { text: `illegal. pays x${v.sx}` })); who.append(b); }
+    for (const s of v.stakes) { const b = tapBtn(String(s), () => { stake = s; sync(); }, 'btn small'); b.dataset.s = s; row.append(b); }
+    main.append(el('h2', { text: v.prompt }), el('p', { class: 'small', text: `Right: win ${v.x}x your stake. Wrong: lose it.` }), who, row, place, tapBtn('No bet', () => answer('none'), 'btn small'));
+    sync();
   },
   dice(v) {
     // The dice get the whole screen. They bounce off the walls for a moment, slow down, then land.
@@ -268,8 +396,9 @@ const SCREENS = {
     const roll = () => { if (ui.state !== 'idle') return; ui.throwAll(); buzz(30); answer(true); };
     cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); roll(); });
     const face = (x, y, s, f, rot) => {
+      // the shadow is on the table, not on the die: same offset, straight down and right, however the die spins
+      g.save(); g.translate(x + s * 0.07, y + s * 0.12); g.rotate(rot); g.fillStyle = 'rgba(20,8,30,.35)'; g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, s * 0.15) : g.rect(-s / 2, -s / 2, s, s); g.fill(); g.restore();
       g.save(); g.translate(x, y); g.rotate(rot);
-      g.fillStyle = 'rgba(20,8,30,.35)'; g.fillRect(-s / 2 + 6, -s / 2 + 10, s, s);
       g.fillStyle = '#fffaf0'; g.strokeStyle = '#2a160c'; g.lineWidth = Math.max(5, s * 0.055); g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, s * 0.15) : g.rect(-s / 2, -s / 2, s, s); g.fill(); g.stroke();
       const d = s * 0.27, rr = s * 0.095, P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[f];
       g.fillStyle = f === 1 ? '#d9463b' : '#2a160c';
@@ -353,7 +482,7 @@ const SCREENS = {
     const add = tapBtn('+ BOT', () => send({ type: 'addbot' }), 'btn small'); add.disabled = v.count >= v.max;
     const rm = tapBtn('- BOT', () => send({ type: 'rmbot' }), 'btn small'); rm.disabled = !v.bots;
     row.append(add, rm);
-    main.append(row, tapBtn('Change character', () => send({ type: 'pickchar', char: null }), 'btn small'));
+    main.append(row, el('div', { class: 'row' }, [tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Change outfit', () => send({ type: 'pickhat', hat: null }), 'btn small')]));
   },
   button(v) {
     if (v.sub) main.append(el('p', { text: v.sub }));
@@ -452,7 +581,7 @@ const SCREENS = {
   // Stack Attack: a can slides back and forth, tap to drop it on the tower
   stack(v) {
     const dur = v.duration || 20000, start = performance.now();
-    const cw = Math.min(360, main.clientWidth - 8), ch = Math.min(430, Math.max(260, innerHeight - 250)), bh = 30;
+    const cw = Math.min(360, main.clientWidth - 8), ch = Math.min(430, Math.max(260, roomH() - 250)), bh = 30;
     const cvs = el('canvas', { width: cw, height: ch, class: 'stackcv', 'aria-label': 'Tap to drop the can' });
     const g = cvs.getContext('2d');
     const sc = el('div', { class: 'big-num', text: '0' });
@@ -488,7 +617,7 @@ const SCREENS = {
   // Inebriated Steering: the drive home through town. Your phone is the windshield.
   steer(v) {
     const LEN = v.len || 1000, dur = v.duration || 60000, seed = v.seed || 1;
-    const cw = Math.min(520, Math.max(260, main.clientWidth - 4)), ch = Math.max(260, Math.min(innerHeight - 110, 620));
+    const cw = Math.min(520, Math.max(260, main.clientWidth - 4)), ch = Math.max(260, Math.min(roomH() - 110, 620));
     const cvs = el('canvas', { width: cw, height: ch, class: 'steercv', 'aria-label': 'Drag left and right to steer' });
     const g = cvs.getContext('2d'), INK = '#2a160c';
     const rnd = (i, s = 0) => { const q = Math.sin(i * 127.1 + seed * 0.013 + s * 311.7) * 43758.5453; return q - Math.floor(q); };
@@ -505,9 +634,11 @@ const SCREENS = {
     cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); try { cvs.setPointerCapture(e.pointerId); } catch (err) {} setIn(e); });
     cvs.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setIn(e); });
     const report = (crash) => send({ type: 'score', d: Math.round(z), l: lives, crash: !!crash });
-    const HALF = 0.44, hz = ch * 0.38, cxAt = (dz, k) => cw / 2 + curve(z + dz) * dz * dz * 0.02 - x * cw * HALF * k;
+    // GY sets how high the driver's eye is above the street. It used to be so high the car seemed to fly:
+    // traffic slid under the hood without touching it. Now the eye sits low and the hood is as wide as the car really is.
+    const HALF = 0.44, hz = ch * 0.38, GY = (ch - hz) * 0.4, CARW = 0.42, cxAt = (dz, k) => cw / 2 + curve(z + dz) * dz * dz * 0.02 - x * cw * HALF * k;
     // where a spot dz ahead and xo road-halves to the side lands on screen: [x, y of the ground, pixels per unit]
-    const P = (dz, xo) => { const k = 5 / dz; return [cxAt(dz, k) + xo * cw * HALF * k, hz + k * (ch - hz), cw * HALF * k]; };
+    const P = (dz, xo) => { const k = 5 / dz; return [cxAt(dz, k) + xo * cw * HALF * k, hz + k * GY, cw * HALF * k]; };
     const quad = (a, b, h0, h1, fill, lw) => { g.beginPath(); g.moveTo(a[0], a[1] - h0 * a[2]); g.lineTo(b[0], b[1] - h0 * b[2]); g.lineTo(b[0], b[1] - h1 * b[2]); g.lineTo(a[0], a[1] - h1 * a[2]); g.closePath(); g.fillStyle = fill; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); } };
     const building = (slot, s) => {
       const z0 = slot * BL, id = slot * 2 + (s > 0 ? 1 : 0), H = 2.3 + Math.floor(rnd(id, 3) * 4) * 0.9, col = PAL[Math.floor(rnd(id, 4) * PAL.length)];
@@ -549,7 +680,7 @@ const SCREENS = {
       g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(sx - s * w / 2, y - 0.28 * u, 0.06 * u, 0, 7); g.fill();
     };
     const obstacle = (o, dz, tt) => {
-      const k = 5 / dz, y = hz + k * (ch - hz), sx = cxAt(dz, k) + o.x * cw * HALF * k, s = Math.min(170, 150 * k);
+      const k = 5 / dz, y = hz + k * GY, sx = cxAt(dz, k) + o.x * cw * HALF * k, s = Math.min(cw * 0.95, cw * HALF * k * 0.87);
       g.lineWidth = Math.max(1, s * 0.05); g.strokeStyle = INK;
       if (o.kind === 0) { for (const dx of [-0.2, 0.2]) { g.fillStyle = '#f08a2a'; g.beginPath(); g.moveTo(sx + (dx - 0.16) * s, y); g.lineTo(sx + dx * s, y - s * 0.6); g.lineTo(sx + (dx + 0.16) * s, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillRect(sx + (dx - 0.08) * s, y - s * 0.34, s * 0.16, s * 0.09); } }
       else if (o.kind === 1) { g.fillStyle = '#fff4d6'; g.fillRect(sx - s * 0.3, y - s * 0.52, s * 0.6, s * 0.2); g.strokeRect(sx - s * 0.3, y - s * 0.52, s * 0.6, s * 0.2); g.fillStyle = '#f08a2a'; for (let q = 0; q < 3; q++) g.fillRect(sx - s * 0.27 + q * s * 0.2, y - s * 0.5, s * 0.1, s * 0.16); g.fillStyle = INK; g.fillRect(sx - s * 0.26, y - s * 0.32, s * 0.05, s * 0.32); g.fillRect(sx + s * 0.21, y - s * 0.32, s * 0.05, s * 0.32); g.fillStyle = Math.sin(tt * 9) > 0 ? '#ffd23f' : '#8a6a1a'; g.beginPath(); g.arc(sx, y - s * 0.6, s * 0.07, 0, 7); g.fill(); g.stroke(); }
@@ -577,7 +708,7 @@ const SCREENS = {
         for (const o of obs) {
           if (o.hit) continue;
           if (o.kind === 2 && o.z - z < 140) o.z += 9 * dt; // traffic keeps rolling
-          if (o.z - z < 1.6 && o.z - z > -1 && Math.abs(o.x - x) < 0.27) { o.hit = true; lives--; spin = 0.9; snd('crash'); buzz(200); flash('#d9463b'); report(true); if (lives <= 0) over = 'WRECKED'; }
+          if (o.z - z < 3.1 && o.z - z > -0.6 && Math.abs(o.x - x) < CARW) { o.hit = true; lives--; spin = 0.9; snd('crash'); buzz(200); flash('#d9463b'); report(true); if (lives <= 0) over = 'WRECKED'; }
         }
         if (z >= LEN) { z = LEN; over = 'HOME!'; snd('land'); flash('#ffe08a'); report(); }
         if (now - start > dur) over = over || 'TIME!';
@@ -593,7 +724,7 @@ const SCREENS = {
       for (let i = -2; i < 16; i++) { const bw = cw / 11, h = 18 + rnd(i + 40, 22) * hz * 0.42, bx = i * bw + drift; g.fillStyle = i % 2 ? '#3a2466' : '#46307a'; g.fillRect(bx, hz - h, bw + 1, h + 2); g.fillStyle = '#ffd98a'; for (let w = 0; w < 4; w++) if (rnd(i * 7 + w, 23) > 0.5) g.fillRect(bx + 4 + (w % 2) * bw * 0.45, hz - h + 5 + Math.floor(w / 2) * 9, 3, 4); }
       // the street, one strip at a time from near to far
       for (let y = ch + 60; y > hz; y -= 3) {
-        const k = (y - hz) / (ch - hz), dz = 5 / k, wz = z + dz, band = Math.floor(wz / 5) % 2, cx = cxAt(dz, k), hw = cw * HALF * k, slot = Math.floor(wz / BL), into = wz - slot * BL;
+        const k = (y - hz) / GY, dz = 5 / k, wz = z + dz, band = Math.floor(wz / 5) % 2, cx = cxAt(dz, k), hw = cw * HALF * k, slot = Math.floor(wz / BL), into = wz - slot * BL;
         if (isX(slot)) { g.fillStyle = '#4a4860'; g.fillRect(-60, y - 3, cw + 120, 3.6); if (Math.abs(into - BL / 2) < 0.22) { g.fillStyle = '#f0c22a'; for (let q = -9; q < 9; q += 2) if (Math.abs(q + 0.5) > 1.3) g.fillRect(cx + q * hw * 0.42, y - 3, hw * 0.42, 3.6); } continue; }
         g.fillStyle = '#2f2748'; g.fillRect(-60, y - 3, cw + 120, 3.6);
         g.fillStyle = Math.floor(wz / 2) % 2 ? '#b3adc2' : '#a8a2b8'; g.fillRect(cx - hw * BX, y - 3, hw * BX * 2, 3.6);
@@ -614,7 +745,7 @@ const SCREENS = {
           const pk = Math.floor(rnd(sl * 2 + s, 34) * 7); if (pk < 4 && zs + 10 - z > 3) things.push([zs + 10 - z, () => prop(zs + 10 - z, s, pk)]);
         }
       }
-      for (const o of obs) { const dz = o.z - z; if (!o.hit && dz > 1 && dz < 115) things.push([dz, () => obstacle(o, dz, tt)]); }
+      for (const o of obs) { const dz = o.z - z; if (!o.hit && dz > 1.2 && dz < 115) things.push([dz, () => obstacle(o, dz, tt)]); }
       const fz = LEN - z;
       if (fz > 1 && fz < 115) things.push([fz, () => { // home: a checkered line and a banner over the street
         const a = P(fz, -1), b = P(fz, 1), u = a[2], h = Math.max(4, 0.22 * u);
@@ -627,7 +758,10 @@ const SCREENS = {
       g.restore();
       g.globalAlpha = 0.3; g.drawImage(cvs, Math.sin(tt * 2.1) * 12, Math.cos(tt * 1.7) * 7); g.globalAlpha = 1; // seeing double
       // dashboard: your hands answer right away, the car does not
-      g.fillStyle = me ? me.color : '#e8553a'; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(-10, ch + 10); g.lineTo(cw * 0.12, ch - 54); g.lineTo(cw * 0.88, ch - 54); g.lineTo(cw + 10, ch + 10); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(20,8,30,.35)'; g.beginPath(); g.ellipse(cw / 2, ch - 50, cw * 0.36, 16, 0, 0, 7); g.fill(); // the car's shadow on the street
+      g.fillStyle = me ? me.color : '#e8553a'; g.strokeStyle = INK; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cw * 0.04, ch + 10); g.lineTo(cw * 0.2, ch - 44); g.quadraticCurveTo(cw * 0.5, ch - 70, cw * 0.8, ch - 44); g.lineTo(cw * 0.96, ch + 10); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(42,22,12,.35)'; g.lineWidth = 4; g.beginPath(); g.moveTo(cw * 0.5, ch - 56); g.lineTo(cw * 0.5, ch - 14); g.stroke(); g.strokeStyle = INK; g.lineWidth = 5;
+      for (const d of [-1, 1]) { g.fillStyle = '#fff4c0'; g.beginPath(); g.ellipse(cw / 2 + d * cw * 0.25, ch - 43, 13, 7, d * 0.25, 0, 7); g.fill(); g.stroke(); } // headlights
       g.save(); g.translate(cw / 2, ch - 40); g.rotate(input * 1.3); g.strokeStyle = INK; g.lineWidth = 17; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.stroke(); g.strokeStyle = '#fff4d6'; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.moveTo(-46, 0); g.lineTo(46, 0); g.stroke(); g.restore();
       g.fillStyle = 'rgba(20,8,30,.55)'; g.fillRect(10, 10, cw - 20, 16); g.fillStyle = '#ffe08a'; g.fillRect(12, 12, (cw - 24) * (z / LEN), 12);
       for (let i = 0; i < 3; i++) { g.fillStyle = i < lives ? '#e8324a' : 'rgba(20,8,30,.4)'; g.beginPath(); g.arc(24 + i * 26, 46, 9, 0, 7); g.fill(); }
@@ -644,6 +778,7 @@ const SCREENS = {
   ops(v) {
     const N = v.names.length, ME = v.me, dur = v.duration || 80000;
     const cw = Math.max(260, main.clientWidth), ch = Math.max(300, innerHeight - 76), land = innerWidth > innerHeight;
+    if (v.chars && v.hats) setHats(Object.fromEntries(v.chars.map((c, i) => [c, v.hats[i]])));
     const VH = land ? ch : Math.round(ch * 0.6), COLW = 3, NC = Math.ceil(cw / COLW), zb = new Float32Array(NC), PK = Math.tan(OPS.FOV / 2);
     const cvs = el('canvas', { width: cw, height: ch, class: 'opscv', 'aria-label': 'Left side moves, right side looks, red button fires' });
     const g = cvs.getContext('2d');

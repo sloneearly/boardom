@@ -10,7 +10,10 @@ export function useCtx(c) { const old = ctx; ctx = c; return old; }
 export const INK = '#2a160c', CREAM = '#fbe8c8', PAPER = '#fffaf0';
 
 export let t = 0, S = null, scale = 1, offX = 0, offY = 0;
-export function setFrame(time, state) { t = time; S = state; }
+// What each blob is wearing, by character id. Players pick an accessory in the lobby; without one, a blob wears its own.
+let HATS = {};
+export function setHats(map) { HATS = map || {}; }
+export function setFrame(time, state) { t = time; S = state; if (state && state.players && state.players.length) { HATS = {}; for (const p of state.players) if (p.char && p.hat) HATS[p.char] = p.hat; } }
 export function setScale(s, x, y) { scale = s; offX = x; offY = y; }
 
 const zimImg = new Image(); zimImg.src = new URL('../assets/zimblort_sheet.png', import.meta.url).href;
@@ -168,7 +171,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
     ctx.save(); mouth(); ctx.clip(); ctx.fillStyle = '#e8324a'; ctx.beginPath(); ctx.ellipse(x + s * 0.02, my + mh * 0.95, mw * 0.6, mh * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     mouth(); ctx.stroke();
   }
-  drawHat(c.hat, x, cy - ry, s, seed);
+  drawHat(o.hat || HATS[cid] || c.hat, x, cy - ry, s, seed);
   ctx.restore();
   boxSkip--;
 }

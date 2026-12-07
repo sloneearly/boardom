@@ -36,7 +36,7 @@ async def main():
             # round trip: pick a character and see it on the TV
             ok2 = None
             if got:
-                await ph.click('.char >> nth=0')
+                await ph.click('.char >> nth=0'); await ph.wait_for_selector('.hats'); await ph.click('.hats .btn >> nth=0')
                 ok2, _ = await wait_for(lambda: tv.evaluate("window.__state().players.length === 1 && !!window.__state().players[0].char"), 8)
             ok = bool(got and ok2 and via.startswith(want))
             passed += ok

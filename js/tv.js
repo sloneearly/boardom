@@ -3,14 +3,14 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12061321';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12061321';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12061321';
-import { drawBoard, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx } from './tv_board.js?v=12061321';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12061321';
-import * as A from './audio.js?v=12061321';
-import * as FX from './fx.js?v=12061321';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12061321';
+import * as Game from './game.js?v=12061802';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12061802';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12061802';
+import { drawBoard, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12061802';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12061802';
+import * as A from './audio.js?v=12061802';
+import * as FX from './fx.js?v=12061802';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12061802';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -73,6 +73,7 @@ const FXH = {
   },
   fork: (m) => hopToken(m.pid),
   cannon: (m) => cannonFx(m.pid),
+  ghost: (m) => { ghostFx(m.pid); FX.shake(0.5); },
   count: () => FX.bump('count'),
   go: () => { FX.bump('count'); FX.shake(0.45); FX.flash('#fff', 0.35, 0.2); },
   win: (m) => { if (m.none) return A.crowd('aww'); FX.rain('confetti', m.big ? 7 : 2.8); A.crowd('cheer'); FX.shake(0.25); },
@@ -102,7 +103,7 @@ function pickMusic() {
   A.music(S.paused ? null : ph === 'lobby' ? 'lobby' : ph === 'resume' ? null : isFull() ? (ph === 'mg_results' ? 'results' : tuneOf(S.mg.id)) : ph === 'awards' ? 'results' : ph === 'end' ? 'end' : S.frenzy ? 'frenzy' : 'board');
 }
 // Typing and talking: how much of the host's line is on screen, with a voice blip per letter.
-const SPEAKER = { hosto: HOST_NAME, zim: 'ZIMBLORT', carl: 'CATERING CARL', tax: 'THE TAX MAN' };
+const SPEAKER = { hosto: HOST_NAME, zim: 'ZIMBLORT', carl: 'CATERING CARL', tax: 'THE TAX GHOST' };
 function talk(stay) {
   if (!S.say) return null;
   const el = (Game.gnow() - S.sayAt) / Game.SPEED, full = S.say.length;
@@ -142,14 +143,6 @@ function drawTopBar() {
   panel(20, 12, 200, 40, CREAM, 4);
   txt(`TURN ${Math.max(1, Math.min(S.turn, S.maxTurns))} / ${S.maxTurns}`, 120, 33, 22, INK, 'center');
   if (S.frenzy) { panel(236, 12, 150, 40, '#d9463b', 5); txt('DOUBLE!', 311, 33, 18, '#fff', 'center'); }
-  // who is holding money from betting on themselves. Everybody should know who Security is after.
-  const dirty = S.phase === 'board' ? S.players.filter((p) => p.dirty > 0) : [];
-  if (dirty.length) {
-    const s = 'DIRTY MONEY: ' + dirty.map((p) => `${p.name} ${p.dirty}`).join('   '), x0 = S.frenzy ? 400 : 236;
-    font(18); const w = Math.min(860 - x0 - 60, ctx.measureText(s).width + 28);
-    quiet(() => { wobRect(x0, 13, w, 38, 77, 1.5); fillStroke('#2a160c', 0); });
-    txtFit(s, x0 + 14, 33, w - 28, 18, '#ff9a8a');
-  }
   // steps left: the die flies up here after a roll
   if (S.phase === 'board' && S.dice > 0 && !S.wheel && !FX.diceBusy()) {
     FX.setTarget('steps', S.dice);
@@ -166,6 +159,7 @@ const ITEM_ICONS = {
   swap() { ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-10, -3); ctx.lineTo(9, -3); ctx.lineTo(5, -7); ctx.moveTo(10, 3); ctx.lineTo(-9, 3); ctx.lineTo(-5, 7); ctx.stroke(); },
   glove() { ctx.beginPath(); ctx.rect(-6, -2, 11, 9); fillStroke('#fffaf0', 2); for (const dx of [-5, -1.5, 2]) { ctx.beginPath(); ctx.rect(dx, -8, 3, 7); fillStroke('#fffaf0', 1.5); } ctx.beginPath(); ctx.rect(5, 0, 5, 3); fillStroke('#fffaf0', 1.5); },
   magnet() { ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, 1, 6, 0, Math.PI); ctx.moveTo(-6, 1); ctx.lineTo(-6, -6); ctx.moveTo(6, 1); ctx.lineTo(6, -6); ctx.stroke(); ctx.strokeStyle = '#e8324a'; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.arc(0, 1, 6, 0, Math.PI); ctx.moveTo(-6, 1); ctx.lineTo(-6, -3); ctx.moveTo(6, 1); ctx.lineTo(6, -3); ctx.stroke(); },
+  laundry() { ctx.beginPath(); ctx.rect(-8, -8, 16, 16); fillStroke('#fffaf0', 2); ctx.beginPath(); ctx.arc(0, 1, 4.5, 0, 7); fillStroke('#9ad0ff', 1.8); ctx.fillStyle = INK; ctx.fillRect(-6, -6, 3, 1.6); },
   shield() { ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(7, -7); ctx.lineTo(7, 0); ctx.lineTo(0, 8); ctx.lineTo(-7, 0); ctx.closePath(); fillStroke('#4a6fd1', 2); },
 };
 function drawSidebar() {
@@ -208,7 +202,7 @@ const codeText = () => (S.opts && S.opts.hide ? '????' : S.code);
 function drawHostBubble() {
   const pr = talk(); if (!pr) return;
   const k = FX.bumpScale('say', 0.12);
-  quiet(() => { if (S.sayWho === 'zim') drawZimblort(72, 700, 96); else drawHosto(72, 668, 50 * k, pr.talking); });
+  quiet(() => { if (S.sayWho === 'zim') drawZimblort(72, 700, 96); else if (S.sayWho === 'tax') drawGhost(72, 712, 104, { look: [0.6, 0], open: pr.talking ? 0.35 + 0.3 * Math.sin(t * 16) : 0 }); else drawHosto(72, 668, 50 * k, pr.talking); });
   panel(150, 600, 760, 100, PAPER, 7);
   ctx.beginPath(); ctx.moveTo(152, 652); ctx.lineTo(128, 660); ctx.lineTo(152, 672); fillStroke(PAPER, 0);
   txt(SPEAKER[S.sayWho] || HOST_NAME, 168, 617, 14, '#8a5bd1');

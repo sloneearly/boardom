@@ -35,6 +35,7 @@ export const HOW = {
   favorite: 'IMPRESS THE HOST', trapdoor: 'PICK A SAFE TILE', rigged: 'BET WHERE FEW BET', landing: 'OPEN LATE. NOT TOO LATE.', orderup: 'REMEMBER THE ORDER',
   steer: 'STEER. TRY.', ops: 'AIM. HIT FIRE.',
   bumper: 'SHOVE THEM OFF THE PLATE', paint: 'PAINT THE MOST FLOOR', derby: '5 LAPS. STAY ON THE ROAD.', flood: 'CLIMB. STAY DRY.',
+  ball: 'MEATBALL IN THEIR BOWL', cycles: 'DO NOT TOUCH A CARPET', putt: 'AIM. HOLD. LET GO.', heist: 'GRAB CHIPS. DODGE THE LIGHT.',
 };
 // What each control does in the big games, for the warm-up screen. First word is the picture: stick, drag or btn.
 export const CONTROLS = {
@@ -43,6 +44,10 @@ export const CONTROLS = {
   paint: [['stick', 'MOVE', 'left thumb'], ['btn', 'SPLAT', 'big circle of paint']],
   derby: [['stick', 'STEER', 'point where to go'], ['btn', 'BOOST', '3 per race']],
   flood: [['stick', 'LEFT / RIGHT', 'left thumb'], ['btn', 'JUMP', 'or flick the stick up']],
+  ball: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'smacks the meatball']],
+  cycles: [['stick', 'STEER', 'you never stop'], ['btn', 'HOP', 'jumps one carpet']],
+  putt: [['stick', 'AIM', 'point the dotted line'], ['btn', 'HOLD, THEN LET GO', 'longer is harder']],
+  heist: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'fast, and mugs a rival']],
 };
 
 // code = the 3 letters shown on the TV sidebar. use = can be played before a roll.
@@ -54,8 +59,9 @@ export const ITEMS = {
   glove:  { name: 'Thief Glove',  code: 'GLV', price: 8,  use: true,  target: true, short: 'steal 7 coins from a rival' },
   magnet: { name: 'Soup Magnet',  code: 'MAG', price: 15, use: true,  short: 'warp to just before the soup' },
   shield: { name: 'Shield',       code: 'SHD', price: 6,  use: false, short: 'blocks the next bad thing' },
+  laundry: { name: 'Money Laundry', code: 'LDY', price: 7, use: false, short: 'the Tax Ghost finds nothing on you' },
 };
-export const ITEM_DROPS = ['double', 'double', 'slow', 'slow', 'peel', 'peel', 'swap', 'glove', 'glove', 'shield', 'shield', 'magnet'];
+export const ITEM_DROPS = ['double', 'double', 'slow', 'slow', 'peel', 'peel', 'swap', 'glove', 'glove', 'shield', 'shield', 'magnet', 'laundry', 'laundry'];
 
 export const WHEEL = [
   { label: '+10', text: '{name} wins 10 coins. The wheel is generous.' },
@@ -139,3 +145,12 @@ export const MG_NAMED_LINES = [
   'Somebody check {win} for cheating. Nobody check {lose}.',
 ];
 export const MG_RESULT_LINES = ['What a performance. From some of you.', 'Incredible. Truly. Barely.', 'I have seen enough.', 'The crowd goes wild.', ''];
+
+// The Tax Ghost. It says very little.
+export const GHOST_LINES = ['You owe. {n} coins.', '{n} coins. For the ledger.', 'I have always been here. {n} coins.', 'Receipts, {name}. {n} coins.', 'Everyone pays. {n} coins.'];
+// Security's lie detector reads these out. One for a clean player, three for a dirty one.
+export const SECURITY_QS = ['Is this your money?', 'Did you bet on yourself?', 'Anything to declare?', 'Who paid you?', 'Would you lie to me?', 'Why are you sweating?', 'Is that your real hat?'];
+// What a bribe can say. No typing, so nothing rude reaches another phone.
+export const BRIBE_NOTES = ['No reason.', 'Leave me alone.', 'You know what to do.', 'Go duel someone else.', 'Bet on me.', 'We are even.'];
+// Every accessory a blob can wear. Picked in the lobby.
+export const HATS = ['none', 'top', 'bow', 'cone', 'leaf', 'antenna', 'crown', 'propeller'];

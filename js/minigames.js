@@ -10,10 +10,11 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12061321';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12061321';
-import { BIG } from './biggames.js?v=12061321';
-import * as OPS from './ops.js?v=12061321';
+import * as C from './content.js?v=12061802';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12061802';
+import { BIG } from './biggames.js?v=12061802';
+import { BIG2 } from './biggames2.js?v=12061802';
+import * as OPS from './ops.js?v=12061802';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -590,6 +591,9 @@ export const MINIGAMES = [
       };
       ps.forEach((p, i) => { const s = OPS.SPAWNS[i % OPS.SPAWNS.length]; P[p.id] = { x: s[0], y: s[1], a: s[2], hp: 100, dead: 0, inv: OPS.SHIELD, k: 0, dth: 0, streak: 0, sp: 0, shotAt: -9999, hurtAt: -9999, lastHit: -9999, shots: 0, ai: p.bot ? { goal: null, see: 0, cool: 0 } : null }; });
       let now = 0, lastShotSfx = -999, lastCast = 0;
+      // Kill cam: the last couple of seconds of where everybody stood. When somebody gets two splats in a row
+      // without being splatted, the TV replays the shot through their eyes.
+      const tape = []; d.cam = null;
       const damage = (att, vic) => {
         const a = P[att.id], v = P[vic.id];
         if (!a || !v || att === vic || a.dead || v.dead || v.inv > 0 || now - a.lastHit < OPS.COOLDOWN * 0.6) return;
@@ -599,6 +603,7 @@ export const MINIGAMES = [
         v.hp = 0; v.dead = OPS.RESPAWN; v.dth++; v.streak = 0; a.k++; a.streak++;
         feed.push({ a: att.name, b: vic.name, at: now }); if (feed.length > 4) feed.shift();
         sfx(a.streak === 3 ? 'multi' : 'frag');
+        if (a.streak >= 2 && (!d.cam || now - d.cam.at > 5200)) d.cam = { id: (d.cam ? d.cam.id : 0) + 1, at: now, k: ps.indexOf(att), v: ps.indexOf(vic), streak: a.streak, frames: tape.filter((f) => f.t > now - 2000).concat([{ t: now, s: ps.map((q) => { const z = P[q.id]; return [z.x, z.y, z.a, q === vic ? 0 : z.dead > 0 ? 1 : 0]; }) }]) };
       };
       const shot = (p) => { P[p.id].shotAt = now; if (now - lastShotSfx > 90) { lastShotSfx = now; sfx('shoot'); } };
       onInput((p, m) => {
@@ -608,10 +613,11 @@ export const MINIGAMES = [
         if (m.sh > s.shots) { s.shots = m.sh; shot(p); }
         if (m.hit != null && ps[m.hit]) damage(p, ps[m.hit]);
       });
-      ps.forEach((p, i) => setView(p, { screen: 'ops', me: i, names: ps.map((q) => q.name), chars: ps.map((q) => q.char), spawn: OPS.SPAWNS[i % OPS.SPAWNS.length], duration: dur * SPEED, ready: !!o.lobby }));
+      ps.forEach((p, i) => setView(p, { screen: 'ops', me: i, names: ps.map((q) => q.name), chars: ps.map((q) => q.char), hats: ps.map((q) => q.hat || 'none'), spawn: OPS.SPAWNS[i % OPS.SPAWNS.length], duration: dur * SPEED, ready: !!o.lobby }));
       sfx('opsstart');
       await tick(dur, (dt, el) => {
         now = el; d.left = dur - el; d.now = el;
+        tape.push({ t: el, s: ps.map((p) => { const s = P[p.id]; return [s.x, s.y, s.a, s.dead > 0 ? 1 : 0]; }) }); while (tape.length && tape[0].t < el - 2400) tape.shift();
         for (const p of ps) {
           const s = P[p.id];
           if (s.inv > 0) s.inv -= dt * 1000;
@@ -652,4 +658,4 @@ export const MINIGAMES = [
     },
   },
 ];
-MINIGAMES.push(...BIG);
+MINIGAMES.push(...BIG, ...BIG2);

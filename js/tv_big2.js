@@ -1,0 +1,183 @@
+// How the second batch of big minigames looks on the TV. The rules are in biggames2.js.
+// Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
+import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12061802';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12061802';
+
+const { X0, Y0, W, H } = FIELD;
+const colorOf = (p) => charById(p.char).color;
+const frame = (fill, seed) => { wobRect(X0 - 5, Y0 - 5, W + 10, H + 10, seed, 2); fillStroke(fill, 5); };
+const clip = (fn) => { ctx.save(); ctx.beginPath(); ctx.rect(X0, Y0, W, H); ctx.clip(); fn(); ctx.restore(); };
+// A row along the bottom: every player's blob, name and score. val(p) is the text, dim(p) greys them out.
+function strip(ps, val, dim) {
+  // one row for up to four players, two rows for more, so a long name and a score always fit
+  const n = ps.length, rows = n > 4 ? 2 : 1, per = Math.ceil(n / rows), w = Math.min(290, (W + 6) / per), rh = rows > 1 ? 27 : 34, fs = rows > 1 ? 14 : 16;
+  quiet(() => { wobRect(X0 - 3, 588, W + 6, rh * rows, 640, 1); fillStroke(PAPER, 4); });
+  ps.forEach((p, i) => {
+    const r = Math.floor(i / per), k = i - r * per, inRow = Math.min(per, n - r * per), x = X0 + (W - w * inRow) / 2 + k * w, y = 588 + rh * r + rh / 2, off = dim && dim(p), v = String(val(p));
+    ctx.globalAlpha = off ? 0.4 : 1; quiet(() => drawBlob(x + 16, y + rh * 0.42, rh * 0.8, p.char, { mood: off ? 'sad' : '' })); ctx.globalAlpha = 1;
+    txtFit(p.name, x + 34, y + 0.5, w - 48 - v.length * (fs * 0.72), fs, off ? '#9a7a60' : INK);
+    txt(v, x + w - 8, y + 0.5, fs + 2, '#d9463b', 'right');
+  });
+}
+const streaks = (x, y, fx, fy, col) => { // speed lines behind a dashing blob
+  ctx.lineCap = 'round'; const px = -fy, py = fx;
+  for (const [w, c] of [[9, INK], [5, col]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (const o of [-11, 0, 11]) { const len = o ? 36 : 52; ctx.moveTo(x - fx * 20 + px * o, y - 16 - fy * 20 + py * o); ctx.lineTo(x - fx * len + px * o, y - 16 - fy * len + py * o); } ctx.stroke(); }
+  ctx.lineCap = 'butt';
+};
+
+// ---------------------------------------------------------------- MEATBRAWL: a table, two soup bowls, one meatball
+function drawBrawl(d, ps) {
+  const { BALL, GOAL } = BRAWL, T = ['#d9463b', '#4a6fd1'], b = d.ball || { x: W / 2, y: H / 2, spin: 0 };
+  quiet(() => {
+    frame('#f3e3c2', 650);
+    clip(() => {
+      // a checked tablecloth
+      ctx.fillStyle = 'rgba(217,70,59,.1)'; for (let y = 0; y < H; y += 40) for (let x = (y / 40) % 2 ? 40 : 0; x < W; x += 80) ctx.fillRect(X0 + x, Y0 + y, 40, 40);
+      ctx.strokeStyle = 'rgba(42,22,12,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X0 + W / 2, Y0); ctx.lineTo(X0 + W / 2, Y0 + H); ctx.stroke(); ctx.beginPath(); ctx.arc(X0 + W / 2, Y0 + H / 2, 70, 0, 7); ctx.stroke();
+      // the table's corners are cut off: wooden wedges the meatball bounces off
+      for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]]) { ctx.beginPath(); ctx.moveTo(X0 + cx, Y0 + cy); ctx.lineTo(X0 + cx + sx * BRAWL.CUT, Y0 + cy); ctx.lineTo(X0 + cx, Y0 + cy + sy * BRAWL.CUT); ctx.closePath(); fillStroke('#b5733c', 4); }
+      // the bowls: red defends the left one, blue the right one
+      for (const s of [0, 1]) {
+        const gx = X0 + (s ? W : 0), gy = Y0 + H / 2;
+        ctx.beginPath(); ctx.ellipse(gx, gy, 58, GOAL / 2 + 8, 0, 0, 7); fillStroke('#fff4d6', 5); ctx.beginPath(); ctx.ellipse(gx, gy, 44, GOAL / 2 - 6, 0, 0, 7); fillStroke('#f0902a', 3);
+        ctx.beginPath(); ctx.ellipse(gx, gy, 58, GOAL / 2 + 8, 0, 0, 7); ctx.strokeStyle = T[s]; ctx.lineWidth = 6; ctx.setLineDash(s ? [14, 8] : []); ctx.stroke(); ctx.setLineDash([]);
+      }
+      const list = ps.map((p) => [p, d.pl && d.pl[p.id]]).filter((x) => x[1]); list.push([null, b]); list.sort((a, c) => a[1].y - c[1].y);
+      for (const [p, s] of list) {
+        const x = X0 + s.x, y = Y0 + s.y;
+        if (!p) { // the meatball
+          ctx.fillStyle = 'rgba(20,8,30,.25)'; ctx.beginPath(); ctx.ellipse(x + 4, y + BALL * 0.75, BALL * 0.95, BALL * 0.4, 0, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, BALL, 0, 7); fillStroke('#8e4a24', 5);
+          ctx.fillStyle = '#6b3418'; for (let i = 0; i < 6; i++) { const a = b.spin + i * 1.05, r = BALL * (0.3 + 0.35 * hash(i, 9)); ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.9, 3.5 + hash(i, 3) * 3, 0, 7); ctx.fill(); }
+          ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.ellipse(x - BALL * 0.35, y - BALL * 0.4, BALL * 0.28, BALL * 0.16, -0.6, 0, 7); ctx.fill();
+          continue;
+        }
+        // team ring under the blob: solid for red, dashed for blue, so the team is never only a color
+        ctx.beginPath(); ctx.ellipse(x, y + 12, 25, 12, 0, 0, 7); ctx.fillStyle = T[s.team]; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.setLineDash(s.team ? [7, 5] : []); ctx.stroke(); ctx.setLineDash([]);
+        if (s.dash > 0) streaks(x, y, s.fx, s.fy, colorOf(p));
+        drawBlob(x, y + 14, 40, p.char, {});
+        if (s.cd <= 0) { ctx.beginPath(); ctx.arc(x + 18, y - 28, 5, 0, 7); fillStroke('#ffe08a', 2); }
+      }
+    });
+  });
+  const sc = d.score || [0, 0];
+  panel(X0 + W / 2 - 150, Y0 + 8, 300, 40, PAPER, 651);
+  txt('RED', X0 + W / 2 - 132, Y0 + 29, 18, T[0]); txt('BLUE', X0 + W / 2 + 132, Y0 + 29, 18, T[1], 'right');
+  txt(d.lobby ? 'WARM UP' : `${sc[0]}  :  ${sc[1]}`, X0 + W / 2, Y0 + 29, d.lobby ? 17 : 26, INK, 'center');
+  strip(ps, (p) => (d.pl && d.pl[p.id] && d.pl[p.id].team ? 'BLUE' : 'RED'));
+  if (d.msg) wobText(d.msg, X0 + W / 2, Y0 + H / 2 - 20, 56, d.msg[0] === 'B' ? T[1] : T[0], 9, 3, 700);
+}
+
+// ---------------------------------------------------------------- RED CARPET: a ballroom floor filling up with carpet
+function drawCarpet(d, ps) {
+  quiet(() => {
+    frame('#2a1b3a', 660);
+    clip(() => {
+      ctx.strokeStyle = 'rgba(255,224,138,.07)'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let x = 0; x <= W; x += 58) { ctx.moveTo(X0 + x, Y0); ctx.lineTo(X0 + x, Y0 + H); } for (let y = 0; y <= H; y += 58) { ctx.moveTo(X0, Y0 + y); ctx.lineTo(X0 + W, Y0 + y); } ctx.stroke();
+      const list = ps.map((p) => [p, d.pl && d.pl[p.id]]).filter((x) => x[1]);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      // every carpet: a dark edge, the blob's own color, and a pale stripe down the middle
+      for (const [w, pick] of [[15, () => INK], [10, (p) => colorOf(p)], [2.5, () => 'rgba(255,244,214,.55)']]) for (const [p, s] of list) {
+        if (s.out > 0.9 && !d.lobby && w < 15) ctx.globalAlpha = 0.5;
+        ctx.strokeStyle = pick(p); ctx.lineWidth = w; ctx.beginPath(); s.trail.forEach(([x, y], i) => (i ? ctx.lineTo(X0 + x, Y0 + y) : ctx.moveTo(X0 + x, Y0 + y))); if (!s.out) ctx.lineTo(X0 + s.x, Y0 + s.y); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      ctx.lineCap = 'butt';
+      for (const [p, s] of list.sort((a, b) => a[1].y - b[1].y)) {
+        const k = s.out ? Math.min(1, s.out / 0.5) : 0; if (k >= 1) continue;
+        const x = X0 + s.x, y = Y0 + s.y, up = s.air > 0 ? Math.sin((1 - s.air / 0.5) * Math.PI) * 26 : 0;
+        if (up > 0) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 8, 15, 7, 0, 0, 7); ctx.fill(); }
+        ctx.globalAlpha = 1 - k; ctx.save(); ctx.translate(x, y + 12 - up); ctx.rotate(k * 1.4); drawBlob(0, 0, 34 * (1 + up / 90), p.char, { mood: s.out ? 'sad' : '' }); ctx.restore(); ctx.globalAlpha = 1;
+        if (!s.out && s.cd <= 0) { ctx.beginPath(); ctx.arc(x + 16, y - 26 - up, 5, 0, 7); fillStroke('#ffe08a', 2); }
+      }
+    });
+  });
+  panel(X0 + 10, Y0 + 10, 190, 34, PAPER, 661); txt(d.lobby ? 'WARM UP' : `ROUND ${d.round || 1} / ${d.rounds || 2}`, X0 + 105, Y0 + 28, 17, '#a8243a', 'center');
+  strip(ps, (p) => (d.lobby ? '' : (d.pts && d.pts[p.id]) || 0), (p) => d.pl && d.pl[p.id] && d.pl[p.id].out);
+  if (d.msg) wobText(d.msg, X0 + W / 2, Y0 + H / 2, 50, '#ffe08a', 9, 3, 700);
+}
+
+// ---------------------------------------------------------------- PUTT LUCK: one green, everybody on it
+function drawPutt(d, ps) {
+  const { R, CUP, CHARGE } = PUTT, hl = d.h; if (!hl) return;
+  const mill = hl.mill ? [hl.mill.x, H / 2 + Math.sin((d.now || 0) / 1000 * 1.5) * (H / 2 - hl.mill.h / 2 - 8) - hl.mill.h / 2, hl.mill.w, hl.mill.h] : null;
+  quiet(() => {
+    frame('#3f9a52', 670);
+    clip(() => {
+      ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let x = 0; x < W; x += 116) ctx.fillRect(X0 + x, Y0, 58, H); // mown stripes
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(X0 + hl.tee[0] - 16, Y0 + 12, 4, H - 24); // the tee line
+      // the cup and its flag
+      const cx = X0 + hl.cup[0], cy = Y0 + hl.cup[1];
+      ctx.beginPath(); ctx.ellipse(cx, cy, CUP, CUP * 0.8, 0, 0, 7); fillStroke('#17112a', 4);
+      ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - 62); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy - 62); ctx.lineTo(cx + 34 + Math.sin(t * 5) * 3, cy - 51); ctx.lineTo(cx, cy - 40); ctx.closePath(); fillStroke('#d9463b', 3);
+      for (const [x, y, w, h] of hl.walls) { wobRect(X0 + x, Y0 + y + 7, w, h, 671 + x, 1); fillStroke('#5a3418', 0); wobRect(X0 + x, Y0 + y, w, h, 671 + x, 1); fillStroke('#b5733c', 4); }
+      if (mill) { const [x, y, w, h] = mill; wobRect(X0 + x, Y0 + y + 7, w, h, 679, 1); fillStroke('#7a1a28', 0); wobRect(X0 + x, Y0 + y, w, h, 679, 1); fillStroke('#e8553a', 4); ctx.fillStyle = '#fff4d6'; for (let q = 14; q < h - 8; q += 28) ctx.fillRect(X0 + x + 4, Y0 + y + q, w - 8, 9); }
+      for (const [x, y, r] of hl.bumps) { ctx.beginPath(); ctx.arc(X0 + x, Y0 + y + 6, r, 0, 7); fillStroke('#7a5a1a', 0); ctx.beginPath(); ctx.arc(X0 + x, Y0 + y, r, 0, 7); fillStroke('#f0c22a', 4); ctx.beginPath(); ctx.arc(X0 + x, Y0 + y, r * 0.45, 0, 7); fillStroke('#fff4d6', 3); }
+      const list = ps.map((p) => [p, d.pl && d.pl[p.id]]).filter((x) => x[1] && !x[1].in).sort((a, b) => a[1].y - b[1].y);
+      for (const [p, s] of list) {
+        const x = X0 + s.x, y = Y0 + s.y, col = colorOf(p), still = !s.vx && !s.vy;
+        if (still) { // the aim line, and how hard the shot will be
+          const len = 34 + s.pow * 120;
+          ctx.setLineDash([6, 7]); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + s.ax * 16, y + s.ay * 16); ctx.lineTo(x + s.ax * 150, y + s.ay * 150); ctx.stroke(); ctx.setLineDash([]);
+          if (s.pow > 0) { ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(x + s.ax * 16, y + s.ay * 16); ctx.lineTo(x + s.ax * len, y + s.ay * len); ctx.stroke(); ctx.strokeStyle = s.pow > 0.8 ? '#ff5a4a' : '#ffe08a'; ctx.lineWidth = 7; ctx.stroke(); ctx.lineCap = 'butt'; }
+        }
+        drawBlob(x - s.ax * 22, y - s.ay * 22 + 12, 30, p.char, {});
+        ctx.fillStyle = 'rgba(20,8,30,.3)'; ctx.beginPath(); ctx.ellipse(x + 2, y + R * 0.7, R, R * 0.45, 0, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, R, 0, 7); fillStroke(col, 3.5); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(x - 3, y - 4, 3.2, 0, 7); ctx.fill();
+      }
+    });
+  });
+  panel(X0 + 10, Y0 + 10, 290, 34, PAPER, 672); txtFit(d.lobby ? 'WARM UP' : `HOLE ${(d.hole || 0) + 1} / ${d.holes || 3}   ${hl.name}`, X0 + 155, Y0 + 28, 270, 17, '#2a7a3a', 'center');
+  strip(ps, (p) => (d.lobby ? '' : (d.pts && d.pts[p.id]) || 0), (p) => !d.lobby && d.pl && d.pl[p.id] && d.pl[p.id].in);
+  if (d.msg) wobText(d.msg, X0 + W / 2, Y0 + H / 2, 54, '#ffe08a', 9, 3, 700);
+  void CHARGE;
+}
+
+// ---------------------------------------------------------------- VAULT HEIST: a dark vault, chips on the floor, guards with flashlights
+function drawHeist(d, ps) {
+  const { RANGE, HALF } = HEIST;
+  quiet(() => {
+    frame('#1f2a4a', 680);
+    clip(() => {
+      ctx.strokeStyle = 'rgba(190,210,255,.07)'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let x = 0; x <= W; x += 62) { ctx.moveTo(X0 + x, Y0); ctx.lineTo(X0 + x, Y0 + H); } for (let y = 0; y <= H; y += 62) { ctx.moveTo(X0, Y0 + y); ctx.lineTo(X0 + W, Y0 + y); } ctx.stroke();
+      // the vault door on the back wall
+      ctx.beginPath(); ctx.arc(X0 + W / 2, Y0 - 34, 96, 0, Math.PI); fillStroke('#55607a', 5); ctx.beginPath(); ctx.arc(X0 + W / 2, Y0 - 34, 60, 0, Math.PI); ctx.strokeStyle = 'rgba(20,8,30,.4)'; ctx.lineWidth = 5; ctx.stroke();
+      // flashlight beams: yellow, and red for a moment when they catch somebody
+      for (const g of d.guards || []) {
+        const x = X0 + g.x, y = Y0 + g.y;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, RANGE, g.a - HALF, g.a + HALF); ctx.closePath();
+        ctx.fillStyle = g.hot > 0 ? 'rgba(255,90,74,.5)' : 'rgba(255,236,150,.3)'; ctx.fill(); ctx.strokeStyle = g.hot > 0 ? '#ff5a4a' : 'rgba(255,236,150,.75)'; ctx.lineWidth = 3; ctx.stroke();
+      }
+      for (const c of d.chips || []) {
+        const x = X0 + c.x, y = Y0 + c.y, gold = c.v > 1, r = gold ? 15 : 10;
+        ctx.beginPath(); ctx.ellipse(x, y + 3, r, r * 0.62, 0, 0, 7); fillStroke(gold ? '#a8801a' : '#8a1f2a', 0);
+        ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.62, 0, 0, 7); fillStroke(gold ? '#ffd23f' : '#e8553a', 3);
+        if (gold) txt('5', x, y + 0.5, 13, INK, 'center'); else { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, r * 0.5, r * 0.3, 0, 0, 7); ctx.stroke(); }
+      }
+      const list = ps.map((p) => [p, d.pl && d.pl[p.id]]).filter((x) => x[1]); for (const g of d.guards || []) list.push([null, g]); list.sort((a, b) => a[1].y - b[1].y);
+      for (const [p, s] of list) {
+        const x = X0 + s.x, y = Y0 + s.y;
+        if (!p) { // a guard: dark coat, cap, torch in hand
+          ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 16, 19, 8, 0, 0, 7); ctx.fill();
+          wobRect(x - 15, y - 22, 30, 38, 681, 1); fillStroke('#2f4f9a', 4); ctx.beginPath(); ctx.arc(x, y - 28, 13, 0, 7); fillStroke('#e9c9a0', 3.5);
+          wobRect(x - 16, y - 42, 32, 10, 682, 1); fillStroke('#17112a', 3); ctx.beginPath(); ctx.arc(x, y - 6, 4, 0, 7); fillStroke('#f0c22a', 2);
+          ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + Math.cos(s.a) * 10, y - 8 + Math.sin(s.a) * 10); ctx.lineTo(x + Math.cos(s.a) * 26, y - 8 + Math.sin(s.a) * 26); ctx.stroke(); ctx.lineCap = 'butt';
+          continue;
+        }
+        if (s.dash > 0) streaks(x, y, s.fx, s.fy, colorOf(p));
+        ctx.globalAlpha = s.safe > 0 && s.stun <= 0 && Math.floor(t * 10) % 2 ? 0.5 : 1;
+        drawBlob(x + (s.stun > 0 ? Math.sin(t * 50) * 2 : 0), y + 14, 36, p.char, { mood: s.stun > 0 ? 'sad' : '' }); ctx.globalAlpha = 1;
+        const n = (d.bag && d.bag[p.id]) || 0;
+        wobRect(x - 15, y - 44, 30, 18, 683, 1); fillStroke(s.stun > 0 ? '#ff5a4a' : PAPER, 2.5); txt(s.stun > 0 ? '!' : String(n), x, y - 34.5, 13, s.stun > 0 ? '#fff' : INK, 'center');
+        if (s.stun <= 0 && s.cd <= 0) { ctx.beginPath(); ctx.arc(x + 20, y - 22, 5, 0, 7); fillStroke('#ffe08a', 2); }
+      }
+    });
+  });
+  if (d.lobby) { panel(X0 + 10, Y0 + 10, 150, 34, PAPER, 684); txt('WARM UP', X0 + 85, Y0 + 28, 17, '#2f4f9a', 'center'); }
+  strip(ps, (p) => (d.bag && d.bag[p.id]) || 0);
+}
+
+export const BIGDRAW2 = { ball: drawBrawl, cycles: drawCarpet, putt: drawPutt, heist: drawHeist };
+void CARPET;
