@@ -1,8 +1,8 @@
 # BOARDOM: review log
 
-Five rounds. Six reviewers each round (see `REVIEWERS.md`). Rounds 1 to 3 reviewed the build from early December. Rounds 4 and 5 reviewed the build made from Slone's own playtest notes. Every finding is marked **Fixed**, **Already fine**, **By design** or **Not now**, with the reason.
+Eight rounds (see `REVIEWERS.md`). Rounds 1 to 3 reviewed the build from early December. Rounds 4 and 5 reviewed the build made from Slone's own playtest notes. Rounds 6 to 8, at the bottom of this file, reviewed the build made from his second set of notes, with seven reviewers, and were run blind. Every finding is marked **Fixed**, **Already fine**, **By design** or **Not now**, with the reason.
 
-These reviews are role-played by the AI that builds the game. They were written from real captures of the running build (TV at 1280x720 and 1920x1080, two phone sizes, timed bot games) and from the game's text and code. They are not a human playtest.
+The reviews in rounds 1 to 5 are role-played by the AI that builds the game. They were written from real captures of the running build (TV at 1280x720 and 1920x1080, two phone sizes, timed bot games) and from the game's text and code. They are not a human playtest.
 
 ---
 
@@ -415,3 +415,186 @@ Build reviewed: round 4's fixes. Timing from a new real-speed game: bot turns 6 
 6. The four new big games, the new routes, the self-bet payout and the Security odds have never been played by people.
 7. A twist for each new big game that only BOARDOM would have.
 8. A one-thumb mode for the gamepad games.
+
+---
+
+# Blind rounds (6 to 8)
+
+From round 6 on the reviews are run differently, at Slone's request:
+
+- Every reviewer is a fresh AI session. It gets its own persona and a recording of the game. Nothing else.
+- No reviewer sees the code, the repository, this file, earlier rounds, or the other reviewers.
+- Each one reviews as a customer who bought and downloaded the game and played it for an evening.
+- A seventh reviewer was added: Pixel, the graphics nitpicker.
+
+The recording is one whole 5-turn game at real speed (one scripted phone and three bots, TV and phone pictures every few seconds, a time log, every host line), plus stills of every special space and all 30 minigames with 8 players. Each reviewer had to open at least 30 pictures and name the file for every finding.
+
+Calls: **Fixed**, **Recording** (a fault of the recording, not the game, fixed in the next recording), **By design**, **Not now**.
+
+## Round 6
+
+Build: the playtest notes 2 build (commit `c4c5c37`). Recorded game: 1018 s for 5 turns. Board 390 s, minigames 350 s, results 85 s, warm-ups 77 s. Nine minigames, four of them duels.
+
+| Reviewer | Verdict | In their words |
+| --- | --- | --- |
+| Marrow | Fail | Nobody bought a soup in five turns. The bonus awards picked the winner. |
+| Dana | Fail | Seventeen minutes for a Quick game and I watched bots duel each other. |
+| The Verdict | Pass, barely | Blob Ops is the clip. The lie detector is a timing bar that fines honest people. |
+| KayTee | Fail | The admin hint showed the PIN next to the code. |
+| NoSlop | Fail | Nothing in the game says who or what made it. |
+| Ren | Fail | Color Panic cannot be played if you are red-green colorblind. |
+| Pixel | Fail | The board is cut off by the sidebar and the cannon sits on a space. |
+
+| # | Finding | Who | Call | What happened |
+| --- | --- | --- | --- | --- |
+| 6.1 | Nobody could reach a soup in 5 turns, bonuses decided the game | Marrow, Dana, Verdict, NoSlop | **Fixed** | A 5-turn game puts three soups on the floor. The price is on each one and in the intro. A 5-turn game gives one bonus soup, a 10-turn game two, a 15-turn game three. Awards nobody earned are skipped. |
+| 6.2 | Swat the Zimblorts three times running | all | **Fixed** | Duels and rounds share one list of recent games. |
+| 6.3 | Bot against bot duels on the big screen | Dana, Verdict, Marrow | **Fixed** | Two bots settle it backstage in one line. Bots rarely pick fights. |
+| 6.4 | Too slow: long games, long bot turns, long bot Security checks | Dana, Verdict, KayTee, Marrow | **Fixed** | Big games capped near 60 s. Bots roll, pick and answer faster. |
+| 6.5 | Lie detector fines clean players, TV dial and phone bar disagree | Verdict, Marrow, Dana, Ren, Pixel | **Fixed** | A clean player can only win 3 coins or win nothing. The TV shows the same bar as the phone, in step with it. The safe zone is hatched and labeled. |
+| 6.6 | "localhost:8080" and room "TEST" on the TV | 6 of 7 | **Recording** | The recording now says it was made on a test bench. |
+| 6.7 | Blank phone screens, missing VIP buttons, no Play Again | 6 of 7 | **Recording** | The recording browser froze the phone's slide-in animation. Switched off for recording. |
+| 6.8 | Board cut off, empty band, steps card in a corner | Pixel, Marrow, Ren, Verdict | **Fixed** | Wider view of the whole floor. Steps left ride over the moving blob. |
+| 6.9 | DOUBLE tag unexplained, still up on the podium | Verdict, Marrow, Pixel | **Fixed** | It reads SPACES PAY DOUBLE. The top bar is hidden on the awards and the podium. |
+| 6.10 | No credits, nothing says an AI wrote it | NoSlop | **Fixed** | Credits screen on the TV (I key). It names Slone for design and direction, the AI for code, drawings and most jokes, Kenney for sound, the font, PeerJS, and the games it owes. |
+| 6.11 | Color Panic needs color vision | Ren | **Fixed** | Every ink has its own shape, on the TV and on the answer buttons. |
+| 6.12 | Calm mode and long timers hidden behind a key | Ren | **Fixed** | Both are switches on the VIP phone in the lobby. |
+| 6.13 | PIN only visible on the TV | KayTee | **Fixed** | The PIN is on the VIP phone. |
+| 6.14 | Cannon over a space, ghost label collisions, floating hats, Blob Ops panel over the timer, Putt clipping, awards panel, banners over the sidebar, AIM against MOVE | Pixel | **Fixed** | Each one moved, clipped or renamed. |
+| 6.15 | Unaffordable deal amounts look pressable | NoSlop, Marrow | **Fixed** | Greyed out. |
+| 6.16 | Bribing a bot does nothing | Verdict, Dana | **Fixed** | A bribed bot will not pick a fight with you. |
+| 6.17 | Reused sets, four pick-and-reveal games | NoSlop | **Not now** | True of the small games. They are now the rarest pick. |
+| 6.18 | Soup, hats and taxes as jokes | Verdict | **Not now** | Taste. Golden Soup is the game's star by direction. |
+
+## Round 7
+
+Build: round 6 fixes (commit `926c2de`). Recorded game: 836 s for 5 turns. Six minigames, one of them a duel. Three soups were bought.
+
+| Reviewer | Verdict | In their words |
+| --- | --- | --- |
+| Marrow | Pass, barely | A stranger can finish a round with no help. They will not know why they lost. |
+| Dana | Fail | I finished last with the most money and the winner got there off a free item. |
+| The Verdict | Pass, barely | The clip: you tip off Security, the TV hauls him to the lie detector, you pocket half. |
+| KayTee | Fail | The first viewer in gets the admin PIN. |
+| NoSlop | Fail | The credits admit a machine wrote it. The key to open them is cut off the screen. Closer than most. |
+| Ren | Fail | Most minigames need two thumbs. |
+| Pixel | Fail | The podium prints the last place line across the blocks. |
+
+| # | Finding | Who | Call | What happened |
+| --- | --- | --- | --- | --- |
+| 7.1 | Podium: fourth place printed across the blocks, third block has no coins, hint on the host box | all 7 | **Fixed** | The rest of the table sits under the blocks. Every block shows soup and coins. The hint moved to the top. |
+| 7.2 | Lobby key row cut off at both ends | 6 of 7 | **Fixed** | Two rows that fit. |
+| 7.3 | Host repeats himself: one line three times in 14 minutes | Marrow, Verdict, Dana, NoSlop | **Fixed** | Every pool of lines is dealt like a deck: no line comes back until the rest are used. Six new winner lines. Soup, gold, cannon and ghost lines became pools. |
+| 7.4 | A free Soup Magnet decided the game | Marrow, Dana, Verdict | **Fixed** | The Soup Magnet is sold at the shop only. |
+| 7.5 | Board never explained, empty band under it, Bank and Spotlight unlabeled | 6 of 7 | **Fixed** | A legend of all 16 space types sits in that band whenever the host is quiet. |
+| 7.6 | Sidebar arrow points at a different player than the highlight | Pixel, Verdict | **Fixed** | The arrow marked who was next. It is gone. |
+| 7.7 | Coins change with no reason given | Marrow, Dana, NoSlop | **Fixed** | The phone says what a bet cost and on whom. The Tax Ghost names its victim. Bet stakes still leave the TV scoreboard silently: a bet is private until the results. |
+| 7.8 | Bot turns and bot events still long | Dana, KayTee, Verdict | **Fixed** | A bot gets one stop on the lie detector with the same odds as three. Bot lists run shorter. |
+| 7.9 | Three seconds of WINS before the table. A duel's wrapper is longer than the duel | Dana, NoSlop | **Fixed** | The table comes up at 1.8 s. Duels skip the cutscene and have short results. |
+| 7.10 | Nobody saw a button to roll the dice | Marrow, Verdict, Dana | **Recording** | The script tapped at once. It now waits two seconds. |
+| 7.11 | Names under the wrong blobs in four games | Pixel, NoSlop | **Recording** | Those stills came from a second session where the bots drew other blobs. One session now. |
+| 7.12 | One-eyed blobs on the pick screen and in the phone header | Pixel, NoSlop | **Fixed** | The phone draws the real blob in both places. |
+| 7.13 | First phone in sees the admin PIN, VIP cannot be moved | KayTee | **Fixed** | V on the TV passes VIP to the next person. The PIN changes and open admin pages are shut. The TV no longer shows the PIN at all. |
+| 7.14 | Action games do not survive stream delay | KayTee | **By design** | It is a couch game. The tick list can leave only phone-first games on. |
+| 7.15 | Cannot tell who wrote a Quip Soup answer, bots repeat answers | KayTee | **Fixed** | The results show each answer beside its author. Bots never give the same answer in one round. |
+| 7.16 | Stick and button games need two thumbs | Ren | **Fixed, in part** | A quick tap on the stick side presses the button. Putt Luck still wants a hold. Needs a tester who needs it. |
+| 7.17 | Mashing games have no other way to play | Ren | **Not now** | They can be unticked. |
+| 7.18 | Comfort switches do not say what they do | Ren | **Fixed** | They read "Flashes, shake" and "Answer time". Long answer time also slows the Lucky Box bar and the lie detector needle. |
+| 7.19 | Red Carpet: carpets of fallen players go dark on a dark floor | Ren | **Fixed** | They stay bright and get a dashed stripe. |
+| 7.20 | Phone timers have no number | Ren | **Fixed** | Seconds left, top right. |
+| 7.21 | Tug O' Soup phone does not name the team | Ren | **Fixed** | "RED TEAM. Pull it left." |
+| 7.22 | Wheel labels upside down | Marrow, Ren | **Fixed** | Labels stay upright. |
+| 7.23 | Hot Soup caption names the wrong holder | Ren, NoSlop | **Fixed** | The line stayed up after the pot moved on. It no longer names anyone. |
+| 7.24 | Confetti over the scores | Pixel | **Fixed** | Confetti falls behind tables and the scoreboard. |
+| 7.25 | Timer bar overlaps fields and the Stack Attack crane | Pixel | **Fixed** | A slimmer bar between the title and the field. |
+| 7.26 | Titles printed straight on the busy board, Lucky Box covers the player | Pixel | **Fixed** | The board goes darker behind overlays. The player stands beside the box. |
+| 7.27 | BLUE TEAM WINS in red | Pixel | **Fixed** | |
+| 7.28 | Duel table shows the faster time losing | Marrow | **Fixed** | The Waiting Game shows how far off each stop was. |
+| 7.29 | Bribe promises a note, effect shown only after paying | Marrow | **Fixed** | The menu says what a bribe buys. |
+| 7.30 | "Until the next round" in the last round | Marrow | **Fixed** | |
+| 7.31 | Fork arrows have no names on the TV | Marrow | **Fixed** | Each arrow carries its road's name. |
+| 7.32 | Inebriated Steering is a progress chart on the TV | Verdict | **Fixed, in part** | The host calls every crash and what was hit. The TV picture is still a race chart. |
+| 7.33 | "Barely" after a 3 to 1 win | Verdict | **Fixed** | Line removed. |
+| 7.34 | LAST 3 TURNS starts on turn 3 of 5 | Verdict | **Fixed** | A 5-turn game doubles its last turn only. |
+| 7.35 | Faint felt marks, small warm-up text | KayTee, Ren, Pixel | **Fixed** | Marks removed, text larger. |
+| 7.36 | Too many systems, cut a third | Marrow | **Not now** | These are the features asked for. |
+| 7.37 | Mario Party with soup | Verdict | **Not now** | That is the brief. |
+| 7.38 | Pick a Box and Hosto's Favorite are luck | Dana | **By design** | They are the rarest pick. |
+| 7.39 | Templates: three tap-at-the-moment games, one gamepad for six games | NoSlop | **Not now** | True. |
+| 7.40 | No role for a ninth person | KayTee | **Not now** | Known. |
+| 7.41 | Eight blobs in a heap on Start | Pixel | **Not now** | |
+
+## Round 8
+
+Build: round 7 fixes (commit `98ea671`). Recorded game: 727 s for 5 turns. Five minigames, and one bot duel settled backstage in a second.
+
+All seven failed it. Two of them had passed round 7. A blind round gets seven fresh strangers each time, so a verdict does not carry over, and fixing one round's findings exposes the next layer.
+
+| Reviewer | Verdict | In their words |
+| --- | --- | --- |
+| Marrow | Fail | The dice and the minigames explain themselves. The Back Room never tells you how it came out. |
+| Dana | Fail | Twelve minutes for a Quick game and my hands were busy for two of them. |
+| The Verdict | Fail | Its most clippable moment is the host picking a winner by counting the letters in a name. |
+| KayTee | Fail | Nice hide-code button and a real kick button. Then a shout box on every phone. |
+| NoSlop | Fail | Honest about how it was made. Thirty minigames in five reused rooms. |
+| Ren | Fail | Blob Ops needs two thumbs for a full minute. |
+| Pixel | Fail | The new fork name tags cover the player who is choosing. |
+
+| # | Finding | Who | Call | What happened |
+| --- | --- | --- | --- | --- |
+| 8.1 | Hosto's Favorite: your pick does nothing, the longest name won, and it fed a bonus soup | NoSlop, Dana, Verdict, Marrow | **Fixed** | Rebuilt. The host drops a hint ("I have a headache. Nobody move."), you pick what he wants, three hints, a right answer scores and the first right answer scores more. |
+| 8.2 | A snitch never learns how the tip went. The TV stamps CLEAN while the host says the money was dirty | Verdict, Marrow | **Fixed** | The snitch's phone gets a line every time: paid, fined, or "beat the machine". A dirty player who passes is stamped PASSED. |
+| 8.3 | Dirty money appears from nowhere, and showed 5 dirty out of 0 coins | Marrow | **Fixed** | The phone says when a self-bet pays and that the money is dirty. Dirty money can never be more than the coins you hold. |
+| 8.4 | Bets leave no trace of how they paid | Marrow | **Fixed** | The phone says won or lost, and how much. |
+| 8.5 | Host still repeats lines | NoSlop, Verdict, Marrow | **Fixed** | Three more fixed lines became pools. Call-outs in the big games take turns. |
+| 8.6 | Bumper Blobs: "64 s on the plate" in a 25 s game | Dana, Verdict | **Fixed** | A real bug: survivors were credited the full round length. |
+| 8.7 | "1 cans", "drops 1 coins", "I closes this" | NoSlop, KayTee, Verdict, Pixel | **Fixed** | |
+| 8.8 | Waiting: bot Lucky Box, bot lie detector, 8 s warm-ups, long results | Dana, KayTee, NoSlop, Marrow | **Fixed** | Bots tap READY within two seconds. A bot's Lucky Box opens at once. A bot nobody snitched on is checked in one line with no overlay. Results are a second shorter. |
+| 8.9 | Fork name tags cover the chooser and each other | Pixel | **Fixed** | The names moved into a key at the top of the board, in the arrows' colors. |
+| 8.10 | Zoomed board is cut off at the scoreboard, framing changes | Pixel | **Fixed** | The camera stays on the whole floor. |
+| 8.11 | Minigame titles touch the timer bar. Copy Blob's round label is under it | Pixel, NoSlop | **Fixed** | Title up, bar down. |
+| 8.12 | "On who?" does not name the item | Marrow | **Fixed** | "SWAPPER: on who?" |
+| 8.13 | Idle phone lines say nothing, "Nice move." after a banana peel | Marrow | **Fixed** | Plain lines: "Answer sent.", "Your turn is over." |
+| 8.14 | Musical Stools shows no stools | Verdict | **Fixed** | The free stools stand in a row on the stage. |
+| 8.15 | Meatbrawl score box covers a player | Verdict | **Fixed** | The score sits above the pitch. |
+| 8.16 | Coin numbers pile up when blobs share a space | Verdict, Ren, Pixel | **Fixed** | They stack. |
+| 8.17 | Security lamps are color only | Ren | **Fixed** | OK and X on the lamps. |
+| 8.18 | Calm mode leaves the confetti on. Admin text does not say long timers slow the timing bars | KayTee, Ren | **Fixed** | Calm mode stops confetti. The text says what each switch does. |
+| 8.19 | "dirty $" is tiny. DEALS button shifts when the coin count changes width | Ren, Pixel | **Fixed** | |
+| 8.20 | PAUSED says nothing else | Dana | **Fixed** | It says how to resume. |
+| 8.21 | Room code back on the pause picture | KayTee | **Recording** | The stills script pressed H before pausing. Pause does not touch the setting. |
+| 8.22 | Blob Ops needs two thumbs | Ren | **Not now** | It can be unticked. A one-thumb mode has to be designed and tried by someone who needs it. |
+| 8.23 | Mashing games, reaction games | Ren | **Not now** | They can be unticked. Long timers slow the board's two timing bars. |
+| 8.24 | The minigame tick list is only on the admin page | Ren | **Not now** | |
+| 8.25 | Shout box and Quip Soup put typed text on the TV with only a word filter | KayTee | **Not now** | Shouts can be switched off and Quip Soup unticked on the admin page. No veto before an answer shows. |
+| 8.26 | Thirty minigames on five sets, one layout for many small games, one gamepad for six | NoSlop, Verdict, Marrow | **Not now** | True. The small games are the rarest pick. Cutting them is Slone's call. |
+| 8.27 | Bot answers in Quip Soup do not answer the prompt | NoSlop | **Not now** | Bots have a fixed list. |
+| 8.28 | Too many systems for a 5-turn game | Marrow, NoSlop | **Not now** | These are the features asked for. Worth watching in a real playtest. |
+| 8.29 | Mario Party with soup. Soup, hats and taxes as jokes | Verdict | **Not now** | That is the brief. |
+| 8.30 | Props and the Tax Ghost cover the board's painted labels. Sprites clipped at field edges. Pile-ups on Start | Pixel | **Not now** | |
+| 8.31 | Blob Ops is not clear in two seconds | Dana | **By design** | It is the flagship, and it has a warm-up. |
+| 8.32 | Keyboard hints on the lobby screen | Marrow | **By design** | The lobby is where the host needs them. |
+
+The round 8 fixes were checked with the test suite and by eye. They were not put in front of a fourth blind round.
+
+## What the blind rounds changed
+
+- **Time.** The same 5-turn game: 1018 s, 836 s, 727 s. Bots stopped putting on shows, results came up sooner, duels lost their cutscene.
+- **Soup.** Nobody bought one in round 6. Three soups on the floor in a short game fixed that.
+- **Honesty.** A credits screen in the game, reachable from the lobby.
+- **Reading the screen.** A legend under the board, a podium that fits, fork names in a key, a camera that never crops, numbers that stack, confetti behind the scores.
+- **The Back Room answers back.** Bets, bribes and tips now tell your phone how they came out.
+- **The host.** Every pool of lines is dealt like a deck.
+- **Streams.** VIP can be handed over, the PIN never shows on the TV.
+- **Access.** Shapes for Color Panic inks, marks on Security lamps, seconds on phone timers, one-thumb tap on the gamepad, comfort switches on the VIP phone.
+- **One game rebuilt.** Hosto's Favorite went from a coin flip to a game where the pick decides.
+
+## Still open after eight rounds
+
+1. A real playtest. Three blind rounds found layout and logic faults a solo run missed. None of them can say whether the game is fun.
+2. Everything in the playtest checklist in `DESIGN.md` under "New in 3.3": the deal amounts, the bet stakes, the Tax Ghost, the lie detector on a real phone, the four newest big games.
+3. Whether 30 minigames is too many. Three reviewers in every blind round said cut the small ones.
+4. A one-thumb mode for Blob Ops.
+5. A way for the host to veto a typed answer before it shows.
+6. A role for a ninth person.
+7. The name.

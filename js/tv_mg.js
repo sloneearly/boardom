@@ -1,11 +1,11 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12062045';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12062045';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12062045';
-import { BIGDRAW } from './tv_big.js?v=12062045';
-import * as OPS from './ops.js?v=12062045';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12062045';
+import { gnow, SPEED } from './game.js?v=12062238';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12062238';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12062238';
+import { BIGDRAW } from './tv_big.js?v=12062238';
+import * as OPS from './ops.js?v=12062238';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12062238';
 
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
 // The players taking part (everyone, or just the two in a duel).
@@ -45,13 +45,13 @@ export function drawCountdown() {
 function timeBar(left, dur, y) {
   const k = Math.max(0, Math.min(1, left / dur));
   // a slim bar between the title and the field, clear of both. Stack Attack's crane hangs where the right end would be
-  const bw = S.mg && S.mg.id === 'stack' ? 640 : 790, by = y - 9;
-  wobRect(80, by, bw, 12, 99, 1); fillStroke('#e8d3b0', 3);
-  if (k > 0.004) { wobRect(80, by, bw * k, 12, 98, 1); fillStroke(k < 0.25 ? '#d9463b' : '#5bb04a', 3); }
+  const bw = S.mg && S.mg.id === 'stack' ? 640 : 790, by = y - 5;
+  wobRect(80, by, bw, 10, 99, 1); fillStroke('#e8d3b0', 3);
+  if (k > 0.004) { wobRect(80, by, bw * k, 10, 98, 1); fillStroke(k < 0.25 ? '#d9463b' : '#5bb04a', 3); }
 }
 export function drawMg() {
   const m = S.mg, d = m.data || {};
-  if (!m.lobby) txt(m.name, 475, 92, 22, m.color, 'center', 4, INK);
+  if (!m.lobby) txt(m.name, 475, 84, 22, m.color, 'center', 4, INK);
   const ps = parts(), n = ps.length;
   const cx = (i) => colX(i, n);
 
@@ -226,6 +226,10 @@ export function drawMg() {
     txt(`${d.stools || 0} stool${d.stools === 1 ? '' : 's'} for ${(d.alive || []).length}`, 800, 128, 18, '#8e4a24', 'center');
     wobText(music ? 'MUSIC...' : d.state === 'stop' ? 'SIT!!!' : 'TIME!', 475, 220, music ? 84 : 110, music ? '#8a5bd1' : d.state === 'stop' ? '#2faa4a' : '#8e4a24', 10);
     if (music) for (let k = 0; k < 5; k++) { const nx = 170 + k * 150, ny = 300 + Math.sin(t * 5 + k * 1.7) * 14; ctx.beginPath(); ctx.ellipse(nx, ny, 9, 7, -0.4, 0, 7); fillStroke('#8a5bd1', 2); ctx.beginPath(); ctx.moveTo(nx + 8, ny - 2); ctx.lineTo(nx + 8, ny - 30); ctx.lineTo(nx + 20, ny - 24); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); }
+    { // the stools still free stand in a row on the stage, so the room can count them
+      const free = Math.max(0, (d.stools || 0) - Math.min(d.stools || 0, (d.sat || []).length));
+      for (let k = 0; k < free; k++) { const sx = 475 + (k - (free - 1) / 2) * 74, sy = 352; quiet(() => { wobRect(sx - 24, sy, 48, 10, 700 + k, 1); fillStroke('#c8803a', 3); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx - 17, sy + 10); ctx.lineTo(sx - 21, sy + 30); ctx.moveTo(sx + 17, sy + 10); ctx.lineTo(sx + 21, sy + 30); ctx.stroke(); }); }
+    }
     ps.forEach((p, i) => {
       const x = cx(i), out = d.out && d.out[p.id] != null, early = (d.early || []).includes(p.id), si = (d.sat || []).indexOf(p.id), seated = si >= 0 && si < d.stools;
       const text = out ? 'OUT' : early ? 'TOO EARLY' : si >= 0 ? (seated ? 'SAT' : 'NO STOOL') : '';
@@ -256,7 +260,7 @@ export function drawMg() {
   if (m.id === 'copy') {
     const PADC = ['#d9463b', '#4a6fd1', '#2faa4a', '#f0b429'];
     txt(`ROUND ${d.round || 1}: ${(d.seq || []).length} pads`, 475, 128, 20, '#8e4a24', 'center');
-    if (d.state === 'input') timeBar(d.left ?? 0, d.duration || 1, 146);
+    if (d.state === 'input') timeBar(d.left ?? 0, d.duration || 1, 156);
     for (let i = 0; i < 4; i++) {
       const x = 475 + (i % 2 ? 66 : -66), y = 228 + (i > 1 ? 78 : 0), on = d.lit === i;
       ctx.globalAlpha = on ? 1 : 0.32; wobRect(x - 58, y - 33, 116, 66, 700 + i, on ? 4 : 2); fillStroke(PADC[i], on ? 6 : 3);
@@ -307,13 +311,13 @@ export function drawMg() {
   if (m.id === 'favorite') {
     const picked = Object.keys(d.acts || {}).length;
     drawHosto(150, 250, 62, !!d.rule && !d.winners);
-    if (d.rule) txtMid(d.rule, 560, 240, 600, 24, 4, '#8a5bd1', 'center');
+    if (d.rule) { txt(`HINT ${d.round || 1} / ${d.rounds || 3}`, 560, 150, 18, '#8e4a24', 'center'); txtMid('"' + d.rule + '"', 560, 232, 600, 28, 4, INK, 'center'); if (d.want) wobText(d.want + '!', 560, 330, 50, '#2faa4a', 8); }
     else { wobText(picked >= n ? 'HMMMM...' : 'IMPRESS ME', 560, 220, 70, '#8a5bd1', 9); txt(picked >= n ? 'The host is deciding. Unfairly.' : `Answers in: ${picked} / ${n}`, 560, 300, 20, INK, 'center'); }
     ps.forEach((p, i) => {
       const x = cx(i), act = (d.acts || {})[p.id], win = d.winners && d.winners.includes(p.id);
       if (d.winners) lab(win ? 'FAVORITE!' : 'meh', x, 396, win ? '#2faa4a' : '#8e4a24', 16);
-      lab(act ? (picked >= n ? act : 'OK') : '...', x, 424, INK, 14);
-      drawBlob(x, 510, 46, p.char, { hop: !!win, alpha: d.winners && !win ? 0.5 : 1 });
+      lab(act ? (d.winners ? act : 'OK') : '...', x, 424, INK, 15);
+      drawBlob(x, 510, 46, p.char, { hop: !!win, mood: d.winners && !win ? 'sad' : '' });
       nameUnder(p, x, 536, n, i);
     });
   }
@@ -598,8 +602,8 @@ export function drawResults() {
     const p = playerById(r.pid); if (!p) return;
     const y = py + 40 + i * step - Math.max(0, 14 - step * 0.25);
     drawBlob(170, y + 16, Math.min(34, step * 0.66), p.char, { hop: tops.includes(r.pid) });
-    txtFit(p.name, 206, y, 220, 22, INK);
-    txtFit(r.label, 575, y, 250, 18, '#8e4a24', 'center');
+    txtFit(p.name, 206, y, 200, 22, INK);
+    txtFit(r.label, 590, y, 330, 18, '#8e4a24', 'center');
     txt((r.delta >= 0 ? '+' : '') + r.delta, 810, y, 26, !m.paid ? '#b09a7a' : r.delta > 0 ? '#2faa4a' : r.delta < 0 ? '#d9463b' : '#8e4a24', 'right');
   });
   ctx.restore();

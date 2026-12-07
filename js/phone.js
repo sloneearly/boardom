@@ -1,9 +1,9 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12062045';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12062045';
-import * as OPS from './ops.js?v=12062045';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12062045';
-import { CHARACTERS } from './content.js?v=12062045';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12062238';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12062238';
+import * as OPS from './ops.js?v=12062238';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12062238';
+import { CHARACTERS } from './content.js?v=12062238';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');

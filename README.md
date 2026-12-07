@@ -17,52 +17,79 @@ Nothing to install. Phones do not need to be on the same Wi-Fi as the TV.
 
 The board is **The Backlot**, the casino floor of Hosto Mosto's game show. Most Golden Soup after the last turn wins. Coins break ties.
 
+Before the game everyone picks a blob and then **dresses it**: any hat or accessory in the game goes on any blob.
+
 Each turn:
 
-1. Players take turns. On your turn you can use an item, then **tap the die on your phone**. It bounces around your screen, lands, and then the TV shows the roll and you move. At a fork you pick the way on your phone.
-2. Everyone plays a **minigame**. The curtain opens on its set and a short cutscene shows the idea. Small games show a how-to card and start when everyone taps READY. Big games open with a **warm-up**: the game runs with nothing at stake, the TV lists the controls, and it starts for real when everyone has tapped READY.
+1. Players take turns. On your turn you can use an item, then **tap the die on your phone**. It bounces around your screen, lands, and then the TV shows the roll and you move. At a fork you pick the way on your phone, and the TV names each road on its arrow.
+2. Everyone plays a **minigame**. Every minigame and every duel opens with a **warm-up**: the TV shows the controls and the rules, big games run for practice with nothing at stake, and it starts for real when everyone has tapped READY (or after 45 seconds the first time, 20 after that).
 
-While you wait you can heckle, shout up to 10 letters at the TV, and bet on who wins the next minigame. A right bet pays 3 coins. You can also bet on **yourself**. That pays 6, but it is against the rules: the winnings are dirty money until Security checks you.
+While the host is quiet, a **legend** under the board says what every kind of space does.
 
-Things on the board:
+The **VIP** (the first person in) can pause the game from their phone at any time. So can Space on the TV and the admin page.
+
+### Bets
+
+Between turns your phone offers a bet on the next minigame: pick a player and put down 2, 5 or 10 coins. Right wins twice the stake. **Wrong loses the stake** to the Bank. Your phone tells you how it came out. You can bet on **yourself** to win three times the stake, but that is against the rules: the winnings are **dirty money**. Only your own phone shows how much dirty money you hold, and you can never hold more dirty money than coins. People watching a duel can bet on it the same way.
+
+### The Back Room (DEALS button on your phone)
+
+The TV never shows any of this.
+
+| Deal | What it does |
+| --- | --- |
+| Bribe | Slip someone 2 to 20 coins. A bribed bot will not pick a fight with you. A bribed person owes you nothing |
+| Hit job | Pay someone 5 to 15 coins to duel a rival of your choice within three turns. They can say no |
+| Side bet | You against one rival on the next minigame, 5 to 20 coins each, winner takes both |
+| Snitch | Tip off Security about someone, once a turn. If they hold dirty money and fail the lie detector, half is yours. If they were clean you pay them 5. Your phone tells you which |
+
+### Things on the board
 
 | Space | What it does |
 | --- | --- |
 | Blue / red / gold | Gain 3 coins / lose 3 coins / gain 8 coins (gold is on the VIP Balcony and High Roller Row) |
-| Golden Soup | Walk past it and you can buy one for 20 coins. Then it moves, and the Tax Man takes its old spot |
-| Tax Man | Walk past him and he takes 5 coins for the Bank |
-| ? | Random event. The TV lists five things that could happen and a highlight spins down the list like a slot machine |
+| Golden Soup | Walk past it and you can buy one for 20 coins. The price is on the sign. Then it moves, and the Tax Ghost takes its old spot. A 5-turn game has three soups on the floor, a 10-turn game two, a 15-turn game one, and one more with five players or more |
+| Tax Ghost | It drifts one to three spaces after every turn. Touch it and it takes a fifth of your coins for the Bank, then moves somewhere else. A Shield does not stop it. A **Money Laundry** item does |
+| ? | Random event. The TV lists five things that could happen and a highlight runs down the list like a slot machine |
 | Item | The Intern hands you a free item, picked the same way. You can hold 2 |
 | Lucky box | A bar fills and empties fast on your phone. Tap when it is full: 2 to 14 coins, or 20 for a perfect hit. One also pops up on a blue space now and then |
-| Security | If you hold dirty money from betting on yourself, you take a lie detector: stop the needle in the green or lose it all to the Bank. If you are clean you get 3 coins |
+| Security | The lie detector. A needle swings on your phone and on the TV: stop it in the SAFE zone. Clean players get one easy question: pass for 3 coins, miss for nothing. Players with dirty money get three, each with a smaller zone. Miss one and all the dirty money goes to the Bank. Pass all three and it is clean. A bot nobody snitched on is checked in one line |
 | Shop (Craft Services) | Walk past and you can buy an item |
-| Duel | Pick a rival. You both put coins in. Winner of a quick minigame takes the pot |
+| Duel | Pick a rival. You both put coins in. Winner of a quick minigame takes the pot. You can also pick a fight with anyone you walk past, once a turn. Two bots settle theirs backstage |
 | Wheel | The roulette table in the middle. Spin the Wheel of Whatever. Pure luck |
-| Bank | Walk past: pay 2 coins in. Land on it: take everything |
+| Bank | Walk past: pay 2 coins in. Land on it: take everything, including what the Tax Ghost and lost bets put there |
 | Cannon | Pay 5 coins. Your blob climbs in and is fired right across the floor |
 | Trapdoor | Drops you somewhere random |
 | Director | Closes the Strip or High Roller Row at the first fork, or opens both |
 | Light switch | Each pass counts the Spotlight down. At zero, everyone on High Roller Row loses half their coins |
 | Zimblort | Shady deals |
 
-Routes: **The Strip** is the outer loop. **High Roller Row** runs straight across the floor (gold, Security, and the Spotlight). **The Alley** runs straight down it, a shortcut back to Start. They cross at the roulette table, where you pick which way to leave. Stairs lead up to **the VIP Balcony**, which has gold spaces and two places to jump off.
+Routes: **The Strip** is the outer loop. **High Roller Row** runs straight across the floor (gold, Security, and the Spotlight). **The Alley** runs straight down it, a shortcut back to Start. They cross at the roulette table, where you pick which way to leave. Stairs lead up to **the VIP Balcony**, which has gold spaces.
 
-Items: Double Dice, Slow Dice (choose 1 to 3), Banana Peel (trap a space), Swapper (trade places), Thief Glove (steal 7 coins), Soup Magnet (warp next to the soup), Shield (blocks one bad thing).
+Items: Double Dice, Slow Dice (choose 1 to 3), Banana Peel (trap a space), Swapper (trade places), Thief Glove (steal 7 coins), Shield (blocks one bad thing), Money Laundry (gets you past the Tax Ghost once and washes your dirty money), Soup Magnet (warp next to the soup, sold at the shop only).
 
-There are 26 minigames. Six are big ones that last about a minute and take real play, and the game picks those most often:
+The last three turns double every coin space. In a 5-turn game only the last turn does. At the end the host hands out bonus soup: one in a 5-turn game, two in a 10-turn game, three in a 15-turn game.
+
+### Minigames
+
+There are 30. Ten are big ones that last up to a minute and take real play. The game picks a big one about five times as often as anything else, and a game that is not big only comes up after two big ones.
 
 | Big game | What you do |
 | --- | --- |
-| Blob Ops | A first-person shooter. Your phone is your own view: left thumb moves, right thumb looks, FIRE shoots, SCOPE zooms in |
+| Blob Ops | A first-person shooter. Your phone is your own view: left thumb moves, right thumb looks, FIRE shoots, SCOPE zooms in. A streak of two or more gets a kill cam replay on the TV |
 | Bumper Blobs | Shove everyone off a shrinking plate. Stick moves, DASH hits hard. Two rounds |
 | Paint the Set | Roll around to paint the floor your color. SPLAT paints a big circle. Most floor wins |
 | Blob Derby | A five-lap race seen from above. Point the stick where you want to go. Three boosts |
 | Soup's Up | The kitchen floods with soup. Jump from shelf to shelf. Last dry blob wins |
-| Inebriated Steering | Drive home through town without hitting anything |
+| Inebriated Steering | Drive home through town without hitting anything. Your phone is the windshield. The host calls the crashes |
+| Meatbrawl | Red against blue and one giant meatball. Shove it into the other team's bowl |
+| Red Carpet | You never stop rolling and you unroll a carpet behind you. Touch a carpet or the wall and you are out. HOP jumps one. Three rounds |
+| Putt Luck | Mini golf, everybody at once on the same hole. Aim, hold for power, let go. Three holes |
+| Vault Heist | Grab chips off the vault floor. A guard's flashlight freezes you and you drop half. DASH knocks chips out of a rival |
 
-The four newest (Bumper Blobs, Paint the Set, Blob Derby, Soup's Up) were built in one pass and have only been tuned against bots and a stopwatch. Expect their numbers to change after real play. They borrow openly from party game staples: sumo on a shrinking platform, turf painting, a top-down race, and a rising-water climb. The lucky box and the slot-style event list come from Mario Party.
+In every big game except Blob Ops and Inebriated Steering the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. A quick tap on the stick side also presses the button, so one thumb is enough for most of them.
 
-In Bumper Blobs, Paint the Set, Blob Derby and Soup's Up the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. The last 3 turns double every coin space.
+The eight newest big games (everything except Blob Ops and Inebriated Steering) have only been tuned against bots and a stopwatch. Expect their numbers to change after real play. They borrow openly from party game staples: sumo on a shrinking platform, turf painting, a top-down race, a rising-water climb, ball in the goal, light cycles, mini golf and a stealth grab.
 
 ## TV keys
 
@@ -71,7 +98,11 @@ In Bumper Blobs, Paint the Set, Blob Derby and Soup's Up the game is on the TV a
 | F | Fullscreen |
 | Enter | Start a 10-turn game from the lobby |
 | B / X | Add / remove a bot in the lobby |
-| P | Show the admin address, room code and PIN |
+| V | Pass VIP to the next person in the lobby. The admin PIN changes when you do |
+| P | Show the admin address. The PIN is on the VIP's phone, never on the TV |
+| I | Credits |
+| H | Hide the room code |
+| C | Calm mode |
 | Space | Pause / resume |
 | M | Mute |
 | R | Back to the lobby after the game |
@@ -87,7 +118,7 @@ In Bumper Blobs, Paint the Set, Blob Derby and Soup's Up the game is on the TV a
 
 ## Admin page
 
-Open **sloneearly.github.io/boardom/admin** on any phone or laptop. Press **P** on the TV to see the room code and PIN.
+Open **sloneearly.github.io/boardom/admin** on any phone or laptop. It asks for the room code and a PIN. The PIN is shown on the VIP's phone in the lobby and nowhere else. If the wrong person became VIP, press **V** on the TV: the next person becomes VIP, the PIN changes, and any open admin page is shut.
 
 You can: pause, skip a stuck wait, skip or redo the current step, undo the last step, force the next minigame or play one right now, end the game, edit any player's coins, soups, board space, items and name, hand a seat to a bot (or back), kick, add a bot mid-game, and make the host say something.
 
@@ -99,10 +130,10 @@ On the admin page, under "Room settings". They are remembered on the TV computer
 
 | Setting | What it does | TV key |
 | --- | --- | --- |
-| Room code hidden | Shows `????` on the TV in place of the code. For streams: give the code out in private. While it is on, the P screen hides the code and PIN too | **H** |
+| Room code hidden | Shows `????` on the TV in place of the code. For streams: give the code out in private | **H** |
 | Room locked | Nobody new can join. People already in can reconnect | |
-| Calm mode | No screen shake and no flashes, on the TV and on every phone | **C** |
-| Long timers | Every question waits 60% longer for an answer. For streams with a delay, or slow thumbs | |
+| Calm mode | No screen shake, no flashes and no sway in Inebriated Steering, on the TV and on every phone. Also a switch on the VIP phone in the lobby | **C** |
+| Long timers | Every question waits 60% longer for an answer, and the Lucky Box bar and the lie detector needle move slower. Also a switch on the VIP phone in the lobby | |
 | Names, shouts and written answers | Anything goes / block hateful words (default) / block hateful words and swearing / no shouts at all. A blocked shout shows as BLEEP! | |
 | Minigame tick list | Untick a game and it is never picked | |
 
@@ -137,14 +168,15 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `js/game.js` | Rules, turns, items, bots, saving, admin commands |
 | `js/board.js` | The Backlot map: spaces, paths, forks. Edit to change the board |
 | `js/minigames.js` | The small and mid-size minigames. Add a new one here |
-| `js/biggames.js`, `js/tv_big.js` | The big real-time minigames: the rules, and how they look on the TV |
+| `js/biggames.js`, `js/tv_big.js` | The first four gamepad games: the rules, and how they look on the TV |
+| `js/biggames2.js`, `js/tv_big2.js` | Meatbrawl, Red Carpet, Putt Luck and Vault Heist |
 | `js/net.js` | Room codes and connections |
 | `js/content.js` | Characters, jokes, host lines, prompts. Edit freely |
 | `admin/`, `js/admin.js` | Admin page |
 | `debug/` | One-window test page |
 | `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback |
 | `DESIGN.md` | Design notes and the plan for the next milestones |
-| `REVIEWERS.md`, `REVIEWS.md` | Six harsh reviewer personas, and the three review rounds the game was put through |
+| `REVIEWERS.md`, `REVIEWS.md` | Seven harsh reviewer personas, and the eight review rounds the game was put through. The last three were blind |
 
 ## How this was made
 

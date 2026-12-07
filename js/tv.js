@@ -3,14 +3,14 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12062045';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12062045';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12062045';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12062045';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12062045';
-import * as A from './audio.js?v=12062045';
-import * as FX from './fx.js?v=12062045';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12062045';
+import * as Game from './game.js?v=12062238';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12062238';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12062238';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12062238';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12062238';
+import * as A from './audio.js?v=12062238';
+import * as FX from './fx.js?v=12062238';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12062238';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -79,7 +79,7 @@ const FXH = {
   ghost: (m) => { ghostFx(m.pid); FX.shake(0.5); },
   count: () => FX.bump('count'),
   go: () => { FX.bump('count'); FX.shake(0.45); FX.flash('#fff', 0.35, 0.2); },
-  win: (m) => { if (m.none) return A.crowd('aww'); FX.rain('confetti', m.big ? 7 : 2.8); A.crowd('cheer'); FX.shake(0.25); },
+  win: (m) => { if (m.none) return A.crowd('aww'); if (!Game.opts.calm) FX.rain('confetti', m.big ? 7 : 2.8); A.crowd('cheer'); FX.shake(0.25); },
   reveal: () => { FX.shake(0.32); FX.flash('#fff', 0.4, 0.2); A.play('slam'); },
 };
 function onEvent(m) {
@@ -231,7 +231,7 @@ function drawFull(dt) {
   drawCaption();
 }
 function drawPops(dt) {
-  const full = isFull();
+  const full = isFull(), stackOf = [];
   quiet(() => {
     for (let i = pops.length - 1; i >= 0; i--) {
       const p = pops[i];
@@ -244,7 +244,7 @@ function drawPops(dt) {
         let [x, y] = tokenScreen(pl); x = Math.min(860, Math.max(60, x));
         ctx.globalAlpha = Math.min(1, (p.tag ? 1.5 : 2) - p.age);
         if (p.tag) { font(20); const w = ctx.measureText(p.text).width + 24; wobRect(x - w / 2, y - 132, w, 34, 950, 1.5); fillStroke(INK, 0); txt(p.text, x, y - 114, 20 * inK, p.color, 'center'); }
-        else txt(p.text, x, y - 70 - p.age * 44, 34 * inK, p.color, 'center', 7);
+        else { const slot = stackOf.filter((q) => Math.abs(q - x) < 46).length; stackOf.push(x); txt(p.text, x, y - 70 - p.age * 44 - slot * 34, 34 * inK, p.color, 'center', 8); } // numbers on blobs that share a space stack up
         ctx.globalAlpha = 1;
       } else if (!p.tag) {
         // off the board: show it as a little tag over the player's row
@@ -376,11 +376,12 @@ function drawCredits() {
   ];
   let y = 150;
   for (const [h, body] of rows) { txt(h, 190, y, 16, '#8a5bd1'); const lines = wrap(body, 900, 19); lines.forEach((l, i) => txt(l, 190, y + 24 + i * 24, 19, INK)); y += 38 + lines.length * 24; }
-  txt('I closes this', W / 2, 604, 16, '#8e4a24', 'center');
+  txt('Press I to close', W / 2, 604, 16, '#8e4a24', 'center');
 }
 function drawPaused() {
   dim(0.7); BOXES.length = 0;
   wobText('PAUSED', W / 2, 310, 130, '#fff4d6', 14);
+  txt('SPACE, the VIP phone or the admin page starts it again', W / 2, 420, 20, '#e9dcff', 'center', 4);
 
 }
 function drawPin() {

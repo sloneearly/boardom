@@ -26,6 +26,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3 | The big games. Inebriated Steering and Blob Ops (first-person shooter) are **in**. Real recorded sound and music are **in**. Real-time TV games started in 3.2 (Bumper Blobs, Paint the Set, Blob Derby, Soup's Up). Next: Hosto Kaiju, more TV games (Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party), Three.js | In progress |
 | 3.1 | Three rounds of harsh reviews by six personas (`REVIEWERS.md`, `REVIEWS.md`): quicker bots, quieter host, icons for spaces and items, room settings for streams and accessibility, shorter long minigames, host lines that name players | **Done** |
 | 3.2 | Slone's own playtest notes, all twelve: casino board with a new route (`js/board.js`), four big minigames on the TV with the phone as a gamepad (`js/biggames.js`), a warm-up screen before big games, bets on yourself and Security, lucky boxes, the slot-style event list, roaming dice, the Blob Ops gun and scope, cannon flight, tongues. Then two more review rounds | **Done** |
+| 3.3 | Slone's second set of playtest notes, all eighteen, then three **blind** review rounds by seven reviewers (rounds 6 to 8 in `REVIEWS.md`): Tax Ghost and Money Laundry, bets that cost a stake, lie detector Security, the Back Room (bribes, hit jobs, side bets, snitching), duels when you walk past someone, outfits, pause from the VIP phone, a warm-up for every minigame, a Blob Ops kill cam, four more big games (`js/biggames2.js`), credits, a legend under the board, VIP hand-over | **Done** |
 
 ## What milestone 1 built
 
@@ -142,6 +143,28 @@ Slone played a solo session with bots and wrote twelve notes. All twelve were bu
 - **Slot list and lucky box.** Random events and free items are shown as a list with a highlight that runs down it and stops. The list is the real draw. The lucky box is a bar that fills and empties on the phone; the tap position sets the payout.
 
 Things to watch in the next real playtest, because they are first guesses: whether High Roller Row and the Alley are worth taking, the self-bet payout against the Security odds, the plate size and dash strength in Bumper Blobs, the soup speed in Soup's Up, lap count and speed in Blob Derby, and whether thumb stick lag over the relay route is acceptable.
+
+## Playtest notes 2 and the blind rounds (milestone 3.3)
+
+Slone played again and wrote eighteen notes. All eighteen were built. Then the game went through three more review rounds, run blind this time. The calls made without asking:
+
+- **Tax Ghost.** It replaces the Tax Man. It takes a fifth of your coins (2 at least), goes to the Bank, and then moves somewhere else. It also drifts one to three spaces after every turn, so no spot is safe for long. A Shield does not stop it. The Money Laundry item (7 coins, or a free drop) gets you past it once, and also washes your dirty money, because a laundry that only did one of those would be a dull item.
+- **Bets.** A stake of 2, 5 or 10 coins. Right pays double, a bet on yourself pays triple and the profit is dirty. Wrong loses the stake to the Bank, which makes the Bank space worth more as the game goes on. Stakes leave quietly: a bet is between you and your phone until the results.
+- **Security.** A lie detector played on the phone and mirrored on the TV. Clean players: one easy stop, 3 coins or nothing. Dirty players: three stops with a shrinking zone, and one miss loses all of it. A bot takes one stop with the same odds as three, so nobody watches a bot sweat for ten seconds.
+- **The Back Room.** Four deals, all private: bribes, hit jobs, side bets, snitching. The amounts are fixed steps so a deal is two taps. A snitch that lands pays half the bust. A wrong tip costs 5.
+- **Duels on the move.** Walk past a rival and you may pick a fight, once a turn and not on turn one. Bots rarely start one, never against someone who bribed them, and two bots settle it backstage in one line.
+- **Four more big games.** Meatbrawl (teams, a ball and two goals), Red Carpet (light cycles with a jump), Putt Luck (everyone putts at once), Vault Heist (stealth grab). Big games are now picked five times as often as mid-size ones.
+- **Warm-up for everything.** Small games and duels show their rule card and a ready list. Big games still run for practice.
+- **Phone-first games get the TV.** Blob Ops replays a streak of two or more as a first-person kill cam. Swat the Zimblorts and Inebriated Steering got TV scenes, and the host calls the Steering crashes.
+
+What the blind rounds taught:
+
+- **Blind reviewers find different things.** With no memory of earlier rounds they stopped checking old fixes and started tripping over first impressions: an empty band under the board, a podium line across the blocks, a key hint cut off at the screen edge. Seven strangers agreed on those without seeing each other.
+- **A recording has its own bugs.** Round 6 reported blank phone screens that were the recording browser freezing an animation. Round 7 reported names under the wrong blobs that came from splicing two sessions. Each recording fault cost reviewer attention, so the recording is now one session with the test bench explained up front.
+- **A real bug got caught by the stills run.** A missing import froze the TV during Color Panic. The bot game test did not catch it because it does not draw the TV for every game.
+- **Time fell with each round.** The same 5-turn game took 1018 s, then 836 s, then 727 s.
+- **A pass does not carry over.** Marrow and The Verdict passed round 7 and failed round 8. Nothing had got worse: they were new strangers who walked into the next layer (a snitch that never reports back, a minigame where the pick did nothing). Every round 8 finding marked Fixed was fixed after the round and has not been in front of a blind reviewer.
+- **Some verdicts will not move.** Ren fails any game where most rounds need two thumbs. KayTee fails a couch game for stream chat. NoSlop fails a game made this way. Those are positions, and the write-up says so.
 
 ## How Blob Ops works (milestone 3)
 
@@ -261,3 +284,12 @@ Board moves to Three.js with a tilted camera. Characters and props stay as hand-
 - Did people bet on themselves? Did Security ever catch anyone?
 - Was the warm-up before big games welcome or in the way?
 - Did the dice, the event list and the lucky box feel like a moment, or like a wait?
+- New in 3.3: did anyone use the Back Room? Which deal? Did a bribe or a hit job start an argument (the good kind)?
+- Did losing a bet stake sting the right amount? Are 2, 5 and 10 the right steps?
+- Is the Tax Ghost scary or just annoying? Did anyone buy Money Laundry to get past it?
+- Could people stop the lie detector needle on a real phone? Was three stops too many?
+- Did walking past someone and picking a fight happen too often?
+- Meatbrawl, Red Carpet, Putt Luck, Vault Heist: which one got asked for again? Which one dragged?
+- Did rapid taps in Blob Ops still zoom the page on an iPhone?
+- Did a tap on the stick side fire the button by accident?
+- Was a warm-up before every small game too much waiting?

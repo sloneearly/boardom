@@ -134,3 +134,6 @@ input.shout { font-size: 20px; padding: 9px; text-align: left; }
 .pickpic { width: 60px; height: 65px; display: block; margin: 0 auto; }
 #hdr .dot.pic { border-radius: 10px; width: 34px; height: 34px; }
 #tleft { position: fixed; right: 8px; top: 62px; font-size: 13px; z-index: 5; pointer-events: none; }
+
+#hdr .statbox { min-width: 104px; text-align: right; }
+#dirty { font-size: 14px !important; font-weight: bold; }

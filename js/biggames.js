@@ -1,13 +1,15 @@
 // BOARDOM big minigames: real-time games that last about a minute.
 // The TV runs the whole game and draws it (tv_big.js). Every phone is a gamepad: one thumb stick and one button.
 // In the ready-up lobby (o.lobby) the game runs with nothing at stake until o.done() says everyone is ready.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12062045';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12062238';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };
-const one = (a) => a[Math.floor(Math.random() * a.length)];
+// Call-outs take turns: pools of the same size share a counter, so the same wording never comes up twice running.
+const turnOf = {};
+const one = (a) => { const k = a.length; turnOf[k] = ((turnOf[k] ?? Math.floor(Math.random() * k)) + 1) % k; return a[turnOf[k]]; };
 // A player who is out gets the heckle buttons instead of a dead gamepad.
 const bench = (p, msg) => { if (!p.bot) setView(p, waitView(msg)); };
 // The host chips in during a big game, but never more than once every few seconds.
@@ -49,7 +51,7 @@ const bumper = {
     let lastHit = -999, now = 0;
     const place = (p, i, r) => { const a = (i / ps.length) * Math.PI * 2 + r * 0.7, q = R0 * 0.62; P[p.id] = { x: CX + Math.cos(a) * q, y: CY + Math.sin(a) * q, vx: 0, vy: 0, out: 0, cd: 0, dash: 0, fx: -Math.cos(a), fy: -Math.sin(a), ai: p.bot ? { t: 0, jx: 0, jy: 0, mean: 0.5 + Math.random() * 0.5 } : null }; };
     for (let r = 0; r < rounds; r++) {
-      d.round = r + 1; d.R = R0; d.left = roundMs; let outN = 0;
+      d.round = r + 1; d.R = R0; d.left = roundMs; let outN = 0, rEl = 0;
       ps.forEach((p, i) => { place(p, i, r); if (r > 0) I.$show(p); tell(p, { off: 0, msg: 'Round ' + (r + 1) }); });
       if (r > 0) { d.msg = 'ROUND ' + (r + 1); sfx('round'); await sleep(1700, true); d.msg = ''; }
       const step = (dt) => {
@@ -89,14 +91,14 @@ const bumper = {
       };
       await tick(roundMs, (dt, el) => {
         now = el; d.left = roundMs - el;
-        if (!o.lobby) d.R = R0 - (R0 - R1) * Math.min(1, el / (roundMs * 0.85));
+        rEl = el; if (!o.lobby) d.R = R0 - (R0 - R1) * Math.min(1, el / (roundMs * 0.85));
         sliced(dt, step);
         return o.lobby ? o.done() : ps.filter((p) => !P[p.id].out).length <= 1;
       }, 16);
       if (!o.lobby) {
         // anyone still on the plate: the closer to the middle, the better
         const alive = ps.filter((p) => !P[p.id].out).sort((a, b) => Math.hypot(P[b.id].x - CX, P[b.id].y - CY) - Math.hypot(P[a.id].x - CX, P[a.id].y - CY));
-        for (const p of alive) { pts[p.id] += outN++; life[p.id] += roundMs; }
+        for (const p of alive) { pts[p.id] += outN++; life[p.id] += rEl; } // the time the round really ran, not its full length
         d.msg = alive.length === 1 ? alive[0].name + ' HOLDS THE PLATE' : 'TIME'; sfx('whistle'); await sleep(1500, true); d.msg = '';
       }
     }

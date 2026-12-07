@@ -5,11 +5,11 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12062045';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12062045';
-import * as B from './board.js?v=12062045';
-import { MINIGAMES } from './minigames.js?v=12062045';
-import { blocked } from './words.js?v=12062045';
+import * as C from './content.js?v=12062238';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12062238';
+import * as B from './board.js?v=12062238';
+import { MINIGAMES } from './minigames.js?v=12062238';
+import { blocked } from './words.js?v=12062238';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -204,6 +204,7 @@ function addCoins(p, n, why) {
   p.coins = Math.max(0, p.coins + n);
   const d = p.coins - before;
   if (why === 'mg') p.stats.mgCoins += Math.max(0, d);
+  if (d < 0 && (p.dirty || 0) > p.coins) p.dirty = p.coins; // spent dirty money is gone for good
   if (d !== 0) pop(p, (d > 0 ? '+' : '') + d, d > 0 ? '#ffd23f' : '#ff5a4a');
   sendView(p); touch();
   return d;
@@ -646,7 +647,7 @@ async function rollFor(p) {
       if (C.ITEMS[v].target) {
         const others = G.players.filter((q) => q !== p);
         if (!others.length) plan.item = null;
-        else plan.target = await ask(p, { screen: 'choice', prompt: 'On who?', options: others.map((o) => ({ id: o.id, label: o.name })), grid: others.length > 4 }, 12000, () => pick(others).id,
+        else plan.target = await ask(p, { screen: 'choice', prompt: `${C.ITEMS[plan.item].name.toUpperCase()}: on who?`, options: others.map((o) => ({ id: o.id, label: o.name })), grid: others.length > 4 }, 12000, () => pick(others).id,
           () => ({ value: others.slice().sort((a, b) => b.coins - a.coins)[0].id }));
       }
       if (plan.item) { p.items.splice(p.items.indexOf(v), 1); sendView(p); await useItem(p, plan); }
@@ -705,8 +706,8 @@ function settleBets(store, tops) {
   const won = [], lost = [];
   for (const [pid, b] of Object.entries(store)) {
     const w = byId(pid); if (!w || !b.stake) continue;
-    if (tops.includes(b.on)) { const self = b.on === pid, profit = b.stake * (self ? SELF_X : BET_X); addCoins(w, b.stake + profit); if (self) w.dirty = (w.dirty || 0) + profit; won.push(`${w.name} +${profit}`); }
-    else { G.b.bank += b.stake; lost.push(`${w.name} -${b.stake}`); }
+    if (tops.includes(b.on)) { const self = b.on === pid, profit = b.stake * (self ? SELF_X : BET_X); addCoins(w, b.stake + profit); if (self) w.dirty = (w.dirty || 0) + profit; won.push(`${w.name} +${profit}`); toast(w, self ? `Your bet on yourself won ${profit}. That money is dirty: Security can take it.` : `Your bet won ${profit} coins.`, true); sendView(w); }
+    else { G.b.bank += b.stake; lost.push(`${w.name} -${b.stake}`); toast(w, `Your bet lost. ${b.stake} coins to the Bank.`, false); }
   }
   return { won, lost };
 }
@@ -725,7 +726,7 @@ async function playerTurn(p) {
   G.dice = plan.roll; touch();
   await move(p, plan.roll);
   plan.done = true; G.dice = null;
-  if (!p.pending) setView(p, waitView('Nice move.'));
+  if (!p.pending) setView(p, waitView('Your turn is over.'));
   await sleep(p.bot ? 650 : 1200);
   await ghostDrift();
   if (p.bot) botDeal(p);
@@ -806,7 +807,7 @@ async function passing(p, left) {
     const owner = byId(G.b.traps[id]); delete G.b.traps[id];
     if (!shielded(p, 'a Banana Peel')) {
       sfx('bad'); const d = pay(p, owner, 5);
-      say(`Banana Peel! ${p.name} drops ${d} coins and stops.`);
+      say(`Banana Peel! ${p.name} drops ${d} coin${d === 1 ? '' : 's'} and stops.`);
       await sleep(2200); return true;
     }
     await sleep(1500);
@@ -898,7 +899,7 @@ async function landOn(p) {
     if (p.items.length >= MAX_ITEMS) { addCoins(p, 3); sfx('coin'); say('Pockets full. Have 3 coins instead.'); await sleep(1500); }
     else {
       const pool = shuffle([...new Set(C.ITEM_DROPS)]).slice(0, 5), k = rand(pool.length), it = pool[k];
-      say('The Intern has a free item. Which one?');
+      say(vary(C.INTERN_LINES));
       await slotPick(p, 'FREE ITEM', pool.map((x) => C.ITEMS[x].name.toUpperCase()), k);
       giveItem(p, it); sfx('coin'); say(`${p.name} gets a ${C.ITEMS[it].name}.`); await sleep(1700);
     }
@@ -1095,13 +1096,13 @@ async function randomEvent(p) {
 async function luckyBox(p) {
   const period = 950 * (opts.slow ? 1.6 : 1); // long timers also slow the bar
   G.show = { kind: 'lucky', pid: p.id, t0: gnow(), val: null, period }; sfx('event');
-  say('LUCKY BOX! Hit it when the bar is full.');
-  await sleep(900, true);
-  const v = await ask(p, { screen: 'timing', mode: 'fill', title: 'LUCKY BOX', sub: 'Tap when the bar is FULL', period, vibrate: true }, 9000, 0.25, () => ({ delay: 600 + rand(700), value: Math.min(1, Math.abs(gauss()) * 0.3 + Math.random() * 0.7) }));
+  say(p.bot ? `A lucky box for ${p.name}.` : vary(C.LUCKY_LINES));
+  await sleep(p.bot ? 300 : 900, true);
+  const v = await ask(p, { screen: 'timing', mode: 'fill', title: 'LUCKY BOX', sub: 'Tap when the bar is FULL', period, vibrate: true }, 9000, 0.25, () => ({ delay: 250 + rand(300), value: Math.min(1, Math.abs(gauss()) * 0.3 + Math.random() * 0.7) }));
   const pos = Math.max(0, Math.min(1, Number(v) || 0)), n = (pos >= 0.94 ? 20 : 2 + Math.round(pos * 12)) * (G.frenzy ? 2 : 1);
   G.show.val = n; fx('reveal'); addCoins(p, n); sfx(pos >= 0.94 ? 'soup' : 'coin');
   say(pos >= 0.94 ? `JACKPOT! ${n} coins. Show-off.` : pos < 0.3 ? `${n} coins. That was a weak hit.` : `${n} coins out of the box.`);
-  await sleep(2300);
+  await sleep(p.bot ? 1300 : 2300);
   G.show = null;
 }
 // Security puts you on the lie detector: stay calm, stop the needle in the safe zone. Clean players get one easy
@@ -1112,6 +1113,15 @@ const LIE = { zone: [0.24, 0.19, 0.15], period: [820, 700, 600] };
 async function security(p, o = {}) {
   sfx('event');
   const amount = Math.min(p.dirty || 0, p.coins), dirty = amount > 0, n = dirty && !p.bot ? 3 : 1, qs = shuffle(C.SECURITY_QS).slice(0, n);
+  if (p.bot && !o.tip) {
+    // Nobody came to watch a robot sweat. One line, and the coins move.
+    const ok = Math.random() < (dirty ? 0.42 : 0.74);
+    if (dirty && ok) { sfx('coin'); say(fmt(vary(C.MACHINE_LINES), { name: p.name })); }
+    else if (dirty) { const d = -addCoins(p, -amount); G.b.bank += d; sfx('bad'); say(`Security checks ${p.name}. BUSTED! ${d} dirty coin${d === 1 ? '' : 's'} to the Bank.`); }
+    else if (ok) { addCoins(p, 3); sfx('coin'); say(`Security checks ${p.name}. Clean. 3 coins.`); }
+    else { sfx('sad'); say(`Security checks ${p.name}. Clean, but sweating.`); }
+    p.dirty = 0; sendView(p); await sleep(1900); return;
+  }
   const sh = G.show = { kind: 'check', pid: p.id, dirty, t0: gnow(), res: null, q: '', k: 0, n, marks: [], stop: null, zone: [0.38, 0.62] };
   say(o.tip ? `An anonymous tip. Security wants a word with ${p.name}.` : `SECURITY! ${p.name}, keep calm. The machine reads your pulse.`);
   await sleep(p.bot ? 1300 : 2000);
@@ -1124,10 +1134,10 @@ async function security(p, o = {}) {
     sh.stop = Math.max(0, Math.min(1, Number(v) || 0)); sh.marks.push(pass); sfx(pass ? 'pick' : 'denied'); touch();
     await sleep(p.bot ? 600 : 1000, true);
   }
-  sh.res = pass ? 'CLEAN' : dirty ? 'BUSTED' : 'NERVOUS'; fx('reveal'); say('');
+  sh.res = pass ? (dirty ? 'PASSED' : 'CLEAN') : dirty ? 'BUSTED' : 'NERVOUS'; fx('reveal'); say('');
   await sleep(p.bot ? 1000 : 1700, true);
   G.show = null; // the stamp has been read. The coins move on the board, where everybody can see whose they are
-  if (dirty && pass) { sfx('coin'); say(`The machine believes ${p.name}. The machine is wrong. That money is clean now.`); }
+  if (dirty && pass) { sfx('coin'); say(fmt(vary(C.MACHINE_LINES), { name: p.name })); if (o.tip) toast(o.tip, `Your tip was good, but ${p.name} beat the machine. No payout, no fine.`, false); }
   else if (dirty) {
     const d = -addCoins(p, -amount), cut = o.tip ? Math.floor(d / 2) : 0; G.b.bank += d - cut; sfx('bad');
     if (cut) { o.tip.coins += cut; sendView(o.tip); toast(o.tip, `Your tip paid off. +${cut} coins.`, true); }
@@ -1259,7 +1269,7 @@ async function runTips() {
     const tip = D.tips.shift(), by = byId(tip.by), t = byId(tip.on); if (!by || !t) continue;
     G.cur = G.players.indexOf(t); touch();
     if (Math.min(t.dirty || 0, t.coins) > 0) await security(t, { tip: by });
-    else { sfx('bad'); const d = pay(by, t, TIP_FINE); say(`A tip about ${t.name}. Nothing on them. ${by.name} pays ${t.name} ${d} for the trouble.`); await sleep(2800); }
+    else { sfx('bad'); const d = pay(by, t, TIP_FINE); say(`A tip about ${t.name}. Nothing on them. ${by.name} pays ${t.name} ${d} for the trouble.`); toast(by, `Wrong tip. ${t.name} was clean. You paid ${d}.`, false); await sleep(2800); }
   }
 }
 // Bots dabble, so a game with bots still has back-room traffic (and so the tests cover it).
@@ -1386,7 +1396,7 @@ async function runMinigame(o = {}) {
     };
     const done = () => stop || lob.skip || (gnow() - lob.t0) / SPEED >= lob.dur;
     warmReady = ready;
-    for (const p of ps) if (p.bot) sleep(2600 + rand(3600), true).then(() => ready(p)).catch(() => {});
+    for (const p of ps) if (p.bot) sleep(1100 + rand(1500), true).then(() => ready(p)).catch(() => {}); // bots never keep the room waiting
     if (o.duel) for (const p of G.players) if (!ps.includes(p)) offerBet(p, ps);
     if (mg.big) await mg.run(G.mg.data, ps, { practice: true, lobby: true, teams, ready, done, dur: lobbyMs });
     else if (mg.practice === false) {
@@ -1450,7 +1460,7 @@ async function runMinigame(o = {}) {
     }
     if (!o.duel) { G.b.bets = {}; settleSide(G.mg.results); }
   }
-  await sleep(o.duel ? 3200 : 4600, true);
+  await sleep(o.duel ? 3000 : 3800, true);
   fx('curtain', { close: true }); await sleep(800, true);
   G.mg = null; G.phase = 'board'; say('');
   for (const [p, entry, view] of stash) if (pendings.has(entry) && !p.pending) { p.pending = entry; p.view = view; } // the round's bet question comes back

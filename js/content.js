@@ -16,7 +16,7 @@ export const CHARACTERS = [
 
 export const BOT_NAMES = ['BOTTHEW', 'ROBOTHY', 'BEEPATHA', 'CLANKSY', 'MS. CHIP', 'DR. BOOP', 'WIRELY', 'GEARALD'];
 
-export const WAIT_LINES = ['Locked in.', 'Done! Act natural.', 'Hosto is thrilled.', 'Nice.', 'Now stare at your friends.', 'Got it.'];
+export const WAIT_LINES = ['Locked in.', 'Sent. Act natural.', 'Answer sent.', 'Got it.', 'Sent. Now stare at your friends.'];
 
 // Buttons on the phone while you wait. They pop up over your blob on the TV.
 export const HECKLES = ['BOO!', 'LET\'S GO!', 'RIGGED', 'NICE', 'HURRY UP', 'LOL'];
@@ -32,7 +32,7 @@ export const HOW = {
   mash: 'MASH!', waiting: 'TAP AT 10 SECONDS', quickdraw: 'TAP WHEN IT SAYS DRAW', boxes: 'PICK A BOX', greed: 'PICK BIG. BUT ALONE.',
   quip: 'BE FUNNY', janken: 'BEAT THE HOST', math: 'DO MATH. FAST.', swat: 'WHACK ZIMBLORTS. NOT BOMBS.', stools: 'MUSIC STOPS? SIT!',
   tug: 'MASH TO PULL', copy: 'COPY THE PATTERN', colors: 'TAP THE INK COLOR', stack: 'TAP TO DROP', hotsoup: 'PASS THE POT',
-  favorite: 'IMPRESS THE HOST', trapdoor: 'PICK A SAFE TILE', rigged: 'BET WHERE FEW BET', landing: 'OPEN LATE. NOT TOO LATE.', orderup: 'REMEMBER THE ORDER',
+  favorite: 'GIVE THE HOST WHAT HE WANTS', trapdoor: 'PICK A SAFE TILE', rigged: 'BET WHERE FEW BET', landing: 'OPEN LATE. NOT TOO LATE.', orderup: 'REMEMBER THE ORDER',
   steer: 'STEER. TRY.', ops: 'AIM. HIT FIRE.',
   bumper: 'SHOVE THEM OFF THE PLATE', paint: 'PAINT THE MOST FLOOR', derby: '5 LAPS. STAY ON THE ROAD.', flood: 'CLIMB. STAY DRY.',
   ball: 'MEATBALL IN THEIR BOWL', cycles: 'DO NOT TOUCH A CARPET', putt: 'AIM. HOLD. LET GO.', heist: 'GRAB CHIPS. DODGE THE LIGHT.',
@@ -156,6 +156,16 @@ export const SOUP_MOVED = ['The soup moved. Something cold took its spot.', 'New
 export const GOLD_LINES = ['Gold space! +{n} coins. The view is nice up here.', 'Gold space. +{n} coins. Do not get used to it.', '+{n} coins. High rollers only.', 'Gold! +{n} coins. Security is watching.'];
 export const CANNON_LINES = ['Prop Cannon. 5 coins a ride.', 'The cannon is loaded. 5 coins.', '5 coins to skip the walk.', 'Cannon? It is mostly safe. 5 coins.'];
 
+// Hosto's Favorite: a hint, and the one thing he wants to see.
+export const HOST_HINTS = [
+  ['I have a headache. Nobody move.', 'DO NOTHING'], ['I am off to lunch. Say goodbye.', 'WAVE'], ['I was just crowned King of Daytime TV.', 'BOW'], ['The band is playing my song.', 'DANCE'],
+  ['I want to be left alone.', 'DO NOTHING'], ['I cannot see you back there. Get my attention.', 'WAVE'], ['Show some respect.', 'BOW'], ['I am bored. Move those feet.', 'DANCE'],
+  ['I am taking a nap. Shhh.', 'DO NOTHING'], ['I spotted you across the casino floor.', 'WAVE'], ['Curtain call. The show is over.', 'BOW'], ['Somebody put a coin in the jukebox.', 'DANCE'],
+];
+export const MACHINE_LINES = ['The machine believes {name}. The machine is wrong. That money is clean now.', '{name} beat the machine. The money walks.', 'Not a twitch from {name}. The dirt washes off.', 'The needle likes {name}. Case closed, money clean.'];
+export const INTERN_LINES = ['The Intern has a free item. Which one?', 'Free item from the Intern. Do not ask where it came from.', 'The Intern is handing something out.', 'One free item. The Intern insists.'];
+export const LUCKY_LINES = ['LUCKY BOX! Hit it when the bar is full.', 'A lucky box. Full bar pays best.', 'LUCKY BOX! Timing is everything.', 'Box time. Wait for the full bar.'];
+// What the phone says after you answered something.
 // The Tax Ghost. It says very little.
 export const GHOST_LINES = ['{name}. You owe. {n} coins.', '{n} coins, {name}. For the ledger.', 'I have always been here, {name}. {n} coins.', 'Receipts, {name}. {n} coins.', 'Everyone pays. Today, {name}. {n} coins.', '{name}. {n} coins. Do not run.'];
 // Security's lie detector reads these out. One for a clean player, three for a dirty one.

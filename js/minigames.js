@@ -10,16 +10,17 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12062045';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12062045';
-import { BIG } from './biggames.js?v=12062045';
-import { BIG2 } from './biggames2.js?v=12062045';
-import * as OPS from './ops.js?v=12062045';
+import * as C from './content.js?v=12062238';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12062238';
+import { BIG } from './biggames.js?v=12062238';
+import { BIG2 } from './biggames2.js?v=12062238';
+import * as OPS from './ops.js?v=12062238';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const all = (ps, view) => { for (const p of ps) setView(p, typeof view === 'function' ? view(p) : view); };
 
+const byName = (ps, id) => (ps.find((p) => p.id === id) || { name: 'Somebody' }).name;
 export const MINIGAMES = [
   {
     id: 'mash', name: 'MASHTERPIECE', tag: 'SIMPLE', color: '#e8553a', duel: true,
@@ -145,7 +146,7 @@ export const MINIGAMES = [
       await sleep(4500);
       const max = Math.max(...d.votes);
       const deltas = {}, labels = {};
-      order.forEach((id, i) => { deltas[id] = d.votes[i] * 3 + (max > 0 && d.votes[i] === max ? 4 : 0); const tx = d.answers[i].text; labels[id] = `${d.votes[i]} ${d.votes[i] === 1 ? 'vote' : 'votes'}: "${tx.length > 26 ? tx.slice(0, 25) + '...' : tx}"`; });
+      order.forEach((id, i) => { deltas[id] = d.votes[i] * 3 + (max > 0 && d.votes[i] === max ? 4 : 0); const tx = d.answers[i].text; labels[id] = `${d.votes[i]} ${d.votes[i] === 1 ? 'vote' : 'votes'}: "${tx.length > 22 ? tx.slice(0, 21) + '...' : tx}"`; });
       return { deltas, labels };
     },
   },
@@ -380,7 +381,7 @@ export const MINIGAMES = [
       d.left = 0;
       await sleep(900); onInput(null);
       all(ps, waitView('Structural engineers hate this.'));
-      return { scores: d.scores, labels: labelsOf(ps, (p) => d.scores[p.id] + ' cans') };
+      return { scores: d.scores, labels: labelsOf(ps, (p) => d.scores[p.id] + (d.scores[p.id] === 1 ? ' can' : ' cans')) };
     },
   },
   {
@@ -418,34 +419,24 @@ export const MINIGAMES = [
     },
   },
   {
-    id: 'favorite', name: "HOSTO'S FAVORITE", tag: 'PURE NONSENSE', color: '#8a5bd1', min: 2, practice: false,
-    desc: ['Pick something to do for Hosto Mosto.', 'He will pick his favorites.', 'He will explain why afterwards. It will not be fair.'],
+    id: 'favorite', name: "HOSTO'S FAVORITE", tag: 'READ THE ROOM', color: '#8a5bd1', min: 2, practice: false,
+    desc: ['Hosto Mosto drops a hint about his mood.', 'Give him what he wants: WAVE, BOW, DANCE or DO NOTHING.', 'Three hints. A right answer scores. The first right answer scores more.'],
     async run(d, ps) {
-      const ACTS = ['WAVE', 'BOW', 'DANCE', 'DO NOTHING'];
-      d.acts = {}; d.rule = null; d.winners = null;
-      const order = [];
-      await Promise.all(ps.map((p) => ask(p, { screen: 'choice', prompt: 'Impress the host:', options: ACTS.map((a) => ({ id: a, label: a })), grid: true }, 12000, () => pick(ACTS)).then((v) => {
-        d.acts[p.id] = ACTS.includes(v) ? v : 'DO NOTHING'; order.push(p.id);
-      })));
-      const count = (a) => ps.filter((p) => d.acts[p.id] === a).length;
-      const used = ACTS.filter((a) => count(a) > 0);
-      const least = Math.min(...used.map(count)), most = Math.max(...used.map(count));
-      const RULES = [
-        ['I only like people who did what the FEWEST others did. Be original.', (p) => count(d.acts[p.id]) === least],
-        ['I only like people who did what MOST others did. Teamwork.', (p) => count(d.acts[p.id]) === most],
-        ['I like whoever answered LAST. Take your time. It is called dramatic tension.', (p) => p.id === order[order.length - 1]],
-        ['I like whoever answered FIRST. Decisive. Bold. Probably did not read the options.', (p) => p.id === order[0]],
-        ['I like the name that comes first in the alphabet. That is the whole reason.', (p) => p.name === ps.map((x) => x.name).sort()[0]],
-        ['I like whoever has the FEWEST coins. I am a host of the people.', (p) => p.coins === Math.min(...ps.map((x) => x.coins))],
-        [`I like everyone who picked ${used[0]}. No reason. I just do.`, (p) => d.acts[p.id] === used[0]],
-        ['I like the longest name. More letters, more love.', (p) => p.name.length === Math.max(...ps.map((x) => x.name.length))],
-      ];
-      sfx('drum'); await sleep(1800);
-      const [text, test] = pick(RULES);
-      d.rule = text; say(text); await sleep(3200);
-      d.winners = ps.filter(test).map((p) => p.id); sfx('win');
-      await sleep(2600);
-      return { deltas: labelsOf(ps, (p) => (d.winners.includes(p.id) ? 10 : 2)), labels: labelsOf(ps, (p) => d.acts[p.id]) };
+      // What you pick is what counts: read the hint, be right, be quick.
+      const ACTS = ['WAVE', 'BOW', 'DANCE', 'DO NOTHING'], rounds = 3, pts = zero(ps), hints = shuffle(C.HOST_HINTS.slice()).slice(0, rounds);
+      d.rounds = rounds; d.pts = pts;
+      for (let r = 0; r < rounds; r++) {
+        const [text, want] = hints[r], order = [];
+        d.round = r + 1; d.acts = {}; d.winners = null; d.want = null; d.rule = text; say(text); sfx('drum');
+        await Promise.all(ps.map((p) => ask(p, { screen: 'choice', prompt: text, options: ACTS.map((a) => ({ id: a, label: a })), grid: true }, 9000, () => 'DO NOTHING',
+          () => ({ delay: 900 + Math.random() * 2800, value: Math.random() < 0.68 ? want : pick(ACTS) })).then((v) => { d.acts[p.id] = ACTS.includes(v) ? v : 'DO NOTHING'; order.push(p.id); })));
+        const right = order.filter((id) => d.acts[id] === want);
+        right.forEach((id, i) => { pts[id] += i === 0 ? 4 : 3; });
+        d.want = want; d.winners = right; sfx(right.length ? 'win' : 'sad');
+        say(right.length ? `${want}. ${byName(ps, right[0])} got there first.` : `${want}. Nobody? I am surrounded by strangers.`);
+        await sleep(2800);
+      }
+      return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pt${pts[p.id] === 1 ? '' : 's'}`) };
     },
   },
   {

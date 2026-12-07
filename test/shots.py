@@ -113,7 +113,7 @@ async def main():
         for _ in range(6): await tv.keyboard.press('b')
         await asyncio.sleep(0.5); await snap_tv('lobby_full'); await snap_ph(phones[0][0], phones[0][1], 'vip_full')
         await tv.keyboard.press('p'); await asyncio.sleep(0.3); await snap_tv('pin'); await tv.keyboard.press('p')
-        await phones[0][0].click('text=QUICK: 5 turns')
+        await phones[0][0].click('text=LONG: 15 turns')
 
         async def pump(seconds, label_prefix, until=None):
             t0 = time.time(); heckled = False
@@ -160,7 +160,9 @@ async def main():
         for k, pid in enumerate(ids): await tv.evaluate(f"window.__admin({{cmd:'set', pid:'{pid}', name:'WWWWWWWWWW{k:02d}', coins: 888, soups: 88}})")
         for g in GAMES:
             await tv.evaluate(f"window.__admin({{cmd:'mgnow', id:'{g}'}})")
-            await tv.wait_for_function(f"window.__state().phase === 'mg_cut' && window.__state().mg.id === '{g}'", timeout=30000)
+            try: await tv.wait_for_function(f"window.__state().phase === 'mg_cut' && window.__state().mg.id === '{g}'", timeout=30000)
+            except Exception:
+                problems.append(f'minigame {g} did not start: ' + await tv.evaluate("JSON.stringify([window.__state().phase, window.__state().mg && window.__state().mg.id, window.__state().paused, window.__state().players.filter(p => p.asking).map(p => p.name)])")); continue
             r = await pump(240, '', until=lambda s: s['phase'] == 'mg_results' and s['sub'].find('paid') >= 0)
             if not r: problems.append(f'minigame {g} did not reach results')
             await pump(1.5, '')

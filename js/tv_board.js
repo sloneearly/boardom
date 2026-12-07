@@ -1,15 +1,15 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12062045';
-import { ITEMS } from './content.js?v=12062045';
-import { gnow, SPEED } from './game.js?v=12062045';
-import { play } from './audio.js?v=12062045';
-import { burst } from './fx.js?v=12062045';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12062045';
+import * as B from './board.js?v=12062238';
+import { ITEMS } from './content.js?v=12062238';
+import { gnow, SPEED } from './game.js?v=12062238';
+import { play } from './audio.js?v=12062238';
+import { burst } from './fx.js?v=12062238';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12062238';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
-const FIT = { x: 500, y: 300, z: 0.8 };
+const FIT = { x: 500, y: 300, z: 0.8 }, WIDE = { x: 500, y: 300, z: 0.86 };
 const cam = { ...FIT };
 const P = (x, y, z = 0) => [VIEW.x + (x - cam.x) * cam.z, VIEW.y + ((y - cam.y) * KY - z * KZ) * cam.z];
 const PN = (id, dz = 0) => { const n = B.NODES[id]; return P(n.x, n.y, n.z + dz); };
@@ -76,7 +76,7 @@ function stepCamera(dt) {
   if (boom > 0) boom = Math.max(0, boom - dt * 2.5);
   if (S.phase === 'board' && cur && !S.wheel && !flying(cur)) {
     const [x, y] = tokenWorld(cur);
-    target = { x: Math.max(455, Math.min(545, x)), y: Math.max(275, Math.min(335, y)), z: 0.9 };
+    void x; void y; target = WIDE; // the whole floor, always. A view that follows the player crops the track against the scoreboard
   }
   const k = Math.min(1, dt * 2.6);
   cam.x += (target.x - cam.x) * k; cam.y += (target.y - cam.y) * k; cam.z += (target.z - cam.z) * k;
@@ -402,6 +402,15 @@ function spaces(high) {
     }
   }
 }
+function forkKey() {
+  const j = S.junction; if (!j || !j.names) return;
+  font(15); const ws = j.names.map((s) => ctx.measureText(s).width + 44), total = ws.reduce((a, c) => a + c, 0) + 16; let x = Math.max(190, 912 - total);
+  quiet(() => { ctx.fillStyle = 'rgba(20,8,30,.92)'; ctx.fillRect(x - 8, 6, total + 8, 36); });
+  j.names.forEach((s, i) => {
+    quiet(() => { ctx.beginPath(); ctx.moveTo(x + 22, 24); ctx.lineTo(x + 4, 13); ctx.lineTo(x + 4, 35); ctx.closePath(); fillStroke(i === 0 ? '#ffe08a' : '#ff9ad0', 3); });
+    txt(s, x + 30, 25, 15, i === 0 ? '#ffe08a' : '#ff9ad0', 'left', 0); x += ws[i];
+  });
+}
 function arrows() {
   const j = S.junction; if (!j) return;
   const z = cam.z, n = B.NODES[j.node], [x, y] = P(n.x, n.y, n.z);
@@ -411,7 +420,6 @@ function arrows() {
     ctx.save(); ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d - 8 * z); ctx.rotate(a);
     ctx.beginPath(); ctx.moveTo(18 * z, 0); ctx.lineTo(-8 * z, -13 * z); ctx.lineTo(-8 * z, 13 * z); ctx.closePath(); fillStroke(i === 0 ? '#ffe08a' : '#ff9ad0', 3 * z);
     ctx.restore();
-    const name = j.names && j.names[i];
     if (name) { const lx = Math.min(840, Math.max(90, x + Math.cos(a) * 74 * z)), ly = y + Math.sin(a) * 58 * z - 8 * z + (Math.abs(Math.sin(a)) < 0.4 ? (i ? 22 : -22) * z : 0); font(15); const tw = ctx.measureText(name).width + 16; quiet(() => { ctx.fillStyle = 'rgba(20,8,30,.88)'; ctx.fillRect(lx - tw / 2, ly - 12, tw, 24); }); txt(name, lx, ly, 15, i === 0 ? '#ffe08a' : '#ff9ad0', 'center', 0); }
   });
 }
@@ -451,7 +459,7 @@ export function drawBoard(dt) {
     items.push({ y: B.NODES.c0.y + 34, fn: () => { roads(true); spaces(true); up.sort((a, b) => a.y - b.y || a.x - b.x); for (const it of up) it.fn(); } });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.fn();
-    arrows();
+    arrows(); forkKey();
     for (const it of top) it.fn();
     ghostScare();
     ctx.restore();
@@ -522,7 +530,7 @@ export function drawShow() {
     quiet(() => {
       const red = Math.floor(t * 4) % 2;
       for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + d * 252, 120, 15, Math.PI, 0); fillStroke((d > 0) === !!red ? '#ff5a4a' : '#5a8aff', 4); }
-      if (pl) drawBlob(cx - 176, 410, 116, pl.char, { hop: false, mood: w.res && w.res !== 'CLEAN' ? 'sad' : '' });
+      if (pl) drawBlob(cx - 176, 410, 116, pl.char, { hop: false, mood: w.res && !['CLEAN', 'PASSED'].includes(w.res) ? 'sad' : '' });
       // The same bar the phone shows, moving in step with the phone's needle. The safe zone is hatched as well as
       // green, and it shrinks with every question.
       const bx = cx - 40, bw = 320, by = 318, bh = 46, zn = w.zone || [0.38, 0.62], per = w.period || 820;
@@ -536,12 +544,12 @@ export function drawShow() {
       const nx = bx + bw * pos; ctx.beginPath(); ctx.moveTo(nx, by + bh + 12); ctx.lineTo(nx - 15, by - 8); ctx.lineTo(nx + 15, by - 8); ctx.closePath(); fillStroke('#d9463b', 4);
       const gx = bx + bw / 2, gy = by + 44;
       // one lamp for each question
-      for (let i = 0; i < w.n; i++) { const lx = gx + (i - (w.n - 1) / 2) * 44; ctx.beginPath(); ctx.arc(lx, gy + 40, 13, 0, 7); fillStroke(w.marks[i] == null ? (i === w.k && w.q && !w.res ? '#ffe08a' : '#cdbfa6') : w.marks[i] ? '#5bb04a' : '#d9463b', 4); }
+      for (let i = 0; i < w.n; i++) { const lx = gx + (i - (w.n - 1) / 2) * 44; ctx.beginPath(); ctx.arc(lx, gy + 40, 13, 0, 7); fillStroke(w.marks[i] == null ? (i === w.k && w.q && !w.res ? '#ffe08a' : '#cdbfa6') : w.marks[i] ? '#5bb04a' : '#d9463b', 4); if (w.marks[i] != null) txt(w.marks[i] ? 'OK' : 'X', lx, gy + 41, w.marks[i] ? 11 : 15, '#fff', 'center', 0); }
     });
     if (pl) txtFit(pl.name, cx - 176, 440, 220, 22, INK, 'center');
     if (w.q) { quiet(() => { wobRect(cx - 290, 148, 580, 50, 545, 1.5); fillStroke('#2f4f9a', 4); }); txtFit('"' + w.q + '"', cx, 174, 548, 24, '#fff4d6', 'center'); }
     txtFit(w.res ? '' : w.n > 1 ? 'KEEP CALM. STOP THE NEEDLE IN THE SAFE ZONE. THREE TIMES.' : 'KEEP CALM. STOP THE NEEDLE IN THE SAFE ZONE.', cx, 482, 580, 17, '#8e4a24', 'center');
-    if (w.res) { quiet(() => { ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); wobRect(-150, -40, 300, 80, 550, 2); fillStroke('#fff4d6', 7); ctx.restore(); }); ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); txt(w.res, 0, 2, w.res.length > 6 ? 46 : 54, w.res === 'CLEAN' ? '#2faa4a' : '#d9463b', 'center'); ctx.restore(); }
+    if (w.res) { quiet(() => { ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); wobRect(-150, -40, 300, 80, 550, 2); fillStroke('#fff4d6', 7); ctx.restore(); }); ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); txt(w.res, 0, 2, w.res.length > 6 ? 46 : 54, (w.res === 'CLEAN' || w.res === 'PASSED') ? '#2faa4a' : '#d9463b', 'center'); ctx.restore(); }
   }
 }
 

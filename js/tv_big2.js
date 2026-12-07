@@ -1,7 +1,7 @@
 // How the second batch of big minigames looks on the TV. The rules are in biggames2.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12062045';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12062045';
+import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12062238';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12062238';
 
 const { X0, Y0, W, H } = FIELD;
 const colorOf = (p) => charById(p.char).color;
@@ -61,9 +61,9 @@ function drawBrawl(d, ps) {
     });
   });
   const sc = d.score || [0, 0];
-  panel(X0 + W / 2 - 150, Y0 + 8, 300, 40, PAPER, 651);
-  txt('RED', X0 + W / 2 - 132, Y0 + 29, 18, T[0]); txt('BLUE', X0 + W / 2 + 132, Y0 + 29, 18, T[1], 'right');
-  txt(d.lobby ? 'WARM UP' : `${sc[0]}  :  ${sc[1]}`, X0 + W / 2, Y0 + 29, d.lobby ? 17 : 26, INK, 'center');
+  // the score sits above the pitch, where it cannot cover a player
+  txt('RED', X0 + W / 2 - 60, Y0 - 10, 16, T[0], 'right', 4); txt('BLUE', X0 + W / 2 + 60, Y0 - 10, 16, T[1], 'left', 4);
+  txt(d.lobby ? 'WARM UP' : `${sc[0]} : ${sc[1]}`, X0 + W / 2, Y0 - 10, d.lobby ? 14 : 18, '#fff4d6', 'center', 4);
   strip(ps, (p) => (d.pl && d.pl[p.id] && d.pl[p.id].team ? 'BLUE' : 'RED'));
   if (d.msg) wobText(d.msg, X0 + W / 2, Y0 + H / 2 - 20, 56, d.msg[0] === 'B' ? T[1] : T[0], 9, 3, 700);
 }
