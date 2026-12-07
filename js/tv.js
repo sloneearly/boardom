@@ -3,14 +3,14 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12061929';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12061929';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12061929';
-import { drawBoard, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12061929';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12061929';
-import * as A from './audio.js?v=12061929';
-import * as FX from './fx.js?v=12061929';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12061929';
+import * as Game from './game.js?v=12062045';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12062045';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12062045';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12062045';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12062045';
+import * as A from './audio.js?v=12062045';
+import * as FX from './fx.js?v=12062045';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12062045';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -37,6 +37,7 @@ addEventListener('keydown', (e) => {
   if (k === 'i') { showCredits = !showCredits; showPin = false; return; }
   if (k === 'm') { A.unlock(); note = { text: A.cycleSound(), until: performance.now() + 1600 }; return; }
   if (k === 'h') { Game.setOpt('hide', !Game.opts.hide); note = { text: Game.opts.hide ? 'ROOM CODE HIDDEN' : 'ROOM CODE SHOWN', until: performance.now() + 1600 }; return; }
+  if (k === 'v') { const n = Game.passVip(); if (n) note = { text: 'VIP: ' + n, until: performance.now() + 1800 }; return; }
   if (k === 'c') { Game.setOpt('calm', !Game.opts.calm); note = { text: Game.opts.calm ? 'CALM MODE: NO SHAKE, NO FLASHES' : 'CALM MODE OFF', until: performance.now() + 1800 }; return; }
   A.unlock();
   if (k === ' ') { e.preventDefault(); Game.key('space'); return; }
@@ -171,14 +172,10 @@ function drawSidebar() {
   const { x, w } = SB;
   const curP = S.players[S.cur];
   const ranked = ps.some((p) => p.place !== 1); // no point in eight '#1' tags before anybody has scored
-  // who moves after the current player: a small arrow on their card, so you can see your turn coming
-  let nextId = null;
-  if (S.phase === 'board' && S.b && S.b.order) { const k = curP ? S.b.order.indexOf(curP.id) : -1; nextId = S.b.order.slice(k + 1).find((id) => !(S.b.plan[id] && S.b.plan[id].done) && ps.some((p) => p.id === id)) || null; }
   ps.forEach((p, i) => {
     const { y, h } = sbRow(i);
     const isCur = curP && curP.id === p.id, y2 = y + h * 0.7;
     panel(x, y, w, h, isCur ? '#fff3a8' : CREAM, 30 + i);
-    if (p.id === nextId) quiet(() => { ctx.beginPath(); ctx.moveTo(x - 20, y + h / 2 - 10); ctx.lineTo(x - 4, y + h / 2); ctx.lineTo(x - 20, y + h / 2 + 10); ctx.closePath(); fillStroke('#fff3a8', 3); });
     drawBlob(x + 36, y + h - 8, h * 0.6 * FX.bumpScale('row' + p.id, 0.3), p.char, { hop: isCur || p.asking });
     FX.setTarget('c' + p.id, p.coins); FX.setTarget('s' + p.id, p.soups);
     txtFit(p.name, x + 72, y + h * 0.32, 196, 22, !p.connected ? '#9a7a60' : p.bot ? '#6a3fb0' : INK);
@@ -204,7 +201,7 @@ function drawSidebar() {
 // The room code as the TV may show it. A streamer hides it (H) and gives it out in private.
 const codeText = () => (S.opts && S.opts.hide ? '????' : S.code);
 function drawHostBubble() {
-  const pr = talk(); if (!pr) return;
+  const pr = talk(); if (!pr) { if (S.phase === 'board') drawLegend(22, 612, 886); return; }
   const k = FX.bumpScale('say', 0.12);
   quiet(() => { if (S.sayWho === 'zim') drawZimblort(72, 700, 96); else if (S.sayWho === 'tax') drawGhost(72, 712, 104, { look: [0.6, 0], open: pr.talking ? 0.35 + 0.3 * Math.sin(t * 16) : 0 }); else drawHosto(72, 668, 50 * k, pr.talking); });
   panel(150, 600, 760, 100, PAPER, 7);
@@ -312,13 +309,14 @@ function drawLobby() {
       txtFit(p.name + (p.bot ? ' (bot)' : ''), cx, y0 + 97, 164, 16, INK, 'center');
     } else txt('?', cx, y0 + 56, 40, 'rgba(251,232,200,.5)', 'center');
   }
-  const vip = S.players.find((p) => p.connected && !p.bot);
+  const vip = S.players.find((p) => p.vip);
   const ready = S.players.length > 0 && S.players.every((p) => p.char);
   if (vip) txtFit(`VIP: ${vip.name} starts the game from their phone`, 420, 640, 760, 20, '#fff4d6', 'center', 4);
   else if (S.players.length && ready) txt('Press ENTER to start a bot game', 420, 640, 20, '#fff4d6', 'center', 4);
   else txt('Waiting for players...', 420, 640, 20, '#fff4d6', 'center', 4);
-  txt('ENTER start   B bot   X remove bot   F fullscreen   M sound   P admin   H hide code   C calm mode   I credits', 420, 672, 15, '#e0d2f7', 'center', 3);
-  if (!A.ready()) txt('Click this screen to turn on sound', 420, 698, 15, '#ffe08a', 'center', 3);
+  txtFit('ENTER start    B bot    X remove bot    V pass VIP    P admin    I credits', 420, 666, 780, 15, '#e0d2f7', 'center', 3);
+  txtFit('F fullscreen    M sound    H hide code    C calm mode', 420, 686, 780, 15, '#e0d2f7', 'center', 3);
+  if (!A.ready()) txt('Click this screen to turn on sound', 420, 707, 15, '#ffe08a', 'center', 3);
 
   // right column: Hosto Mosto and what he is saying
   const pr = talk(true), shown = pr ? pr.text : S.say || '';
@@ -352,13 +350,13 @@ function drawEnd() {
     const [x, y, h] = podium[i];
     wobRect(x - 90, y, 180, h + 30, 500 + i, 3); fillStroke(['#f0c22a', '#d9d9e0', '#c8803a'][i], 4);
     txt('#' + p.place, x, y + 30, 38, INK, 'center');
-    txt(`${p.soups} soup`, x, y + 62, 19, INK, 'center'); if (h > 80) txt(`${p.coins} coins`, x, y + 86, 17, '#5a3a1e', 'center');
+    txt(`${p.soups} soup`, x, y + 60, 19, INK, 'center'); txt(`${p.coins} coins`, x, y + 83, 16, '#5a3a1e', 'center');
     const bs = i === 0 ? 104 : 78;
     drawBlob(x, y, bs, p.char, { hop: i === 0 });
     txtFit(p.name, x, y - bs * 1.72, 180, 24, '#fff', 'center', 6);
   });
   const rest = ranked.slice(3);
-  rest.forEach((p, i) => txtFit(`#${p.place} ${p.name}  ${p.soups} soup  ${p.coins} coins`, rest.length > 2 ? (i % 2 ? 670 : 280) : 475, 484 + Math.floor(rest.length > 2 ? i / 2 : i) * 24, 380, 19, '#fff4d6', 'center', 4));
+  rest.forEach((p, i) => txtFit(`#${p.place} ${p.name}  ${p.soups} soup  ${p.coins} coins`, rest.length > 2 ? (i % 2 ? 670 : 280) : 475, 528 + Math.floor(rest.length > 2 ? i / 2 : i) * 23, 380, 18, '#fff4d6', 'center', 4));
 }
 
 // ---------------------------------------------------------------- overlays
@@ -366,8 +364,8 @@ function dim(a = 0.6) { ctx.fillStyle = `rgba(20,8,30,${a})`; ctx.fillRect(0, 0,
 // Who made what, and how. Opened with I.
 function drawCredits() {
   dim(0.8); BOXES.length = 0;
-  panel(190, 96, 900, 528, PAPER, 6);
-  txt('WHO MADE THIS', W / 2, 140, 34, '#d9463b', 'center');
+  panel(150, 62, 980, 566, PAPER, 6);
+  txt('WHO MADE THIS', W / 2, 104, 34, '#d9463b', 'center');
   const rows = [
     ['GAME DESIGN AND DIRECTION', 'Slone Early: the idea, the host, the look, which games exist and how they play.'],
     ['CODE, DRAWINGS, MOST OF THE JOKES', 'Written by an AI (Claude, by Anthropic) from his direction and playtest notes. Every picture is drawn by code. There are no image files.'],
@@ -376,9 +374,9 @@ function drawCredits() {
     ['PHONE CONNECTION', 'PeerJS (MIT license).'],
     ['OWES A LOT TO', 'Mario Party, Wii Party and the Jackbox Party Packs.'],
   ];
-  let y = 186;
-  for (const [h, body] of rows) { txt(h, 230, y, 17, '#8a5bd1'); const lines = wrap(body, 820, 20); lines.forEach((l, i) => txt(l, 230, y + 26 + i * 25, 20, INK)); y += 36 + lines.length * 25; }
-  txt('I closes this', W / 2, 600, 16, '#8e4a24', 'center');
+  let y = 150;
+  for (const [h, body] of rows) { txt(h, 190, y, 16, '#8a5bd1'); const lines = wrap(body, 900, 19); lines.forEach((l, i) => txt(l, 190, y + 24 + i * 24, 19, INK)); y += 38 + lines.length * 24; }
+  txt('I closes this', W / 2, 604, 16, '#8e4a24', 'center');
 }
 function drawPaused() {
   dim(0.7); BOXES.length = 0;
@@ -392,8 +390,10 @@ function drawPin() {
   txt('On any phone or laptop, open', W / 2, 290, 18, INK, 'center');
   txtFit(JOIN_URL + '/admin', W / 2, 326, 560, 26, '#4a6fd1', 'center');
   // with the code hidden (a stream), the admin PIN stays off the screen too
-  txt(S.opts && S.opts.hide ? 'Hidden. Press H to show the code and PIN.' : `ROOM ${S.code}     PIN ${S.pin}`, W / 2, 390, S.opts && S.opts.hide ? 24 : 32, INK, 'center');
-  txt('Press P to hide this. Keep the PIN away from cheaters.', W / 2, 456, 15, '#8e4a24', 'center');
+  const vp = S.players.find((p) => p.vip);
+  txtFit(vp ? `The PIN is on ${vp.name}'s phone.` : 'The PIN shows on the VIP phone.', W / 2, 384, 560, 26, INK, 'center');
+  txt('Wrong VIP? Press V in the lobby. The PIN changes.', W / 2, 426, 16, '#8e4a24', 'center');
+  txt('Press P to hide this.', W / 2, 462, 15, '#8e4a24', 'center');
 }
 function drawResume() {
   wobText('BOARDOM', W / 2, 150, 100, '#fff4d6', 14);
@@ -423,16 +423,18 @@ function frame(now) {
   else {
     const overlay = ['awards', 'end'].includes(S.phase);
     if (S.phase !== 'end') drawBoard(overlay ? 0 : dt);
+    if (S.wheel || S.show) FX.noDie();
     if (S.wheel) drawWheel();
     if (S.show) drawShow();
     if (!overlay) drawTopBar();
+    if (S.phase === 'end') FX.drawParticles(); // confetti falls behind the scores
     drawSidebar();
     if (S.phase === 'awards') { ctx.fillStyle = 'rgba(20,8,30,.55)'; ctx.fillRect(0, 0, 925, 596); drawAwards(); }
-    if (S.phase === 'end') { FX.drawParticles(); drawEnd(); txt('VIP: PLAY AGAIN on your phone (or press R)', 475, 588, 18, '#e9dcff', 'center', 4); }
+    if (S.phase === 'end') { drawEnd(); txt('VIP: PLAY AGAIN on your phone (or press R)', 475, 124, 16, '#e9dcff', 'center', 4); }
     drawHostBubble();
     drawPops(dt);
   }
-  if (S.phase !== 'end') FX.drawParticles();
+  if (S.phase !== 'end' && S.phase !== 'mg_results') FX.drawParticles(); // on a results screen the confetti is drawn under the table
   ctx.restore();
   FX.drawOver(dt);
   if (S.paused) drawPaused();

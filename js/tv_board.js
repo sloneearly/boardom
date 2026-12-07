@@ -1,11 +1,11 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12061929';
-import { ITEMS } from './content.js?v=12061929';
-import { gnow, SPEED } from './game.js?v=12061929';
-import { play } from './audio.js?v=12061929';
-import { burst } from './fx.js?v=12061929';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12061929';
+import * as B from './board.js?v=12062045';
+import { ITEMS } from './content.js?v=12062045';
+import { gnow, SPEED } from './game.js?v=12062045';
+import { play } from './audio.js?v=12062045';
+import { burst } from './fx.js?v=12062045';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12062045';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -110,7 +110,6 @@ function floor() {
   felt(0.855); ctx.strokeStyle = 'rgba(240,194,42,.45)'; ctx.lineWidth = 2 * z; ctx.stroke();
   // faint table markings
   ctx.globalAlpha = 0.16;
-  for (const [x, y, s] of [[296, 520, 'PASS LINE'], [704, 520, '2 TO 1']]) { const [a, b] = P(x, y); txt(s, a, b, 15 * z, '#fff4d6', 'center', 0); }
   ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 2 * z;
   for (const [x0, x1] of [[150, 440], [560, 850]]) { ctx.beginPath(); for (const y of [498, 540]) { const [a, b] = P(x0, y), [c, d] = P(x1, y); ctx.moveTo(a, b); ctx.lineTo(c, d); } ctx.stroke(); }
   // the road names, painted on the floor, so a fork on the phone can be matched to the TV
@@ -366,6 +365,21 @@ const ICONS = {
   C() { shape([[-8, -8], [8, -8], [8, 1], [0, 9], [-8, 1]], '#f0c22a'); const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2 : 5; pts.push([Math.cos(a) * r, Math.sin(a) * r - 1]); } shape(pts, '#fff4d6', 1.2); }, // badge: Security
   U() { shape([[-9, -8], [9, -8], [9, 8], [-9, 8]], '#ffe08a'); txt('7', 0, 1, 15, '#d9463b', 'center'); for (const [x, y] of [[-6.5, -5.5], [6.5, -5.5], [-6.5, 5.5], [6.5, 5.5]]) dot(x, y, 1, INK, 0); },                                                 // lucky box
 };
+// What each space does, in two rows under the board. Shown while the host has nothing to say.
+const LEGEND = [['B', '+3 coins'], ['R', '-3 coins'], ['G', '+8 coins'], ['Q', 'surprise'], ['U', 'lucky box'], ['I', 'free item'], ['P', 'shop'], ['V', 'duel'],
+  ['L', 'wheel'], ['W', 'cannon'], ['K', 'bank pot'], ['C', 'security'], ['Z', 'shady deal'], ['T', 'trapdoor'], ['D', 'road closes'], ['X', 'spotlight']];
+export function drawLegend(x0, y0, w) {
+  const cols = 6, cw = w / cols;
+  LEGEND.forEach(([ty, label], i) => {
+    const x = x0 + (i % cols) * cw + 20, y = y0 + 16 + Math.floor(i / cols) * 34, T = B.TYPES[ty], pale = ['S', 'X', 'G', 'U'].includes(ty);
+    quiet(() => {
+      ctx.beginPath(); ctx.ellipse(x, y, 16, 12, 0, 0, 7); fillStroke(T.color, 3);
+      if (ICONS[ty]) { ctx.save(); ctx.translate(x, y - 1); ctx.scale(0.8, 0.8); ctx.lineJoin = 'round'; ICONS[ty](); ctx.restore(); }
+      else if (T.icon) txt(T.icon, x, y + 1, T.icon.length > 1 ? 10 : 15, pale ? INK : '#fff', 'center', pale ? 0 : 3);
+    });
+    txtFit(label, x + 25, y + 1, cw - 48, 16, '#e9dcff', 'left', 3);
+  });
+}
 // Every space is a fat casino chip: a side, a top, and marks around the rim.
 function spaces(high) {
   const z = cam.z;
@@ -397,6 +411,8 @@ function arrows() {
     ctx.save(); ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d - 8 * z); ctx.rotate(a);
     ctx.beginPath(); ctx.moveTo(18 * z, 0); ctx.lineTo(-8 * z, -13 * z); ctx.lineTo(-8 * z, 13 * z); ctx.closePath(); fillStroke(i === 0 ? '#ffe08a' : '#ff9ad0', 3 * z);
     ctx.restore();
+    const name = j.names && j.names[i];
+    if (name) { const lx = Math.min(840, Math.max(90, x + Math.cos(a) * 74 * z)), ly = y + Math.sin(a) * 58 * z - 8 * z + (Math.abs(Math.sin(a)) < 0.4 ? (i ? 22 : -22) * z : 0); font(15); const tw = ctx.measureText(name).width + 16; quiet(() => { ctx.fillStyle = 'rgba(20,8,30,.88)'; ctx.fillRect(lx - tw / 2, ly - 12, tw, 24); }); txt(name, lx, ly, 15, i === 0 ? '#ffe08a' : '#ff9ad0', 'center', 0); }
   });
 }
 function token(p, w, isCur) {
@@ -447,15 +463,14 @@ export function drawWheel() {
   const w = S.wheel; if (!w) return;
   const cx = 462, cy = 318, R = 170, n = w.labels.length, slice = (Math.PI * 2) / n;
   const COL = ['#d9463b', '#f0b429', '#4a6fd1', '#5bb04a', '#e86fa8', '#8a5bd1', '#3fb0a8', '#e8853a'];
-  ctx.fillStyle = 'rgba(20,8,30,.6)'; ctx.fillRect(0, 0, 925, 596);
+  ctx.fillStyle = 'rgba(20,8,30,.8)'; ctx.fillRect(0, 0, 925, 596);
   // spins fast, then settles with the winning slice under the pointer at the top
   const rot = w.idx == null ? t * 9 : -Math.PI / 2 - (w.idx + 0.5) * slice;
   quiet(() => {
     for (let i = 0; i < n; i++) {
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, rot + i * slice, rot + (i + 1) * slice); ctx.closePath(); fillStroke(COL[i % COL.length], 4);
       const a = rot + (i + 0.5) * slice;
-      ctx.save(); ctx.translate(cx + Math.cos(a) * R * 0.62, cy + Math.sin(a) * R * 0.62); ctx.rotate(a + Math.PI / 2);
-      txt(w.labels[i], 0, 0, 19, '#fff', 'center', 4); ctx.restore();
+      txtFit(w.labels[i], cx + Math.cos(a) * R * 0.64, cy + Math.sin(a) * R * 0.64, 92, 18, '#fff', 'center', 4); // upright, so it reads at any angle
     }
     ctx.beginPath(); ctx.arc(cx, cy, 16, 0, 7); fillStroke(PAPER, 4);
     ctx.beginPath(); ctx.moveTo(cx, cy - R + 16); ctx.lineTo(cx - 16, cy - R - 18); ctx.lineTo(cx + 16, cy - R - 18); ctx.closePath(); fillStroke('#fff4d6', 4);
@@ -469,7 +484,7 @@ let slotAt = -1;
 export function drawShow() {
   const w = S.show; if (!w) return;
   const pl = S.players.find((p) => p.id === w.pid), cx = 462, el = (gnow() - w.t0) / SPEED;
-  ctx.fillStyle = 'rgba(20,8,30,.62)'; ctx.fillRect(0, 0, 925, 596);
+  ctx.fillStyle = 'rgba(20,8,30,.82)'; ctx.fillRect(0, 0, 925, 596);
   if (w.kind === 'slot') {
     // The pink bar runs down the list, slows, and stops on what really happens.
     const n = w.opts.length, rh = 62, top = 322 - (n * rh) / 2, k = Math.min(1, el / w.dur), total = n * 4 + w.idx;
@@ -486,7 +501,7 @@ export function drawShow() {
     const open = w.val != null, bob = open ? 0 : Math.abs(Math.sin(el / 1000 * 3.3)) * 34;
     txt('LUCKY BOX', cx, 96, 38, '#ffe08a', 'center', 8);
     quiet(() => {
-      if (pl) drawBlob(cx, 470 - bob, 120, pl.char, { hop: false });
+      if (pl) drawBlob(cx - 250, 430 - bob, 110, pl.char, { hop: false });
       const y = 232 - (open ? 0 : Math.max(0, bob - 26) * 0.6), s = open ? 1.18 : 1;
       ctx.save(); ctx.translate(cx, y); ctx.scale(s, s); ctx.rotate(open ? 0 : Math.sin(t * 3) * 0.05);
       wobRect(-56, -56, 112, 112, 520, 2); fillStroke(open ? '#fff4d6' : '#ffb03a', 6);
@@ -499,7 +514,7 @@ export function drawShow() {
       // the same bar the phone shows, so the room can watch the timing
       const lv = 1 - Math.abs(((el / (w.period || 950)) % 2) - 1);
       quiet(() => { wobRect(cx - 170, 318, 340, 30, 530, 1); fillStroke('#2a160c', 4); wobRect(cx - 166, 322, 332 * lv, 22, 531, 0.5); fillStroke(lv > 0.94 ? '#ffe08a' : '#5bb04a', 0); });
-      txt('TAP YOUR PHONE WHEN IT IS FULL', cx, 560, 20, '#fff4d6', 'center', 5);
+      txt('TAP YOUR PHONE WHEN IT IS FULL', cx, 392, 20, '#fff4d6', 'center', 5);
     }
   } else if (w.kind === 'check') {
     panel(cx - 320, 84, 640, 424, PAPER, 540);
@@ -525,7 +540,7 @@ export function drawShow() {
     });
     if (pl) txtFit(pl.name, cx - 176, 440, 220, 22, INK, 'center');
     if (w.q) { quiet(() => { wobRect(cx - 290, 148, 580, 50, 545, 1.5); fillStroke('#2f4f9a', 4); }); txtFit('"' + w.q + '"', cx, 174, 548, 24, '#fff4d6', 'center'); }
-    txtFit(w.res ? '' : w.dirty ? 'KEEP CALM. STOP THE NEEDLE IN THE SAFE ZONE. THREE TIMES.' : 'KEEP CALM. STOP THE NEEDLE IN THE SAFE ZONE.', cx, 482, 580, 17, '#8e4a24', 'center');
+    txtFit(w.res ? '' : w.n > 1 ? 'KEEP CALM. STOP THE NEEDLE IN THE SAFE ZONE. THREE TIMES.' : 'KEEP CALM. STOP THE NEEDLE IN THE SAFE ZONE.', cx, 482, 580, 17, '#8e4a24', 'center');
     if (w.res) { quiet(() => { ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); wobRect(-150, -40, 300, 80, 550, 2); fillStroke('#fff4d6', 7); ctx.restore(); }); ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); txt(w.res, 0, 2, w.res.length > 6 ? 46 : 54, w.res === 'CLEAN' ? '#2faa4a' : '#d9463b', 'center'); ctx.restore(); }
   }
 }

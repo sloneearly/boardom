@@ -1,11 +1,11 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12061929';
-import { ease, seg, bumpScale } from './fx.js?v=12061929';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12061929';
-import { BIGDRAW } from './tv_big.js?v=12061929';
-import * as OPS from './ops.js?v=12061929';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12061929';
+import { gnow, SPEED } from './game.js?v=12062045';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12062045';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12062045';
+import { BIGDRAW } from './tv_big.js?v=12062045';
+import * as OPS from './ops.js?v=12062045';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12062045';
 
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
 // The players taking part (everyone, or just the two in a duel).
@@ -44,8 +44,10 @@ export function drawCountdown() {
 }
 function timeBar(left, dur, y) {
   const k = Math.max(0, Math.min(1, left / dur));
-  wobRect(80, y, 790, 18, 99, 1); fillStroke('#e8d3b0', 3);
-  if (k > 0.004) { wobRect(80, y, 790 * k, 18, 98, 1); fillStroke(k < 0.25 ? '#d9463b' : '#5bb04a', 3); }
+  // a slim bar between the title and the field, clear of both. Stack Attack's crane hangs where the right end would be
+  const bw = S.mg && S.mg.id === 'stack' ? 640 : 790, by = y - 9;
+  wobRect(80, by, bw, 12, 99, 1); fillStroke('#e8d3b0', 3);
+  if (k > 0.004) { wobRect(80, by, bw * k, 12, 98, 1); fillStroke(k < 0.25 ? '#d9463b' : '#5bb04a', 3); }
 }
 export function drawMg() {
   const m = S.mg, d = m.data || {};
@@ -103,7 +105,7 @@ export function drawMg() {
     });
   }
   if (m.id === 'quickdraw') {
-    txt(`ROUND ${d.round || 1} / ${d.rounds || 3}`, 475, 128, 20, '#8e4a24', 'center');
+    if (!m.practice) txt(`ROUND ${d.round || 1} / ${d.rounds || 3}`, 475, 128, 20, '#8e4a24', 'center');
     if (d.state === 'wait') wobText('WAIT...', 475, 230, 104, '#8e4a24', 10);
     else if (d.state === 'draw') wobText('DRAW!!!', 475, 230, 120, '#2faa4a', 12);
     else if (d.state === 'done') {
@@ -540,7 +542,7 @@ export function drawReadyUp(HOW, CONTROLS) {
     quiet(() => { wobRect(x, y - rh2 / 2 + 3, w, rh2 - 6, 710 + i, 1); fillStroke(p.ready ? '#c9f0b0' : '#efe2c2', 3); });
     drawBlob(x + 24, y + rh2 * 0.3, Math.min(34, rh2 * 0.62), p.char, { hop: p.ready });
     txtFit(p.name, x + 48, y - (rh2 > 44 ? 7 : 0), w - 56, 16, INK);
-    if (rh2 > 44) txt(p.ready ? 'READY' : 'warming up...', x + 48, y + 12, 13, p.ready ? '#2faa4a' : '#8e4a24');
+    if (rh2 > 44) txt(p.ready ? 'READY' : 'warming up...', x + 48, y + 13, 15, p.ready ? '#2a8a3e' : '#6a3a1a');
     else if (p.ready) quiet(() => { ctx.strokeStyle = '#2faa4a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + w - 26, y); ctx.lineTo(x + w - 20, y + 6); ctx.lineTo(x + w - 10, y - 8); ctx.stroke(); ctx.lineCap = 'butt'; });
   });
   txt('TAP READY ON YOUR PHONE WHEN YOU HAVE GOT IT', fx + fw / 2, 630, 20, '#fff4d6', 'center', 5);
@@ -569,12 +571,13 @@ export function drawResults() {
   const m = S.mg, rs = m.results || [], age = m.resultsAt ? (gnow() - m.resultsAt) / SPEED / 1000 : 9;
   drawSet(setOf(m.id), 0.35);
   const tops = m.tops || [], winners = tops.map(playerById).filter(Boolean);
-  const listK = ease.outCubic(seg(age, 2.9, 3.4));
+  const t0 = m.duel ? 1.3 : 1.8, listK = ease.outCubic(seg(age, t0, t0 + 0.5)); // the table comes up quickly: it is what people are waiting for
   quiet(() => {
     const title = !winners.length ? 'NOBODY WINS' : m.duel && winners.length === 2 ? 'A TIE!' : winners.length === 1 ? winners[0].name + ' WINS!'
       : m.teams ? (m.teams[0].includes(winners[0].id) ? 'RED TEAM WINS!' : 'BLUE TEAM WINS!') : 'WINNERS!';
     const tk = ease.outBack(seg(age, 0.1, 0.45));
-    if (tk > 0) wobText(title, W / 2, 124 - listK * 44, 72 * tk * (1 - listK * 0.4), winners.length ? '#d9463b' : '#8e4a24', 10, 2, 1100);
+    const tcol = !winners.length ? '#8e4a24' : m.teams && !m.duel && winners.length > 1 ? (m.teams[0].includes(winners[0].id) ? '#d9463b' : '#4a6fd1') : '#d9463b';
+    if (tk > 0) wobText(title, W / 2, 124 - listK * 44, 72 * tk * (1 - listK * 0.4), tcol, 10, 2, 1100);
     if (listK < 1) {
       ctx.globalAlpha = 1 - listK;
       const n = winners.length, sz = n > 4 ? 92 : n > 2 ? 124 : 164;
@@ -584,6 +587,7 @@ export function drawResults() {
       ctx.globalAlpha = 1;
     }
   });
+  drawParticles(); // confetti over the winners, under the table
   if (listK <= 0) return;
   ctx.save(); ctx.translate(OX, (1 - listK) * 640);
   // the board is as tall as the list, and sits in the middle of the stage

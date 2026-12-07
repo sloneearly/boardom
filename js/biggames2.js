@@ -4,8 +4,8 @@
 //   RED CARPET    every blob unrolls a carpet behind it. Touch a carpet and you are out
 //   PUTT LUCK     everybody plays the same mini golf hole at the same time
 //   VAULT HEIST   grab chips off the vault floor without getting caught in a flashlight
-import { tick, sleep, sfx, onInput } from './game.js?v=12061929';
-import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12061929';
+import { tick, sleep, sfx, onInput } from './game.js?v=12062045';
+import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12062045';
 
 // Every game in this file plays on the same field, in stage coordinates.
 export const FIELD = { X0: 40, Y0: 140, W: 870, H: 440 };
@@ -121,8 +121,8 @@ const carpet = {
           s.x += Math.cos(s.a) * v * dt; s.y += Math.sin(s.a) * v * dt;
           const wall = s.x < 4 || s.y < 4 || s.x > W - 4 || s.y > H - 4;
           if (wall || (s.air <= 0 && taken(s.x, s.y, k))) {
-            s.out = 0.001; sfx('crash'); tell(p, { off: 1, buzz: [80, 40, 120], flash: '#a8243a', msg: o.lobby ? 'Tripped! Back in a second.' : 'Tripped! Out until the next round.' });
-            if (!o.lobby) { pts[p.id] += outN++; life[p.id] += now; bench(p, 'You tripped. Heckle them until the next round.'); quip(one([`${p.name} trips on the carpet.`, `${p.name} is rolled up.`, `Down goes ${p.name}.`])); }
+            s.out = 0.001; sfx('crash'); tell(p, { off: 1, buzz: [80, 40, 120], flash: '#a8243a', msg: o.lobby ? 'Tripped! Back in a second.' : r < rounds - 1 ? 'Tripped! Out until the next round.' : 'Tripped! You are out.' });
+            if (!o.lobby) { pts[p.id] += outN++; life[p.id] += now; bench(p, r < rounds - 1 ? 'You tripped. Heckle them until the next round.' : 'You tripped. Heckle them.'); quip(one([`${p.name} trips on the carpet.`, `${p.name} is rolled up.`, `Down goes ${p.name}.`])); }
             return;
           }
           // lay carpet under the blob: a fat dot of cells, plus a point for the TV to draw the line through

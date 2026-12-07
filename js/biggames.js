@@ -1,7 +1,7 @@
 // BOARDOM big minigames: real-time games that last about a minute.
 // The TV runs the whole game and draws it (tv_big.js). Every phone is a gamepad: one thumb stick and one button.
 // In the ready-up lobby (o.lobby) the game runs with nothing at stake until o.done() says everyone is ready.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12061929';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12062045';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
@@ -83,8 +83,8 @@ const bumper = {
         }
         for (const p of ps) {
           const s = P[p.id]; if (s.out || Math.hypot(s.x - CX, s.y - CY) <= d.R + 4) continue;
-          s.out = 0.001; sfx('gulp'); tell(p, { off: 1, msg: o.lobby ? 'SPLASH! Back in a second.' : 'SPLASH! Out until the next round.', buzz: [80, 40, 120], flash: '#e8553a' });
-          if (!o.lobby) { pts[p.id] += outN++; life[p.id] += now; bench(p, 'SPLASH! Heckle them until the next round.'); quip(one([`${p.name} is in the soup.`, `Goodbye, ${p.name}.`, `${p.name} slid right off.`, `And ${p.name} is garnish.`])); }
+          s.out = 0.001; sfx('gulp'); tell(p, { off: 1, msg: o.lobby ? 'SPLASH! Back in a second.' : r < rounds - 1 ? 'SPLASH! Out until the next round.' : 'SPLASH! You are out.', buzz: [80, 40, 120], flash: '#e8553a' });
+          if (!o.lobby) { pts[p.id] += outN++; life[p.id] += now; bench(p, r < rounds - 1 ? 'SPLASH! Heckle them until the next round.' : 'SPLASH! Heckle them.'); quip(one([`${p.name} is in the soup.`, `Goodbye, ${p.name}.`, `${p.name} slid right off.`, `And ${p.name} is garnish.`])); }
         }
       };
       await tick(roundMs, (dt, el) => {

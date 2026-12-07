@@ -130,3 +130,7 @@ input.shout { font-size: 20px; padding: 9px; text-align: left; }
 
 .btn:disabled small { opacity: 1; }
 #deals .btn:disabled { opacity: .3; }
+
+.pickpic { width: 60px; height: 65px; display: block; margin: 0 auto; }
+#hdr .dot.pic { border-radius: 10px; width: 34px; height: 34px; }
+#tleft { position: fixed; right: 8px; top: 62px; font-size: 13px; z-index: 5; pointer-events: none; }

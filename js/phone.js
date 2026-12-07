@@ -1,9 +1,9 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061929';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12061929';
-import * as OPS from './ops.js?v=12061929';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12061929';
-import { CHARACTERS } from './content.js?v=12061929';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12062045';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12062045';
+import * as OPS from './ops.js?v=12062045';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12062045';
+import { CHARACTERS } from './content.js?v=12062045';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -124,6 +124,7 @@ function drawHeader() {
   if (!me) return;
   $('hdr').style.display = 'flex';
   $('dot').style.background = me.color;
+  if (me.char) { myBlob(); if (blobPic && blobUrlOf !== blobOf) { blobUrl = blobPic.toDataURL(); blobUrlOf = blobOf; } if (blobUrl) { $('dot').style.background = `center 20% / 150% no-repeat url(${blobUrl}) ${me.color}22`; $('dot').classList.add('pic'); } }
   $('nm').textContent = me.name + (me.vip && !me.inGame ? ' (VIP)' : ''); // in a game the pause button marks the VIP, and the name needs the room
   $('st').textContent = `SOUP ${me.soups}  $${me.coins}`;
   $('dirty').textContent = me.dirty ? `dirty $${me.dirty}` : '';
@@ -160,7 +161,7 @@ function clearScreen() {
   localTimers.forEach(clearInterval); localTimers = [];
   cleanups.forEach((f) => f()); cleanups = []; mgHandler = null;
   if (timerRAF) { cancelAnimationFrame(timerRAF); timerRAF = null; }
-  $('timer').style.width = '0';
+  $('timer').style.width = '0'; if ($('tleft')) $('tleft').textContent = '';
 }
 function startTimerBar(duration) {
   if (!duration) return;
@@ -168,6 +169,7 @@ function startTimerBar(duration) {
   const tick = () => {
     const k = Math.max(0, 1 - (performance.now() - start) / duration);
     bar.style.width = k * 100 + '%'; bar.style.background = k < 0.25 ? '#d9463b' : '#5bb04a';
+    const s = Math.ceil(k * duration / 1000), tl = $('tleft'); if (tl) { tl.textContent = k > 0 && duration >= 4000 ? s + 's' : ''; tl.style.color = k < 0.25 ? '#ff9a8a' : '#cdb8ee'; }
     if (k > 0) timerRAF = requestAnimationFrame(tick);
   };
   tick();
@@ -227,7 +229,7 @@ function drawDeals() {
   if (!S.kind) {
     box.append(el('h2', { text: 'THE BACK ROOM' }), el('p', { text: 'The TV does not see any of this.' }));
     if (me && me.dirty) box.append(el('p', { class: 'mine', text: `You hold ${me.dirty} dirty coins. Security can take them.` }));
-    pickRow('', [['BRIBE', 'bribe', 'hand someone coins, with a note'], ['HIT JOB', 'hit', 'pay someone to duel a rival'], ['SIDE BET', 'side', 'you against one rival, next minigame'], [deals.snitched ? 'SNITCH (used this turn)' : 'SNITCH', 'snitch', `tip off Security. Half of a bust is yours. Wrong? Pay ${deals.fine}`]], (k) => { if (k === 'snitch' && deals.snitched) return; go({ kind: k }); });
+    pickRow('', [['BRIBE', 'bribe', 'slip someone coins. A bribed bot leaves you alone'], ['HIT JOB', 'hit', 'pay someone to duel a rival'], ['SIDE BET', 'side', 'you against one rival, next minigame'], [deals.snitched ? 'SNITCH (used this turn)' : 'SNITCH', 'snitch', `tip off Security. Half of a bust is yours. Wrong? Pay ${deals.fine}`]], (k) => { if (k === 'snitch' && deals.snitched) return; go({ kind: k }); });
     for (const line of [...deals.jobs.map((j) => 'YOUR JOB: ' + j), ...deals.hired, ...deals.side.map((s) => 'SIDE BET: ' + s)]) box.append(el('p', { class: 'mine', text: line }));
     return;
   }
@@ -318,7 +320,7 @@ function crowdTools(v) {
 }
 
 // Your own blob on your own phone, so the controller looks like part of this game and not a form.
-let blobPic = null, blobOf = '';
+let blobPic = null, blobOf = '', blobUrl = '', blobUrlOf = '';
 function myBlob() {
   if (!me || !me.char) return null;
   if (blobOf !== me.char + '/' + me.hat) {
@@ -467,9 +469,12 @@ const SCREENS = {
   },
   pickchar(v) {
     const grid = el('div', { class: 'chars' });
+    setFrame(0, { characters: CHARACTERS, players: [] });
     for (const c of v.chars) {
       const b = tapBtn('', () => { if (!c.taken) send({ type: 'pickchar', char: c.id }); }, 'btn char' + (c.taken ? ' taken' : ''));
-      b.append(el('div', { class: 'blob', style: `background:${c.color}` }), el('span', { text: c.taken ? 'TAKEN' : c.name }));
+      const pic = el('canvas', { width: 120, height: 130, class: 'pickpic', 'aria-hidden': 'true' });
+      { const old = useCtx(pic.getContext('2d')); try { drawBlob(60, 122, 78, c.id, {}); } catch (e) { /* a plain button is fine */ } useCtx(old); }
+      b.append(pic, el('span', { text: c.taken ? 'TAKEN' : c.name }));
       if (c.taken) b.disabled = true;
       grid.append(b);
     }
@@ -484,7 +489,7 @@ const SCREENS = {
     const add = tapBtn('+ BOT', () => send({ type: 'addbot' }), 'btn small'); add.disabled = v.count >= v.max;
     const rm = tapBtn('- BOT', () => send({ type: 'rmbot' }), 'btn small'); rm.disabled = !v.bots;
     row.append(add, rm);
-    const comfort = el('div', { class: 'row' }, [tapBtn(v.calm ? 'Flashes: OFF' : 'Flashes: on', () => send({ type: 'opt', k: 'calm', v: !v.calm }), 'btn small' + (v.calm ? ' picked' : '')), tapBtn(v.slow ? 'Timers: LONG' : 'Timers: normal', () => send({ type: 'opt', k: 'slow', v: !v.slow }), 'btn small' + (v.slow ? ' picked' : ''))]);
+    const comfort = el('div', { class: 'row' }, [tapBtn(v.calm ? 'Flashes, shake: OFF' : 'Flashes, shake: on', () => send({ type: 'opt', k: 'calm', v: !v.calm }), 'btn small' + (v.calm ? ' picked' : '')), tapBtn(v.slow ? 'Answer time: LONG' : 'Answer time: normal', () => send({ type: 'opt', k: 'slow', v: !v.slow }), 'btn small' + (v.slow ? ' picked' : ''))]);
     main.append(row, comfort, el('div', { class: 'row' }, [tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Change outfit', () => send({ type: 'pickhat', hat: null }), 'btn small')]));
     if (me && me.pin) main.append(el('p', { class: 'small', text: `Admin page PIN: ${me.pin} (only you see this)` }));
   },
@@ -515,6 +520,7 @@ const SCREENS = {
   mash(v) {
     let n = 0; const num = el('div', { class: 'big-num', text: '0' });
     const dur = v.duration || 8000, start = performance.now();
+    if (v.sub) main.append(el('p', { class: 'mid', text: v.sub }));
     const b = el('button', { class: 'btn big', text: v.label || 'MASH!' }); colorBig(b);
     if (v.color) b.style.background = v.color;
     b.addEventListener('pointerdown', (e) => {
@@ -964,11 +970,13 @@ const SCREENS = {
     cvs.addEventListener('pointerdown', (e) => {
       e.preventDefault(); unlock(); const [x, y] = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
       if (rb && !ready && x > rb.x && x < rb.x + rb.w && y > rb.y - 8 && y < rb.y + rb.h + 8) { ready = true; status = 'Ready! Keep practicing.'; send({ type: 'joy', x: lx, y: ly, a: la, rdy: 1 }); snd('ok'); buzz(30); return; }
-      if (x < cw * 0.5) { if (!stick) stick = { id: e.pointerId, x0: x, y0: y, x, y }; }
+      if (x < cw * 0.5) { if (!stick) stick = { id: e.pointerId, x0: x, y0: y, x, y, t0: performance.now() }; }
       else if (btnId == null) { btnId = e.pointerId; buzz(15); snd('tap'); push(true); }
     });
     cvs.addEventListener('pointermove', (e) => { if (stick && stick.id === e.pointerId) { const [x, y] = pos(e); stick.x = x; stick.y = y; push(false); } });
-    const up = (e) => { if (stick && stick.id === e.pointerId) { stick = null; push(true); } if (btnId === e.pointerId) { btnId = null; push(true); } };
+    // One thumb is enough: a quick tap on the stick side presses the button.
+    const tapBtnNow = () => { if (btnId != null) return; btnId = -1; buzz(15); snd('tap'); push(true); setTimeout(() => { if (btnId === -1) { btnId = null; push(true); } }, 150); };
+    const up = (e) => { if (stick && stick.id === e.pointerId) { const quick = performance.now() - stick.t0 < 230 && Math.hypot(stick.x - stick.x0, stick.y - stick.y0) < 14; stick = null; push(true); if (quick) tapBtnNow(); } if (btnId === e.pointerId) { btnId = null; push(true); } };
     cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
     mgHandler = (m) => { if (m.off != null) off = !!m.off; if (m.msg != null) status = m.msg; if (m.buzz) buzz(m.buzz); if (m.flash) flash(m.flash); if (m.cd) { cdLen = m.cd * 1000; cdEnd = performance.now() + cdLen; } };
     const loop = (now) => {
@@ -990,7 +998,7 @@ const SCREENS = {
       const bxs = stick ? stick.x0 : sx, bys = stick ? stick.y0 : py, [vx, vy] = vec();
       g.strokeStyle = '#fff4d6'; g.lineWidth = 5; g.fillStyle = 'rgba(255,244,214,.12)'; g.beginPath(); g.arc(bxs, bys, SR, 0, 7); g.fill(); g.stroke();
       g.fillStyle = stick ? '#ffe08a' : '#fff4d6'; g.strokeStyle = INK; g.beginPath(); g.arc(bxs + vx * SR * 0.8, bys + vy * SR * 0.8, SR * 0.46, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = '#e9dcff'; g.font = '16px VCR, monospace'; g.fillText(v.stick || 'MOVE', sx, Math.min(ch - 8, py + SR + 32));
+      g.fillStyle = '#e9dcff'; g.font = '15px VCR, monospace'; g.fillText(`${v.stick || 'MOVE'}. TAP = ${v.btn || 'GO'}`, Math.max(92, bxs), Math.min(ch - 8, bys + SR + 30)); // under the stick, wherever the thumb put it
       // the button
       const down = btnId != null, cool = Math.max(0, (cdEnd - now) / cdLen);
       g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = '#8f2b22'; g.beginPath(); g.arc(bx, py + 8, BR, 0, 7); g.fill(); g.stroke();

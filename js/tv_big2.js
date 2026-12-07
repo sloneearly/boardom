@@ -1,7 +1,7 @@
 // How the second batch of big minigames looks on the TV. The rules are in biggames2.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12061929';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12061929';
+import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12062045';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12062045';
 
 const { X0, Y0, W, H } = FIELD;
 const colorOf = (p) => charById(p.char).color;
@@ -79,8 +79,9 @@ function drawCarpet(d, ps) {
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       // every carpet: a dark edge, the blob's own color, and a pale stripe down the middle
       for (const [w, pick] of [[15, () => INK], [10, (p) => colorOf(p)], [2.5, () => 'rgba(255,244,214,.55)']]) for (const [p, s] of list) {
-        if (s.out > 0.9 && !d.lobby && w < 15) ctx.globalAlpha = 0.5;
-        ctx.strokeStyle = pick(p); ctx.lineWidth = w; ctx.beginPath(); s.trail.forEach(([x, y], i) => (i ? ctx.lineTo(X0 + x, Y0 + y) : ctx.moveTo(X0 + x, Y0 + y))); if (!s.out) ctx.lineTo(X0 + s.x, Y0 + s.y); ctx.stroke(); ctx.globalAlpha = 1;
+        // a carpet left by a blob that is out still trips you: it stays bright, and its stripe turns into dashes
+        const dead = s.out > 0.9 && !d.lobby; ctx.setLineDash(dead && w < 5 ? [12, 12] : []);
+        ctx.strokeStyle = dead && w < 5 ? '#fff4d6' : pick(p); ctx.lineWidth = dead && w < 5 ? 4 : w; ctx.beginPath(); s.trail.forEach(([x, y], i) => (i ? ctx.lineTo(X0 + x, Y0 + y) : ctx.moveTo(X0 + x, Y0 + y))); if (!s.out) ctx.lineTo(X0 + s.x, Y0 + s.y); ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]);
       }
       ctx.lineCap = 'butt';
       for (const [p, s] of list.sort((a, b) => a[1].y - b[1].y)) {

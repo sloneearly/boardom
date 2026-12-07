@@ -61,7 +61,8 @@ export const ITEMS = {
   shield: { name: 'Shield',       code: 'SHD', price: 6,  use: false, short: 'blocks the next bad thing' },
   laundry: { name: 'Money Laundry', code: 'LDY', price: 7, use: false, short: 'the Tax Ghost finds nothing on you' },
 };
-export const ITEM_DROPS = ['double', 'double', 'slow', 'slow', 'peel', 'peel', 'swap', 'glove', 'glove', 'shield', 'shield', 'magnet', 'laundry', 'laundry'];
+// The Soup Magnet is never free. It is sold at the shop.
+export const ITEM_DROPS = ['double', 'double', 'slow', 'slow', 'peel', 'peel', 'swap', 'glove', 'glove', 'shield', 'shield', 'laundry', 'laundry'];
 
 export const WHEEL = [
   { label: '+10', text: '{name} wins 10 coins. The wheel is generous.' },
@@ -106,7 +107,6 @@ export const QUIP_PROMPTS = [
   'A new flavor of soup nobody asked for',
   'What aliens think a "handshake" is',
   'The title of the worst self-help book',
-  'Something you would find in a wizard\'s junk drawer',
   'A weird thing to put on a resume',
   'The worst possible name for a cat',
   'What the ghost in your house wants',
@@ -143,11 +143,21 @@ export const MG_NAMED_LINES = [
   '{lose} made {win} look good. Team effort.',
   '{win}! And in last place, with dignity: {lose}.',
   'Somebody check {win} for cheating. Nobody check {lose}.',
+  '{win} did that on purpose. {lose} did something.',
+  'Give {win} the coins. Give {lose} a minute.',
+  '{win} first. {lose} last. Everyone else, forgettable.',
+  'I had money on {lose}. Thanks a lot, {win}.',
+  '{lose}, the game started a while ago. {win} noticed.',
+  'Clip that, {win}. Delete that, {lose}.',
 ];
-export const MG_RESULT_LINES = ['What a performance. From some of you.', 'Incredible. Truly. Barely.', 'I have seen enough.', 'The crowd goes wild.', ''];
+export const MG_RESULT_LINES = ['What a performance. From some of you.', 'I have seen enough.', 'The crowd goes wild.', 'Coins for the winners. Looks for the rest.', 'That happened. Pay them.', 'Somebody practiced.', ''];
+export const SOUP_LINES = ['GOLDEN SOUP! {cost} coins.', 'Soup for sale. {cost} coins.', 'There it is. The can. {cost} coins.', 'Golden Soup, right here. {cost} coins.'];
+export const SOUP_MOVED = ['The soup moved. Something cold took its spot.', 'New soup, new spot. The Tax Ghost took the old one.', 'The can is gone. The ghost moved in.', 'Soup is somewhere else now. Mind the ghost.'];
+export const GOLD_LINES = ['Gold space! +{n} coins. The view is nice up here.', 'Gold space. +{n} coins. Do not get used to it.', '+{n} coins. High rollers only.', 'Gold! +{n} coins. Security is watching.'];
+export const CANNON_LINES = ['Prop Cannon. 5 coins a ride.', 'The cannon is loaded. 5 coins.', '5 coins to skip the walk.', 'Cannon? It is mostly safe. 5 coins.'];
 
 // The Tax Ghost. It says very little.
-export const GHOST_LINES = ['You owe. {n} coins.', '{n} coins. For the ledger.', 'I have always been here. {n} coins.', 'Receipts, {name}. {n} coins.', 'Everyone pays. {n} coins.'];
+export const GHOST_LINES = ['{name}. You owe. {n} coins.', '{n} coins, {name}. For the ledger.', 'I have always been here, {name}. {n} coins.', 'Receipts, {name}. {n} coins.', 'Everyone pays. Today, {name}. {n} coins.', '{name}. {n} coins. Do not run.'];
 // Security's lie detector reads these out. One for a clean player, three for a dirty one.
 export const SECURITY_QS = ['Is this your money?', 'Did you bet on yourself?', 'Anything to declare?', 'Who paid you?', 'Would you lie to me?', 'Why are you sweating?', 'Is that your real hat?'];
 // What a bribe can say. No typing, so nothing rude reaches another phone.

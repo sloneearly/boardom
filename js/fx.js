@@ -1,7 +1,7 @@
 // BOARDOM TV "juice": screen shake, particles, flashes, banners, the stage curtain and the dice.
 // Nothing in here changes the rules. It only makes things that happen feel like they happened.
-import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12061929';
-import { play } from './audio.js?v=12061929';
+import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12062045';
+import { play } from './audio.js?v=12062045';
 
 export const opts = { shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), calm: false };
 export const ease = {
@@ -163,6 +163,7 @@ function drawDice(dt) {
 export const diceBusy = () => !!die;
 // The host stopped the show (skip, redo, undo): whatever was mid-air on the TV goes away with it.
 export function clear() { die = null; ban = null; }
+export function noDie() { die = null; } // an overlay is up: the dice have been read
 
 // ---------------------------------------------------------------- little springs and counters
 const bumps = {};
