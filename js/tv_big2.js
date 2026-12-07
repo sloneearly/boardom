@@ -1,7 +1,7 @@
 // How the second batch of big minigames looks on the TV. The rules are in biggames2.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12061802';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12061802';
+import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12061929';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12061929';
 
 const { X0, Y0, W, H } = FIELD;
 const colorOf = (p) => charById(p.char).color;
@@ -122,13 +122,14 @@ function drawPutt(d, ps) {
           ctx.setLineDash([6, 7]); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + s.ax * 16, y + s.ay * 16); ctx.lineTo(x + s.ax * 150, y + s.ay * 150); ctx.stroke(); ctx.setLineDash([]);
           if (s.pow > 0) { ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(x + s.ax * 16, y + s.ay * 16); ctx.lineTo(x + s.ax * len, y + s.ay * len); ctx.stroke(); ctx.strokeStyle = s.pow > 0.8 ? '#ff5a4a' : '#ffe08a'; ctx.lineWidth = 7; ctx.stroke(); ctx.lineCap = 'butt'; }
         }
-        drawBlob(x - s.ax * 22, y - s.ay * 22 + 12, 30, p.char, {});
+        drawBlob(Math.max(X0 + 16, Math.min(X0 + W - 16, x - s.ax * 22)), Math.max(Y0 + 34, Math.min(Y0 + H - 2, y - s.ay * 22 + 12)), 30, p.char, {}); // the golfer stays on the green even when the ball is against a wall
         ctx.fillStyle = 'rgba(20,8,30,.3)'; ctx.beginPath(); ctx.ellipse(x + 2, y + R * 0.7, R, R * 0.45, 0, 0, 7); ctx.fill();
-        ctx.beginPath(); ctx.arc(x, y, R, 0, 7); fillStroke(col, 3.5); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(x - 3, y - 4, 3.2, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, R + 3, 0, 7); fillStroke('#fff4d6', 3); ctx.beginPath(); ctx.arc(x, y, R - 1, 0, 7); fillStroke(col, 2.5); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(x - 3, y - 4, 3.2, 0, 7); ctx.fill();
       }
     });
   });
-  panel(X0 + 10, Y0 + 10, 290, 34, PAPER, 672); txtFit(d.lobby ? 'WARM UP' : `HOLE ${(d.hole || 0) + 1} / ${d.holes || 3}   ${hl.name}`, X0 + 155, Y0 + 28, 270, 17, '#2a7a3a', 'center');
+  // the hole's name sits in the bottom right corner, clear of the tee and of every cup
+  panel(X0 + W - 404, Y0 + H - 46, 394, 36, PAPER, 672); txtFit(d.lobby ? 'WARM UP. FIRST IN THE CUP SCORES MOST' : `HOLE ${(d.hole || 0) + 1} / ${d.holes || 3}  ${hl.name}  FIRST IN: 5 3 2 1`, X0 + W - 207, Y0 + H - 27, 374, 17, '#2a7a3a', 'center');
   strip(ps, (p) => (d.lobby ? '' : (d.pts && d.pts[p.id]) || 0), (p) => !d.lobby && d.pl && d.pl[p.id] && d.pl[p.id].in);
   if (d.msg) wobText(d.msg, X0 + W / 2, Y0 + H / 2, 54, '#ffe08a', 9, 3, 700);
   void CHARGE;

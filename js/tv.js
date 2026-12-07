@@ -3,14 +3,14 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12061802';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12061802';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12061802';
-import { drawBoard, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12061802';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12061802';
-import * as A from './audio.js?v=12061802';
-import * as FX from './fx.js?v=12061802';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12061802';
+import * as Game from './game.js?v=12061929';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12061929';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12061929';
+import { drawBoard, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12061929';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12061929';
+import * as A from './audio.js?v=12061929';
+import * as FX from './fx.js?v=12061929';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12061929';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -18,7 +18,7 @@ let time = 0, last = performance.now();
 const pops = [];          // floating +coins text
 const heckles = [];       // speech bubbles from phones
 let lastSayId = -1, sayShown = 0;
-let showPin = false;
+let showPin = false, showCredits = false;
 let note = null;        // a short message in the corner (sound on/off)
 
 // ---------------------------------------------------------------- sizing + keys
@@ -33,7 +33,8 @@ addEventListener('resize', resize); resize();
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'f') { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); return; }
-  if (k === 'p') { showPin = !showPin; return; }
+  if (k === 'p') { showPin = !showPin; showCredits = false; return; }
+  if (k === 'i') { showCredits = !showCredits; showPin = false; return; }
   if (k === 'm') { A.unlock(); note = { text: A.cycleSound(), until: performance.now() + 1600 }; return; }
   if (k === 'h') { Game.setOpt('hide', !Game.opts.hide); note = { text: Game.opts.hide ? 'ROOM CODE HIDDEN' : 'ROOM CODE SHOWN', until: performance.now() + 1600 }; return; }
   if (k === 'c') { Game.setOpt('calm', !Game.opts.calm); note = { text: Game.opts.calm ? 'CALM MODE: NO SHAKE, NO FLASHES' : 'CALM MODE OFF', until: performance.now() + 1800 }; return; }
@@ -72,6 +73,7 @@ const FXH = {
     if (m.label && !['Blue', 'Red', 'Gold', 'Start', 'Stairs'].includes(m.label)) pops.push({ pid: m.pid, text: m.label.toUpperCase(), color: '#fff4d6', age: 0, tag: true });
   },
   fork: (m) => hopToken(m.pid),
+  clear: () => FX.clear(),
   cannon: (m) => cannonFx(m.pid),
   ghost: (m) => { ghostFx(m.pid); FX.shake(0.5); },
   count: () => FX.bump('count'),
@@ -142,11 +144,13 @@ function drawBG() {
 function drawTopBar() {
   panel(20, 12, 200, 40, CREAM, 4);
   txt(`TURN ${Math.max(1, Math.min(S.turn, S.maxTurns))} / ${S.maxTurns}`, 120, 33, 22, INK, 'center');
-  if (S.frenzy) { panel(236, 12, 150, 40, '#d9463b', 5); txt('DOUBLE!', 311, 33, 18, '#fff', 'center'); }
-  // steps left: the die flies up here after a roll
-  if (S.phase === 'board' && S.dice > 0 && !S.wheel && !FX.diceBusy()) {
+  if (S.frenzy) { panel(236, 12, 264, 40, '#d9463b', 5); txt('SPACES PAY DOUBLE', 368, 33, 18, '#fff', 'center'); }
+  // steps left: a card over the head of whoever is walking
+  const mover = S.players[S.cur];
+  if (S.phase === 'board' && S.dice > 0 && mover && !S.wheel && !S.show && !FX.diceBusy()) {
     FX.setTarget('steps', S.dice);
-    quiet(() => { const k = FX.bumpScale('steps', 0.5); ctx.save(); ctx.translate(886, 34); ctx.scale(k, k); wobRect(-24, -24, 48, 48, 9, 2); fillStroke('#fffaf0', 4); txt(String(S.dice), 0, 2, S.dice > 9 ? 22 : 30, '#d9463b', 'center'); ctx.restore(); });
+    const [tx, ty] = tokenScreen(mover), x = Math.max(40, Math.min(885, tx)), y = Math.max(96, ty - 92);
+    quiet(() => { const k = FX.bumpScale('steps', 0.5); ctx.save(); ctx.translate(x, y); ctx.scale(k, k); wobRect(-22, -22, 44, 44, 9, 2); fillStroke('#fffaf0', 4); txt(String(S.dice), 0, 2, S.dice > 9 ? 20 : 28, '#d9463b', 'center'); ctx.beginPath(); ctx.moveTo(-7, 22); ctx.lineTo(0, 31); ctx.lineTo(7, 22); fillStroke('#fffaf0', 0); ctx.restore(); });
   }
 }
 const SB = { x: 935, w: 330 };
@@ -233,7 +237,9 @@ function drawPops(dt) {
   const full = isFull();
   quiet(() => {
     for (let i = pops.length - 1; i >= 0; i--) {
-      const p = pops[i]; p.age += dt;
+      const p = pops[i];
+      if (S.show || S.wheel) { if (p.tag) pops.splice(i, 1); continue; } // an overlay covers the board: the numbers wait and pop when it lifts
+      p.age += dt;
       if (p.age > (p.tag ? 1.5 : 2)) { pops.splice(i, 1); continue; }
       const pl = playerById(p.pid); if (!pl || full) continue;
       const inK = FX.ease.outBack(Math.min(1, p.age * 6));
@@ -311,7 +317,7 @@ function drawLobby() {
   if (vip) txtFit(`VIP: ${vip.name} starts the game from their phone`, 420, 640, 760, 20, '#fff4d6', 'center', 4);
   else if (S.players.length && ready) txt('Press ENTER to start a bot game', 420, 640, 20, '#fff4d6', 'center', 4);
   else txt('Waiting for players...', 420, 640, 20, '#fff4d6', 'center', 4);
-  txt('ENTER start   B bot   X remove bot   F fullscreen   M sound   P admin   H hide code   C calm mode', 420, 672, 14, '#cdb8ee', 'center', 3);
+  txt('ENTER start   B bot   X remove bot   F fullscreen   M sound   P admin   H hide code   C calm mode   I credits', 420, 672, 15, '#e0d2f7', 'center', 3);
   if (!A.ready()) txt('Click this screen to turn on sound', 420, 698, 15, '#ffe08a', 'center', 3);
 
   // right column: Hosto Mosto and what he is saying
@@ -325,17 +331,17 @@ function drawLobby() {
 }
 
 function drawAwards() {
-  mgPanel();
-  wobText('BONUS SOUPS', 475, 126, 48, '#d9463b', 8);
-  (S.awards || []).forEach((a, i) => {
-    const y = 196 + i * 122;
-    txt(a.title, 110, y, 26, '#4a6fd1');
-    txt(a.desc, 110, y + 30, 15, '#8e4a24');
+  const list = S.awards || [], n = Math.max(1, list.length), rh = 118, ph = 96 + n * rh, py = 300 - ph / 2;
+  panel(60, py, 800, ph, PAPER, 3);
+  wobText(n > 1 ? 'BONUS SOUPS' : 'BONUS SOUP', 460, py + 50, 44, '#d9463b', 8);
+  list.forEach((a, i) => {
+    const y = py + 118 + i * rh;
+    txt(a.title, 100, y, 28, '#4a6fd1');
+    txt(a.desc, 100, y + 32, 18, '#8e4a24');
     const ws = a.winners.map(playerById).filter(Boolean);
     const gap = Math.min(64, 330 / Math.max(1, ws.length));
-    ws.forEach((p, k) => drawBlob(520 + k * gap, y + 34, 42, p.char, { hop: true }));
-    if (!ws.length) txt('nobody', 560, y + 10, 22, '#8e4a24');
-    else txtFit(ws.map((p) => p.name).join(' & '), 500, y + 56, 320, 15, INK);
+    ws.forEach((p, k) => drawBlob(520 + k * gap, y + 26, 46, p.char, { hop: true }));
+    txtFit(ws.map((p) => p.name).join(' & '), 500, y + 50, 330, 18, INK);
   });
 }
 function drawEnd() {
@@ -346,17 +352,34 @@ function drawEnd() {
     const [x, y, h] = podium[i];
     wobRect(x - 90, y, 180, h + 30, 500 + i, 3); fillStroke(['#f0c22a', '#d9d9e0', '#c8803a'][i], 4);
     txt('#' + p.place, x, y + 30, 38, INK, 'center');
-    txt(`${p.soups} soup / ${p.coins} coins`, x, y + 62, 14, INK, 'center');
+    txt(`${p.soups} soup`, x, y + 62, 19, INK, 'center'); if (h > 80) txt(`${p.coins} coins`, x, y + 86, 17, '#5a3a1e', 'center');
     const bs = i === 0 ? 104 : 78;
     drawBlob(x, y, bs, p.char, { hop: i === 0 });
     txtFit(p.name, x, y - bs * 1.72, 180, 24, '#fff', 'center', 6);
   });
   const rest = ranked.slice(3);
-  rest.forEach((p, i) => txtFit(`#${p.place} ${p.name}  ${p.soups} soup  ${p.coins} coins`, rest.length > 2 ? (i % 2 ? 670 : 280) : 475, 512 + Math.floor(rest.length > 2 ? i / 2 : i) * 22, 370, 16, '#fff4d6', 'center', 3));
+  rest.forEach((p, i) => txtFit(`#${p.place} ${p.name}  ${p.soups} soup  ${p.coins} coins`, rest.length > 2 ? (i % 2 ? 670 : 280) : 475, 484 + Math.floor(rest.length > 2 ? i / 2 : i) * 24, 380, 19, '#fff4d6', 'center', 4));
 }
 
 // ---------------------------------------------------------------- overlays
 function dim(a = 0.6) { ctx.fillStyle = `rgba(20,8,30,${a})`; ctx.fillRect(0, 0, W, H); }
+// Who made what, and how. Opened with I.
+function drawCredits() {
+  dim(0.8); BOXES.length = 0;
+  panel(190, 96, 900, 528, PAPER, 6);
+  txt('WHO MADE THIS', W / 2, 140, 34, '#d9463b', 'center');
+  const rows = [
+    ['GAME DESIGN AND DIRECTION', 'Slone Early: the idea, the host, the look, which games exist and how they play.'],
+    ['CODE, DRAWINGS, MOST OF THE JOKES', 'Written by an AI (Claude, by Anthropic) from his direction and playtest notes. Every picture is drawn by code. There are no image files.'],
+    ['SOUND, VOICES AND MUSIC', 'Recordings by Kenney (kenney.nl), public domain. None of it is generated.'],
+    ['FONT', 'VCR OSD Mono by Riciery Leal.'],
+    ['PHONE CONNECTION', 'PeerJS (MIT license).'],
+    ['OWES A LOT TO', 'Mario Party, Wii Party and the Jackbox Party Packs.'],
+  ];
+  let y = 186;
+  for (const [h, body] of rows) { txt(h, 230, y, 17, '#8a5bd1'); const lines = wrap(body, 820, 20); lines.forEach((l, i) => txt(l, 230, y + 26 + i * 25, 20, INK)); y += 36 + lines.length * 25; }
+  txt('I closes this', W / 2, 600, 16, '#8e4a24', 'center');
+}
 function drawPaused() {
   dim(0.7); BOXES.length = 0;
   wobText('PAUSED', W / 2, 310, 130, '#fff4d6', 14);
@@ -383,7 +406,7 @@ function drawResume() {
 
 // ---------------------------------------------------------------- main loop
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now; time += dt;
+  const dt = Math.min(0.25, (now - last) / 1000); last = now; time += dt; // a slow TV drops frames. The picture must still keep up with the game
   if (window.__collect) BOXES.length = 0;
   setFrame(time, Game.state());
   FX.opts.calm = !!Game.opts.calm;
@@ -402,18 +425,19 @@ function frame(now) {
     if (S.phase !== 'end') drawBoard(overlay ? 0 : dt);
     if (S.wheel) drawWheel();
     if (S.show) drawShow();
-    drawTopBar();
+    if (!overlay) drawTopBar();
     drawSidebar();
-    if (S.phase === 'awards') drawAwards();
-    if (S.phase === 'end') { drawEnd(); txt('VIP: PLAY AGAIN on your phone (or press R)', 475, 581, 14, '#cdb8ee', 'center', 3); }
+    if (S.phase === 'awards') { ctx.fillStyle = 'rgba(20,8,30,.55)'; ctx.fillRect(0, 0, 925, 596); drawAwards(); }
+    if (S.phase === 'end') { FX.drawParticles(); drawEnd(); txt('VIP: PLAY AGAIN on your phone (or press R)', 475, 588, 18, '#e9dcff', 'center', 4); }
     drawHostBubble();
     drawPops(dt);
   }
-  FX.drawParticles();
+  if (S.phase !== 'end') FX.drawParticles();
   ctx.restore();
   FX.drawOver(dt);
   if (S.paused) drawPaused();
   if (showPin) drawPin();
+  if (showCredits) drawCredits();
   if (note && performance.now() < note.until) quiet(() => { const nw = Math.max(220, note.text.length * 15 + 44); panel(W / 2 - nw / 2, 60, nw, 44, PAPER, 8); txt(note.text, W / 2, 83, 22, INK, 'center'); });
   ctx.restore();
   if (window.__collect) window.__boxes = BOXES.slice();

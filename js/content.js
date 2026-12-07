@@ -24,7 +24,7 @@ export const HECKLES = ['BOO!', 'LET\'S GO!', 'RIGGED', 'NICE', 'HURRY UP', 'LOL
 export const INTRO_LINES = [
   'Welcome to BOARDOM! I am Hosto Mosto.',
   'The studio is a casino now. Do not ask.',
-  'Find the Golden Soup. Most soup wins.',
+  'Buy Golden Soup. {cost} coins a can. Most soup wins.',
 ];
 
 // The one line on a minigame's how-to card. Show, don't tell: the TV has a picture for the rest.

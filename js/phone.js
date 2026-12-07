@@ -1,9 +1,9 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061802';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12061802';
-import * as OPS from './ops.js?v=12061802';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12061802';
-import { CHARACTERS } from './content.js?v=12061802';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061929';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12061929';
+import * as OPS from './ops.js?v=12061929';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12061929';
+import { CHARACTERS } from './content.js?v=12061929';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -218,12 +218,12 @@ function drawDeals() {
   box.style.display = dealsOn ? 'flex' : 'none'; box.innerHTML = '';
   if (!dealsOn) return;
   const S = dealStep, go = (patch) => { dealStep = { ...S, ...patch }; drawDeals(); };
-  const pickRow = (title, list, fn, grid) => { box.append(el('h2', { text: title })); const g = el('div', { class: grid ? 'grid' : 'list' }); for (const [label, val, sub] of list) { const b = tapBtn(label, () => fn(val)); if (sub) b.append(el('small', { text: sub })); g.append(b); } box.append(g); };
+  const pickRow = (title, list, fn, grid) => { box.append(el('h2', { text: title })); const g = el('div', { class: grid ? 'grid' : 'list' }); for (const [label, val, sub, off] of list) { const b = tapBtn(label, () => fn(val)); if (sub) b.append(el('small', { text: sub })); if (off) b.disabled = true; g.append(b); } box.append(g); };
   const back = () => box.append(tapBtn('Back', () => { dealStep = {}; drawDeals(); }, 'btn small'));
   const nameOf = (id) => (deals.others.find((q) => q.id === id) || {}).name || '?';
   const fire = (msg) => { send({ type: 'deal', ...msg }); dealsOn = false; dealStep = {}; drawDeals(); };
   const people = (skip) => deals.others.filter((q) => q.id !== skip).map((q) => [q.name, q.id]);
-  const amounts = (kind) => deals.amounts[kind].map((a) => [String(a), a, me && a > me.coins ? 'too much' : '']);
+  const amounts = (kind) => deals.amounts[kind].map((a) => [String(a), a, '', !!me && a > me.coins]); // the 4th value greys the button out: you cannot afford it
   if (!S.kind) {
     box.append(el('h2', { text: 'THE BACK ROOM' }), el('p', { text: 'The TV does not see any of this.' }));
     if (me && me.dirty) box.append(el('p', { class: 'mine', text: `You hold ${me.dirty} dirty coins. Security can take them.` }));
@@ -241,10 +241,10 @@ function drawDeals() {
     else pickRow('Pay how much? Up front.', amounts('hit'), (a) => { if (me && a <= me.coins) fire({ kind: 'hit', to: S.to, target: S.target, amount: a }); }, true);
   } else if (S.kind === 'side') {
     if (!S.to) pickRow('Bet against who?', people(), (id) => go({ to: id }), true);
-    else { box.append(el('p', { text: `Whoever places higher in the next minigame takes both stakes.` })); pickRow('Stake:', amounts('side'), (a) => { if (me && a <= me.coins) fire({ kind: 'side', to: S.to, amount: a }); }, true); }
+    else { pickRow('Stake:', amounts('side'), (a) => { if (me && a <= me.coins) fire({ kind: 'side', to: S.to, amount: a }); }, true); box.append(el('p', { text: `Whoever places higher in the next minigame takes both stakes.` })); }
   } else if (S.kind === 'snitch') {
-    box.append(el('p', { text: `If they hold dirty money, Security checks them before the next turn. If they are clean, you pay them ${deals.fine}.` }));
     pickRow('Snitch on who?', people(), (id) => fire({ kind: 'snitch', to: id }), true);
+    box.append(el('p', { text: `Dirty? Security checks them before the next turn. Clean? You pay them ${deals.fine}.` }));
   }
   back();
 }
@@ -446,6 +446,7 @@ const SCREENS = {
     const W = Math.round(Math.max(240, Math.min(520, main.clientWidth - 32))), Hh = 120, dpr = Math.min(2, window.devicePixelRatio || 1);
     const cvs = el('canvas', { width: W * dpr, height: Hh * dpr, class: 'dicecv', style: `width:${W}px;height:${Hh}px` }), g = cvs.getContext('2d');
     const t0 = performance.now(), zone = v.zone || [0.94, 1]; let stopped = null, raf = 0;
+    send({ type: 'sync' }); // the TV starts its copy of this bar now, so both screens move together
     const pos = () => { const u = ((performance.now() - t0) / (v.period || 900)) % 2; return 1 - Math.abs(u - 1); };
     const btn = tapBtn(v.mode === 'needle' ? 'STOP!' : 'HIT!', (b) => { if (stopped != null) return; stopped = pos(); b.disabled = true; const good = stopped >= zone[0] && stopped <= zone[1]; snd(good ? 'ok' : 'land'); buzz(good ? [40, 30, 90] : 40); if (good) flash('#ffe08a'); answer(Math.round(stopped * 1000) / 1000); }, 'btn big half');
     colorBig(btn);
@@ -455,6 +456,7 @@ const SCREENS = {
       g.fillStyle = '#2a160c'; g.fillRect(x0 - 5, y0 - 5, bw + 10, bh + 10);
       g.fillStyle = '#fff4d6'; g.fillRect(x0, y0, bw, bh);
       g.fillStyle = v.mode === 'needle' ? '#5bb04a' : '#ffe08a'; g.fillRect(x0 + bw * zone[0], y0, bw * (zone[1] - zone[0]), bh);
+      if (v.mode === 'needle') { g.save(); g.beginPath(); g.rect(x0 + bw * zone[0], y0, bw * (zone[1] - zone[0]), bh); g.clip(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4; for (let q = -bh; q < bw; q += 13) { g.beginPath(); g.moveTo(x0 + bw * zone[0] + q, y0 + bh); g.lineTo(x0 + bw * zone[0] + q + bh, y0); g.stroke(); } g.restore(); g.fillStyle = '#c9f0b0'; g.font = '14px VCR, monospace'; g.textAlign = 'center'; g.fillText('SAFE', x0 + bw * (zone[0] + zone[1]) / 2, y0 + bh + 26); }
       if (v.mode === 'needle') { const x = x0 + bw * k; g.fillStyle = '#d9463b'; g.beginPath(); g.moveTo(x, y0 + bh + 8); g.lineTo(x - 13, y0 - 22); g.lineTo(x + 13, y0 - 22); g.closePath(); g.fill(); g.strokeStyle = '#2a160c'; g.lineWidth = 4; g.stroke(); }
       else { g.fillStyle = k >= zone[0] ? '#e8553a' : '#5bb04a'; g.fillRect(x0, y0, bw * k, bh); g.fillStyle = '#fff4d6'; g.font = '15px VCR, monospace'; g.textAlign = 'right'; g.fillText('FULL', x0 + bw, y0 - 12); }
       raf = requestAnimationFrame(loop);
@@ -482,7 +484,9 @@ const SCREENS = {
     const add = tapBtn('+ BOT', () => send({ type: 'addbot' }), 'btn small'); add.disabled = v.count >= v.max;
     const rm = tapBtn('- BOT', () => send({ type: 'rmbot' }), 'btn small'); rm.disabled = !v.bots;
     row.append(add, rm);
-    main.append(row, el('div', { class: 'row' }, [tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Change outfit', () => send({ type: 'pickhat', hat: null }), 'btn small')]));
+    const comfort = el('div', { class: 'row' }, [tapBtn(v.calm ? 'Flashes: OFF' : 'Flashes: on', () => send({ type: 'opt', k: 'calm', v: !v.calm }), 'btn small' + (v.calm ? ' picked' : '')), tapBtn(v.slow ? 'Timers: LONG' : 'Timers: normal', () => send({ type: 'opt', k: 'slow', v: !v.slow }), 'btn small' + (v.slow ? ' picked' : ''))]);
+    main.append(row, comfort, el('div', { class: 'row' }, [tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Change outfit', () => send({ type: 'pickhat', hat: null }), 'btn small')]));
+    if (me && me.pin) main.append(el('p', { class: 'small', text: `Admin page PIN: ${me.pin} (only you see this)` }));
   },
   button(v) {
     if (v.sub) main.append(el('p', { text: v.sub }));
@@ -715,7 +719,7 @@ const SCREENS = {
         if (now - sent > 200) { sent = now; report(); }
       }
       g.save(); g.clearRect(0, 0, cw, ch);
-      g.translate(cw / 2, ch / 2 + (curb && !over ? Math.sin(tt * 40) * 2.5 : 0)); g.rotate(Math.sin(tt * 1.3) * 0.06 + (spin > 0 ? Math.sin(spin * 22) * 0.35 : 0)); g.scale(1.2, 1.2); g.translate(-cw / 2, -ch / 2);
+      g.translate(cw / 2, ch / 2 + (curb && !over ? Math.sin(tt * 40) * 2.5 : 0)); g.rotate(calm ? 0 : Math.sin(tt * 1.3) * 0.06 + (spin > 0 ? Math.sin(spin * 22) * 0.35 : 0)); g.scale(1.2, 1.2); g.translate(-cw / 2, -ch / 2);
       // dusk sky, a moon, and the far end of town
       const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#2b1a55'); sky.addColorStop(0.6, '#a04a8a'); sky.addColorStop(1, '#ffa070'); g.fillStyle = sky; g.fillRect(-60, -60, cw + 120, hz + 62);
       g.fillStyle = '#fff4d6'; for (let i = 0; i < 14; i++) g.fillRect(rnd(i, 20) * cw, rnd(i, 21) * hz * 0.5, 2, 2);
@@ -756,7 +760,7 @@ const SCREENS = {
       }]);
       things.sort((a, b) => b[0] - a[0]); for (const th of things) th[1]();
       g.restore();
-      g.globalAlpha = 0.3; g.drawImage(cvs, Math.sin(tt * 2.1) * 12, Math.cos(tt * 1.7) * 7); g.globalAlpha = 1; // seeing double
+      if (!calm) { g.globalAlpha = 0.3; g.drawImage(cvs, Math.sin(tt * 2.1) * 12, Math.cos(tt * 1.7) * 7); g.globalAlpha = 1; } // seeing double (not in calm mode)
       // dashboard: your hands answer right away, the car does not
       g.fillStyle = 'rgba(20,8,30,.35)'; g.beginPath(); g.ellipse(cw / 2, ch - 50, cw * 0.36, 16, 0, 0, 7); g.fill(); // the car's shadow on the street
       g.fillStyle = me ? me.color : '#e8553a'; g.strokeStyle = INK; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cw * 0.04, ch + 10); g.lineTo(cw * 0.2, ch - 44); g.quadraticCurveTo(cw * 0.5, ch - 70, cw * 0.8, ch - 44); g.lineTo(cw * 0.96, ch + 10); g.closePath(); g.fill(); g.stroke();
@@ -986,7 +990,7 @@ const SCREENS = {
       const bxs = stick ? stick.x0 : sx, bys = stick ? stick.y0 : py, [vx, vy] = vec();
       g.strokeStyle = '#fff4d6'; g.lineWidth = 5; g.fillStyle = 'rgba(255,244,214,.12)'; g.beginPath(); g.arc(bxs, bys, SR, 0, 7); g.fill(); g.stroke();
       g.fillStyle = stick ? '#ffe08a' : '#fff4d6'; g.strokeStyle = INK; g.beginPath(); g.arc(bxs + vx * SR * 0.8, bys + vy * SR * 0.8, SR * 0.46, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = '#cdb8ee'; g.font = '14px VCR, monospace'; g.fillText('MOVE', sx, Math.min(ch - 8, py + SR + 30));
+      g.fillStyle = '#e9dcff'; g.font = '16px VCR, monospace'; g.fillText(v.stick || 'MOVE', sx, Math.min(ch - 8, py + SR + 32));
       // the button
       const down = btnId != null, cool = Math.max(0, (cdEnd - now) / cdLen);
       g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = '#8f2b22'; g.beginPath(); g.arc(bx, py + 8, BR, 0, 7); g.fill(); g.stroke();

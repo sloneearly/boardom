@@ -4,8 +4,8 @@
 //   RED CARPET    every blob unrolls a carpet behind it. Touch a carpet and you are out
 //   PUTT LUCK     everybody plays the same mini golf hole at the same time
 //   VAULT HEIST   grab chips off the vault floor without getting caught in a flashlight
-import { tick, sleep, sfx, onInput } from './game.js?v=12061802';
-import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12061802';
+import { tick, sleep, sfx, onInput } from './game.js?v=12061929';
+import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12061929';
 
 // Every game in this file plays on the same field, in stage coordinates.
 export const FIELD = { X0: 40, Y0: 140, W: 870, H: 440 };
@@ -93,7 +93,7 @@ const carpet = {
   desc: ['You never stop rolling, and you unroll a carpet behind you.', 'Touch any carpet or the wall and you are out. HOP jumps one.', 'It speeds up. Last blob rolling wins the round. Three rounds.'],
   async run(d, ps, o) {
     const { CELL, SPEED: V0, TOP } = CARPET, COLS = Math.ceil(W / CELL), ROWS = Math.ceil(H / CELL), rounds = o.lobby || o.practice ? 1 : 3, roundMs = lenOf(o, 40000, 20000);
-    const I = pads(ps, { title: 'RED CARPET', btn: 'HOP' }, o), P = d.pl = {}, pts = d.pts = zero(ps), life = zero(ps);
+    const I = pads(ps, { title: 'RED CARPET', btn: 'HOP', stick: 'STEER' }, o), P = d.pl = {}, pts = d.pts = zero(ps), life = zero(ps);
     d.rounds = rounds; d.duration = roundMs; d.lobby = !!o.lobby; d.msg = '';
     let grid, stamp, now = 0;
     const cellAt = (x, y) => Math.floor(y / CELL) * COLS + Math.floor(x / CELL);
@@ -154,8 +154,8 @@ const putt = {
   id: 'putt', name: 'PUTT LUCK', tag: 'PRECISION', color: '#3fa34d', min: 2, duel: true, big: true,
   desc: ['Mini golf. Everybody at once, on the same hole.', 'Aim with the stick. Hold the button for power, let go to hit.', 'First in the cup scores most. Three holes.'],
   async run(d, ps, o) {
-    const { R, CUP, MAX, CHARGE } = PUTT, holeMs = lenOf(o, 26000, 20000), holes = o.lobby || o.practice ? [HOLES[0]] : HOLES;
-    const I = pads(ps, { title: 'PUTT LUCK', btn: 'HIT' }, o), P = d.pl = {}, pts = d.pts = zero(ps), strokes = zero(ps), PAY = [5, 3, 2, 1];
+    const { R, CUP, MAX, CHARGE } = PUTT, holeMs = lenOf(o, 20000, 20000), holes = o.lobby || o.practice ? [HOLES[0]] : HOLES;
+    const I = pads(ps, { title: 'PUTT LUCK', btn: 'HIT', stick: 'AIM' }, o), P = d.pl = {}, pts = d.pts = zero(ps), strokes = zero(ps), PAY = [5, 3, 2, 1];
     d.duration = holeMs; d.lobby = !!o.lobby; d.msg = ''; d.holes = holes.length;
     let now = 0, lastClack = -999;
     const millY = (hl) => H / 2 + Math.sin(now / 1000 * 1.5) * (H / 2 - hl.mill.h / 2 - 8) - hl.mill.h / 2;

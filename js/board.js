@@ -112,7 +112,7 @@ export const PROPS = [
   { kind: 'vault', ...near('r12', -6, -78) },
   { kind: 'shop', ...near('r17', 18, -74) },
   { kind: 'slots', x: 742, y: -52 },
-  { kind: 'cannon', ...near('r3', -44, 66) },
+  { kind: 'cannon', ...near('r3', -84, 84) },
   { kind: 'booth', ...near('e2', 22, 134) },
   { kind: 'table', ...near('w2', -34, 128) },
   { kind: 'spotlight', x: 626, y: 428 },

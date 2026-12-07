@@ -1,6 +1,6 @@
 // BOARDOM admin page. Connects to the TV like a phone does, but with the admin PIN,
 // and can fix things while the game is running.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061802';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12061929';
 
 const $ = (id) => document.getElementById(id);
 let link = null, st = null, authed = false;
@@ -139,7 +139,7 @@ function render() {
     );
   }
   show.append(b1);
-  if (inGame) show.append(el('div', { class: 'hint', text: 'Pause also works from the VIP\'s phone (the II button) and with SPACE or P on the TV. Skip the wait: answers for anyone who is taking too long. Skip this step: jumps past the current turn or minigame. Redo: replays it from its start. Undo: goes back one more step. A step is the group roll, one player moving, or one minigame.' }));
+  if (inGame) show.append(el('div', { class: 'hint', text: 'Pause also works from the VIP\'s phone (the II button) and with SPACE on the TV. Skip the wait: answers for anyone who is taking too long. Skip this step: jumps past the current turn or minigame. Redo: replays it from its start. Undo: goes back one more step. A step is the group roll, one player moving, or one minigame.' }));
   p.append(show);
 
   // minigames

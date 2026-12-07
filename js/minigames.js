@@ -10,11 +10,11 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12061802';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12061802';
-import { BIG } from './biggames.js?v=12061802';
-import { BIG2 } from './biggames2.js?v=12061802';
-import * as OPS from './ops.js?v=12061802';
+import * as C from './content.js?v=12061929';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12061929';
+import { BIG } from './biggames.js?v=12061929';
+import { BIG2 } from './biggames2.js?v=12061929';
+import * as OPS from './ops.js?v=12061929';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -342,16 +342,18 @@ export const MINIGAMES = [
   },
   {
     id: 'colors', name: 'COLOR PANIC', tag: 'BRAINS', color: '#f0b429', duel: true,
-    desc: ['A color word appears on the TV.', 'Tap the color the word is PRINTED in. Not what it says.', 'Fastest right answer gets 3. Wrong answers lose a point.'],
+    desc: ['A color word appears on the TV.', 'Tap the color the word is PRINTED in. Not what it says. The shapes beside it match the ink.', 'Fastest right answer gets 3. Wrong answers lose a point.'],
     async run(d, ps, o) {
-      const COLORS = [['RED', '#d9463b'], ['BLUE', '#4a6fd1'], ['GREEN', '#2faa4a'], ['PURPLE', '#8a5bd1'], ['ORANGE', '#e8853a'], ['PINK', '#e86fa8']];
+      // Every ink has its own shape as well as its own color, shown beside the word and on the answer buttons,
+      // so a player who cannot tell red from green can still read the ink.
+      const COLORS = [['RED', '#d9463b', '\u25CF'], ['BLUE', '#4a6fd1', '\u25A0'], ['GREEN', '#2faa4a', '\u25B2'], ['PURPLE', '#8a5bd1', '\u2605'], ['ORANGE', '#e8853a', '\u25C6'], ['PINK', '#e86fa8', '\u271A']];
       const total = o.practice ? 2 : 6;
       d.points = zero(ps); d.total = total;
       for (let q = 1; q <= total; q++) {
         const [word, ink] = shuffle(COLORS).slice(0, 2);
         const others = shuffle(COLORS.filter((c) => c !== word && c !== ink)).slice(0, 2);
-        const opts = shuffle([word, ink, ...others]).map((c) => ({ id: c[0], label: c[0] }));
-        d.q = q; d.word = word[0]; d.ink = ink[1]; d.answer = null; d.correct = [];
+        const opts = shuffle([word, ink, ...others]).map((c) => ({ id: c[0], label: c[2] + ' ' + c[0] }));
+        d.q = q; d.word = word[0]; d.ink = ink[1]; d.shape = COLORS.indexOf(ink); d.answer = null; d.correct = [];
         const order = [];
         await Promise.all(ps.map((p) => ask(p, { screen: 'choice', prompt: 'What COLOR is the word printed in?', options: opts, grid: true }, 6000, null,
           () => ({ delay: 900 + Math.random() * 2600, value: Math.random() < 0.72 ? ink[0] : word[0] })).then((v) => { if (v !== null) order.push({ id: p.id, ok: v === ink[0] }); })));
@@ -580,7 +582,7 @@ export const MINIGAMES = [
     // Each phone runs its own movement and sends where it is. The TV is the referee: it checks hits,
     // tracks health and splats, runs the bots, and tells every phone where everybody is.
     async run(d, ps, o) {
-      const dur = o.lobby ? o.dur : o.practice ? 25000 : 80000, P = d.pl = {}, feed = d.feed = [];
+      const dur = o.lobby ? o.dur : o.practice ? 25000 : 62000, P = d.pl = {}, feed = d.feed = [];
       d.lobby = !!o.lobby;
       d.duration = dur; d.left = dur; d.order = ps.map((p) => p.id);
       const others = (p) => ps.filter((q) => q !== p && !P[q.id].dead);

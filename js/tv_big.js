@@ -1,7 +1,7 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12061802';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12061802';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12061929';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12061929';
 
 const colorOf = (p) => charById(p.char).color;
 
@@ -90,7 +90,7 @@ function drawPaint(d, ps) {
     const w = W * (cnt[i] || 0) / total; if (w < 1) return;
     ctx.fillStyle = cols[i]; ctx.fillRect(x, 593, w, 16);
     if (w > 26) quiet(() => drawBlob(x + Math.min(16, w / 2), 608, 22, p.char, {}));
-    if (w > 70) quiet(() => txt(Math.round((cnt[i] || 0) / total * 100) + '%', x + w / 2 + 12, 601.5, 13, '#fff', 'center', 3));
+    if (w > 70) quiet(() => txt(Math.round((cnt[i] || 0) / total * 100) + '%', x + w / 2 + 12, 601.5, 16, '#fff', 'center', 4));
     x += w;
   });
 }
@@ -176,5 +176,5 @@ function drawFlood(d, ps) {
   txt(d.lobby ? 'WARM UP' : `DRY: ${dry}   UP: ${Math.round(lead / ROW)}`, X0 + 117, Y0 + 30, 17, INK, 'center');
 }
 
-import { BIGDRAW2 } from './tv_big2.js?v=12061802';
+import { BIGDRAW2 } from './tv_big2.js?v=12061929';
 export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2 };

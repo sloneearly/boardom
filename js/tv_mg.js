@@ -1,11 +1,11 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12061802';
-import { ease, seg, bumpScale } from './fx.js?v=12061802';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12061802';
-import { BIGDRAW } from './tv_big.js?v=12061802';
-import * as OPS from './ops.js?v=12061802';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12061802';
+import { gnow, SPEED } from './game.js?v=12061929';
+import { ease, seg, bumpScale } from './fx.js?v=12061929';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12061929';
+import { BIGDRAW } from './tv_big.js?v=12061929';
+import * as OPS from './ops.js?v=12061929';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12061929';
 
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
 // The players taking part (everyone, or just the two in a duel).
@@ -105,7 +105,7 @@ export function drawMg() {
   if (m.id === 'quickdraw') {
     txt(`ROUND ${d.round || 1} / ${d.rounds || 3}`, 475, 128, 20, '#8e4a24', 'center');
     if (d.state === 'wait') wobText('WAIT...', 475, 230, 104, '#8e4a24', 10);
-    else if (d.state === 'draw') { ctx.fillStyle = 'rgba(91,176,74,.25)'; ctx.fillRect(44, 72, 862, 498); wobText('DRAW!!!', 475, 230, 120, '#2faa4a', 12); }
+    else if (d.state === 'draw') wobText('DRAW!!!', 475, 230, 120, '#2faa4a', 12);
     else if (d.state === 'done') {
       const wn = playerById(d.winner);
       wobText(wn ? `${wn.name} WINS!` : 'NOBODY?!', 475, 220, 60, wn ? '#d9463b' : '#8e4a24', 8, 0, 800);
@@ -270,7 +270,11 @@ export function drawMg() {
   }
   if (m.id === 'colors') {
     txt(`QUESTION ${d.q || 1} / ${d.total || 6}`, 475, 128, 20, '#8e4a24', 'center');
-    if (d.word) wobText(d.word, 475, 228, 104, d.ink, 10);
+    if (d.word) {
+      wobText(d.word, 475, 228, 104, d.ink, 10);
+      font(104); const half = Math.min(330, ctx.measureText(d.word).width / 2 + 70);
+      quiet(() => { for (const sx of [-1, 1]) { ctx.save(); ctx.translate(475 + sx * half, 228); inkShape(d.shape || 0, 30); fillStroke(d.ink, 6); ctx.restore(); } });
+    }
     txt(d.answer ? 'It was printed in ' + d.answer + '.' : '', 475, 318, 20, INK, 'center');
     ps.forEach((p, i) => {
       const x = cx(i), ok = d.answer != null && (d.correct || []).includes(p.id);
@@ -423,10 +427,10 @@ function drawOps(d, ps) {
     });
   });
   // scoreboard
-  const rows = ps.map((p) => ({ p, s: (d.pl && d.pl[p.id]) || { k: 0 } })).sort((a, b) => b.s.k - a.s.k), sx = 690, step = Math.min(50, 400 / rows.length);
-  panel(sx - 14, 126, 264, rows.length * step + 22, PAPER, 5);
+  const rows = ps.map((p) => ({ p, s: (d.pl && d.pl[p.id]) || { k: 0 } })).sort((a, b) => b.s.k - a.s.k), sx = 690, step = Math.min(50, 390 / rows.length);
+  panel(sx - 14, 146, 264, rows.length * step + 22, PAPER, 5);
   rows.forEach((r, i) => {
-    const y = 152 + i * step;
+    const y = 172 + i * step;
     drawBlob(sx + 12, y + 13, Math.min(30, step * 0.62), r.p.char, {});
     txtFit(r.p.name, sx + 36, y, 150, 17, INK);
     txt(String(r.s.k), sx + 232, y, 24, '#d9463b', 'right');
@@ -539,7 +543,17 @@ export function drawReadyUp(HOW, CONTROLS) {
     if (rh2 > 44) txt(p.ready ? 'READY' : 'warming up...', x + 48, y + 12, 13, p.ready ? '#2faa4a' : '#8e4a24');
     else if (p.ready) quiet(() => { ctx.strokeStyle = '#2faa4a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + w - 26, y); ctx.lineTo(x + w - 20, y + 6); ctx.lineTo(x + w - 10, y - 8); ctx.stroke(); ctx.lineCap = 'butt'; });
   });
-  txt('TAP READY ON YOUR PHONE WHEN YOU HAVE GOT IT', fx + fw / 2, 636, 17, '#fff4d6', 'center', 5);
+  txt('TAP READY ON YOUR PHONE WHEN YOU HAVE GOT IT', fx + fw / 2, 630, 20, '#fff4d6', 'center', 5);
+}
+// Color Panic: one shape per ink (circle, square, triangle, star, diamond, cross), the same ones the phone buttons carry.
+function inkShape(k, r) {
+  ctx.beginPath();
+  if (k === 0) ctx.arc(0, 0, r, 0, 7);
+  else if (k === 1) ctx.rect(-r * 0.86, -r * 0.86, r * 1.72, r * 1.72);
+  else if (k === 2) { ctx.moveTo(0, -r); ctx.lineTo(r, r * 0.85); ctx.lineTo(-r, r * 0.85); ctx.closePath(); }
+  else if (k === 3) { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r * 1.1; i ? ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q) : ctx.moveTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); }
+  else if (k === 4) { ctx.moveTo(0, -r * 1.1); ctx.lineTo(r * 0.85, 0); ctx.lineTo(0, r * 1.1); ctx.lineTo(-r * 0.85, 0); ctx.closePath(); }
+  else { const a = r * 0.36; ctx.moveTo(-a, -r); ctx.lineTo(a, -r); ctx.lineTo(a, -a); ctx.lineTo(r, -a); ctx.lineTo(r, a); ctx.lineTo(a, a); ctx.lineTo(a, r); ctx.lineTo(-a, r); ctx.lineTo(-a, a); ctx.lineTo(-r, a); ctx.lineTo(-r, -a); ctx.lineTo(-a, -a); ctx.closePath(); }
 }
 // Each Copy Blob pad has its own shape as well as its own color, so color is never the only clue.
 function padShape(i, x, y, r) {

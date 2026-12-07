@@ -171,7 +171,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
     ctx.save(); mouth(); ctx.clip(); ctx.fillStyle = '#e8324a'; ctx.beginPath(); ctx.ellipse(x + s * 0.02, my + mh * 0.95, mw * 0.6, mh * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     mouth(); ctx.stroke();
   }
-  drawHat(o.hat || HATS[cid] || c.hat, x, cy - ry, s, seed);
+  drawHat(o.hat || HATS[cid] || c.hat, x, cy - ry * (fn ? fn(-Math.PI / 2) : 1) + s * 0.015, s, seed); // pear, bean and square bodies are lower at the top than a round one
   ctx.restore();
   boxSkip--;
 }

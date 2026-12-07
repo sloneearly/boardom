@@ -1,11 +1,11 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12061802';
-import { ITEMS } from './content.js?v=12061802';
-import { gnow, SPEED } from './game.js?v=12061802';
-import { play } from './audio.js?v=12061802';
-import { burst } from './fx.js?v=12061802';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12061802';
+import * as B from './board.js?v=12061929';
+import { ITEMS } from './content.js?v=12061929';
+import { gnow, SPEED } from './game.js?v=12061929';
+import { play } from './audio.js?v=12061929';
+import { burst } from './fx.js?v=12061929';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12061929';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -76,7 +76,7 @@ function stepCamera(dt) {
   if (boom > 0) boom = Math.max(0, boom - dt * 2.5);
   if (S.phase === 'board' && cur && !S.wheel && !flying(cur)) {
     const [x, y] = tokenWorld(cur);
-    target = { x: Math.max(330, Math.min(670, x)), y: Math.max(200, Math.min(400, y)), z: 1.12 };
+    target = { x: Math.max(455, Math.min(545, x)), y: Math.max(275, Math.min(335, y)), z: 0.9 };
   }
   const k = Math.min(1, dt * 2.6);
   cam.x += (target.x - cam.x) * k; cam.y += (target.y - cam.y) * k; cam.z += (target.z - cam.z) * k;
@@ -335,7 +335,7 @@ function ghost() {
   ctx.fillStyle = `rgba(150,190,255,${0.2 * k})`; ctx.beginPath(); ctx.ellipse(x, y + 2 * z, 30 * z, 13 * z, 0, 0, 7); ctx.fill();
   const bob = Math.sin(t * 1.7) * 4 * z, s = 62 * z;
   drawGhost(x, y - (8 + (1 - k) * -30) * z + bob, s * (0.5 + 0.5 * k), { alpha: k, look });
-  if (k > 0.6) txt('TAX GHOST', x, y + 18 * z, 12 * z, '#cfe0ff', 'center', 3.5);
+  if (k > 0.6 && gh.scare <= 0) { const ty = y - 8 * z + bob - s - 15 * z; wobRect(x - 44 * z, ty - 10 * z, 88 * z, 20 * z, 96, 1); fillStroke('#17112a', 0); txt('TAX GHOST', x, ty + 0.5, 12 * z, '#cfe0ff', 'center'); }
 }
 // The moment it takes somebody's coins: the floor goes dark and it looms over them.
 function ghostScare() {
@@ -426,7 +426,7 @@ export function drawBoard(dt) {
     for (const [x, y] of [[178, 266], [822, 266]]) items.push({ y: y - 30, fn: () => sign(x, y, 'HIGH ROLLER ROW', '', '#2a0f22', '#ffe08a') }); // street signs at both ends of the Row
     if (S.b.gate) items.push({ y: B.NODES[B.GATE_AT[S.b.gate]].y + 1, fn: barricade });
     if (S.b.tax && gh.id) (gh.z > 10 ? up : items).push({ y: gh.y + 0.5, x: gh.x, fn: ghost });
-    for (const id of S.b.soups) { const n = B.NODES[id], fn = () => { const [x, y] = PN(id); drawSoup(x, y - 44 * cam.z, 34 * cam.z); }; (n.z > 0 ? up : items).push({ y: n.y - 1, x: n.x - 1, fn }); }
+    for (const id of S.b.soups) { const n = B.NODES[id], fn = () => { const [x, y] = PN(id), z = cam.z; drawSoup(x, y - 44 * z, 34 * z); wobRect(x + 12 * z, y - 76 * z, 34 * z, 19 * z, 97, 1); fillStroke('#d9463b', 2.5 * z); txt(String(S.soupCost), x + 29 * z, y - 66 * z, 13 * z, '#fff', 'center'); }; (n.z > 0 ? up : items).push({ y: n.y - 1, x: n.x - 1, fn }); }
     for (const p of S.players) {
       const w = tokenWorld(p), isCur = !!cur && cur.id === p.id, fn = () => token(p, w, isCur);
       const a = anim[p.id], A = a && B.NODES[a.from], Z = a && B.NODES[a.to], high = !!a && ((Z && Z.z > 0) || (a.k < 1 && A && A.z > 0));
@@ -478,8 +478,8 @@ export function drawShow() {
     txt(w.title, cx + 60, top - 34, 30, '#fff4d6', 'center', 7);
     w.opts.forEach((o, i) => {
       const y = top + i * rh, on = i === hi, grow = on && w.done ? 1 + 0.06 * Math.sin(t * 9) : 1;
-      quiet(() => { ctx.save(); ctx.translate(cx + 60, y + rh / 2 - 4); ctx.scale(grow, grow); wobRect(-290, -25, 580, 50, 500 + i, 1.5); fillStroke(on ? '#e8327a' : 'rgba(42,22,12,.78)', on ? 5 : 0); ctx.restore(); });
-      txtFit(o, cx + 60, y + rh / 2 - 3, 540, 24, on ? '#fff' : '#cdb8ee', 'center');
+      quiet(() => { ctx.save(); ctx.translate(cx + 60, y + rh / 2 - 4); ctx.scale(grow, grow); wobRect(-290, -25, 580, 50, 500 + i, 1.5); fillStroke(on ? '#e8327a' : 'rgba(34,16,40,.95)', on ? 5 : 0); ctx.restore(); });
+      txtFit(o, cx + 60, y + rh / 2 - 3, 540, 24, on ? '#fff' : '#e9dcff', 'center');
     });
     if (pl) quiet(() => drawBlob(cx - 300, 400, 110, pl.char, { hop: !w.done }));
   } else if (w.kind === 'lucky') {
@@ -507,22 +507,26 @@ export function drawShow() {
     quiet(() => {
       const red = Math.floor(t * 4) % 2;
       for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + d * 252, 120, 15, Math.PI, 0); fillStroke((d > 0) === !!red ? '#ff5a4a' : '#5a8aff', 4); }
-      if (pl) drawBlob(cx - 176, 404, 124, pl.char, { hop: !w.res && w.stop == null, mood: w.res === 'BUSTED' ? 'sad' : '' });
-      // the lie detector dial. The green slice is the same one the phone shows, and it shrinks with every question.
-      const gx = cx + 110, gy = 372, R = 112, ang = (v) => -Math.PI + v * Math.PI, zn = w.zone || [0.38, 0.62];
-      const a = w.stop != null ? ang(w.stop) : w.q ? -Math.PI / 2 + Math.sin(el / 1000 * 4.4) * 1.25 : -Math.PI / 2;
-      ctx.beginPath(); ctx.arc(gx, gy, R, Math.PI, 0); ctx.closePath(); fillStroke('#fff4d6', 5);
-      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.arc(gx, gy, R - 4, ang(zn[0]), ang(zn[1])); ctx.closePath(); ctx.fillStyle = '#5bb04a'; ctx.fill();
-      ctx.strokeStyle = 'rgba(42,22,12,.35)'; ctx.lineWidth = 3; for (let i = 1; i < 10; i++) { const q = ang(i / 10); ctx.beginPath(); ctx.moveTo(gx + Math.cos(q) * (R - 16), gy + Math.sin(q) * (R - 16)); ctx.lineTo(gx + Math.cos(q) * (R - 5), gy + Math.sin(q) * (R - 5)); ctx.stroke(); }
-      ctx.strokeStyle = '#d9463b'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(a) * (R - 14), gy + Math.sin(a) * (R - 14)); ctx.stroke(); ctx.lineCap = 'butt';
-      ctx.beginPath(); ctx.arc(gx, gy, 10, 0, 7); fillStroke(INK, 0);
+      if (pl) drawBlob(cx - 176, 410, 116, pl.char, { hop: false, mood: w.res && w.res !== 'CLEAN' ? 'sad' : '' });
+      // The same bar the phone shows, moving in step with the phone's needle. The safe zone is hatched as well as
+      // green, and it shrinks with every question.
+      const bx = cx - 40, bw = 320, by = 318, bh = 46, zn = w.zone || [0.38, 0.62], per = w.period || 820;
+      const pos = w.stop != null ? w.stop : w.q ? 1 - Math.abs(((el / per) % 2) - 1) : 0.5;
+      wobRect(bx - 6, by - 6, bw + 12, bh + 12, 546, 1); fillStroke(INK, 0);
+      ctx.fillStyle = '#fff4d6'; ctx.fillRect(bx, by, bw, bh);
+      const zx = bx + bw * zn[0], zw = bw * (zn[1] - zn[0]);
+      ctx.fillStyle = '#5bb04a'; ctx.fillRect(zx, by, zw, bh);
+      ctx.save(); ctx.beginPath(); ctx.rect(zx, by, zw, bh); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 4; for (let q = -bh; q < zw + bh; q += 13) { ctx.beginPath(); ctx.moveTo(zx + q, by + bh); ctx.lineTo(zx + q + bh, by); ctx.stroke(); } ctx.restore();
+      txt('SAFE', zx + zw / 2, by - 20, 15, '#2a7a3a', 'center');
+      const nx = bx + bw * pos; ctx.beginPath(); ctx.moveTo(nx, by + bh + 12); ctx.lineTo(nx - 15, by - 8); ctx.lineTo(nx + 15, by - 8); ctx.closePath(); fillStroke('#d9463b', 4);
+      const gx = bx + bw / 2, gy = by + 44;
       // one lamp for each question
       for (let i = 0; i < w.n; i++) { const lx = gx + (i - (w.n - 1) / 2) * 44; ctx.beginPath(); ctx.arc(lx, gy + 40, 13, 0, 7); fillStroke(w.marks[i] == null ? (i === w.k && w.q && !w.res ? '#ffe08a' : '#cdbfa6') : w.marks[i] ? '#5bb04a' : '#d9463b', 4); }
     });
     if (pl) txtFit(pl.name, cx - 176, 440, 220, 22, INK, 'center');
     if (w.q) { quiet(() => { wobRect(cx - 290, 148, 580, 50, 545, 1.5); fillStroke('#2f4f9a', 4); }); txtFit('"' + w.q + '"', cx, 174, 548, 24, '#fff4d6', 'center'); }
-    txtFit(w.res ? '' : w.dirty ? 'STOP THE NEEDLE IN THE GREEN. THREE TIMES.' : 'STOP THE NEEDLE IN THE GREEN', cx, 482, 560, 16, '#8e4a24', 'center');
-    if (w.res) { quiet(() => { ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); wobRect(-150, -40, 300, 80, 550, 2); fillStroke('#fff4d6', 7); ctx.restore(); }); ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); txt(w.res, 0, 2, 54, w.res === 'CLEAN' ? '#2faa4a' : '#d9463b', 'center'); ctx.restore(); }
+    txtFit(w.res ? '' : w.dirty ? 'KEEP CALM. STOP THE NEEDLE IN THE SAFE ZONE. THREE TIMES.' : 'KEEP CALM. STOP THE NEEDLE IN THE SAFE ZONE.', cx, 482, 580, 17, '#8e4a24', 'center');
+    if (w.res) { quiet(() => { ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); wobRect(-150, -40, 300, 80, 550, 2); fillStroke('#fff4d6', 7); ctx.restore(); }); ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); txt(w.res, 0, 2, w.res.length > 6 ? 46 : 54, w.res === 'CLEAN' ? '#2faa4a' : '#d9463b', 'center'); ctx.restore(); }
   }
 }
 

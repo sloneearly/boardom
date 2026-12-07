@@ -1,7 +1,7 @@
 // BOARDOM TV "juice": screen shake, particles, flashes, banners, the stage curtain and the dice.
 // Nothing in here changes the rules. It only makes things that happen feel like they happened.
-import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12061802';
-import { play } from './audio.js?v=12061802';
+import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12061929';
+import { play } from './audio.js?v=12061929';
 
 export const opts = { shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), calm: false };
 export const ease = {
@@ -74,7 +74,8 @@ function drawBanner() {
   if (b.age > 0.6 + b.hold) { ban = null; return; }
   const cx = wd / 2 + (1 - inK) * -wd + outK * wd * 1.1, h = b.sub ? 150 : 124;
   quiet(() => {
-    ctx.save(); ctx.translate(cx, b.y); ctx.rotate(-0.035);
+    ctx.save(); if (!b.full) { ctx.beginPath(); ctx.rect(0, 0, 925, H); ctx.clip(); } // a board banner stays on the board, off the scoreboard
+    ctx.translate(cx, b.y); ctx.rotate(-0.035);
     ctx.fillStyle = 'rgba(20,8,30,.35)'; ctx.fillRect(-wd, -h / 2 + 12, wd * 2, h);
     ctx.fillStyle = b.bg; ctx.fillRect(-wd, -h / 2, wd * 2, h);
     ctx.fillStyle = INK; ctx.fillRect(-wd, -h / 2 - 6, wd * 2, 7); ctx.fillRect(-wd, h / 2 - 1, wd * 2, 7);
@@ -160,6 +161,8 @@ function drawDice(dt) {
   });
 }
 export const diceBusy = () => !!die;
+// The host stopped the show (skip, redo, undo): whatever was mid-air on the TV goes away with it.
+export function clear() { die = null; ban = null; }
 
 // ---------------------------------------------------------------- little springs and counters
 const bumps = {};
