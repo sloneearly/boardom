@@ -239,7 +239,7 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 14 | Janken Gauntlet | Luck | FFA | 2-8 | Rock paper scissors against the host. **In** |
 | 15 | Greed Machine | Luck / mind games | FFA | 2-8 | Pick a number nobody else picks. **In** |
 | 16 | Hot Soup | Luck | FFA | 3-8 | Pass the boiling pot. It blows on a hidden timer. **In** |
-| 17 | Hosto's Favorite | Pure BS | FFA | 2-8 | Do anything. The host picks a winner for a reason revealed after. **In** |
+| 17 | Hosto's Favorite | Read the room | FFA | 2-8 | The host drops a hint about his mood. Pick what he wants: wave, bow, dance or do nothing. Three hints, first right answer scores most. **In** (rebuilt after blind round 8: it used to pick a winner for a reason revealed after, and the pick did nothing) |
 | 18 | Trapdoor Tango | Luck | FFA | 2-8 | Stand on a tile. Half of them drop. Repeat. **In** |
 | 19 | Rigged Wheel | Luck / mind games | FFA | 3-8 | Bet on a wheel slice. The slice with the fewest bets wins. **In** |
 | 20 | Bumper Blobs | Skill, big | FFA | 2-8 | A plate floating in soup, on the TV. Shove rivals off. Phone is a gamepad: stick and DASH. The plate shrinks. Two rounds. **In** |
@@ -258,6 +258,10 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 33 | Paint the Set | Skill, big | FFA | 2-8 | Roll around a tiled floor on the TV and it turns your color. SPLAT paints a circle and shoves rivals. Paint cans. Most floor after 50 s wins. **In** |
 | 34 | Blob Derby | Skill, big | FFA | 2-8 | A five-lap race seen from above. The stick points where you want to go. Three boosts, oil slicks, boost pads. **In** |
 | 35 | Soup's Up | Skill, big | FFA | 2-8 | Side view. The kitchen fills with soup. Jump up staggered shelves. Land on a rival to bonk them. Last dry blob wins. **In** |
+| 36 | Meatbrawl | Skill, big | Teams | 2-8 | Red against blue and one giant meatball on a table with cut corners. Shove it into the other team's bowl. DASH hits it hard. 60 s. **In** |
+| 37 | Red Carpet | Skill, big | FFA | 2-8 | You never stop rolling and you unroll a carpet behind you. Touch a carpet or the wall and you are out. HOP jumps one. Three rounds. **In** |
+| 38 | Putt Luck | Skill, big | FFA | 2-8 | Mini golf, everybody at once on the same hole. Aim with the stick, hold for power, let go. Three holes, 20 s each, first in scores most. **In** |
+| 39 | Vault Heist | Skill, big | FFA | 2-8 | Grab chips off the vault floor. A guard's flashlight freezes you and you drop half. DASH knocks chips out of a rival. 50 s. **In** |
 
 ### Rendering
 

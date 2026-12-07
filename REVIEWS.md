@@ -593,7 +593,7 @@ The round 8 fixes were checked with the test suite and by eye. They were not put
 
 1. A real playtest. Three blind rounds found layout and logic faults a solo run missed. None of them can say whether the game is fun.
 2. Everything in the playtest checklist in `DESIGN.md` under "New in 3.3": the deal amounts, the bet stakes, the Tax Ghost, the lie detector on a real phone, the four newest big games.
-3. Whether 30 minigames is too many. Three reviewers in every blind round said cut the small ones.
+3. Whether 30 minigames is too many. NoSlop said so in every blind round, and by round 8 Marrow and The Verdict said it too.
 4. A one-thumb mode for Blob Ops.
 5. A way for the host to veto a typed answer before it shows.
 6. A role for a ninth person.
