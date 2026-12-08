@@ -4,8 +4,8 @@
 //   RED CARPET    every blob unrolls a carpet behind it. Touch a carpet and you are out
 //   PUTT LUCK     everybody plays the same mini golf hole at the same time
 //   VAULT HEIST   grab chips off the vault floor without getting caught in a flashlight
-import { tick, sleep, sfx, onInput } from './game.js?v=12062238';
-import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12062238';
+import { tick, sleep, sfx, onInput } from './game.js?v=12081225';
+import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12081225';
 
 // Every game in this file plays on the same field, in stage coordinates.
 export const FIELD = { X0: 40, Y0: 140, W: 870, H: 440 };
@@ -19,7 +19,7 @@ const input = (I, p, s, bot) => { if (s.ai) return bot(); const i = I[p.id], hit
 export const BRAWL = { R: 19, BALL: 30, GOAL: 150, CUT: 96 }; // CUT: the table's corners are cut off, so the meatball cannot get stuck in one
 const brawl = {
   id: 'ball', name: 'MEATBRAWL', tag: 'TEAMS', color: '#b5533c', min: 2, format: 'teams', big: true,
-  desc: ['Red against blue. One giant meatball.', 'Shove it into the other team\'s bowl. DASH hits it hard.', 'Most goals wins. Everyone on the team gets paid.'],
+  desc: ['Red against blue, and one giant meatball.', 'Shove it into the other team\'s bowl. DASH hits it hard.'],
   async run(d, ps, o) {
     const { R, BALL, GOAL, CUT } = BRAWL, dur = lenOf(o, 60000, 20000), teams = o.teams || [ps.filter((_, i) => i % 2 === 0).map((p) => p.id), ps.filter((_, i) => i % 2).map((p) => p.id)];
     const side = (p) => (teams[0].includes(p.id) ? 0 : 1); // 0 = red, defends the left bowl
@@ -76,7 +76,7 @@ const brawl = {
         const t = ball.x < 0 ? 1 : 0; if (!o.lobby) d.score[t]++;
         d.msg = (t ? 'BLUE' : 'RED') + ' SCORES!'; sfx('soup'); freeze = 1.6;
         for (const p of ps) tell(p, { buzz: [60, 40, 120], flash: t ? '#4a6fd1' : '#d9463b', msg: P[p.id].team === t ? 'GOAL!' : 'They scored.' });
-        if (!o.lobby) quip(one([`${t ? 'Blue' : 'Red'} drops it in the bowl.`, 'That meatball had a family.', `${d.score[0]} to ${d.score[1]}.`]));
+        if (!o.lobby) quip(one([`${t ? 'Blue' : 'Red'} drops it in the bowl.`, `${d.score[0]} to ${d.score[1]}.`]));
       }
     };
     await tick(dur, (dt, el) => { now = el; d.left = dur - el; d.now = el; sliced(dt, step); return o.lobby && o.done(); }, 16);
@@ -90,7 +90,7 @@ const brawl = {
 export const CARPET = { CELL: 6, SPEED: 132, TOP: 225 };
 const carpet = {
   id: 'cycles', name: 'RED CARPET', tag: 'NERVE', color: '#a8243a', min: 2, duel: true, big: true,
-  desc: ['You never stop rolling, and you unroll a carpet behind you.', 'Touch any carpet or the wall and you are out. HOP jumps one.', 'It speeds up. Last blob rolling wins the round. Three rounds.'],
+  desc: ['You never stop rolling, and you unroll a carpet behind you.', 'Touch a carpet or the wall and you are out. HOP jumps one. Three rounds.'],
   async run(d, ps, o) {
     const { CELL, SPEED: V0, TOP } = CARPET, COLS = Math.ceil(W / CELL), ROWS = Math.ceil(H / CELL), rounds = o.lobby || o.practice ? 1 : 3, roundMs = lenOf(o, 40000, 20000);
     const I = pads(ps, { title: 'RED CARPET', btn: 'HOP', stick: 'STEER' }, o), P = d.pl = {}, pts = d.pts = zero(ps), life = zero(ps);
@@ -152,7 +152,7 @@ export const HOLES = [
 export const PUTT = { R: 11, CUP: 17, MAX: 640, CHARGE: 1.1 };
 const putt = {
   id: 'putt', name: 'PUTT LUCK', tag: 'PRECISION', color: '#3fa34d', min: 2, duel: true, big: true,
-  desc: ['Mini golf. Everybody at once, on the same hole.', 'Aim with the stick. Hold the button for power, let go to hit.', 'First in the cup scores most. Three holes.'],
+  desc: ['Mini golf, everybody at once on the same hole. First in scores most.', 'Aim with the stick. Hold the button for power, let go to hit.'],
   async run(d, ps, o) {
     const { R, CUP, MAX, CHARGE } = PUTT, holeMs = lenOf(o, 20000, 20000), holes = o.lobby || o.practice ? [HOLES[0]] : HOLES;
     const I = pads(ps, { title: 'PUTT LUCK', btn: 'HIT', stick: 'AIM' }, o), P = d.pl = {}, pts = d.pts = zero(ps), strokes = zero(ps), PAY = [5, 3, 2, 1];
@@ -224,7 +224,7 @@ const putt = {
 export const HEIST = { R: 17, RANGE: 170, HALF: 0.42 };
 const heist = {
   id: 'heist', name: 'VAULT HEIST', tag: 'STEALTH', color: '#2f4f9a', min: 2, duel: true, big: true,
-  desc: ['Grab chips off the vault floor.', 'A flashlight on you means you freeze and drop half.', 'DASH is fast, and knocks chips out of a rival. Most chips wins.'],
+  desc: ['Grab chips off the vault floor. Most chips wins.', 'A flashlight on you makes you drop half. DASH knocks chips out of a rival.'],
   async run(d, ps, o) {
     const { R, RANGE, HALF } = HEIST, dur = lenOf(o, 50000, 20000);
     const I = pads(ps, { title: 'VAULT HEIST', btn: 'DASH' }, o), P = d.pl = {}, chips = d.chips = [], bag = d.bag = zero(ps);

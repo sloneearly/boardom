@@ -1,11 +1,11 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12062238';
-import { ITEMS } from './content.js?v=12062238';
-import { gnow, SPEED } from './game.js?v=12062238';
-import { play } from './audio.js?v=12062238';
-import { burst } from './fx.js?v=12062238';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12062238';
+import * as B from './board.js?v=12081225';
+import { ITEMS } from './content.js?v=12081225';
+import { gnow, SPEED } from './game.js?v=12081225';
+import { play } from './audio.js?v=12081225';
+import { burst } from './fx.js?v=12081225';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12081225';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -63,7 +63,7 @@ function tokenWorld(p) {
   if (hops[p.id] != null) z += Math.abs(Math.sin(hops[p.id] * 9)) * 26 * (1 - hops[p.id] / 0.7);
   else {
     const same = S.players.filter((q) => q.pos === p.pos && !moving(q));
-    if (same.length > 1) { const i = same.indexOf(p), ang = (i / same.length) * Math.PI * 2 + 0.4, r = same.length > 4 ? 30 : 22; x += Math.cos(ang) * r; y += Math.sin(ang) * r * 0.9; }
+    if (same.length > 1) { const i = same.indexOf(p), ang = (i / same.length) * Math.PI * 2 + 0.4, r = Math.max(22, same.length * 7); /* a full house on one space spreads out wide enough to tell the blobs apart */ x += Math.cos(ang) * r; y += Math.sin(ang) * r * 0.9; }
   }
   return [x, y, z];
 }

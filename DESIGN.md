@@ -24,9 +24,9 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 2 | New board (branching paths, items, shops, hazards), simultaneous rolls, minigame framework (how-to card + practice round, teams, duels), 11 more games (20 total), relay connection for strict Wi-Fi | **Done** (see below for what moved to later) |
 | 2.5 | The feel pass: sound and talking noises, shake, particles, banners, a stage curtain, dice you roll on your phone, minigame sets with cutscenes, slower pacing, less text, shout box | **Done** |
 | 3 | The big games. Inebriated Steering and Blob Ops (first-person shooter) are **in**. Real recorded sound and music are **in**. Real-time TV games started in 3.2 (Bumper Blobs, Paint the Set, Blob Derby, Soup's Up). Next: Hosto Kaiju, more TV games (Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party), Three.js | In progress |
-| 3.1 | Three rounds of harsh reviews by six personas (`REVIEWERS.md`, `REVIEWS.md`): quicker bots, quieter host, icons for spaces and items, room settings for streams and accessibility, shorter long minigames, host lines that name players | **Done** |
+| 3.1 | Three rounds of harsh reviews by six personas (`dev/REVIEWERS.md`, `dev/REVIEWS.md`): quicker bots, quieter host, icons for spaces and items, room settings for streams and accessibility, shorter long minigames, host lines that name players | **Done** |
 | 3.2 | Slone's own playtest notes, all twelve: casino board with a new route (`js/board.js`), four big minigames on the TV with the phone as a gamepad (`js/biggames.js`), a warm-up screen before big games, bets on yourself and Security, lucky boxes, the slot-style event list, roaming dice, the Blob Ops gun and scope, cannon flight, tongues. Then two more review rounds | **Done** |
-| 3.3 | Slone's second set of playtest notes, all eighteen, then three **blind** review rounds by seven reviewers (rounds 6 to 8 in `REVIEWS.md`): Tax Ghost and Money Laundry, bets that cost a stake, lie detector Security, the Back Room (bribes, hit jobs, side bets, snitching), duels when you walk past someone, outfits, pause from the VIP phone, a warm-up for every minigame, a Blob Ops kill cam, four more big games (`js/biggames2.js`), credits, a legend under the board, VIP hand-over | **Done** |
+| 3.3 | Slone's second set of playtest notes, all eighteen, then three **blind** review rounds by seven reviewers (rounds 6 to 8 in `dev/REVIEWS.md`): Tax Ghost and Money Laundry, bets that cost a stake, lie detector Security, the Back Room (bribes, hit jobs, side bets, snitching), duels when you walk past someone, outfits, pause from the VIP phone, a warm-up for every minigame, a Blob Ops kill cam, four more big games (`js/biggames2.js`), credits, a legend under the board, VIP hand-over | **Done** |
 
 ## What milestone 1 built
 
@@ -120,7 +120,7 @@ A round is slower on purpose for people, and the game waits for them. After the 
 
 ## The review rounds (milestone 3.1)
 
-Slone asked for the game to be torn apart by harsh reviewers before going further. Six personas were built from research into how real critics talk (`REVIEWERS.md`): a veteran dev, a Mario Party player, a YouTube critic, a streamer, an anti-AI critic and an accessibility reviewer. Each reviewed the build three times, and every finding was fixed or answered (`REVIEWS.md`).
+Slone asked for the game to be torn apart by harsh reviewers before going further. Six personas were built from research into how real critics talk (`dev/REVIEWERS.md`): a veteran dev, a Mario Party player, a YouTube critic, a streamer, an anti-AI critic and an accessibility reviewer. Each reviewed the build three times, and every finding was fixed or answered (`dev/REVIEWS.md`).
 
 What it taught, for next time:
 
@@ -211,7 +211,7 @@ Every minigame declares:
 - `min` / `max` players (the picker only offers games that fit the room)
 - `tv`: shared view, or intro only
 - `phone`: controls only, or own view
-- a **how-to card** (three lines and a control picture)
+- a **how-to card** (one or two plain rule lines and a control picture. The old rule was three lines, which turned every card into two rules and a joke. Dropped in the anti-slop pass)
 - a **practice round** (about 15 seconds, no stakes, everyone can vote to skip)
 - bot behavior
 
@@ -266,6 +266,21 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 ### Rendering
 
 Board moves to Three.js with a tilted camera. Characters and props stay as hand-drawn sprites on billboards, so the look does not change. Minigames with a shared TV view keep the 2D canvas. Blob Ops and Inebriated Steering draw their own first-person view on each phone with plain canvas (Blob Ops is a raycaster, the Wolfenstein way, with the blobs as flat sprites), so no 3D library was needed for them.
+
+## The anti-slop pass (milestone 3.4)
+
+After a research pass on what players call "AI slop" (`dev/ANTI_SLOP_CHECKLIST.md`), the build was changed to cut sameness and to make room for Slone's own hand. The short version:
+
+- **Honesty.** One credits list (`js/credits.js`) on the TV, on every phone, on the lobby and on the end screen. The false "no image files" line is gone: Zimblort is now drawn in code from Slone's pixel art, and the credits say whose character he is.
+- **Slone's slots.** `js/slone.js` holds everything only he can supply: house prompts, bot names, host lines, crash objects, recordings, credits rows, sketches. Empty slots fall back to built-in content. `SLONE_TODO.md` is the guide, `tools/slone_check.py` reports what is still empty.
+- **Writing.** Rule cards are one or two plain lines. One-word tag closers and the twelve copies of "{win} X. {lose} Y." are gone. The host now says the most specific true thing: a streak, a first win, a run of last places, the top two scores, a player stuck at the bottom, a player carrying dirty money. Carl and Zimblort speak for themselves, each with a habit. Open Mic prompts are about the show and the people in the room, and bots answer the prompt they were given.
+- **Minigames.** Seven small games that shared an idea with another game are switched off by default (`CUTS.md`). Four soup-named games were renamed so Golden Soup is the prize and not the punchline.
+- **Look.** Each blob has its own eyes and mouth, and the eyes wobble like the body. The phone sits on casino materials (felt, curtain, wood) with the player's color as trim, in place of one purple gradient.
+- **Sound.** The fighting-game announcer lines are gone. Slots exist for a real crowd, Hosto's voice and a theme. Stock impact sounds vary in pitch.
+- **End of show.** The final screen reads the night back: what the Back Room was up to, who the ghost kept visiting, who Security caught.
+- **Glitches.** Board banners and dice can no longer be drawn over a minigame set, FINISH no longer sits on the results table, PAUSED no longer fights the scoreboard, blobs spread out on a crowded space, the ghost only comes up on plain spaces.
+
+Not done in this pass, because each needs Slone's call or real art time: a different control and twist for each big game, a drawing of the minigame on the phone in place of button grids, new sets and staging for the small games, a spectator view for Blob Ops and Inebriated Steering, varied minigame intros, trimming board systems, and tuning numbers from play.
 
 ## Open questions for Slone
 

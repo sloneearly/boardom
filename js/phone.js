@@ -1,9 +1,10 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12062238';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12062238';
-import * as OPS from './ops.js?v=12062238';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12062238';
-import { CHARACTERS } from './content.js?v=12062238';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12081225';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12081225';
+import * as OPS from './ops.js?v=12081225';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12081225';
+import { CREDIT_ROWS } from './credits.js?v=12081225';
+import { CHARACTERS } from './content.js?v=12081225';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -123,7 +124,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && jo
 function drawHeader() {
   if (!me) return;
   $('hdr').style.display = 'flex';
-  $('dot').style.background = me.color;
+  $('dot').style.background = me.color; document.documentElement.style.setProperty('--me', me.color);
   if (me.char) { myBlob(); if (blobPic && blobUrlOf !== blobOf) { blobUrl = blobPic.toDataURL(); blobUrlOf = blobOf; } if (blobUrl) { $('dot').style.background = `center 20% / 150% no-repeat url(${blobUrl}) ${me.color}22`; $('dot').classList.add('pic'); } }
   $('nm').textContent = me.name + (me.vip && !me.inGame ? ' (VIP)' : ''); // in a game the pause button marks the VIP, and the name needs the room
   $('st').textContent = `SOUP ${me.soups}  $${me.coins}`;
@@ -251,9 +252,20 @@ function drawDeals() {
   back();
 }
 
+// ---------------------------------------------------------------- who made this
+// The same credits the TV shows, on every phone: from the join screen, the lobby and the end of the show.
+function showCredits() {
+  const box = $('credits'); box.innerHTML = '';
+  box.append(el('h2', { text: 'WHO MADE THIS' }));
+  for (const [h, body] of CREDIT_ROWS) box.append(el('h3', { text: h }), el('p', { text: body }));
+  box.append(tapBtn('CLOSE', () => { box.style.display = 'none'; }));
+  box.style.display = 'flex'; box.scrollTop = 0;
+}
+const whoBtn = () => tapBtn('who made this?', showCredits, 'who');
+
 // ---------------------------------------------------------------- joining
 function showJoin(err) {
-  clearScreen(); $('hdr').style.display = 'none'; renderedKey = '';
+  clearScreen(); $('hdr').style.display = 'none'; renderedKey = ''; document.body.dataset.screen = 'join';
   const codeIn = el('input', { type: 'text', class: 'code', maxlength: 4, placeholder: 'CODE', value: code || '', autocapitalize: 'characters', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Room code' });
   const nameIn = el('input', { type: 'text', maxlength: 12, placeholder: 'YOUR NAME', value: store.get('name') || '', autocomplete: 'off', 'aria-label': 'Your name' });
   codeIn.addEventListener('input', () => { codeIn.value = cleanCode(codeIn.value); if (codeIn.value.length === 4 && !nameIn.value) nameIn.focus(); });
@@ -268,10 +280,10 @@ function showJoin(err) {
   nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   main.append(el('h1', { text: 'BOARDOM' }));
   if (err) main.append(el('p', { class: 'err', text: err }));
-  main.append(el('p', { text: 'Room code from the TV:' }), codeIn, el('p', { text: 'Your name:' }), nameIn, tapBtn('JOIN', go));
+  main.append(el('p', { text: 'Room code from the TV:' }), codeIn, el('p', { text: 'Your name:' }), nameIn, tapBtn('JOIN', go), whoBtn());
 }
 function showConnecting(c) {
-  clearScreen(); $('hdr').style.display = 'none';
+  clearScreen(); $('hdr').style.display = 'none'; document.body.dataset.screen = 'connecting';
   const info = el('p', { class: 'small', text: '' });
   // Shows what each route is doing, so a screenshot of a stuck phone tells us why.
   localTimers.push(setInterval(() => { info.textContent = link ? link.info() : ''; }, 400));
@@ -300,6 +312,7 @@ function render() {
   // the dice keep tumbling on screen until the TV sends back what they landed on
   if (view.screen === 'dice' && view.vals && diceUI && diceUI.alive) return diceUI.land(view.vals);
   clearScreen();
+  document.body.dataset.screen = view.screen || 'wait'; // the stylesheet gives each kind of screen its own material
   if (view.vibrate) { buzz([60, 40, 60]); snd('turn'); flash('#ffe08a'); }
   if (view.flash) { snd('turn'); flash(me ? me.color : '#fff'); buzz([80, 50, 80]); }
   if (duration && view.token) startTimerBar(duration);
@@ -320,7 +333,7 @@ function crowdTools(v) {
 }
 
 // Your own blob on your own phone, so the controller looks like part of this game and not a form.
-let blobPic = null, blobOf = '', blobUrl = '', blobUrlOf = '';
+let blobPic = null, blobOf = '', blobUrl = '', blobUrlOf = '', zimPic = '';
 function myBlob() {
   if (!me || !me.char) return null;
   if (blobOf !== me.char + '/' + me.hat) {
@@ -339,6 +352,7 @@ const SCREENS = {
     main.append(el('p', { text: v.msg || 'Look at the TV.' }));
     if (v.canRepick) main.append(el('div', { class: 'row' }, [tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Change outfit', () => send({ type: 'pickhat', hat: null }), 'btn small')]));
     crowdTools(v);
+    if (v.canRepick || v.final) main.append(whoBtn());
   },
   // one big word, plus the heckle buttons so there is always something to press
   big(v) {
@@ -564,7 +578,7 @@ const SCREENS = {
       const bomb = Math.random() < 0.2;
       h.dataset.kind = bomb ? 'b' : 'z';
       if (bomb) { h.classList.add('bomb'); h.textContent = 'BOMB'; }
-      else h.append(el('img', { src: 'assets/zimblort_icon.png', alt: 'Zimblort' }));
+      else h.append(el('img', { src: zimPic || (zimPic = zimblortPicture(96)), alt: 'Zimblort' }));
       setTimeout(() => { if (h.dataset.kind) clear(h); }, 650 + Math.random() * 500);
     };
     localTimers.push(setInterval(spawn, 380));
@@ -1014,7 +1028,7 @@ const SCREENS = {
     main.append(cvs);
   },
   again(v) {
-    main.append(el('h1', { text: `#${v.place}` }), el('p', { text: 'Game over! Same crew, one more round?' }), tapBtn('PLAY AGAIN', () => send({ type: 'again' })));
+    main.append(el('h1', { text: `#${v.place}` }), el('p', { text: 'Game over! Same crew, one more round?' }), tapBtn('PLAY AGAIN', () => send({ type: 'again' })), whoBtn());
   },
 };
 

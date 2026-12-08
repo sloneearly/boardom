@@ -1,4 +1,4 @@
-// The word filter for anything players type that ends up on the TV: names, shouts, Quip Soup answers.
+// The word filter for anything players type that ends up on the TV: names, shouts, Open Mic answers.
 // Levels: 'open' = no filter, 'mod' = hateful words blocked, 'strict' = hateful words and swearing blocked.
 // The lists are stored scrambled (rot13) so the repo is not a page of slurs. Add to them the same way.
 const un = (s) => s.replace(/[a-z]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97));

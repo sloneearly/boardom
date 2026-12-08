@@ -3,22 +3,24 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12062238';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12062238';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12062238';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12062238';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12062238';
-import * as A from './audio.js?v=12062238';
-import * as FX from './fx.js?v=12062238';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12062238';
+import * as Game from './game.js?v=12081225';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12081225';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12081225';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12081225';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12081225';
+import * as A from './audio.js?v=12081225';
+import * as FX from './fx.js?v=12081225';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12081225';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12081225';
+import { SKETCHES } from './slone.js?v=12081225';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
-let time = 0, last = performance.now();
+let time = 0, last = performance.now(), lastPhase = '';
 const pops = [];          // floating +coins text
 const heckles = [];       // speech bubbles from phones
 let lastSayId = -1, sayShown = 0;
-let showPin = false, showCredits = false;
+let showPin = false, showCredits = false, showKeys = false;
 let note = null;        // a short message in the corner (sound on/off)
 
 // ---------------------------------------------------------------- sizing + keys
@@ -33,8 +35,10 @@ addEventListener('resize', resize); resize();
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'f') { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); return; }
-  if (k === 'p') { showPin = !showPin; showCredits = false; return; }
-  if (k === 'i') { showCredits = !showCredits; showPin = false; return; }
+  if (k === 'p') { showPin = !showPin; showCredits = false; showKeys = false; return; }
+  if (k === 'i') { showCredits = !showCredits; showPin = false; showKeys = false; return; }
+  if (k === '?' || k === '/' || k === 'k') { showKeys = !showKeys; showPin = false; showCredits = false; return; }
+  if (k === 'escape') { showKeys = showPin = showCredits = false; return; }
   if (k === 'm') { A.unlock(); note = { text: A.cycleSound(), until: performance.now() + 1600 }; return; }
   if (k === 'h') { Game.setOpt('hide', !Game.opts.hide); note = { text: Game.opts.hide ? 'ROOM CODE HIDDEN' : 'ROOM CODE SHOWN', until: performance.now() + 1600 }; return; }
   if (k === 'v') { const n = Game.passVip(); if (n) note = { text: 'VIP: ' + n, until: performance.now() + 1800 }; return; }
@@ -235,6 +239,7 @@ function drawPops(dt) {
   quiet(() => {
     for (let i = pops.length - 1; i >= 0; i--) {
       const p = pops[i];
+      if (S.phase === 'end') { pops.splice(i, 1); continue; } // the scoreboard is gone on the last screen, so there is no row to pin a number to
       if (S.show || S.wheel) { if (p.tag) pops.splice(i, 1); continue; } // an overlay covers the board: the numbers wait and pop when it lifts
       p.age += dt;
       if (p.age > (p.tag ? 1.5 : 2)) { pops.splice(i, 1); continue; }
@@ -312,11 +317,10 @@ function drawLobby() {
   const vip = S.players.find((p) => p.vip);
   const ready = S.players.length > 0 && S.players.every((p) => p.char);
   if (vip) txtFit(`VIP: ${vip.name} starts the game from their phone`, 420, 640, 760, 20, '#fff4d6', 'center', 4);
-  else if (S.players.length && ready) txt('Press ENTER to start a bot game', 420, 640, 20, '#fff4d6', 'center', 4);
+  else if (S.players.length && ready) txt('Press ENTER to start', 420, 640, 20, '#fff4d6', 'center', 4);
   else txt('Waiting for players...', 420, 640, 20, '#fff4d6', 'center', 4);
-  txtFit('ENTER start    B bot    X remove bot    V pass VIP    P admin    I credits', 420, 666, 780, 15, '#e0d2f7', 'center', 3);
-  txtFit('F fullscreen    M sound    H hide code    C calm mode', 420, 686, 780, 15, '#e0d2f7', 'center', 3);
-  if (!A.ready()) txt('Click this screen to turn on sound', 420, 707, 15, '#ffe08a', 'center', 3);
+  txtFit(CREDIT_LINE, 420, 672, 780, 15, '#e0d2f7', 'center', 3);
+  txt(A.ready() ? 'I: who made this    K: keys for the host' : 'Click this screen to turn on sound', 420, 698, 15, A.ready() ? '#cdb8ee' : '#ffe08a', 'center', 3);
 
   // right column: Hosto Mosto and what he is saying
   const pr = talk(true), shown = pr ? pr.text : S.say || '';
@@ -346,6 +350,8 @@ function drawEnd() {
   wobText('FINAL RESULTS', 475, 84, 58, '#fff4d6', 10);
   const ranked = S.players.slice().sort((a, b) => a.place - b.place);
   const podium = [[475, 330, 140], [285, 370, 100], [665, 400, 70]];
+  // the stage the podium stands on
+  quiet(() => { wobRect(150, 500, 650, 26, 520, 3); fillStroke('#7a3a2a', 4); for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(190 + i * 71, 513, 5, 0, 7); fillStroke((i + Math.floor(t * 2)) % 2 ? '#ffe08a' : '#8a6a3a', 2); } });
   ranked.slice(0, 3).forEach((p, i) => {
     const [x, y, h] = podium[i];
     wobRect(x - 90, y, 180, h + 30, 500 + i, 3); fillStroke(['#f0c22a', '#d9d9e0', '#c8803a'][i], 4);
@@ -356,31 +362,47 @@ function drawEnd() {
     txtFit(p.name, x, y - bs * 1.72, 180, 24, '#fff', 'center', 6);
   });
   const rest = ranked.slice(3);
-  rest.forEach((p, i) => txtFit(`#${p.place} ${p.name}  ${p.soups} soup  ${p.coins} coins`, rest.length > 2 ? (i % 2 ? 670 : 280) : 475, 528 + Math.floor(rest.length > 2 ? i / 2 : i) * 23, 380, 18, '#fff4d6', 'center', 4));
+  rest.forEach((p, i) => txtFit(`#${p.place} ${p.name}  ${p.soups} soup  ${p.coins} coins`, rest.length > 2 ? (i % 2 ? 670 : 280) : 475, 544 + Math.floor(rest.length > 2 ? i / 2 : i) * 22, 380, 17, '#fff4d6', 'center', 4));
+  // Where the scoreboard usually is: the night read back. Every line happened in this game.
+  const { x, w } = SB, tapes = S.tapes || [];
+  panel(x, 60, w, 500, PAPER, 31);
+  txt('AFTER THE SHOW', x + w / 2, 92, 24, '#d9463b', 'center');
+  if (!tapes.length) txtWrap('A clean show. Nobody got caught doing anything.', x + 22, 140, w - 44, 19, INK);
+  let y = 136;
+  for (const line of tapes) { const ls = wrap(line, w - 44, 18); if (y + ls.length * 23 > 540) break; ls.forEach((l, i) => txt(l, x + 22, y + i * 23, 18, INK)); y += ls.length * 23 + 16; }
+  CREDIT_LINE.split('. ').forEach((l, i, all) => txtFit(l + (i < all.length - 1 ? '.' : ''), x + w / 2, 588 + i * 20, w, 14, '#e0d2f7', 'center', 3));
+  txt('I: who made this', x + w / 2, 634, 14, '#cdb8ee', 'center', 3);
+  txtFit('VIP: PLAY AGAIN on your phone (or press R)', x + w / 2, 664, w, 14, '#e9dcff', 'center', 3);
+  txt('ROOM ' + codeText(), x + w / 2, 694, 20, CREAM, 'center', 5);
 }
 
 // ---------------------------------------------------------------- overlays
 function dim(a = 0.6) { ctx.fillStyle = `rgba(20,8,30,${a})`; ctx.fillRect(0, 0, W, H); }
-// Who made what, and how. Opened with I.
+// Who made what, and how. Opened with I. The words are in credits.js, shared with the phone.
+const sketchImgs = SKETCHES.slice(0, 3).map((f) => { const im = new Image(); im.src = new URL('../assets/slone/' + f, import.meta.url).href; return im; });
 function drawCredits() {
+  dim(0.86); BOXES.length = 0;
+  panel(110, 30, 1060, 660, PAPER, 6);
+  txt('WHO MADE THIS', W / 2, 64, 30, '#d9463b', 'center');
+  const imgs = sketchImgs.filter((im) => im.complete && im.naturalWidth), tw = imgs.length ? 760 : 990;
+  let y = 104;
+  for (const [h, body] of CREDIT_ROWS) { txt(h, 140, y, 14, '#8a5bd1'); const lines = wrap(body, tw, 17); lines.forEach((l, i) => txt(l, 140, y + 21 + i * 21, 17, INK)); y += 30 + lines.length * 21; }
+  imgs.forEach((im, i) => { const bw = 200, bh = 150, k = Math.min(bw / im.naturalWidth, bh / im.naturalHeight), x = 930, yy = 110 + i * 170; quiet(() => { ctx.save(); ctx.translate(x + bw / 2, yy + bh / 2); ctx.rotate((i % 2 ? 1 : -1) * 0.03); ctx.fillStyle = '#fff'; ctx.fillRect(-bw / 2 - 6, -bh / 2 - 6, bw + 12, bh + 12); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(-bw / 2 - 6, -bh / 2 - 6, bw + 12, bh + 12); ctx.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); ctx.restore(); }); });
+  if (imgs.length) txt("Slone's sketches", 1030, 96, 14, '#8e4a24', 'center');
+  txt('Press I to close', W / 2, 668, 15, '#8e4a24', 'center');
+}
+// The keys the host can press. Off the lobby, so players are not shown developer shortcuts.
+function drawKeys() {
   dim(0.8); BOXES.length = 0;
-  panel(150, 62, 980, 566, PAPER, 6);
-  txt('WHO MADE THIS', W / 2, 104, 34, '#d9463b', 'center');
-  const rows = [
-    ['GAME DESIGN AND DIRECTION', 'Slone Early: the idea, the host, the look, which games exist and how they play.'],
-    ['CODE, DRAWINGS, MOST OF THE JOKES', 'Written by an AI (Claude, by Anthropic) from his direction and playtest notes. Every picture is drawn by code. There are no image files.'],
-    ['SOUND, VOICES AND MUSIC', 'Recordings by Kenney (kenney.nl), public domain. None of it is generated.'],
-    ['FONT', 'VCR OSD Mono by Riciery Leal.'],
-    ['PHONE CONNECTION', 'PeerJS (MIT license).'],
-    ['OWES A LOT TO', 'Mario Party, Wii Party and the Jackbox Party Packs.'],
-  ];
-  let y = 150;
-  for (const [h, body] of rows) { txt(h, 190, y, 16, '#8a5bd1'); const lines = wrap(body, 900, 19); lines.forEach((l, i) => txt(l, 190, y + 24 + i * 24, 19, INK)); y += 38 + lines.length * 24; }
-  txt('Press I to close', W / 2, 604, 16, '#8e4a24', 'center');
+  panel(330, 110, 620, 500, PAPER, 9);
+  txt('KEYS FOR THE HOST', W / 2, 150, 28, '#d9463b', 'center');
+  const rows = [['ENTER', 'start the game'], ['B / X', 'add a bot / remove a bot'], ['V', 'pass VIP to the next phone'], ['P', 'how to open the admin page'], ['H', 'hide or show the room code'], ['C', 'calm mode: no shake, no flashes'], ['M', 'sound: all, no music, off'], ['F', 'fullscreen'], ['SPACE', 'pause (during a game)'], ['I', 'who made this']];
+  rows.forEach(([k, d], i) => { txt(k, 480, 202 + i * 36, 20, '#4a6fd1', 'right'); txt(d, 504, 202 + i * 36, 20, INK); });
+  txt('Press K to close', W / 2, 580, 15, '#8e4a24', 'center');
 }
 function drawPaused() {
-  dim(0.7); BOXES.length = 0;
-  wobText('PAUSED', W / 2, 310, 130, '#fff4d6', 14);
+  dim(0.86); BOXES.length = 0; // dark enough that the scoreboard under it does not fight the word
+  wobText('PAUSED', W / 2, 310, 110, '#fff4d6', 14, 0, 860);
   txt('SPACE, the VIP phone or the admin page starts it again', W / 2, 420, 20, '#e9dcff', 'center', 4);
 
 }
@@ -412,6 +434,8 @@ function frame(now) {
   setFrame(time, Game.state());
   FX.opts.calm = !!Game.opts.calm;
   FX.update(dt); pickMusic();
+  if (isFull()) FX.boardGone();
+  if (S.phase !== lastPhase) { if (S.phase === 'mg_results') FX.dropBanner(); lastPhase = S.phase; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#160c2b'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(scale, 0, 0, scale, offX, offY);
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
@@ -429,9 +453,9 @@ function frame(now) {
     if (S.show) drawShow();
     if (!overlay) drawTopBar();
     if (S.phase === 'end') FX.drawParticles(); // confetti falls behind the scores
-    drawSidebar();
+    if (S.phase !== 'end') drawSidebar();
     if (S.phase === 'awards') { ctx.fillStyle = 'rgba(20,8,30,.55)'; ctx.fillRect(0, 0, 925, 596); drawAwards(); }
-    if (S.phase === 'end') { drawEnd(); txt('VIP: PLAY AGAIN on your phone (or press R)', 475, 124, 16, '#e9dcff', 'center', 4); }
+    if (S.phase === 'end') drawEnd();
     drawHostBubble();
     drawPops(dt);
   }
@@ -441,6 +465,7 @@ function frame(now) {
   if (S.paused) drawPaused();
   if (showPin) drawPin();
   if (showCredits) drawCredits();
+  if (showKeys) drawKeys();
   if (note && performance.now() < note.until) quiet(() => { const nw = Math.max(220, note.text.length * 15 + 44); panel(W / 2 - nw / 2, 60, nw, 44, PAPER, 8); txt(note.text, W / 2, 83, 22, INK, 'center'); });
   ctx.restore();
   if (window.__collect) window.__boxes = BOXES.slice();

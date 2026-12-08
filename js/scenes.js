@@ -2,9 +2,9 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12062238';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12062238';
-import { play, crowd } from './audio.js?v=12062238';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12081225';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12081225';
+import { play, crowd } from './audio.js?v=12081225';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -342,7 +342,7 @@ export const ctlOf = (id) => metaOf(id).ctl;
 export function phonePic(ctl, x, y, s) {
   const w = 150 * s, h = 250 * s;
   ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.5) * 0.03);
-  wobRect(-w / 2, -h / 2, w, h, 61, 2); fillStroke('#2a160c', 0); wobRect(-w / 2 + 8 * s, -h / 2 + 14 * s, w - 16 * s, h - 34 * s, 62, 1); fillStroke('#5b2d86', 0);
+  wobRect(-w / 2, -h / 2, w, h, 61, 2); fillStroke('#2a160c', 0); wobRect(-w / 2 + 8 * s, -h / 2 + 14 * s, w - 16 * s, h - 34 * s, 62, 1); fillStroke('#1f5b45', 0); // the phone's green felt
   let fx = 0, fy = 30 * s, down = false;
   if (ctl === 'mash' || ctl === 'tap') {
     down = ctl === 'mash' ? Math.sin(t * 22) > 0 : (t % 1.6) < 0.25;

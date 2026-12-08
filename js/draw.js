@@ -16,7 +16,6 @@ export function setHats(map) { HATS = map || {}; }
 export function setFrame(time, state) { t = time; S = state; if (state && state.players && state.players.length) { HATS = {}; for (const p of state.players) if (p.char && p.hat) HATS[p.char] = p.hat; } }
 export function setScale(s, x, y) { scale = s; offX = x; offY = y; }
 
-const zimImg = new Image(); zimImg.src = new URL('../assets/zimblort_sheet.png', import.meta.url).href;
 
 // ---------------------------------------------------------------- layout checker
 // When window.__collect is on, every piece of text and every character records its box,
@@ -149,28 +148,51 @@ export function drawBlob(x, y, s, cid, o = {}) {
   ctx.fillStyle = INK;
   [-0.4, 0.4].forEach((fx, i) => { const lift = frame === i ? s * 0.1 : 0; ctx.beginPath(); ctx.ellipse(x + fx * rx, y - hop - 1 - lift, s * 0.13, s * 0.07, 0, 0, Math.PI * 2); ctx.fill(); });
   wobPath(x, cy, rx, ry, seed, 0.04, 22, fn); fillStroke(c.color, Math.max(2, s * 0.07));
-  // belly shine
-  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.ellipse(x - rx * 0.35, cy - ry * 0.35, rx * 0.22, ry * 0.15, -0.5, 0, Math.PI * 2); ctx.fill();
-  // eyes
+  // belly shine: a loose wobbly patch, not a perfect ellipse
+  ctx.save(); ctx.translate(x - rx * 0.35, cy - ry * 0.35); ctx.rotate(-0.5); wobPath(0, 0, rx * 0.22, ry * 0.14, seed + 9, 0.12, 9); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fill(); ctx.restore();
+  // eyes. Every character has its own kind (c.eye), and the outlines wobble like the body does.
   const blink = hash(seed, Math.floor(t * 1.3)) > 0.93 && (t * 1.3) % 1 < 0.15;
-  const eyes = c.eyes === 2 ? [-0.32, 0.32] : [0];
-  const er = s * (c.eyes === 2 ? 0.15 : 0.22);
-  for (const ex of eyes) {
+  const kind = c.eye || 'round', two = c.eyes === 2;
+  const eyes = two ? (kind === 'wide' ? [-0.46, 0.46] : [-0.32, 0.32]) : [0];
+  const er0 = s * (two ? 0.15 : 0.22) * (kind === 'big' ? 1.18 : 1), elw = Math.max(1.5, s * 0.04);
+  eyes.forEach((ex, ei) => {
     const exx = x + ex * rx, eyy = cy - ry * 0.18;
-    if (blink) { ctx.strokeStyle = INK; ctx.lineWidth = s * 0.05; ctx.beginPath(); ctx.moveTo(exx - er, eyy); ctx.lineTo(exx + er, eyy); ctx.stroke(); continue; }
-    ctx.beginPath(); ctx.arc(exx, eyy, er, 0, Math.PI * 2); fillStroke('#fff', Math.max(1.5, s * 0.04));
-    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(exx + er * 0.1, eyy + er * 0.1, er * 0.5, 0, Math.PI * 2); ctx.fill();
-  }
-  // mouth: an open grin with the tongue inside it, so the tongue is part of the face
-  const my = cy + ry * 0.27, mw = s * 0.15, mh = s * 0.17;
-  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.045); ctx.lineJoin = 'round';
+    let ew = er0, eh = er0, pr = 0.5, px = 0.1, py = 0.1;
+    if (kind === 'tall') { ew *= 0.78; eh *= 1.3; }
+    if (kind === 'squint') { eh *= 0.5; ew *= 1.15; pr = 0.42; py = 0; }
+    if (kind === 'uneven') { const k = ei ? 0.7 : 1.2; ew *= k; eh *= k; }
+    if (kind === 'wide') { ew *= 0.8; eh *= 0.8; pr = 0.4; px = ei ? -0.3 : 0.3; }
+    if (kind === 'big') { pr = 0.42; px = 0.18; py = 0.14; }
+    if (blink) { ctx.strokeStyle = INK; ctx.lineWidth = s * 0.05; ctx.beginPath(); ctx.moveTo(exx - ew, eyy); ctx.lineTo(exx + ew, eyy + (hash(seed, ei) - 0.5) * s * 0.03); ctx.stroke(); return; }
+    if (kind === 'dot') { wobPath(exx, eyy, ew * 0.42, eh * 0.5, seed + 20 + ei, 0.1, 9); ctx.fillStyle = INK; ctx.fill(); return; } // no whites: two ink dots
+    wobPath(exx, eyy, ew, eh, seed + 20 + ei, 0.06, 12); fillStroke('#fff', elw);
+    wobPath(exx + ew * px, eyy + eh * py, Math.min(ew, eh) * pr, Math.min(ew, eh) * pr, seed + 30 + ei, 0.1, 9); ctx.fillStyle = INK; ctx.fill();
+    if (kind === 'big') { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(exx + ew * 0.02, eyy - eh * 0.12, ew * 0.13, 0, 7); ctx.fill(); }
+    if (kind === 'sleepy') { // a heavy lid over the top half
+      ctx.save(); wobPath(exx, eyy, ew, eh, seed + 20 + ei, 0.06, 12); ctx.clip(); ctx.fillStyle = c.color; ctx.fillRect(exx - ew * 1.2, eyy - eh * 1.2, ew * 2.4, eh * 1.05); ctx.restore();
+      ctx.strokeStyle = INK; ctx.lineWidth = elw; ctx.beginPath(); ctx.moveTo(exx - ew, eyy - eh * 0.12); ctx.lineTo(exx + ew, eyy - eh * 0.18); ctx.stroke();
+      wobPath(exx, eyy, ew, eh, seed + 20 + ei, 0.06, 12); ctx.lineWidth = elw; ctx.strokeStyle = INK; ctx.stroke();
+    }
+  });
+  // mouth. Each character has its own (c.mouth). A sad mood overrides it.
+  const my = cy + ry * 0.27, mw = s * 0.15, mh = s * 0.17, mk = c.mouth || 'grin';
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.045); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const openMouth = (w, h) => { ctx.beginPath(); ctx.moveTo(x - w, my); ctx.quadraticCurveTo(x, my + s * 0.04, x + w, my); ctx.bezierCurveTo(x + w * 0.95, my + h * 1.15, x - w * 0.95, my + h * 1.15, x - w, my); ctx.closePath(); };
   if (o.mood === 'sad') { ctx.beginPath(); ctx.arc(x, my + s * 0.16, s * 0.11, 1.2 * Math.PI, 1.8 * Math.PI); ctx.stroke(); }
+  else if (mk === 'flat') { ctx.beginPath(); ctx.moveTo(x - mw * 0.8, my + s * 0.05); ctx.lineTo(x + mw * 0.8, my + s * 0.035); ctx.stroke(); }
+  else if (mk === 'o') { wobPath(x, my + s * 0.07, s * 0.055, s * 0.07, seed + 40, 0.08, 10); fillStroke('#4a1020', ctx.lineWidth); }
+  else if (mk === 'smirk') { ctx.beginPath(); ctx.moveTo(x - mw * 0.7, my + s * 0.07); ctx.quadraticCurveTo(x + mw * 0.2, my + s * 0.13, x + mw * 0.95, my - s * 0.01); ctx.stroke(); }
+  else if (mk === 'wavy') { ctx.beginPath(); ctx.moveTo(x - mw, my + s * 0.06); for (let i = 1; i <= 6; i++) ctx.lineTo(x - mw + (i / 6) * mw * 2, my + s * 0.06 + (i % 2 ? -1 : 1) * s * 0.028); ctx.stroke(); }
+  else if (mk === 'fang') { ctx.beginPath(); ctx.moveTo(x - mw * 0.9, my + s * 0.02); ctx.quadraticCurveTo(x, my + s * 0.13, x + mw * 0.9, my + s * 0.02); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + mw * 0.2, my + s * 0.085); ctx.lineTo(x + mw * 0.36, my + s * 0.17); ctx.lineTo(x + mw * 0.52, my + s * 0.07); ctx.closePath(); fillStroke('#fff', ctx.lineWidth * 0.7); }
+  else if (mk === 'teeth') { openMouth(mw * 1.15, mh * 0.8); ctx.fillStyle = '#fff'; ctx.fill(); ctx.save(); openMouth(mw * 1.15, mh * 0.8); ctx.clip(); ctx.lineWidth = Math.max(1, s * 0.025); for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x + i * mw * 0.42, my - 2); ctx.lineTo(x + i * mw * 0.42, my + mh); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(x - mw * 1.2, my + mh * 0.42); ctx.lineTo(x + mw * 1.2, my + mh * 0.42); ctx.stroke(); ctx.restore(); ctx.lineWidth = Math.max(1.5, s * 0.045); openMouth(mw * 1.15, mh * 0.8); ctx.stroke(); }
+  else if (mk === 'tongue') { ctx.beginPath(); ctx.moveTo(x - mw * 0.9, my + s * 0.03); ctx.quadraticCurveTo(x, my + s * 0.12, x + mw * 0.9, my + s * 0.03); ctx.stroke(); wobPath(x + mw * 0.25, my + s * 0.14, s * 0.055, s * 0.075, seed + 41, 0.06, 10); fillStroke('#e8324a', ctx.lineWidth * 0.8); }
   else {
-    const mouth = () => { ctx.beginPath(); ctx.moveTo(x - mw, my); ctx.quadraticCurveTo(x, my + s * 0.04, x + mw, my); ctx.bezierCurveTo(x + mw * 0.95, my + mh * 1.15, x - mw * 0.95, my + mh * 1.15, x - mw, my); ctx.closePath(); };
-    mouth(); ctx.fillStyle = '#4a1020'; ctx.fill();
-    ctx.save(); mouth(); ctx.clip(); ctx.fillStyle = '#e8324a'; ctx.beginPath(); ctx.ellipse(x + s * 0.02, my + mh * 0.95, mw * 0.6, mh * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    mouth(); ctx.stroke();
+    // grin: an open mouth with the tongue inside it
+    openMouth(mw, mh); ctx.fillStyle = '#4a1020'; ctx.fill();
+    ctx.save(); openMouth(mw, mh); ctx.clip(); ctx.fillStyle = '#e8324a'; ctx.beginPath(); ctx.ellipse(x + s * 0.02, my + mh * 0.95, mw * 0.6, mh * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    openMouth(mw, mh); ctx.stroke();
   }
+  ctx.lineCap = 'butt';
   drawHat(o.hat || HATS[cid] || c.hat, x, cy - ry * (fn ? fn(-Math.PI / 2) : 1) + s * 0.015, s, seed); // pear, bean and square bodies are lower at the top than a round one
   ctx.restore();
   boxSkip--;
@@ -260,11 +282,34 @@ export function drawSoup(x, y, s, glow = true) {
   boxSkip--;
 }
 // Zimblort is a side character now: he hangs out in the middle of the board selling deals.
+// He is Slone's own character. This is his pixel sprite (assets/originals/zimblort_sheet.png) redrawn in the
+// game's wobbly ink: a blue-grey lump, one tall eye, a red tongue that never goes back in, two stub legs.
+// (x, y) is where his feet touch the ground. size is how tall and wide he is.
 export function drawZimblort(x, y, size) {
-  if (!zimImg.complete || !zimImg.naturalWidth) return;
-  const fr = Math.floor(t * 3) % 4;
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(zimImg, fr * 24, 0, 24, 24, x - size / 2, y - size + Math.sin(t * 2.5) * 3, size, size);
-  ctx.imageSmoothingEnabled = true;
+  const s = size, bob = Math.sin(t * 2.5) * s * 0.03, lean = Math.sin(t * 1.3) * 0.05, lw = Math.max(2, s * 0.06);
+  box('gfx', x - s * 0.45, y - s * 0.95, x + s * 0.45, y, 'zimblort');
+  boxSkip++;
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,8,30,.28)'; ctx.beginPath(); ctx.ellipse(x, y + 1, s * 0.34, s * 0.06, 0, 0, 7); ctx.fill();
+  // stub legs
+  for (const d of [-1, 1]) { wobRect(x + d * s * 0.17 - s * 0.07, y - s * 0.16, s * 0.14, s * 0.16, 61 + d, s * 0.012); fillStroke('#4a63a0', lw); }
+  ctx.translate(x, y - s * 0.5 + bob); ctx.rotate(lean);
+  // body: lumpy, a little heavier at the bottom
+  wobPath(0, 0, s * 0.4, s * 0.4, 60, 0.05, 20, (a) => 1 + Math.sin(a) * 0.1 + Math.cos(a * 3) * 0.035); fillStroke('#5f7fc0', lw);
+  ctx.save(); ctx.translate(-s * 0.16, -s * 0.2); ctx.rotate(-0.5); wobPath(0, 0, s * 0.09, s * 0.05, 62, 0.12, 9); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill(); ctx.restore();
+  // one tall eye, a little off centre
+  const blink = hash(61, Math.floor(t * 0.9)) > 0.9 && (t * 0.9) % 1 < 0.12;
+  if (blink) { ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(s * 0.0, -s * 0.1); ctx.lineTo(s * 0.18, -s * 0.11); ctx.stroke(); }
+  else { wobPath(s * 0.09, -s * 0.1, s * 0.085, s * 0.125, 63, 0.05, 12); fillStroke('#fff', lw * 0.8); wobPath(s * 0.1 + Math.sin(t * 0.7) * s * 0.015, -s * 0.08, s * 0.035, s * 0.06, 64, 0.08, 8); ctx.fillStyle = INK; ctx.fill(); }
+  // the tongue
+  ctx.lineWidth = lw * 0.8; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(-s * 0.02, s * 0.13); ctx.lineTo(s * 0.17, s * 0.12); ctx.stroke();
+  wobPath(s * 0.075, s * 0.2 + Math.sin(t * 5) * s * 0.008, s * 0.055, s * 0.085, 65, 0.06, 10); fillStroke('#e8324a', lw * 0.7);
+  ctx.restore();
+  boxSkip--;
 }
-
+// A still picture of Zimblort as an image address, for places that need an <img> (the phone's whack game).
+export function zimblortPicture(px = 96) {
+  const c = document.createElement('canvas'); c.width = c.height = px;
+  const old = useCtx(c.getContext('2d')); try { drawZimblort(px / 2, px * 0.97, px * 0.98); } finally { useCtx(old); }
+  return c.toDataURL();
+}

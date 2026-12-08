@@ -4,6 +4,10 @@ A party board game hosted by Hosto Mosto. The TV shows the board, everyone plays
 
 **Play:** https://sloneearly.github.io/boardom/
 
+**Who made it:** Slone Early designed and directed it. An AI wrote the code, the drawings and most of the words. The full list is under [How this was made](#how-this-was-made), and in the game on every phone and on the TV (press I).
+
+**Start here if you are Slone:** [`SLONE_TODO.md`](SLONE_TODO.md) lists the parts only you can do, and where each one goes.
+
 ## How to run a game
 
 1. On the TV computer, open **https://sloneearly.github.io/boardom/tv** in Chrome. Press **F** for fullscreen and click once so sound works.
@@ -72,7 +76,7 @@ The last three turns double every coin space. In a 5-turn game only the last tur
 
 ### Minigames
 
-There are 30. Ten are big ones that last up to a minute and take real play. The game picks a big one about five times as often as anything else, and a game that is not big only comes up after two big ones.
+There are 30 in the code and 23 switched on. The seven that are off each shared their idea with a game that stayed ([`CUTS.md`](CUTS.md) says which and why). The host can tick any of them back on from the admin page. Ten are big ones that last up to a minute and take real play. The game picks a big one about five times as often as anything else, and a game that is not big only comes up after two big ones.
 
 | Big game | What you do |
 | --- | --- |
@@ -80,7 +84,7 @@ There are 30. Ten are big ones that last up to a minute and take real play. The 
 | Bumper Blobs | Shove everyone off a shrinking plate. Stick moves, DASH hits hard. Two rounds |
 | Paint the Set | Roll around to paint the floor your color. SPLAT paints a big circle. Most floor wins |
 | Blob Derby | A five-lap race seen from above. Point the stick where you want to go. Three boosts |
-| Soup's Up | The kitchen floods with soup. Jump from shelf to shelf. Last dry blob wins |
+| Kitchen Flood | The kitchen floods. Jump from shelf to shelf. Last dry blob wins |
 | Inebriated Steering | Drive home through town without hitting anything. Your phone is the windshield. The host calls the crashes |
 | Meatbrawl | Red against blue and one giant meatball. Shove it into the other team's bowl |
 | Red Carpet | You never stop rolling and you unroll a carpet behind you. Touch a carpet or the wall and you are out. HOP jumps one. Three rounds |
@@ -100,7 +104,8 @@ The eight newest big games (everything except Blob Ops and Inebriated Steering) 
 | B / X | Add / remove a bot in the lobby |
 | V | Pass VIP to the next person in the lobby. The admin PIN changes when you do |
 | P | Show the admin address. The PIN is on the VIP's phone, never on the TV |
-| I | Credits |
+| I | Who made this |
+| K | Shows this list of keys on the TV |
 | H | Hide the room code |
 | C | Calm mode |
 | Space | Pause / resume |
@@ -176,14 +181,44 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `debug/` | One-window test page |
 | `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback |
 | `DESIGN.md` | Design notes and the plan for the next milestones |
-| `REVIEWERS.md`, `REVIEWS.md` | Seven harsh reviewer personas, and the eight review rounds the game was put through. The last three were blind |
+| `SLONE_TODO.md` | The parts only Slone can do (his lines, prompts, recordings, sketches, playtests) and where each goes |
+| `js/slone.js` | The slots for those parts. Empty slots fall back to the built-in lines and stock sounds |
+| `js/credits.js` | Who made what. One list for the TV and the phones |
+| `PLAYTESTS.md` | Notes from real play sessions, and the numbers that changed because of them |
+| `CUTS.md` | What was cut or switched off, and why |
+| `dev/` | Development notes: the AI reviewer personas and their eight review rounds, the anti-slop checklist, the list of banned writing patterns. The reviews are an AI checking an AI's work. They are not playtests |
+| `assets/originals/` | Slone's own pixel art of Zimblort, which the code-drawn Zimblort is based on |
 
 ## How this was made
 
-Slone Early designed and directed the game: the idea, the host, the look, which games exist and how they should feel. The code, the drawings (all of it is drawn by code, there are no image files) and most of the jokes were written by an AI, Claude, working from his direction and playtest notes over many rounds. Every commit says so. The sounds and music are recordings by Kenney, not generated. `REVIEWERS.md` and `REVIEWS.md` hold the harsh reviews the game was put through and what changed because of them.
+Plainly, so nobody has to dig for it:
+
+**Slone Early (a person)**
+
+- The idea, the name, the rules he wanted, and every call on what stays and what goes.
+- The host: Hosto Mosto comes from his own sketch.
+- Zimblort: his own character, from his own pixel art (`assets/originals/`).
+- The look he asked for: thick hand-drawn lines, the blobs, the VCR font, the casino board.
+- Playtest notes after each session. They are what most of the changes came from (`PLAYTESTS.md`).
+- Anything listed under his name in the game's credits screen (voices, the crowd, house prompts) once he has recorded or written it. Those rows only appear when they are true.
+
+**An AI (Claude, by Anthropic)**
+
+- All of the code.
+- All of the drawings. Every picture is drawn by code while the game runs. There are no generated images anywhere in the game or on this page.
+- Most of the words: the built-in host lines, prompts and rule cards. They live in `js/content.js`. Slone's own lines live in `js/slone.js` and are used first.
+- The reviewer write-ups in `dev/`.
+
+Every commit made by the AI says so in its message.
+
+**Kenney (kenney.nl)**
+
+- Every stock sound and all the music: real recordings, public domain, not generated.
+
+**What has not happened yet:** see `PLAYTESTS.md`. Most prices, payouts and odds are first guesses that have not been tuned with a real group.
 
 ## Credits
 
 - [PeerJS](https://github.com/peers/peerjs) (MIT license), in `vendor/`
 - VCR OSD Mono font by Riciery Leal
-- All sound effects, voice lines and music by [Kenney](https://kenney.nl), Creative Commons Zero (public domain). Pack list and license files in `assets/audio/`. To swap a sound, drop an MP3 in `assets/audio/sfx/` and change its name in `js/sounds.js`. **M** on the TV cycles sound: all, no music, mute
+- All sound effects, voice lines and music by [Kenney](https://kenney.nl), Creative Commons Zero (public domain). Pack list and license files in `assets/audio/`. To swap a sound, drop an MP3 in `assets/audio/sfx/` and change its name in `js/sounds.js`. Your own recordings (crowd, host voice, theme) go in `assets/audio/slone/` and are listed in `js/slone.js`. **M** on the TV cycles sound: all, no music, mute

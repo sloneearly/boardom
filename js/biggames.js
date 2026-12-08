@@ -1,7 +1,7 @@
 // BOARDOM big minigames: real-time games that last about a minute.
 // The TV runs the whole game and draws it (tv_big.js). Every phone is a gamepad: one thumb stick and one button.
 // In the ready-up lobby (o.lobby) the game runs with nothing at stake until o.done() says everyone is ready.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12062238';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12081225';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
@@ -43,7 +43,7 @@ const lenOf = (o, real, practice) => (o.lobby ? o.dur || 40000 : o.practice ? pr
 export const BUMP = { CX: 380, CY: 372, R0: 205, R1: 92, RAD: 22, KY: 0.68 };
 const bumper = {
   id: 'bumper', name: 'BUMPER BLOBS', tag: 'BRAWL', color: '#e8553a', min: 2, duel: true, big: true,
-  desc: ['Shove everyone else off the plate.', 'The thumb stick moves you. DASH hits hard.', 'The plate shrinks. Last blob on it wins the round.'],
+  desc: ['Shove everyone else off the plate. It shrinks.', 'The stick moves you. DASH hits hard. Last blob on it wins the round.'],
   async run(d, ps, o) {
     const { CX, CY, R0, R1, RAD } = BUMP, rounds = o.lobby || o.practice ? 1 : 2, roundMs = lenOf(o, 32000, 20000);
     const I = pads(ps, { title: 'BUMPER BLOBS', btn: 'DASH' }, o), P = d.pl = {}, pts = d.pts = zero(ps), life = zero(ps); // life: time on the plate, breaks ties
@@ -86,7 +86,7 @@ const bumper = {
         for (const p of ps) {
           const s = P[p.id]; if (s.out || Math.hypot(s.x - CX, s.y - CY) <= d.R + 4) continue;
           s.out = 0.001; sfx('gulp'); tell(p, { off: 1, msg: o.lobby ? 'SPLASH! Back in a second.' : r < rounds - 1 ? 'SPLASH! Out until the next round.' : 'SPLASH! You are out.', buzz: [80, 40, 120], flash: '#e8553a' });
-          if (!o.lobby) { pts[p.id] += outN++; life[p.id] += now; bench(p, r < rounds - 1 ? 'SPLASH! Heckle them until the next round.' : 'SPLASH! Heckle them.'); quip(one([`${p.name} is in the soup.`, `Goodbye, ${p.name}.`, `${p.name} slid right off.`, `And ${p.name} is garnish.`])); }
+          if (!o.lobby) { pts[p.id] += outN++; life[p.id] += now; bench(p, r < rounds - 1 ? 'SPLASH! Heckle them until the next round.' : 'SPLASH! Heckle them.'); quip(one([`${p.name} is in the soup.`, `${p.name} slid right off.`, `That's ${p.name} off the plate.`])); }
         }
       };
       await tick(roundMs, (dt, el) => {
@@ -111,7 +111,7 @@ const bumper = {
 export const PAINT = { COLS: 29, ROWS: 15, CELL: 30, X0: 40, Y0: 136 };
 const paint = {
   id: 'paint', name: 'PAINT THE SET', tag: 'TURF WAR', color: '#3fb0a8', min: 2, duel: true, big: true,
-  desc: ['Roll around. The floor turns your color.', 'SPLAT paints a big circle and shoves rivals.', 'Grab paint cans. Most floor wins.'],
+  desc: ['Roll around and the floor turns your color. Most floor wins.', 'SPLAT paints a big circle and shoves rivals.'],
   async run(d, ps, o) {
     const { COLS, ROWS, CELL } = PAINT, W = COLS * CELL, H = ROWS * CELL, dur = lenOf(o, 50000, 20000);
     const I = pads(ps, { title: 'PAINT THE SET', btn: 'SPLAT' }, o), P = d.pl = {}, grid = d.grid = new Array(COLS * ROWS).fill(-1);
@@ -170,7 +170,7 @@ export const TRACK = (() => {
 })();
 const derby = {
   id: 'derby', name: 'BLOB DERBY', tag: 'RACE', color: '#f0b429', min: 2, duel: true, big: true,
-  desc: ['Five laps around the lot. First home wins.', 'Point the stick where you want to go. BOOST three times.', 'Stay on the road. Dodge the oil.'],
+  desc: ['Five laps around the lot. First home wins.', 'Point the stick where you want to go. You get three boosts.'],
   async run(d, ps, o) {
     const { N, pts, HW, LAPS } = TRACK, dur = lenOf(o, 80000, 24000);
     const I = pads(ps, { title: 'BLOB DERBY', btn: 'BOOST', stick: 'STEER' }, o), P = d.pl = {};
@@ -224,7 +224,7 @@ const derby = {
   },
 };
 
-// ---------------------------------------------------------------- SOUP'S UP
+// ---------------------------------------------------------------- KITCHEN FLOOD (was Soup's Up)
 // Shelves are in rows, ROW apart. Which shelves a row has depends only on its number, so the TV can draw them too.
 export const FLOOD = { W: 870, ROW: 74, TOP: 6 };
 const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -238,11 +238,11 @@ export function shelves(r, lobby) {
   return out;
 }
 const flood = {
-  id: 'flood', name: "SOUP'S UP", tag: 'SURVIVAL', color: '#f0902a', min: 2, duel: true, big: true,
-  desc: ['The kitchen is filling with soup. Climb.', 'Stick moves left and right. JUMP to the next shelf.', 'Land on a rival to bonk them. Last dry blob wins.'],
+  id: 'flood', name: 'KITCHEN FLOOD', tag: 'SURVIVAL', color: '#f0902a', min: 2, duel: true, big: true,
+  desc: ['The kitchen is flooding. Jump from shelf to shelf to stay dry.', 'Land on a rival to bonk them. Last dry blob wins.'],
   async run(d, ps, o) {
     const { W, ROW } = FLOOD, dur = lenOf(o, 75000, 20000), still = !!o.lobby;
-    const I = pads(ps, { title: "SOUP'S UP", btn: 'JUMP' }, o), P = d.pl = {};
+    const I = pads(ps, { title: 'KITCHEN FLOOD', btn: 'JUMP' }, o), P = d.pl = {};
     d.duration = dur; d.left = dur; d.soup = -110; d.cam = -50; d.lobby = still;
     ps.forEach((p, i) => { P[p.id] = { x: W * (i + 0.5) / ps.length, h: 0, vh: 0, ground: true, out: 0, stun: 0, face: 1, ai: p.bot ? { wait: 0.4 + Math.random(), lag: 0.5 + Math.random() * 0.8, tx: null, air: null } : null }; });
     let now = 0;
@@ -278,7 +278,7 @@ const flood = {
           if (s.vh <= 0) for (let r = Math.floor(s.h / ROW); r >= Math.max(0, Math.ceil(nh / ROW)); r--) { if (shelves(r, still).some(([a, b]) => s.x >= a - 10 && s.x <= b + 10)) { s.h = r * ROW; s.vh = 0; s.ground = true; break; } }
           if (!s.ground) s.h = nh;
         }
-        if (s.h < d.soup - 4) { s.out = now || 1; sfx('gulp'); tell(p, { off: 1, msg: 'SOUPED! You are out.', buzz: [80, 40, 160], flash: '#f0902a' }); if (!still) { bench(p, 'SOUPED! Heckle the dry ones.'); const left = alive.filter((q) => !P[q.id].out).length; quip(left === 2 ? `${p.name} is soup. Two blobs left.` : one([`${p.name} is soup now.`, `${p.name} went for a swim.`, `One less blob. Bye, ${p.name}.`])); } }
+        if (s.h < d.soup - 4) { s.out = now || 1; sfx('gulp'); tell(p, { off: 1, msg: 'SPLASH! You are out.', buzz: [80, 40, 160], flash: '#f0902a' }); if (!still) { bench(p, 'SPLASH! Heckle the dry ones.'); const left = alive.filter((q) => !P[q.id].out).length; quip(left === 2 ? `${p.name} is under. Two blobs left.` : one([`${p.name} went under.`, `${p.name} went for a swim.`, `${p.name} is out. ${left} still dry.`])); } }
       }
       // bonk: land on a rival's head and they get squashed for a moment
       for (const p of alive) for (const q of alive) {

@@ -1,41 +1,51 @@
-// All the jokes, prompts and names live here so they are easy to edit.
-// House rules for text: short, plain, no em-dashes.
+// All the built-in jokes, prompts and names live here so they are easy to edit.
+// These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
+// House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12081225';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
 export const CHARACTERS = [
-  { id: 'gloob',   name: 'Gloob',       color: '#5bb04a', shape: 'round',  eyes: 1, hat: 'leaf' },
-  { id: 'toast',   name: 'Mr. Toast',   color: '#e2a85a', shape: 'square', eyes: 2, hat: 'top' },
-  { id: 'plinky',  name: 'Plinky',      color: '#e86fa8', shape: 'tall',   eyes: 2, hat: 'bow' },
-  { id: 'soupman', name: 'Soup Man',    color: '#d9463b', shape: 'wide',   eyes: 1, hat: 'cone' },
-  { id: 'doux',    name: 'Doux',        color: '#3fb0a8', shape: 'bean',   eyes: 1, hat: 'antenna' },
-  { id: 'wobbles', name: 'Sir Wobbles', color: '#8a5bd1', shape: 'pear',   eyes: 2, hat: 'crown' },
-  { id: 'grub',    name: 'Grub',        color: '#c9b13a', shape: 'wide',   eyes: 2, hat: 'none' },
-  { id: 'blortjr', name: 'Blort Jr.',   color: '#2f4fa8', shape: 'round',  eyes: 1, hat: 'propeller' },
+  // face: eye = how the eyes are drawn (round, tall, sleepy, dot, wide, squint, uneven, big)
+  //       mouth = grin, smirk, teeth, o, flat, fang, wavy, tongue
+  { id: 'gloob',   name: 'Gloob',       color: '#5bb04a', shape: 'round',  eyes: 1, hat: 'leaf',      eye: 'big',    mouth: 'grin' },
+  { id: 'toast',   name: 'Mr. Toast',   color: '#e2a85a', shape: 'square', eyes: 2, hat: 'top',       eye: 'dot',    mouth: 'flat' },
+  { id: 'plinky',  name: 'Plinky',      color: '#e86fa8', shape: 'tall',   eyes: 2, hat: 'bow',       eye: 'tall',   mouth: 'o' },
+  { id: 'soupman', name: 'Soup Man',    color: '#d9463b', shape: 'wide',   eyes: 1, hat: 'cone',      eye: 'sleepy', mouth: 'teeth' },
+  { id: 'doux',    name: 'Doux',        color: '#3fb0a8', shape: 'bean',   eyes: 1, hat: 'antenna',   eye: 'squint', mouth: 'smirk' },
+  { id: 'wobbles', name: 'Sir Wobbles', color: '#8a5bd1', shape: 'pear',   eyes: 2, hat: 'crown',     eye: 'uneven', mouth: 'wavy' },
+  { id: 'grub',    name: 'Grub',        color: '#c9b13a', shape: 'wide',   eyes: 2, hat: 'none',      eye: 'wide',   mouth: 'fang' },
+  { id: 'blortjr', name: 'Blort Jr.',   color: '#2f4fa8', shape: 'round',  eyes: 1, hat: 'propeller', eye: 'round',  mouth: 'tongue' },
 ];
 
-export const BOT_NAMES = ['BOTTHEW', 'ROBOTHY', 'BEEPATHA', 'CLANKSY', 'MS. CHIP', 'DR. BOOP', 'WIRELY', 'GEARALD'];
+// Empty seats are filled by the show's crew. Names from slone.js (friends, pets) go first.
+const CREW_NAMES = ['SEAT FILLER', 'STAGEHAND', 'UNDERSTUDY', 'CAMERA 2', 'BOOM MIC', 'CUE CARD', 'NIGHT SHIFT', 'STUNT DOUBLE'];
+export const BOT_NAMES = [...FRIEND_BOT_NAMES.map((n) => String(n).toUpperCase().slice(0, 12)).filter(Boolean), ...CREW_NAMES];
 
-export const WAIT_LINES = ['Locked in.', 'Sent. Act natural.', 'Answer sent.', 'Got it.', 'Sent. Now stare at your friends.'];
+// Minigames that are switched off unless the host ticks them back on (admin page, minigame list).
+// Each one shares its idea with a game that stayed in. The code is all still here. See CUTS.md for the reasons.
+export const BENCHED = ['mash', 'waiting', 'boxes', 'math', 'trapdoor', 'rigged', 'orderup'];
+
+export const WAIT_LINES = ['Answer sent.', 'Got it.', 'Sent. Watch the TV.'];
 
 // Buttons on the phone while you wait. They pop up over your blob on the TV.
 export const HECKLES = ['BOO!', 'LET\'S GO!', 'RIGGED', 'NICE', 'HURRY UP', 'LOL'];
 
 export const INTRO_LINES = [
-  'Welcome to BOARDOM! I am Hosto Mosto.',
-  'The studio is a casino now. Do not ask.',
+  "Welcome to BOARDOM! I'm Hosto Mosto.",
+  "The studio is a casino now. Don't ask.",
   'Buy Golden Soup. {cost} coins a can. Most soup wins.',
 ];
 
 // The one line on a minigame's how-to card. Show, don't tell: the TV has a picture for the rest.
 export const HOW = {
-  mash: 'MASH!', waiting: 'TAP AT 10 SECONDS', quickdraw: 'TAP WHEN IT SAYS DRAW', boxes: 'PICK A BOX', greed: 'PICK BIG. BUT ALONE.',
-  quip: 'BE FUNNY', janken: 'BEAT THE HOST', math: 'DO MATH. FAST.', swat: 'WHACK ZIMBLORTS. NOT BOMBS.', stools: 'MUSIC STOPS? SIT!',
+  mash: 'MASH!', waiting: 'TAP AT 10 SECONDS', quickdraw: 'TAP WHEN IT SAYS DRAW', boxes: 'ONE BOX HAS A BOMB', greed: 'HIGHEST NUMBER NOBODY ELSE PICKS',
+  quip: 'WRITE AN ANSWER, THEN VOTE', janken: 'BEAT THE HOST', math: 'FASTEST RIGHT ANSWER', swat: 'TAP ZIMBLORTS, SKIP THE BOMBS', stools: 'SIT WHEN THE MUSIC STOPS',
   tug: 'MASH TO PULL', copy: 'COPY THE PATTERN', colors: 'TAP THE INK COLOR', stack: 'TAP TO DROP', hotsoup: 'PASS THE POT',
-  favorite: 'GIVE THE HOST WHAT HE WANTS', trapdoor: 'PICK A SAFE TILE', rigged: 'BET WHERE FEW BET', landing: 'OPEN LATE. NOT TOO LATE.', orderup: 'REMEMBER THE ORDER',
-  steer: 'STEER. TRY.', ops: 'AIM. HIT FIRE.',
-  bumper: 'SHOVE THEM OFF THE PLATE', paint: 'PAINT THE MOST FLOOR', derby: '5 LAPS. STAY ON THE ROAD.', flood: 'CLIMB. STAY DRY.',
-  ball: 'MEATBALL IN THEIR BOWL', cycles: 'DO NOT TOUCH A CARPET', putt: 'AIM. HOLD. LET GO.', heist: 'GRAB CHIPS. DODGE THE LIGHT.',
+  favorite: 'GIVE THE HOST WHAT HE WANTS', trapdoor: 'PICK A SAFE TILE', rigged: 'BET WHERE FEW BET', landing: 'OPEN YOUR CHUTE LATE', orderup: 'REMEMBER THE ORDER',
+  steer: 'GET HOME IN ONE PIECE', ops: 'AIM AND FIRE',
+  bumper: 'SHOVE THEM OFF THE PLATE', paint: 'PAINT THE MOST FLOOR', derby: 'FIVE LAPS', flood: 'CLIMB TO STAY DRY',
+  ball: 'MEATBALL IN THEIR BOWL', cycles: 'DO NOT TOUCH A CARPET', putt: 'HOLD FOR POWER, LET GO', heist: 'GRAB CHIPS, STAY OUT OF THE LIGHT',
 };
 // What each control does in the big games, for the warm-up screen. First word is the picture: stick, drag or btn.
 export const CONTROLS = {
@@ -65,107 +75,107 @@ export const ITEMS = {
 export const ITEM_DROPS = ['double', 'double', 'slow', 'slow', 'peel', 'peel', 'swap', 'glove', 'glove', 'shield', 'shield', 'laundry', 'laundry'];
 
 export const WHEEL = [
-  { label: '+10', text: '{name} wins 10 coins. The wheel is generous.' },
-  { label: '-5', text: '{name} loses 5 coins. The wheel is not your friend.' },
-  { label: 'ITEM', text: '{name} wins an item. Use it for evil.' },
-  { label: '+3 ALL', text: 'Everybody gets 3 coins. {name} gets no thanks.' },
-  { label: 'SWAP $', text: '{name} swaps coins with a random rival. Good luck.' },
-  { label: 'NADA', text: 'Nothing. The wheel is on its lunch break.' },
-  { label: '+20', text: 'JACKPOT! {name} wins 20 coins. I need to sit down.' },
-  { label: 'SOUP?!', text: 'A FREE SOUP for {name}! The wheel has lost its mind.' },
+  { label: '+10', text: '{name} wins 10 coins.' },
+  { label: '-5', text: '{name} loses 5 coins to the house.' },
+  { label: 'ITEM', text: '{name} wins an item.' },
+  { label: '+3 ALL', text: "Everybody gets 3 coins. You're welcome, says {name}." },
+  { label: 'SWAP $', text: '{name} swaps coins with a random rival.' },
+  { label: 'NADA', text: 'Nothing for {name}.' },
+  { label: '+20', text: 'JACKPOT! 20 coins for {name}.' },
+  { label: 'SOUP?!', text: 'A FREE GOLDEN SOUP for {name}! That slice was not supposed to be on there.' },
 ];
 
 export const TURN_LINES = [
-  '{name}. Try to be interesting.',
   'The crowd goes mild for {name}.',
-  'It is {name} time.',
   'Eyes on {name}.',
-  '{name}! No pressure.',
+  "{name}, you're up.",
 ];
+// Turn lines that depend on how the game is going. {n} is a count, {coins} is what they hold.
+export const TURN_STATE = {
+  last: ['{name} has been in last place for {n} turns.', "Still last, {name}. I've checked twice.", '{n} turns at the bottom for {name}. Somebody send a bribe.'],
+  lead: ['Everybody is chasing {name}.', "{name} is in the lead. Don't look down."],
+  broke: ["{name} has no coins. Even the Tax Ghost isn't interested.", '{name} is playing for free at this point.'],
+  rich: ['{name} is sitting on {coins} coins. The Golden Soup is right there.', '{coins} coins and counting, {name}. Spend some.'],
+  dirty: ["{name} is carrying dirty money. Security has the list.", "That isn't all clean, {name}. We can see the board."],
+};
 
-export const BLUE_LINES = ['Blue space. +{n} coins.', 'Blue! Free money.', '+{n} coins. The audience claps politely.'];
-export const RED_LINES = ['Red space. Lose {n} coins. Ouch.', 'Red! The show keeps {n} coins.', 'Red space. Should have rolled better.'];
-export const NO_SOUP_MONEY = ['Cannot afford soup. Tragic.', 'The soup looks at {name}. Then looks away.'];
-export const SOUP_GET = ['{name} got the GOLDEN SOUP!', 'SOUP SECURED.'];
-export const SOUP_SKIP = ['Walked right past the soup. Bold.', 'No to soup? I am concerned.'];
+export const BLUE_LINES = ['Blue space. +{n} coins.', '+{n} coins for landing on blue.'];
+export const RED_LINES = ['Red space. Lose {n} coins.', 'Red. The show keeps {n} coins.'];
+// {n} = how many times running this player has landed on red
+export const RED_AGAIN = ["Red again, {name}. That's {n} in a row.", '{n} reds running for {name}. The floor has it in for you.'];
+export const NO_SOUP_MONEY = ['{name} is short for the Golden Soup.', 'The can stays on the shelf. {name} needs {need} more coins.'];
+export const SOUP_GET = ['{name} got the GOLDEN SOUP!', 'First Golden Soup for {name}!'];
+export const SOUP_GET_MORE = ['A Golden Soup for {name}! That makes {soups}.', "{name} buys another. That's {soups}."];
+export const SOUP_SKIP = ['{name} walked past the Golden Soup with {coins} coins in hand.', 'No sale. {name} keeps the coins.'];
 
+// Open Mic prompts. q is the prompt, bots are answers a bot may give to it.
+// {p} becomes the name of somebody in the room. House prompts in slone.js are used before these.
 export const QUIP_PROMPTS = [
-  'The worst thing to find at the bottom of your soup',
-  'A terrible name for a boat',
-  'What Hosto Mosto keeps under his hat',
-  'The real reason the dinosaurs went extinct',
-  'A bad thing to yell during a wedding',
-  'The secret ingredient in gas station sushi',
-  'A rejected party game minigame',
-  'Why the Intern has not been paid',
-  'A terrible slogan for a funeral home',
-  'What the Tax Man does on his day off',
-  'Something you should never microwave',
-  'A text you do NOT want from your landlord',
-  'The 11th commandment',
-  'The worst thing to hear from your pilot',
-  'A new flavor of soup nobody asked for',
-  'What aliens think a "handshake" is',
-  'The title of the worst self-help book',
-  'A weird thing to put on a resume',
-  'The worst possible name for a cat',
-  'What the ghost in your house wants',
-  'A show Hosto got fired from',
-  'An Olympic sport that should exist',
-  'What really happens in the Bermuda Triangle',
-  'A terrible fortune cookie message',
-  'The worst item to bring to a sword fight',
-  'A crime that should be legal',
-  'The name of Zimblort\'s mixtape',
+  { q: 'What Hosto Mosto keeps under his hat', bots: ['a second, worse hat', 'the last host'] },
+  { q: 'Why the Intern has not been paid', bots: ['paid in time with Hosto', 'the Tax Ghost got there first'] },
+  { q: 'What the Tax Ghost does with all those coins', bots: ['buys more sheets', 'pays its own taxes, badly'] },
+  { q: 'A show Hosto got fired from', bots: ['the weather, for guessing', 'a funeral he tried to host'] },
+  { q: "The name of Zimblort's mixtape", bots: ['Kept the Wallet', 'Deals, Volume 2'] },
+  { q: 'What {p} is really doing on their phone right now', bots: ['losing a bet', 'texting the Tax Ghost'] },
+  { q: 'The real reason {p} keeps landing on red', bots: ['the dice know something', '{p} asked for it'] },
+  { q: "What Security found in {p}'s pockets", bots: ["somebody else's coins", 'a smaller pair of pockets'] },
+  { q: 'A bribe that would actually work on {p}', bots: ['two coins and a compliment', 'being left alone'] },
+  { q: 'What is behind the vault door in this casino', bots: ['another, smaller casino', 'the Intern, still filing'] },
+  { q: 'The one rule in the Back Room', bots: ['no receipts', 'the ghost drinks free'] },
+  { q: 'What Catering Carl puts in the Golden Soup', bots: ['he will not say', "yesterday's Golden Soup"] },
+  { q: 'Why the studio turned into a casino', bots: ['Hosto lost a bet', 'the ratings asked for it'] },
+  { q: 'What {p} would do with a Golden Soup', bots: ['sell it back at a loss', 'put it on the mantel'] },
+  { q: 'The worst prize this show ever gave away', bots: ['a used cue card', 'lunch with Hosto'] },
+  { q: 'What the crowd is really thinking right now', bots: ['is {p} okay', 'when is lunch'] },
+  { q: 'A new house rule that would ruin this game night', bots: ['winner does the dishes', 'phones face down'] },
+  { q: 'What {p} tells people this game is called', bots: ['that phone game', 'my evening, gone'] },
+  { q: 'The Director yells CUT. What went wrong?', bots: ['Hosto read the wrong card', 'a blob left through the wall'] },
+  { q: 'What the lie detector asks when nobody is listening', bots: ['do you like me', 'is that your real hat'] },
 ];
 
 export const EMPTY_QUIP = [
   '[forgot to type anything]',
-  '[was too busy being beautiful]',
-  '[typed nothing, which is honestly a choice]',
+  '[left it blank]',
 ];
+// What a bot writes when a prompt has no answers of its own (house prompts, mostly).
 export const BOT_QUIPS = [
   'the intern wrote this',
-  'soup again',
   'I vote for me',
-  'ask the Tax Man',
   'a second, worse hat',
   'whatever Carl is selling',
   'this answer is a prop',
   'I was told there would be coins',
+  'no comment, on advice of the ghost',
+  'ask me after the show',
 ];
 
-// {win} is the winner's name, {lose} is whoever came last.
-export const MG_NAMED_LINES = [
-  '{win} takes it. {lose}, we need to talk.',
-  '{win} wins. {lose} was also there.',
-  'A star is born. It is {win}. Sorry, {lose}.',
-  '{lose} made {win} look good. Team effort.',
-  '{win}! And in last place, with dignity: {lose}.',
-  'Somebody check {win} for cheating. Nobody check {lose}.',
-  '{win} did that on purpose. {lose} did something.',
-  'Give {win} the coins. Give {lose} a minute.',
-  '{win} first. {lose} last. Everyone else, forgettable.',
-  'I had money on {lose}. Thanks a lot, {win}.',
-  '{lose}, the game started a while ago. {win} noticed.',
-  'Clip that, {win}. Delete that, {lose}.',
-];
-export const MG_RESULT_LINES = ['What a performance. From some of you.', 'I have seen enough.', 'The crowd goes wild.', 'Coins for the winners. Looks for the rest.', 'That happened. Pay them.', 'Somebody practiced.', ''];
-export const SOUP_LINES = ['GOLDEN SOUP! {cost} coins.', 'Soup for sale. {cost} coins.', 'There it is. The can. {cost} coins.', 'Golden Soup, right here. {cost} coins.'];
-export const SOUP_MOVED = ['The soup moved. Something cold took its spot.', 'New soup, new spot. The Tax Ghost took the old one.', 'The can is gone. The ghost moved in.', 'Soup is somewhere else now. Mind the ghost.'];
-export const GOLD_LINES = ['Gold space! +{n} coins. The view is nice up here.', 'Gold space. +{n} coins. Do not get used to it.', '+{n} coins. High rollers only.', 'Gold! +{n} coins. Security is watching.'];
-export const CANNON_LINES = ['Prop Cannon. 5 coins a ride.', 'The cannon is loaded. 5 coins.', '5 coins to skip the walk.', 'Cannon? It is mostly safe. 5 coins.'];
+// After a minigame the host says what happened. game.js picks a line that fits (a streak, a comeback,
+// a close finish) and falls back to these. {win} won, {lose} came last, {wl} and {sl} are the top two scores.
+export const MG_FACTS = {
+  streak: ["That's {n} in a row for {win}.", '{win} again. {n} straight.', '{n} wins running. Somebody stop {win}.'],
+  first: ['First win of the night for {win}.', '{win} is on the board at last.'],
+  fromLast: ['{win} is last on the board and first in that.', 'Bottom of the standings, top of that game. {win}.'],
+  loseRun: ['{lose} has come last {n} times running.', "That's {n} last places in a row for {lose}. We're keeping count."],
+  scores: ['{win}: {wl}. {second}: {sl}.', '{wl} for {win}. Next best was {second} with {sl}.'],
+  tie: ['{names} split it.', 'A tie at the top: {names}.'],
+  named: ['{win} wins. {lose} was also there.', '{lose}, the game started a while ago.', 'Somebody check {win} for cheating.', 'I had money on {lose}.'],
+  plain: ['Pay them.', "I've seen enough.", ''],
+  none: ['Nobody wins that one.', 'No winner. The coins stay with the house.'],
+};
+export const SOUP_LINES = ['GOLDEN SOUP! {cost} coins.', '{name} has reached a Golden Soup. {cost} coins.'];
+export const SOUP_MOVED = ['A new Golden Soup is out. The Tax Ghost took the old spot.', 'The can is gone. The ghost moved in.'];
+export const GOLD_LINES = ['Gold space! +{n} coins.', '+{n} coins on gold. Security is watching.'];
+export const CANNON_LINES = ['Prop Cannon. 5 coins a ride.', '5 coins to skip the walk.'];
 
 // Hosto's Favorite: a hint, and the one thing he wants to see.
 export const HOST_HINTS = [
-  ['I have a headache. Nobody move.', 'DO NOTHING'], ['I am off to lunch. Say goodbye.', 'WAVE'], ['I was just crowned King of Daytime TV.', 'BOW'], ['The band is playing my song.', 'DANCE'],
-  ['I want to be left alone.', 'DO NOTHING'], ['I cannot see you back there. Get my attention.', 'WAVE'], ['Show some respect.', 'BOW'], ['I am bored. Move those feet.', 'DANCE'],
-  ['I am taking a nap. Shhh.', 'DO NOTHING'], ['I spotted you across the casino floor.', 'WAVE'], ['Curtain call. The show is over.', 'BOW'], ['Somebody put a coin in the jukebox.', 'DANCE'],
+  ['I have a headache. Nobody move.', 'DO NOTHING'], ["I'm off to lunch. Say goodbye.", 'WAVE'], ['I was just crowned King of Daytime TV.', 'BOW'], ['The band is playing my song.', 'DANCE'],
+  ['I want to be left alone.', 'DO NOTHING'], ["I can't see you back there. Get my attention.", 'WAVE'], ['Show some respect.', 'BOW'], ["I'm bored. Move those feet.", 'DANCE'],
+  ["I'm taking a nap. Shhh.", 'DO NOTHING'], ['I spotted you across the casino floor.', 'WAVE'], ['Curtain call. The show is over.', 'BOW'], ['Somebody put a coin in the jukebox.', 'DANCE'],
 ];
-export const MACHINE_LINES = ['The machine believes {name}. The machine is wrong. That money is clean now.', '{name} beat the machine. The money walks.', 'Not a twitch from {name}. The dirt washes off.', 'The needle likes {name}. Case closed, money clean.'];
-export const INTERN_LINES = ['The Intern has a free item. Which one?', 'Free item from the Intern. Do not ask where it came from.', 'The Intern is handing something out.', 'One free item. The Intern insists.'];
-export const LUCKY_LINES = ['LUCKY BOX! Hit it when the bar is full.', 'A lucky box. Full bar pays best.', 'LUCKY BOX! Timing is everything.', 'Box time. Wait for the full bar.'];
-// What the phone says after you answered something.
+export const MACHINE_LINES = ['The machine believes {name}. The machine is wrong. That money is clean now.', '{name} beat the machine. The money walks.', 'Not a twitch from {name}. That money is clean now.'];
+export const INTERN_LINES = ['The Intern has a free item for {name}.', "Free item from the Intern. Don't ask where it came from."];
+export const LUCKY_LINES = ['LUCKY BOX! Hit it when the bar is full.', 'A lucky box for {name}. Full bar pays best.'];
 // The Tax Ghost. It says very little.
 export const GHOST_LINES = ['{name}. You owe. {n} coins.', '{n} coins, {name}. For the ledger.', 'I have always been here, {name}. {n} coins.', 'Receipts, {name}. {n} coins.', 'Everyone pays. Today, {name}. {n} coins.', '{name}. {n} coins. Do not run.'];
 // Security's lie detector reads these out. One for a clean player, three for a dirty one.
@@ -174,3 +184,22 @@ export const SECURITY_QS = ['Is this your money?', 'Did you bet on yourself?', '
 export const BRIBE_NOTES = ['No reason.', 'Leave me alone.', 'You know what to do.', 'Go duel someone else.', 'Bet on me.', 'We are even.'];
 // Every accessory a blob can wear. Picked in the lobby.
 export const HATS = ['none', 'top', 'bow', 'cone', 'leaf', 'antenna', 'crown', 'propeller'];
+
+// Catering Carl runs the shop. He calls everybody hon and has no patience.
+export const CARL = {
+  open: ["What'll it be, hon?", "Shop's open. Don't touch the display.", 'Buying or loitering, hon?', "I've got three things and no patience."],
+  sold: ['{item}. No refunds, hon.', "Sold. Don't tell me what you do with it."],
+  no: ['Then keep walking, hon.', 'Window shoppers. Every night.'],
+  broke: ["You can't afford that, hon."],
+};
+// Zimblort sells deals in the middle of the floor. He whispers, and he talks about himself by name.
+export const ZIM = {
+  open: ['Psst. Wanna make a deal?', 'Psst. Over here. Zimblort has offers.', 'Psst. You look like you need a shortcut.'],
+  flip: ['Heads, you win. Tails, Zimblort wins.'],
+  heads: ['Heads. Take your 15 and go.'],
+  tails: ['Tails. Zimblort thanks you for the 10.'],
+  rob: ['Got {take} coins off {rich}. Kept the wallet.'],
+  safe: ['Four coins. Safe. Zimblort is bored of you.'],
+};
+// What a drunk driver can hit in Inebriated Steering. Slone's local landmarks (slone.js) are mixed in.
+export const CRASHES = [...HOUSE_CRASHES, 'a mailbox', 'a hydrant', 'a hot dog cart', 'a parked hearse', 'a mime', 'a very slow pigeon', 'the same cone twice', 'a wedding'];

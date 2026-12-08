@@ -1,6 +1,6 @@
 // BOARDOM admin page. Connects to the TV like a phone does, but with the admin PIN,
 // and can fix things while the game is running.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12062238';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12081225';
 
 const $ = (id) => document.getElementById(id);
 let link = null, st = null, authed = false;
