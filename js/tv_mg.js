@@ -1,11 +1,11 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12062238';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12062238';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12062238';
-import { BIGDRAW } from './tv_big.js?v=12062238';
-import * as OPS from './ops.js?v=12062238';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12062238';
+import { gnow, SPEED } from './game.js?v=12081225';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12081225';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12081225';
+import { BIGDRAW } from './tv_big.js?v=12081225';
+import * as OPS from './ops.js?v=12081225';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12081225';
 
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
 // The players taking part (everyone, or just the two in a duel).
@@ -96,7 +96,7 @@ export function drawMg() {
     const el = d.start != null ? (gnow() - d.start) / SPEED : 0;
     const hidden = el > d.hideAfter && !d.revealed;
     wobText(d.revealed ? ((d.target || 10000) / 1000).toFixed(2) : hidden ? '?.??' : (el / 1000).toFixed(2), 475, 215, 110, hidden ? '#8a5bd1' : '#3f7fd1', 10);
-    txt(hidden ? '...' : d.revealed ? '' : 'Memorize the rhythm...', 475, 310, 20, INK, 'center');
+    txt(hidden ? '...' : d.revealed ? '' : 'Keep counting. The clock is about to hide.', 475, 310, 20, INK, 'center');
     ps.forEach((p, i) => {
       const x = cx(i); const st = d.stops && d.stops[p.id];
       if (st != null) txt(d.revealed ? (st / 1000).toFixed(2) + 's' : 'STOPPED', x, 400, d.revealed ? (n > 6 ? 19 : 24) : 15, d.revealed ? (Math.abs(st - (d.target || 10000)) < 500 ? '#2faa4a' : '#d9463b') : '#8e4a24', 'center');
@@ -298,7 +298,7 @@ export function drawMg() {
       const a = (i / n) * Math.PI * 2 - Math.PI / 2, x = 475 + Math.cos(a) * 330, y = 372 + Math.sin(a) * 128;
       const out = d.out && d.out[p.id] != null, hold = d.holder === p.id && !d.boom;
       drawBlob(x, y, 44, p.char, { alpha: out ? 0.35 : 1, mood: out ? 'sad' : '', hop: hold });
-      txtFit(out ? 'SOUPED' : p.name, x, y + 16, 150, 14, out ? '#d9463b' : INK, 'center');
+      txtFit(out ? 'OUT' : p.name, x, y + 16, 150, 14, out ? '#d9463b' : INK, 'center');
       if (d.holder === p.id) {
         const sh = (d.heat || 0) * 5, jx = (hash(i, boil()) - 0.5) * sh * 2, jy = (hash(i + 9, boil()) - 0.5) * sh * 2;
         const py = y - 78 + jy - (hold ? Math.abs(Math.sin(t * 7)) * 8 : 0);
@@ -312,7 +312,7 @@ export function drawMg() {
     const picked = Object.keys(d.acts || {}).length;
     drawHosto(150, 250, 62, !!d.rule && !d.winners);
     if (d.rule) { txt(`HINT ${d.round || 1} / ${d.rounds || 3}`, 560, 150, 18, '#8e4a24', 'center'); txtMid('"' + d.rule + '"', 560, 232, 600, 28, 4, INK, 'center'); if (d.want) wobText(d.want + '!', 560, 330, 50, '#2faa4a', 8); }
-    else { wobText(picked >= n ? 'HMMMM...' : 'IMPRESS ME', 560, 220, 70, '#8a5bd1', 9); txt(picked >= n ? 'The host is deciding. Unfairly.' : `Answers in: ${picked} / ${n}`, 560, 300, 20, INK, 'center'); }
+    else { wobText(picked >= n ? 'HMMMM...' : 'IMPRESS ME', 560, 220, 70, '#8a5bd1', 9); txt(picked >= n ? 'The host is deciding.' : `Answers in: ${picked} / ${n}`, 560, 300, 20, INK, 'center'); }
     ps.forEach((p, i) => {
       const x = cx(i), act = (d.acts || {})[p.id], win = d.winners && d.winners.includes(p.id);
       if (d.winners) lab(win ? 'FAVORITE!' : 'meh', x, 396, win ? '#2faa4a' : '#8e4a24', 16);

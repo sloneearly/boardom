@@ -1,7 +1,7 @@
 // BOARDOM TV "juice": screen shake, particles, flashes, banners, the stage curtain and the dice.
 // Nothing in here changes the rules. It only makes things that happen feel like they happened.
-import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12062238';
-import { play } from './audio.js?v=12062238';
+import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12081225';
+import { play } from './audio.js?v=12081225';
 
 export const opts = { shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), calm: false };
 export const ease = {
@@ -164,6 +164,11 @@ export const diceBusy = () => !!die;
 // The host stopped the show (skip, redo, undo): whatever was mid-air on the TV goes away with it.
 export function clear() { die = null; ban = null; }
 export function noDie() { die = null; } // an overlay is up: the dice have been read
+// A minigame set has taken over the screen. Anything that belongs to the board (a board-width banner,
+// dice in the air) goes away with the board, so it is never drawn across a set on a slow TV.
+export function boardGone() { die = null; if (ban && !ban.full) ban = null; }
+// The results table is up: the FINISH banner must not sit across it.
+export function dropBanner() { ban = null; }
 
 // ---------------------------------------------------------------- little springs and counters
 const bumps = {};

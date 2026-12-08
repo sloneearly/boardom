@@ -1,8 +1,12 @@
 @font-face { font-family: 'VCR'; src: url('../assets/vcr.ttf'); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
-body { font-family: VCR, monospace; background: linear-gradient(#2a1b52, #5b2d86 75%, #7a3a9a); color: #2a160c; display: flex; flex-direction: column; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; overflow: hidden; }
-#hdr { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #fbe8c8; border-bottom: 4px solid #2a160c; min-height: 54px; }
+/* The phone is a prop from the show, not a web form. Each kind of screen sits on a material from the casino:
+   green felt for the table, a red curtain for the way in, dark wood for the Back Room, black rubber for a gamepad.
+   --me is the player's own blob color. It trims the name card so every phone looks like its owner's. */
+:root { --me: #f0c22a; --felt: #1f5b45; --felt-dark: #174836; --brass: #c9a24a; --wood: #2b1a12; --curtain: #7a1823; }
+body { font-family: VCR, monospace; background-color: var(--felt); background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.05) 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 9px); color: #2a160c; display: flex; flex-direction: column; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; overflow: hidden; }
+#hdr { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #fbe8c8; border-bottom: 4px solid #2a160c; box-shadow: inset 0 -5px 0 var(--me); min-height: 54px; } /* the band along the bottom of the name card is the player's own color */
 #hdr .dot { width: 30px; height: 30px; border-radius: 50% 48% 52% 46%; border: 3px solid #2a160c; position: relative; flex: none; }
 #hdr .dot::after { content: ''; position: absolute; left: 8px; top: 6px; width: 9px; height: 9px; background: #fff; border-radius: 50%; border: 2px solid #2a160c; }
 #hdr .name { font-size: 18px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -14,7 +18,7 @@ body { font-family: VCR, monospace; background: linear-gradient(#2a1b52, #5b2d86
 #main > :last-child { margin-bottom: auto; }
 h1 { font-size: 44px; text-align: center; margin: 0; color: #fff4d6; text-shadow: 3px 3px 0 #2a160c, -2px -2px 0 #2a160c, 2px -2px 0 #2a160c, -2px 2px 0 #2a160c; letter-spacing: 2px; }
 h2 { font-size: 22px; text-align: center; margin: 0; color: #fff4d6; text-shadow: 2px 2px 0 #2a160c; overflow-wrap: anywhere; }
-p { font-size: 17px; text-align: center; margin: 0; line-height: 1.3; color: #f1e6ff; overflow-wrap: anywhere; }
+p { font-size: 17px; text-align: center; margin: 0; line-height: 1.3; color: #f3ead2; overflow-wrap: anywhere; }
 p.err { color: #ffb0a0; }
 .btn { font-family: VCR, monospace; font-size: 22px; padding: 16px 10px; border: 4px solid #2a160c; border-radius: 14px 18px 12px 16px; background: #fff4d6; color: #2a160c; box-shadow: 0 6px 0 #2a160c; cursor: pointer; overflow-wrap: anywhere; flex: none; margin-bottom: 6px; }
 .btn { transition: transform .07s cubic-bezier(.3,1.6,.5,1), box-shadow .07s, filter .1s; }
@@ -40,7 +44,7 @@ textarea { font-family: VCR, monospace; font-size: 21px; padding: 12px; border: 
 .char.taken { opacity: .3; }
 .whack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 #main > .whack { max-width: 420px; }
-.hole { aspect-ratio: 1; background: #cdb8ee; border: 4px solid #2a160c; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #ff5a4a; }
+.hole { aspect-ratio: 1; background: #143a2c; border: 4px solid #2a160c; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #ff5a4a; }
 .hole img { width: 78%; image-rendering: pixelated; pointer-events: none; }
 .hole.bomb { background: #d9463b; color: #fff; font-size: 19px; }
 .big-num { font-size: 64px; text-align: center; color: #fff4d6; text-shadow: 3px 3px 0 #2a160c; }
@@ -48,15 +52,15 @@ textarea { font-family: VCR, monospace; font-size: 21px; padding: 12px; border: 
 .small { font-size: 14px; opacity: .85; }
 #banner { position: fixed; bottom: 0; left: 0; right: 0; background: #d9463b; color: #fff; text-align: center; padding: 8px; font-size: 15px; display: none; z-index: 5; }
 #paused { position: fixed; inset: 0; background: rgba(20,8,30,.88); color: #fff4d6; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; z-index: 4; font-size: 40px; text-align: center; }
-#paused small { font-size: 16px; color: #e6d6ff; }
+#paused small { font-size: 16px; color: #f3ead2; }
 .pads { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .pad { aspect-ratio: 1.25; border: 5px solid #2a160c; border-radius: 22px 26px 20px 24px; box-shadow: 0 7px 0 #2a160c; opacity: .82; }
 .pad.lit, .pad:active { opacity: 1; transform: translateY(5px); box-shadow: 0 2px 0 #2a160c; filter: brightness(1.35); }
 .stackcv { border: 4px solid #2a160c; border-radius: 12px; touch-action: none; display: block; }
 #main > .stackcv { width: auto; max-width: 100%; }
 /* feedback */
-@keyframes in { from { transform: translateY(14px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
-#main > * { animation: in .22s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes in { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+#main > * { animation: in .18s ease-out both; } /* things arrive and stop. The bounce is kept for buttons you press */
 #main > :nth-child(2) { animation-delay: .04s; } #main > :nth-child(3) { animation-delay: .08s; } #main > :nth-child(4) { animation-delay: .12s; }
 #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 3; }
 @keyframes flash { from { opacity: .55; } to { opacity: 0; } }
@@ -106,13 +110,13 @@ input.shout { font-size: 20px; padding: 9px; text-align: left; }
 #offer .row { display: flex; gap: 10px; margin-top: 8px; }
 #offer button { flex: 1; font-family: VCR, monospace; font-size: 17px; border: 3px solid #2a160c; border-radius: 10px; padding: 10px 6px; background: #fff4d6; color: #2a160c; }
 #offer button.yes { background: #5bb04a; color: #fff; }
-#toast { position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 5; background: #2a160c; color: #fff4d6; border: 3px solid #cdb8ee; border-radius: 12px; padding: 10px 12px; font-size: 15px; text-align: center; line-height: 1.25; pointer-events: none; }
+#toast { position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 5; background: #2a160c; color: #fff4d6; border: 3px solid var(--brass); border-radius: 12px; padding: 10px 12px; font-size: 15px; text-align: center; line-height: 1.25; pointer-events: none; }
 #toast.good { border-color: #5bb04a; }
 /* the back room */
-#deals { position: fixed; left: 0; right: 0; top: 62px; bottom: 0; z-index: 3; background: #1c1030; flex-direction: column; gap: 10px; padding: 14px 16px 22px; overflow-y: auto; }
+#deals { position: fixed; left: 0; right: 0; top: 62px; bottom: 0; z-index: 3; background-color: var(--wood); background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 3px, transparent 3px 46px); border-top: 5px solid var(--brass); flex-direction: column; gap: 10px; padding: 14px 16px 22px; overflow-y: auto; }
 #deals > * { width: 100%; max-width: 520px; align-self: center; flex: none; }
 #deals h2 { color: #ffe08a; }
-#deals p { color: #cdb8ee; font-size: 14px; }
+#deals p { color: #e6d2a8; font-size: 14px; }
 #deals p.mine { color: #ff9a8a; }
 #deals .btn { font-size: 19px; padding: 13px 10px; text-align: left; }
 #deals .btn small { display: block; font-size: 13px; color: #8e4a24; margin-top: 3px; }
@@ -137,3 +141,18 @@ input.shout { font-size: 20px; padding: 9px; text-align: left; }
 
 #hdr .statbox { min-width: 104px; text-align: right; }
 #dirty { font-size: 14px !important; font-weight: bold; }
+
+/* ---- materials, by screen (phone.js puts the screen's name on <body data-screen>) ---- */
+body[data-screen=join], body[data-screen=connecting] { background-color: var(--curtain); background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.2) 0 5px, transparent 5px 38px, rgba(255,255,255,.05) 38px 41px, transparent 41px 64px); }
+body[data-screen=bet] { background-color: var(--felt-dark); }
+body[data-screen=bet] #main { outline: 3px dashed rgba(243,234,210,.35); outline-offset: -7px; } /* the betting box painted on the felt. An outline, so it takes no room */
+body[data-screen=gp], body[data-screen=ops], body[data-screen=steer] { background-color: #1b1b22; background-image: none; }
+body[data-screen=timing] { background-color: #23262e; background-image: none; }
+body[data-screen=text] { background-color: #2a2420; background-image: none; } /* a dark comedy club for Open Mic */
+/* who made this */
+.who { font-family: VCR, monospace; font-size: 13px; color: #f3ead2; background: none; border: 0; border-bottom: 2px solid rgba(243,234,210,.5); padding: 10px 4px 2px; margin: 0 auto; width: auto !important; min-height: 44px; opacity: .85; flex: none; }
+#credits { position: fixed; inset: 0; z-index: 8; background: #fffaf0; color: #2a160c; overflow-y: auto; padding: 18px 18px 26px; display: none; flex-direction: column; gap: 10px; }
+#credits h2 { color: #d9463b; text-shadow: none; font-size: 24px; }
+#credits h3 { font-size: 12px; color: #8a5bd1; margin: 8px 0 0; font-weight: normal; }
+#credits p { color: #2a160c; text-align: left; font-size: 15px; }
+#credits > * { width: 100%; max-width: 520px; align-self: center; flex: none; }

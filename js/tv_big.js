@@ -1,7 +1,7 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12062238';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12062238';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12081225';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12081225';
 
 const colorOf = (p) => charById(p.char).color;
 
@@ -42,7 +42,7 @@ function drawBumper(d, ps) {
     txtFit(r.p.name, 750, y, 118, 16, out ? '#9a7a60' : INK);
     if (!d.lobby) txt(String(r.v), 906, y, 22, '#d9463b', 'right');
   });
-  if (d.msg) wobText(d.msg, CX, CY - 30, 50, '#d9463b', 9, 3, 620);
+  if (d.msg) wobText(d.msg, CX, 148, 38, '#d9463b', 9, 3, 620); // above the plate, under the timer: not across the blobs, not on the title
 }
 
 // ---------------------------------------------------------------- PAINT THE SET: the floor is a grid of tiles
@@ -176,5 +176,5 @@ function drawFlood(d, ps) {
   txt(d.lobby ? 'WARM UP' : `DRY: ${dry}   UP: ${Math.round(lead / ROW)}`, X0 + 117, Y0 + 30, 17, INK, 'center');
 }
 
-import { BIGDRAW2 } from './tv_big2.js?v=12062238';
+import { BIGDRAW2 } from './tv_big2.js?v=12081225';
 export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2 };

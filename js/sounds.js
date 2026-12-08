@@ -1,5 +1,7 @@
 // Every sound in the game, and which file it plays. All files are in assets/audio and come from
 // Kenney's free CC0 packs (see assets/audio/CREDITS.md). To swap a sound, change its file names here.
+// Slone's own recordings (the crowd, Hosto's voice, a theme) are listed in slone.js and take over the
+// slots named in OWN below as soon as they exist. Stock impact sounds get a little random pitch (r) so no two hits sound stamped.
 //   f: files (one is picked at random)   v: volume   r: [low, high] playback speed   also: [[other sound, delay in seconds]]
 export const AUDIO_BASE = new URL('../assets/audio/', import.meta.url).href;
 const seq = (name, a, b) => Array.from({ length: b - a + 1 }, (_, i) => name + String(a + i).padStart(3, '0'));
@@ -7,10 +9,10 @@ const seq = (name, a, b) => Array.from({ length: b - a + 1 }, (_, i) => name + S
 export const SFX = {
   // menus and choices: rising = yes, falling = no, dull = denied
   join: { f: ['confirmation_001'], v: 0.7 },
-  pick: { f: ['select_001', 'select_002', 'select_003'], v: 0.6 },
+  pick: { f: ['select_001', 'select_002', 'select_003'], v: 0.6, r: [0.94, 1.06] },
   back: { f: ['back_001'], v: 0.6 },
   denied: { f: ['error_004'], v: 0.6 },
-  pop: { f: ['drop_001', 'drop_002', 'drop_003', 'drop_004'], v: 0.6 },
+  pop: { f: ['drop_001', 'drop_002', 'drop_003', 'drop_004'], v: 0.6, r: [0.94, 1.06] },
   heckle: { f: ['pluck_001'], v: 0.5 },
   count: { f: ['tick_001'], v: 0.22, r: [1.3, 1.5] },
   tick: { f: ['tick_002'], v: 0.7 },
@@ -23,11 +25,11 @@ export const SFX = {
   dice: { f: ['confirmation_002'], v: 0.55 },
   step: { f: seq('footstep_wood_', 0, 4), v: 0.4, r: [0.9, 1.15] },
   hop: { f: ['phasejump1', 'phasejump2'], v: 0.3 },
-  land: { f: seq('impactsoft_medium_', 0, 2), v: 0.9 },
+  land: { f: seq('impactsoft_medium_', 0, 2), v: 0.9, r: [0.94, 1.06] },
   coin: { f: ['chips-collide-1', 'chips-collide-2', 'chips-stack-1'], v: 0.9, also: [['coins', 0.05]] },
   coins: { f: ['handlecoins2'], v: 0.5 },
   bad: { f: ['jingles-pizzicato_14'], v: 0.7, also: [['thud', 0]] },
-  thud: { f: ['impactpunch_medium_000', 'impactpunch_medium_001'], v: 0.7 },
+  thud: { f: ['impactpunch_medium_000', 'impactpunch_medium_001'], v: 0.7, r: [0.94, 1.06] },
   sad: { f: ['jingles-steel_10'], v: 0.8 },
   soup: { f: ['jingles-retro_11'], v: 0.9, also: [['sparkle', 0.1], ['coins', 0.3]] },
   sparkle: { f: ['powerup7', 'powerup2'], v: 0.35 },
@@ -40,14 +42,14 @@ export const SFX = {
   ghostb: { f: ['bong_001'], v: 0.9, r: [0.28, 0.3] },
   ghostc: { f: ['question_004'], v: 0.5, r: [0.3, 0.34] },
   haunt: { f: ['woosh7'], v: 0.45, r: [0.4, 0.5] },
-  bomb: { f: seq('explosioncrunch_', 0, 2), v: 1 },
+  bomb: { f: seq('explosioncrunch_', 0, 2), v: 1, r: [0.94, 1.06] },
   // show business
-  whoosh: { f: ['woosh2', 'woosh3', 'woosh8'], v: 0.7 },
-  swish: { f: ['woosh1', 'woosh4', 'woosh5', 'woosh6'], v: 0.6 },
+  whoosh: { f: ['woosh2', 'woosh3', 'woosh8'], v: 0.7, r: [0.94, 1.06] },
+  swish: { f: ['woosh1', 'woosh4', 'woosh5', 'woosh6'], v: 0.6, r: [0.94, 1.06] },
   curtain: { f: ['cloth1'], v: 1, also: [['cloth', 0.15], ['longwoosh', 0]] },
-  cloth: { f: ['cloth2', 'cloth3', 'cloth4'], v: 0.9 },
+  cloth: { f: ['cloth2', 'cloth3', 'cloth4'], v: 0.9, r: [0.94, 1.06] },
   longwoosh: { f: ['woosh7'], v: 0.5 },
-  slam: { f: seq('impactpunch_heavy_', 0, 2), v: 1, also: [['plate', 0]] },
+  slam: { f: seq('impactpunch_heavy_', 0, 2), v: 1, r: [0.94, 1.06], also: [['plate', 0]] },
   plate: { f: ['impactplate_heavy_000'], v: 0.45 },
   roll: { f: seq('impactgeneric_light_', 0, 4), v: 0.5, r: [0.9, 1.1] },
   bell: { f: ['impactbell_heavy_000'], v: 0.5 },
@@ -63,7 +65,7 @@ export const SFX = {
   say_tie: { f: ['vo_its_a_tie'], v: 1 }, say_final: { f: ['vo_final_round'], v: 1 }, say_ready: { f: ['vo_ready'], v: 1 },
   // minigames
   draw: { f: ['laserretro_000'], v: 0.8, also: [['smash', 0]] },
-  smash: { f: ['impactglass_heavy_000'], v: 0.7 },
+  smash: { f: ['impactglass_heavy_000'], v: 0.7, r: [0.94, 1.06] },
   note: { f: ['glass_001', 'glass_002', 'glass_003', 'glass_004', 'glass_005'], v: 0.5 },
   pad0: { f: ['bong_001'], v: 0.8, r: [0.75, 0.75] }, pad1: { f: ['bong_001'], v: 0.8, r: [0.94, 0.94] }, pad2: { f: ['bong_001'], v: 0.8, r: [1.12, 1.12] }, pad3: { f: ['bong_001'], v: 0.8, r: [1.41, 1.41] },
   honk: { f: ['twotone1'], v: 0.45 },
@@ -71,10 +73,11 @@ export const SFX = {
   gulp: { f: ['drip1', 'drip2', 'drip3'], v: 1 },
   // Blob Ops
   shoot: { f: seq('lasersmall_', 0, 2), v: 0.4, r: [0.9, 1.1] },
-  hit: { f: ['impactpunch_medium_000', 'impactpunch_medium_001'], v: 0.6 },
+  hit: { f: ['impactpunch_medium_000', 'impactpunch_medium_001'], v: 0.6, r: [0.94, 1.06] },
   frag: { f: ['explosioncrunch_004'], v: 0.6 },
-  opsstart: { f: ['vof_deathmatch'], v: 1 },
-  multi: { f: ['vof_multi_kill'], v: 1 },
+  // Blob Ops used to open with a fighting-game announcer ("DEATHMATCH", "MULTI KILL"). Wrong show. It is a bell and a zap now.
+  opsstart: { f: ['impactbell_heavy_001'], v: 0.8, also: [['zap', 0.12]] },
+  multi: { f: ['powerup7'], v: 0.6, also: [['sparkle', 0.1]] },
   respawn: { f: ['phaserup1'], v: 0.35 },
   // the crowd is built from many tiny claps
   clap: { f: [...seq('impactgeneric_light_', 0, 4), ...seq('footstep_concrete_', 0, 2)], v: 0.22, r: [0.8, 1.5] },
@@ -103,4 +106,13 @@ export const PHONE = {
   tap: 'click1', ok: 'confirmation_001', no: 'error_003', turn: 'jingles-retro_02', rattle: 'dice-shake-2', land: 'die-throw-1',
   coin: 'handlecoins2', lose: 'error_006', shout: 'pluck_001', shoot: 'lasersmall_001', hurt: 'impactpunch_medium_000', frag: 'powerup2',
   crash: 'explosioncrunch_003', respawn: 'phaserup1', youwin: 'vo_you_win', youlose: 'vo_you_lose',
+};
+
+// Which of Slone's recording slots (slone.js, RECORDINGS) replaces which stock sound.
+// A slot with no files changes nothing. The bells and ticks that go with a sound still play.
+export const OWN = {
+  sfx: { n3: 'hosto_3', n2: 'hosto_2', n1: 'hosto_1', go: 'hosto_go', whistle: 'hosto_time', say_winner: 'hosto_winner', say_congrats: 'hosto_congrats', laugh: 'crowd_laugh' },
+  add: { mgstart: 'hosto_minigame' },                 // played on top of the stock sound, not in place of it
+  crowd: { cheer: 'crowd_cheer', clap: 'crowd_clap', aww: 'crowd_aww', gasp: 'crowd_gasp', laugh: 'crowd_laugh' },
+  music: { lobby: 'theme_lobby', end: 'theme_end' },
 };

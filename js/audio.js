@@ -4,7 +4,8 @@
 //   blip(who, ch)     talking noises: a short sample per letter, a different voice per character
 //   music(track)      looping background music with a short crossfade
 //   crowd(kind)       clap, cheer, aww, gasp, laugh
-import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC } from './sounds.js?v=12062238';
+import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, OWN } from './sounds.js?v=12081225';
+import { RECORDINGS } from './slone.js?v=12081225';
 
 let AC = null, master = null, bus = {};
 const buf = {};            // file name -> decoded sound
@@ -16,6 +17,20 @@ function load(dir, name) {
   const key = dir + '/' + name;
   if (!loading[key]) loading[key] = fetch(AUDIO_BASE + key + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then(decode).then((b) => (buf[key] = b)).catch(() => null);
   return loading[key];
+}
+// Slone's own recordings: files in assets/audio/slone/, listed by slot in slone.js. Loaded like any other sound.
+// ownBuf(slot) hands back one take at random, or null when the slot is empty or the file would not load.
+const ownFiles = (slot) => (Array.isArray(RECORDINGS[slot]) ? RECORDINGS[slot] : []).filter((f) => typeof f === 'string' && f.trim());
+function loadOwn(file) {
+  const key = 'slone/' + file;
+  if (!loading[key]) loading[key] = fetch(AUDIO_BASE + key).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then(decode).then((b) => (buf[key] = b)).catch(() => { console.warn('BOARDOM: could not load your recording assets/audio/' + key); return null; });
+  return loading[key];
+}
+function ownBuf(slot) { const got = ownFiles(slot).map((f) => buf['slone/' + f]).filter(Boolean); return got.length ? pickOf(got) : null; }
+function fireBuf(b, o = {}) {
+  if (!AC || !b) return;
+  const s = AC.createBufferSource(), g = AC.createGain(), t0 = AC.currentTime + (o.delay || 0);
+  s.buffer = b; g.gain.setValueAtTime(o.vol == null ? 1 : o.vol, t0); s.connect(g).connect(bus[o.to || 'sfx']); s.start(t0);
 }
 export function unlock() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
@@ -29,6 +44,7 @@ export function unlock() {
   for (const v of Object.values(VOICES)) files.add(v.f);
   PLAYER_VOICES.forEach((f) => files.add(f));
   Promise.all([...files].map((f) => load('sfx', f))).then(() => { play('join'); });
+  for (const slot of Object.keys(RECORDINGS)) ownFiles(slot).forEach(loadOwn);
   if (wantTrack) startMusic(wantTrack);
   (async () => { for (const f of Object.values(MUSIC)) await load('music', f); })();
 }
@@ -55,6 +71,10 @@ let coinStep = 0, coinAt = 0;
 export function play(name, o = {}) {
   const d = SFX[name]; if (!AC || !d) return;
   if (name === 'drum') return drumRoll();
+  // Slone's voice takes the announcer's lines when he has recorded them. The bell or tick that goes with it still plays.
+  const mine = OWN.sfx[name] && ownBuf(OWN.sfx[name]);
+  if (mine) { fireBuf(mine, { vol: 1, delay: o.delay, to: 'voice' }); for (const [other, delay] of d.also || []) play(other, { delay: (o.delay || 0) + delay, to: o.to }); return; }
+  if (OWN.add[name]) fireBuf(ownBuf(OWN.add[name]), { vol: 1, delay: (o.delay || 0) + 0.25, to: 'voice' });
   let rate = d.r ? d.r[0] + Math.random() * (d.r[1] - d.r[0]) : 1;
   if (name === 'coin') { const n = AC.currentTime; coinStep = n - coinAt < 0.6 ? Math.min(7, coinStep + 1) : 0; coinAt = n; rate = 1 + coinStep * 0.06; } // quick coins climb in pitch
   fire(pickOf(d.f), { vol: (d.v == null ? 1 : d.v) * (o.vol == null ? 1 : o.vol), rate: rate * (o.rate || 1), delay: o.delay, to: o.to });
@@ -70,6 +90,8 @@ function drumRoll() { // a roll that speeds up, then a bell
 // ---------------------------------------------------------------- crowd
 export function crowd(kind) {
   if (!AC) return;
+  const real = OWN.crowd[kind] && ownBuf(OWN.crowd[kind]); // a real room of people, if Slone has recorded one
+  if (real) return fireBuf(real, { vol: 1, to: 'crowd' });
   if (kind === 'clap' || kind === 'cheer') {
     const d = kind === 'cheer' ? 2.6 : 1.6, n = kind === 'cheer' ? 150 : 80;
     for (let i = 0; i < n; i++) { const at = Math.random() * d; play('clap', { delay: at, vol: 0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, (at + 0.3) / d)), to: 'crowd' }); }
@@ -103,7 +125,8 @@ function loopPoints(b) {
   return [a / b.sampleRate, (z + 1) / b.sampleRate];
 }
 async function startMusic(name) {
-  const b = await load('music', MUSIC[name]);
+  const theme = OWN.music[name] && ownFiles(OWN.music[name])[0]; // Slone's own theme, if there is one for this spot
+  const b = (theme && await loadOwn(theme)) || await load('music', MUSIC[name]);
   if (!b || wantTrack !== name || (cur && cur.name === name)) return;
   stopMusic();
   const s = AC.createBufferSource(), g = AC.createGain(), [a, z] = loopPoints(b);

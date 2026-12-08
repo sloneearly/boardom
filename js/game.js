@@ -5,11 +5,12 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12062238';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12062238';
-import * as B from './board.js?v=12062238';
-import { MINIGAMES } from './minigames.js?v=12062238';
-import { blocked } from './words.js?v=12062238';
+import * as C from './content.js?v=12081225';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12081225';
+import * as B from './board.js?v=12081225';
+import { MINIGAMES } from './minigames.js?v=12081225';
+import { blocked } from './words.js?v=12081225';
+import { HOSTO } from './slone.js?v=12081225';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -35,11 +36,13 @@ export const vary = (a) => {
 export const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 0.58;
 const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => (o[k] !== undefined ? o[k] : ''));
+// Slone's own host lines (slone.js) get the spot about half the time when he has written some.
+const own = (list, fallback) => (Array.isArray(list) && list.length && Math.random() < 0.5 ? vary(list) : fallback);
 export const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 const newId = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
 
 // ---------------------------------------------------------------- state
-const freshDeals = () => ({ offers: [], jobs: [], side: [], tips: [], snitched: {}, pals: [] }); // pals: 'bot>player' pairs: a bribed bot will not pick a fight with whoever paid it
+const freshDeals = () => ({ offers: [], jobs: [], side: [], tips: [], snitched: {}, pals: [], log: [] }); // log: what went on in the Back Room, read out at the end of the show // pals: 'bot>player' pairs: a bribed bot will not pick a fight with whoever paid it
 const freshBoard = () => ({ soups: [], tax: null, gate: null, light: B.LIGHT_START, traps: {}, bank: 0, plan: {}, order: [], bets: {}, seen: [], deals: freshDeals() });
 const G = {
   code: '', pin: '', vipId: null, net: 'opening',
@@ -80,6 +83,8 @@ const OPTS_KEY = 'boardom_opts';
 export const opts = { hide: false, calm: false, slow: false, lock: false, talk: 'mod', off: [] };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch (e) {}
 if (!Array.isArray(opts.off)) opts.off = [];
+// The benched minigames (content.js) start switched off. This runs once per TV, so a host who ticks one back on keeps it.
+if (opts.bench !== 1) { opts.off = [...new Set([...opts.off, ...C.BENCHED])]; opts.bench = 1; try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)); } catch (e) {} }
 export function setOpt(k, v) {
   if (k === 'hide' || k === 'calm' || k === 'slow' || k === 'lock') opts[k] = !!v;
   else if (k === 'talk' && ['open', 'mod', 'strict', 'off'].includes(v)) opts.talk = v;
@@ -121,7 +126,8 @@ export function tick(ms, fn, every = 40) {
 // ---------------------------------------------------------------- players
 const charOf = (p) => C.CHARACTERS.find((c) => c.id === p.char) || null;
 const hatOf = (p) => p.hat || (charOf(p) || {}).hat || 'none';
-const freshStats = () => ({ mgCoins: 0, reds: 0, walked: 0, events: 0 });
+// winRun / loseRun: minigame wins and last places in a row. redRun: red spaces in a row. lastTurns: turns spent in last place.
+const freshStats = () => ({ mgCoins: 0, reds: 0, walked: 0, events: 0, mgWins: 0, winRun: 0, loseRun: 0, redRun: 0, lastTurns: 0, ghost: 0, busted: 0, betLost: 0, betWon: 0, duels: 0 });
 function makePlayer(name, extra) {
   return { id: newId(), name, char: null, coins: 10, soups: 0, pos: B.START, items: [], dirty: 0, hat: null, bot: false, conn: null, connected: false, via: '', dcAt: 0, view: null, pending: null, ready: false, lastHeckle: 0, stats: freshStats(), ...extra };
 }
@@ -169,7 +175,7 @@ export function state() {
     players: G.players.map(publicPlayer), turn: G.turn, maxTurns: G.maxTurns,
     cur: G.cur, dice: G.dice, junction: G.junction, wheel: G.wheel, show: G.show, b: G.b,
     say: G.sayText, sayId: G.sayId, sayAt: G.sayAt, sayWho: G.sayWho, frenzy: G.frenzy,
-    mg: G.mg, awards: G.awards, characters: C.CHARACTERS, soupCost: SOUP_COST, paused: G.paused, resumeLeft: G.resumeLeft,
+    mg: G.mg, awards: G.awards, tapes: G.tapes || [], characters: C.CHARACTERS, soupCost: SOUP_COST, paused: G.paused, resumeLeft: G.resumeLeft,
     maxPlayers: MAX_PLAYERS, opts,
   };
 }
@@ -216,7 +222,7 @@ function shielded(p, what) {
   const i = p.items.indexOf('shield');
   if (i < 0) return false;
   p.items.splice(i, 1); pop(p, 'SHIELD!', '#9ad0ff'); sfx('pick'); sendView(p);
-  say(`${p.name}'s Shield blocks ${what}. Money well spent.`);
+  say(`${p.name}'s Shield blocks ${what}.`);
   return true;
 }
 function giveItem(p, id) {
@@ -564,6 +570,7 @@ async function runLoop() {
         fx('curtain', { close: false }); fx('banner', { text: 'BOARDOM', sub: `${G.maxTurns} TURNS`, bg: '#8a5bd1', hold: 1.6, sfx: 'round' });
         await sleep(2400, true);
         for (const line of C.INTRO_LINES) { say(fmt(line, { cost: SOUP_COST, bonus: bonusCount() })); await sleep(1800); }
+        if (HOSTO.intro && HOSTO.intro.length) { say(vary(HOSTO.intro)); await sleep(1800); }
       } else if (st.kind === 'roll') {
         G.turn = st.turn; G.mg = null;
         if (!G.frenzy && G.maxTurns >= 5 && st.turn === G.maxTurns - (G.maxTurns <= 5 ? 0 : 2)) await frenzyIntro();
@@ -615,7 +622,8 @@ function interrupt() {
 
 async function frenzyIntro() {
   G.frenzy = true; G.phase = 'board'; sfx('frenzy');
-  fx('banner', { text: G.maxTurns <= 5 ? 'LAST TURN' : 'LAST 3 TURNS', sub: 'EVERY SPACE PAYS DOUBLE', hold: 2 }); say('I love drama.');
+  fx('banner', { text: G.maxTurns <= 5 ? 'LAST TURN' : 'LAST 3 TURNS', sub: 'EVERY SPACE PAYS DOUBLE', hold: 2 });
+  { const lead = G.players.slice().sort((a, b) => placeOf(a) - placeOf(b))[0]; say(lead && lead.soups ? `${lead.name} leads with ${lead.soups} Golden Soup${lead.soups === 1 ? '' : 's'}. Everybody else, this is your window.` : 'Nobody has a Golden Soup yet. This is wide open.'); }
   await sleep(2800);
   if (G.players.length > 1) {
     const last = G.players.slice().sort((a, b) => placeOf(b) - placeOf(a))[0];
@@ -631,6 +639,8 @@ async function rollPhase(turn) {
   const n = G.players.length, off = (turn - 1) % n; // a different player moves first each turn
   G.b.order = G.players.map((_, i) => G.players[(i + off) % n].id);
   expireJobs(turn);
+  if (G.players.length > 1 && turn > 1) { const worst = Math.max(...G.players.map(placeOf)); for (const p of G.players) p.stats.lastTurns = placeOf(p) === worst && worst > 1 ? (p.stats.lastTurns || 0) + 1 : 0; }
+  if (turn === Math.ceil(G.maxTurns / 2) + 1) G.b.half = Object.fromEntries(G.players.map((p) => [p.id, placeOf(p)]));
   say('');
   fx('banner', { text: turn === G.maxTurns ? 'FINAL TURN' : `TURN ${turn}`, sub: turn === G.maxTurns ? '' : `of ${G.maxTurns}`, bg: '#4a6fd1', sfx: 'round', shake: 0.15 });
   await sleep(2000, true);
@@ -706,19 +716,32 @@ function settleBets(store, tops) {
   const won = [], lost = [];
   for (const [pid, b] of Object.entries(store)) {
     const w = byId(pid); if (!w || !b.stake) continue;
-    if (tops.includes(b.on)) { const self = b.on === pid, profit = b.stake * (self ? SELF_X : BET_X); addCoins(w, b.stake + profit); if (self) w.dirty = (w.dirty || 0) + profit; won.push(`${w.name} +${profit}`); toast(w, self ? `Your bet on yourself won ${profit}. That money is dirty: Security can take it.` : `Your bet won ${profit} coins.`, true); sendView(w); }
-    else { G.b.bank += b.stake; lost.push(`${w.name} -${b.stake}`); toast(w, `Your bet lost. ${b.stake} coins to the Bank.`, false); }
+    if (tops.includes(b.on)) { const self = b.on === pid, profit = b.stake * (self ? SELF_X : BET_X); addCoins(w, b.stake + profit); w.stats.betWon = (w.stats.betWon || 0) + profit; if (self) w.dirty = (w.dirty || 0) + profit; won.push(`${w.name} +${profit}`); toast(w, self ? `Your bet on yourself won ${profit}. That money is dirty: Security can take it.` : `Your bet won ${profit} coins.`, true); sendView(w); }
+    else { G.b.bank += b.stake; w.stats.betLost = (w.stats.betLost || 0) + b.stake; lost.push(`${w.name} -${b.stake}`); toast(w, `Your bet lost. ${b.stake} coins to the Bank.`, false); }
   }
   return { won, lost };
 }
 
 // ---------------------------------------------------------------- moving
 let foughtThisTurn = false;
+// What the host says when a person's turn starts. He talks about how their game is going when there is
+// something to say (stuck in last, in the lead, broke, loaded, carrying dirty money), and stays quiet most other times.
+function turnLine(p) {
+  const st = p.stats, n = G.players.length, o = { name: p.name, n: st.lastTurns, coins: p.coins };
+  let line = '';
+  if (n > 1 && st.lastTurns >= 3 && Math.random() < 0.7) line = own(HOSTO.lastPlace, vary(C.TURN_STATE.last));
+  else if (Math.min(p.dirty || 0, p.coins) >= 8 && Math.random() < 0.5) line = vary(C.TURN_STATE.dirty);
+  else if (p.coins === 0 && G.turn > 1 && Math.random() < 0.6) line = vary(C.TURN_STATE.broke);
+  else if (p.coins >= SOUP_COST * 2 && Math.random() < 0.5) line = vary(C.TURN_STATE.rich);
+  else if (n > 2 && G.turn > 2 && placeOf(p) === 1 && p.soups > 0 && Math.random() < 0.4) line = vary(C.TURN_STATE.lead);
+  else if (Math.random() < 0.25) line = own(HOSTO.turn, vary(C.TURN_LINES));
+  return fmt(line, o);
+}
 async function playerTurn(p) {
   G.phase = 'board'; foughtThisTurn = false;
   // Bots do not get a show: short banner, quick dice. People should not sit through a robot's big moment.
   fx('turn', { pid: p.id, fast: !!p.bot }); sfx('turn');
-  say(!p.bot && Math.random() < 0.3 ? fmt(vary(C.TURN_LINES), { name: p.name }) : '');
+  say(p.bot ? '' : turnLine(p));
   if (!p.pending || p.pending.soft) setView(p, { ...bigView('YOUR TURN!', 'Dice coming up'), flash: true });
   await sleep(p.bot ? 1150 : 1900, true); // long enough for the banner to clear before the dice drop
   let plan = G.b.plan[p.id];
@@ -736,10 +759,10 @@ async function useItem(p, plan) {
   const it = C.ITEMS[plan.item], target = plan.target && byId(plan.target);
   pop(p, it.name.toUpperCase(), '#9af0e0'); sfx('event');
   if (plan.item === 'double') { say('Double Dice!'); await sleep(900); }
-  else if (plan.item === 'slow') { say('Slow Dice. Sneaky.'); await sleep(900); }
+  else if (plan.item === 'slow') { say('Slow Dice.'); await sleep(900); }
   else if (plan.item === 'peel') {
     G.b.traps[p.pos] = p.id;
-    say(`${p.name} dropped a Banana Peel right here. Classic.`); await sleep(1600);
+    say(`${p.name} dropped a Banana Peel right here.`); await sleep(1600);
   } else if (plan.item === 'swap' && target) {
     const t = p.pos; p.pos = target.pos; target.pos = t; sfx('whoosh');
     say(`SWAPPER! ${p.name} and ${target.name} trade places.`); await sleep(2000);
@@ -828,9 +851,9 @@ function newSoupSpot(avoid) {
   return pick(far.length ? far : free.length ? free : B.SOUP_SPOTS);
 }
 async function soupStop(p, id) {
-  if (p.coins < SOUP_COST) { say(fmt(vary(C.NO_SOUP_MONEY), p)); sfx('sad'); await sleep(1700); return; }
+  if (p.coins < SOUP_COST) { say(fmt(vary(C.NO_SOUP_MONEY), { name: p.name, need: SOUP_COST - p.coins })); sfx('sad'); await sleep(1700); return; }
   const canTwo = p.coins >= SOUP_COST * 2;
-  say(fmt(vary(C.SOUP_LINES), { cost: SOUP_COST }));
+  say(fmt(vary(C.SOUP_LINES), { cost: SOUP_COST, name: p.name }));
   const options = [{ id: '1', label: `BUY 1 SOUP (${SOUP_COST})` }];
   if (canTwo) options.push({ id: '2', label: `BUY 2 SOUPS (${SOUP_COST * 2})` });
   options.push({ id: 'no', label: 'No thanks' });
@@ -838,25 +861,26 @@ async function soupStop(p, id) {
   if (v === '1' || v === '2') {
     const k = v === '2' && canTwo ? 2 : 1;
     addCoins(p, -SOUP_COST * k); p.soups += k; sfx('soup'); pop(p, `+${k} SOUP`, '#ffe08a');
-    say(k === 2 ? 'TWO soups. I am speechless.' : fmt(vary(C.SOUP_GET), p)); await sleep(2300);
-    // The soup moves to another set, and the Tax Man sets up shop where it was.
+    say(k === 2 ? `TWO Golden Soups for ${p.name}! That makes ${p.soups}.` : fmt(vary(p.soups > 1 ? C.SOUP_GET_MORE : C.SOUP_GET), { name: p.name, soups: p.soups })); await sleep(2300);
+    // The soup moves to another spot, and the Tax Ghost takes the place where it was.
     G.b.soups = G.b.soups.filter((s) => s !== id);
     G.b.soups.push(newSoupSpot(id)); G.b.tax = id; sfx('haunt');
     say(vary(C.SOUP_MOVED)); await sleep(1900);
-  } else { say(fmt(vary(C.SOUP_SKIP), p)); await sleep(1600); }
+  } else { say(fmt(vary(C.SOUP_SKIP), { name: p.name, coins: p.coins })); await sleep(1600); }
 }
 
 async function shop(p) {
   if (p.items.length >= MAX_ITEMS || p.coins < 4) return;
   const stock = shuffle(Object.keys(C.ITEMS)).slice(0, 3);
-  say('Snacks? Items? Both?', 'carl');
+  say(vary(C.CARL.open), 'carl');
   const options = stock.map((it) => ({ id: it, label: `${C.ITEMS[it].name.toUpperCase()}  ${C.ITEMS[it].price}`, sub: C.ITEMS[it].short }));
   options.push({ id: 'no', label: 'No thanks' });
   const afford = stock.filter((it) => C.ITEMS[it].price <= p.coins);
   const v = await ask(p, { screen: 'choice', prompt: `SHOP (you have ${p.coins})`, options, vibrate: true }, 14000, 'no', () => ({ value: afford.length && p.coins >= 26 ? pick(afford) : 'no' }));
   const it = C.ITEMS[v];
-  if (it && stock.includes(v) && it.price <= p.coins) { addCoins(p, -it.price); giveItem(p, v); sfx('coin'); say(`${p.name} bought ${it.name}.`); await sleep(1400); }
-  else if (it) { say('I am not a charity.', 'carl'); await sleep(1400); }
+  if (it && stock.includes(v) && it.price <= p.coins) { addCoins(p, -it.price); giveItem(p, v); sfx('coin'); say(fmt(vary(C.CARL.sold), { item: it.name }), 'carl'); await sleep(1500); }
+  else if (it) { say(vary(C.CARL.broke), 'carl'); await sleep(1400); }
+  else if (!p.bot) { say(vary(C.CARL.no), 'carl'); await sleep(1200); }
 }
 
 // Every time someone walks past the light switch the Spotlight counts down.
@@ -867,7 +891,7 @@ async function lightSwitch(p) {
   G.b.light = 0; sfx('frenzy');
   say('SPOTLIGHT! High Roller Row, smile!'); await sleep(1900);
   const victims = G.players.filter((q) => B.MIDDLE.includes(q.pos));
-  if (!victims.length) say('Nobody there. What a waste of electricity.');
+  if (!victims.length) say('Nobody was standing there.');
   else {
     sfx('bomb');
     const hit = [];
@@ -883,6 +907,7 @@ async function landOn(p) {
   fx('land', { pid: p.id, type: t, label: (B.TYPES[t] || {}).name || '' }); sfx('land');
   await sleep(p.bot ? 550 : 900, true);
   const mult = G.frenzy ? 2 : 1;
+  if (t !== 'R') p.stats.redRun = 0;
   const gain = async (n, line, plain) => {
     addCoins(p, n); sfx(n >= 0 ? 'coin' : 'bad');
     if (plain && Math.random() > (p.bot ? 0.1 : 0.3)) { say(''); await sleep(p.bot ? 800 : 1300, true); } // the coins already said it
@@ -892,14 +917,14 @@ async function landOn(p) {
   else if (t === 'C') await security(p);
   else if (t === 'B' || t === 'S' || t === 'X') await gain(3 * mult, fmt(vary(C.BLUE_LINES), { n: 3 * mult }), true);
   else if (t === 'G') await gain(8 * mult, fmt(vary(C.GOLD_LINES), { n: 8 * mult }));
-  else if (t === 'R') { p.stats.reds++; await gain(-3 * mult, fmt(vary(C.RED_LINES), { n: 3 * mult }), true); }
+  else if (t === 'R') { p.stats.reds++; p.stats.redRun = (p.stats.redRun || 0) + 1; if (p.stats.redRun >= 2) await gain(-3 * mult, fmt(vary(C.RED_AGAIN), { name: p.name, n: p.stats.redRun })); else await gain(-3 * mult, fmt(vary(C.RED_LINES), { n: 3 * mult }), true); }
   else if (t === 'Q') { p.stats.events++; await randomEvent(p); }
   else if (t === 'Z') { p.stats.events++; await zimblortDeal(p); }
   else if (t === 'I') {
     if (p.items.length >= MAX_ITEMS) { addCoins(p, 3); sfx('coin'); say('Pockets full. Have 3 coins instead.'); await sleep(1500); }
     else {
       const pool = shuffle([...new Set(C.ITEM_DROPS)]).slice(0, 5), k = rand(pool.length), it = pool[k];
-      say(vary(C.INTERN_LINES));
+      say(fmt(vary(C.INTERN_LINES), { name: p.name }));
       await slotPick(p, 'FREE ITEM', pool.map((x) => C.ITEMS[x].name.toUpperCase()), k);
       giveItem(p, it); sfx('coin'); say(`${p.name} gets a ${C.ITEMS[it].name}.`); await sleep(1700);
     }
@@ -916,10 +941,10 @@ async function landOn(p) {
   else if (t === 'T') {
     const to = pick(B.TRAP_EXITS); sfx('bomb');
     say(`${p.name} fell through a trapdoor!`); await sleep(1200);
-    p.pos = to; sfx('whoosh'); say(`...and popped out somewhere else. ${p.name} looks confused.`); await sleep(1500);
+    p.pos = to; sfx('whoosh'); say(`...and came out on the other side of the floor.`); await sleep(1500);
   } else if (t === 'L') await wheel(p);
   else if (t === 'V') await duel(p);
-  else if (t === '-') { say(`${p.name} stopped halfway up the stairs. Dignified.`); await sleep(1300); }
+  else if (t === '-') { say(`${p.name} stops halfway up the stairs.`); await sleep(1300); }
 }
 
 async function cannon(p) {
@@ -930,9 +955,9 @@ async function cannon(p) {
     // in goes the blob, the fuse burns, and it flies right across the floor
     addCoins(p, -5); say('In you go.'); fx('cannon', { pid: p.id }); sfx('whoosh'); await sleep(1500, true);
     sfx('bomb'); p.pos = B.CANNON_TO; touch(); await sleep(1650, true);
-    sfx('land'); say('BOOM! Nailed the landing. Mostly.'); await sleep(1700);
+    sfx('land'); say(`BOOM! ${p.name} lands on the far side of the floor.`); await sleep(1700);
   }
-  else { say('Sensible. Boring.'); await sleep(1300); }
+  else { say(`${p.name} will walk.`); await sleep(1300); }
 }
 
 async function wheel(p) {
@@ -1008,8 +1033,8 @@ async function meetRivals(p, id) {
 const GHOST_CUT = 0.2;
 function ghostSpot() {
   const taken = new Set([...G.players.map((p) => p.pos), ...G.b.soups, G.b.tax, B.START]);
-  const free = B.ORDER.filter((id) => !taken.has(id) && B.NODES[id].type !== '-');
-  return pick(free.length ? free : B.ORDER);
+  const free = B.ORDER.filter((id) => !taken.has(id) && B.NODES[id].type !== '-'), plain = free.filter((id) => ['B', 'R'].includes(B.NODES[id].type));
+  return pick(plain.length ? plain : free.length ? free : B.ORDER);
 }
 async function ghostTouch(ps) {
   for (const p of ps) {
@@ -1022,7 +1047,7 @@ async function ghostTouch(ps) {
       const take = Math.min(p.coins, Math.max(2, Math.ceil(p.coins * GHOST_CUT)));
       fx('ghost', { pid: p.id }); sfx('ghost'); say('');
       await sleep(900, true);
-      const d = -addCoins(p, -take); G.b.bank += d;
+      const d = -addCoins(p, -take); G.b.bank += d; p.stats.ghost = (p.stats.ghost || 0) + 1;
       say(fmt(vary(C.GHOST_LINES), { n: d, name: p.name }), 'tax'); await sleep(2000);
     }
   }
@@ -1045,18 +1070,18 @@ const EVENTS = [
   { w: 3, label: 'Coupon: +10 coins', run: async (p) => { say('A coupon for 10 free coins!'); addCoins(p, 10); sfx('coin'); } },
   { w: 2, label: 'Swap places with someone', run: async (p) => {
     const others = G.players.filter((q) => q !== p);
-    if (!others.length) { say('Swap places with... nobody. You are alone. I am sorry.'); return; }
+    if (!others.length) { say('Nobody to swap with.'); return; }
     const o = pick(others); const tmp = p.pos; p.pos = o.pos; o.pos = tmp; sfx('whoosh');
-    say(`SWAP! ${p.name} and ${o.name} switch places. No take-backs.`);
+    say(`SWAP! ${p.name} and ${o.name} switch places.`);
   } },
   { w: 2, label: 'Everyone gives you 2 coins', run: async (p) => { say(`Charity! Everyone gives ${p.name} 2 coins.`); for (const q of G.players) if (q !== p) pay(q, p, 2); sfx('coin'); } },
   { w: 2, label: 'Give 5 coins to last place', run: async (p) => {
     const last = G.players.filter((q) => q !== p).sort((a, b) => placeOf(b) - placeOf(a))[0];
-    if (!last) { say('Nobody to be generous to. Weird vibe.'); return; }
+    if (!last) { say('Nobody to give them to.'); return; }
     say(`${p.name} gives 5 coins to ${last.name}. Not by choice.`); pay(p, last, 5); sfx('coin');
   } },
-  { w: 2, label: 'A Golden Soup moves', run: async () => { if (G.b.soups.length) { const i = rand(G.b.soups.length); const old = G.b.soups[i]; G.b.soups[i] = newSoupSpot(old); } sfx('whoosh'); say('A loud noise scared a soup. It ran to another table.'); } },
-  { w: 2, label: 'Everyone gets 3 coins', run: async () => { say('Coin shower! Everybody gets 3 coins. I am in a good mood.'); for (const q of G.players) addCoins(q, 3); sfx('coin'); } },
+  { w: 2, label: 'A Golden Soup moves', run: async () => { if (G.b.soups.length) { const i = rand(G.b.soups.length); const old = G.b.soups[i]; G.b.soups[i] = newSoupSpot(old); } sfx('whoosh'); say('A Golden Soup just moved to another table.'); } },
+  { w: 2, label: 'Everyone gets 3 coins', run: async () => { say('Coin shower! Everybody gets 3 coins.'); for (const q of G.players) addCoins(q, 3); sfx('coin'); } },
   { w: 2, label: 'Back to Start', run: async (p) => { p.pos = B.START; sfx('whoosh'); say('SECURITY! Back to Start with you.'); } },
   { w: 2, label: 'Coins in a prop box: +4', run: async (p) => { addCoins(p, 4); say(`${p.name} found 4 coins in a prop box.`); sfx('coin'); } },
   { w: 1, label: 'Robin Hood: swap coins with the richest', run: async (p) => {
@@ -1096,12 +1121,12 @@ async function randomEvent(p) {
 async function luckyBox(p) {
   const period = 950 * (opts.slow ? 1.6 : 1); // long timers also slow the bar
   G.show = { kind: 'lucky', pid: p.id, t0: gnow(), val: null, period }; sfx('event');
-  say(p.bot ? `A lucky box for ${p.name}.` : vary(C.LUCKY_LINES));
+  say(p.bot ? `A lucky box for ${p.name}.` : fmt(vary(C.LUCKY_LINES), { name: p.name }));
   await sleep(p.bot ? 300 : 900, true);
   const v = await ask(p, { screen: 'timing', mode: 'fill', title: 'LUCKY BOX', sub: 'Tap when the bar is FULL', period, vibrate: true }, 9000, 0.25, () => ({ delay: 250 + rand(300), value: Math.min(1, Math.abs(gauss()) * 0.3 + Math.random() * 0.7) }));
   const pos = Math.max(0, Math.min(1, Number(v) || 0)), n = (pos >= 0.94 ? 20 : 2 + Math.round(pos * 12)) * (G.frenzy ? 2 : 1);
   G.show.val = n; fx('reveal'); addCoins(p, n); sfx(pos >= 0.94 ? 'soup' : 'coin');
-  say(pos >= 0.94 ? `JACKPOT! ${n} coins. Show-off.` : pos < 0.3 ? `${n} coins. That was a weak hit.` : `${n} coins out of the box.`);
+  say(pos >= 0.94 ? `JACKPOT! ${n} coins for ${p.name}.` : pos < 0.3 ? `${n} coins. ${p.name} hit it early.` : `${n} coins out of the box.`);
   await sleep(p.bot ? 1300 : 2300);
   G.show = null;
 }
@@ -1117,7 +1142,7 @@ async function security(p, o = {}) {
     // Nobody came to watch a robot sweat. One line, and the coins move.
     const ok = Math.random() < (dirty ? 0.42 : 0.74);
     if (dirty && ok) { sfx('coin'); say(fmt(vary(C.MACHINE_LINES), { name: p.name })); }
-    else if (dirty) { const d = -addCoins(p, -amount); G.b.bank += d; sfx('bad'); say(`Security checks ${p.name}. BUSTED! ${d} dirty coin${d === 1 ? '' : 's'} to the Bank.`); }
+    else if (dirty) { const d = -addCoins(p, -amount); G.b.bank += d; p.stats.busted = (p.stats.busted || 0) + d; sfx('bad'); say(`Security checks ${p.name}. BUSTED! ${d} dirty coin${d === 1 ? '' : 's'} to the Bank.`); }
     else if (ok) { addCoins(p, 3); sfx('coin'); say(`Security checks ${p.name}. Clean. 3 coins.`); }
     else { sfx('sad'); say(`Security checks ${p.name}. Clean, but sweating.`); }
     p.dirty = 0; sendView(p); await sleep(1900); return;
@@ -1139,7 +1164,8 @@ async function security(p, o = {}) {
   G.show = null; // the stamp has been read. The coins move on the board, where everybody can see whose they are
   if (dirty && pass) { sfx('coin'); say(fmt(vary(C.MACHINE_LINES), { name: p.name })); if (o.tip) toast(o.tip, `Your tip was good, but ${p.name} beat the machine. No payout, no fine.`, false); }
   else if (dirty) {
-    const d = -addCoins(p, -amount), cut = o.tip ? Math.floor(d / 2) : 0; G.b.bank += d - cut; sfx('bad');
+    const d = -addCoins(p, -amount), cut = o.tip ? Math.floor(d / 2) : 0; G.b.bank += d - cut; sfx('bad'); p.stats.busted = (p.stats.busted || 0) + d;
+    if (o.tip) G.b.deals.log.push({ k: 'bust', a: o.tip.id, b: p.id, n: d });
     if (cut) { o.tip.coins += cut; sendView(o.tip); toast(o.tip, `Your tip paid off. +${cut} coins.`, true); }
     say(`BUSTED! ${d} dirty coins${cut ? '. Half to the Bank, half to a snitch.' : ' go to the Bank.'}`);
   } else if (pass) { addCoins(p, 3); sfx('coin'); say(`${p.name} is clean. 3 coins for your time.`); }
@@ -1181,12 +1207,12 @@ function endOffer(o, taken) {
   if (!from || !to) return;
   if (o.kind === 'hit') {
     slip(null, to, o.amount); to.dirty = (to.dirty || 0) + o.amount;
-    D.jobs.push({ by: from.id, hit: to.id, target: o.target, fee: o.amount, due: G.turn + JOB_TURNS });
+    D.jobs.push({ by: from.id, hit: to.id, target: o.target, fee: o.amount, due: G.turn + JOB_TURNS }); D.log.push({ k: 'hit', a: from.id, b: to.id, c: o.target, n: o.amount });
     toast(from, `${to.name} took the job.`, true); toast(to, `Paid ${o.amount}. Now go find them.`, true);
   } else {
-    if (to.coins < o.amount) { slip(null, from, o.amount); toast(from, `${to.name} cannot cover it. ${o.amount} coins back.`); sendView(to); return; }
+    if (to.coins < o.amount) { slip(null, from, o.amount); toast(from, `${to.name} can't cover it. ${o.amount} coins back.`); sendView(to); return; }
     slip(to, null, o.amount); D.side.push({ a: from.id, b: to.id, amount: o.amount });
-    toast(from, `${to.name} took the bet.`, true); toast(to, 'Bet on. Good luck.', true);
+    toast(from, `${to.name} took the bet.`, true); toast(to, 'The bet is on.', true);
   }
   sendView(from); sendView(to);
 }
@@ -1205,14 +1231,14 @@ function handleDeal(p, m) {
   if (!to || to === p) return no();
   if (m.kind === 'snitch') {
     if (D.snitched[p.id] === G.turn) return no('One tip a turn.');
-    D.snitched[p.id] = G.turn; D.tips.push({ by: p.id, on: to.id });
+    D.snitched[p.id] = G.turn; D.tips.push({ by: p.id, on: to.id }); D.log.push({ k: 'tip', a: p.id, b: to.id });
     sendView(p); return toast(p, `Security will look at ${to.name} soon.`, true);
   }
   if (!DEAL_AMOUNTS[m.kind] || !DEAL_AMOUNTS[m.kind].includes(amt)) return no();
   if (p.coins < amt) return no('You cannot afford that.');
   if (m.kind === 'bribe') {
     const note = C.BRIBE_NOTES[m.note] || C.BRIBE_NOTES[0];
-    slip(p, to, amt); to.dirty = (to.dirty || 0) + amt; sendView(to);
+    slip(p, to, amt); to.dirty = (to.dirty || 0) + amt; sendView(to); D.log.push({ k: 'bribe', a: p.id, b: to.id, n: amt });
     if (to.bot && !D.pals.includes(to.id + '>' + p.id)) D.pals.push(to.id + '>' + p.id);
     toast(to, `${p.name} slipped you ${amt} coins. "${note}"`, true); return toast(p, to.bot ? `${to.name} has your ${amt} coins. It will not pick a fight with you.` : `${to.name} has your ${amt} coins.`, true);
   }
@@ -1258,7 +1284,7 @@ function settleSide(results) {
     if (!a || !b) { slip(null, a || b, s.amount); continue; }
     if (ia < 0 || ib < 0 || (results[ia].delta === results[ib].delta && results[ia].label === results[ib].label)) { slip(null, a, s.amount); slip(null, b, s.amount); toast(a, 'Side bet: a tie. Coins back.'); toast(b, 'Side bet: a tie. Coins back.'); continue; }
     const w = ia < ib ? a : b, l = w === a ? b : a;
-    slip(null, w, s.amount * 2); w.dirty = (w.dirty || 0) + s.amount; sendView(w);
+    slip(null, w, s.amount * 2); w.dirty = (w.dirty || 0) + s.amount; sendView(w); D.log.push({ k: 'side', a: w.id, b: l.id, n: s.amount });
     toast(w, `Side bet won. +${s.amount} off ${l.name}.`, true); toast(l, `Side bet lost. ${w.name} has your ${s.amount}.`);
   }
 }
@@ -1286,22 +1312,22 @@ function handleDealAs(p, m) { p.lastDeal = 0; handleDeal(p, { type: 'deal', ...m
 
 async function zimblortDeal(p) {
   sfx('event');
-  say('Psst. Wanna make a deal?', 'zim');
+  say(vary(C.ZIM.open), 'zim');
   await sleep(1300);
   const rich = G.players.filter((q) => q !== p && q.coins > 0).sort((a, b) => b.coins - a.coins)[0];
   const options = [{ id: 'safe', label: 'SAFE: +4 coins' }, { id: 'risky', label: 'RISKY: 50/50 for +15 or -10' }];
   if (rich && p.coins >= 5) options.push({ id: 'rob', label: `PAY 5: Zimblort robs ${rich.name} for you` });
   const v = await ask(p, { screen: 'choice', prompt: 'Zimblort whispers a deal:', options, vibrate: true }, 14000, 'safe');
   if (v === 'risky') {
-    say(`${p.name} chose RISKY. Zimblort flips a suspicious coin...`); sfx('drum'); await sleep(2000);
-    if (Math.random() < 0.5) { addCoins(p, 15); sfx('coin'); say('HEADS! +15. Zimblort is furious.'); }
-    else { addCoins(p, -10); sfx('bad'); say('TAILS. -10 coins. Gambling is bad, kids.'); }
+    say(vary(C.ZIM.flip), 'zim'); sfx('drum'); await sleep(2000);
+    if (Math.random() < 0.5) { addCoins(p, 15); sfx('coin'); say(vary(C.ZIM.heads), 'zim'); }
+    else { addCoins(p, -10); sfx('bad'); say(vary(C.ZIM.tails), 'zim'); }
   } else if (v === 'rob' && rich && p.coins >= 5) {
     addCoins(p, -5);
     if (shielded(rich, 'Zimblort')) { await sleep(1800); return; }
     const take = Math.min(rich.coins, 8 + rand(8)); pay(rich, p, take); sfx('bad');
-    say(`Got ${take} coins off ${rich.name}. Kept the wallet.`, 'zim');
-  } else { addCoins(p, 4); sfx('coin'); say(`${p.name} played it safe. +4 coins. Zimblort yawns.`); }
+    say(fmt(vary(C.ZIM.rob), { take, rich: rich.name }), 'zim');
+  } else { addCoins(p, 4); sfx('coin'); say(vary(C.ZIM.safe), 'zim'); }
   await sleep(2200);
 }
 
@@ -1443,8 +1469,7 @@ async function runMinigame(o = {}) {
   fx('win', { none: !tops.length }); sfx(tops.length ? 'fanfare' : 'sad');
   // The host talks about the people in the room, by name: the winner, or whoever came last.
   const winner = tops.length === 1 ? byId(tops[0]) : null, lastR = G.mg.results[G.mg.results.length - 1], loser = lastR && !tops.includes(lastR.pid) && ps.length > 2 ? byId(lastR.pid) : null;
-  const named = winner && loser && Math.random() < 0.6 ? fmt(vary(C.MG_NAMED_LINES), { win: winner.name, lose: loser.name }) : null;
-  say(!tops.length ? 'Nobody wins. Impressive, in a way.' : o.duel ? '' : named || vary(C.MG_RESULT_LINES));
+  say(o.duel ? '' : resultLine(ps, tops, winner, loser));
   for (const p of ps) setView(p, bigView(tops.includes(p.id) ? 'YOU WIN!' : tops.length ? 'Not this time.' : 'Oof.'));
   await sleep(o.duel ? 1500 : 2000, true);
   G.mg.paid = true;
@@ -1466,6 +1491,28 @@ async function runMinigame(o = {}) {
   for (const [p, entry, view] of stash) if (pendings.has(entry) && !p.pending) { p.pending = entry; p.view = view; } // the round's bet question comes back
   for (const p of G.players) if (!p.pending) setView(p, waitView('Back to the board.')); else sendView(p);
   fx('curtain', { close: false }); await sleep(600, true);
+}
+
+// What the host says after a minigame. He goes for the most specific true thing first: a winning streak,
+// a first win, a last-place player winning, somebody coming last again, then the top two scores read out.
+function resultLine(ps, tops, winner, loser) {
+  const F = C.MG_FACTS, R = G.mg.results;
+  for (const p of ps) { // keep the runs up to date first
+    const won = tops.includes(p.id), last = loser && loser.id === p.id;
+    p.stats.winRun = won ? (p.stats.winRun || 0) + 1 : 0; if (won) p.stats.mgWins = (p.stats.mgWins || 0) + 1;
+    p.stats.loseRun = last ? (p.stats.loseRun || 0) + 1 : 0;
+  }
+  if (!tops.length) return vary(F.none);
+  if (tops.length > 1) return tops.length <= 3 ? fmt(vary(F.tie), { names: tops.map((id) => byId(id).name).join(', ').replace(/, ([^,]*)$/, ' and $1') }) : vary(F.plain);
+  const w = winner, o = { win: w.name, lose: loser ? loser.name : '' };
+  if (w.stats.winRun >= 2) return fmt(vary(F.streak), { ...o, n: w.stats.winRun });
+  if (loser && loser.stats.loseRun >= 2 && Math.random() < 0.7) return fmt(vary(F.loseRun), { ...o, n: loser.stats.loseRun });
+  if (G.players.length > 2 && placeOf(w) === Math.max(...G.players.map(placeOf)) && placeOf(w) > 1) return fmt(vary(F.fromLast), o);
+  if (w.stats.mgWins === 1 && G.turn > 2) return fmt(vary(F.first), o);
+  const mine = own(HOSTO.winner, null); if (mine && loser) return fmt(mine, o);
+  const second = R[1] && byId(R[1].pid);
+  if (second && R[0].label && R[1].label && R[0].label.length < 16 && R[1].label.length < 16 && Math.random() < 0.6) return fmt(vary(F.scores), { ...o, second: second.name, wl: R[0].label, sl: R[1].label });
+  return loser && Math.random() < 0.7 ? fmt(vary(F.named), o) : vary(F.plain);
 }
 
 // How many bonus soups the end of the game hands out: 1 in a quick game, 2 in a normal one, 3 in a long one.
@@ -1494,10 +1541,40 @@ async function runAwards() {
     await sleep(3000);
   }
 }
+// The end of the show reads the night back: what the Back Room was up to, who the ghost kept visiting,
+// who Security caught. Everything in it happened in this game. Shown beside the podium.
+const ORD = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'last' };
+function showTapes(ranked) {
+  const nm = (id) => (byId(id) || {}).name, log = (G.b.deals && G.b.deals.log) || [], w = ranked[0];
+  const out = [`${w.name} won with ${w.soups} Golden Soup${w.soups === 1 ? '' : 's'} and ${w.coins} coins.`];
+  const most = (k, min) => { const p = G.players.slice().sort((a, b) => (b.stats[k] || 0) - (a.stats[k] || 0))[0]; return p && (p.stats[k] || 0) >= min ? p : null; };
+  // the Back Room first: it was private until now
+  const bribes = {}; for (const e of log.filter((x) => x.k === 'bribe')) { const key = e.a + '>' + e.b; bribes[key] = (bribes[key] || 0) + e.n; }
+  const topBribe = Object.entries(bribes).sort((a, b) => b[1] - a[1])[0];
+  if (topBribe) { const [a, b] = topBribe[0].split('>'); if (nm(a) && nm(b)) out.push(`${nm(a)} slipped ${nm(b)} ${topBribe[1]} coins under the table.`); }
+  const hit = log.find((x) => x.k === 'hit' && nm(x.a) && nm(x.b) && nm(x.c)); if (hit) out.push(`${nm(hit.a)} paid ${nm(hit.b)} ${hit.n} to duel ${nm(hit.c)}.`);
+  const bust = log.filter((x) => x.k === 'bust' && nm(x.a) && nm(x.b)).sort((a, b) => b.n - a.n)[0];
+  if (bust) out.push(`${nm(bust.a)} snitched on ${nm(bust.b)}. It cost ${nm(bust.b)} ${bust.n} coins.`);
+  else { const tip = log.find((x) => x.k === 'tip' && nm(x.a) && nm(x.b)); if (tip) out.push(`${nm(tip.a)} called Security on ${nm(tip.b)}.`); }
+  const side = log.filter((x) => x.k === 'side' && nm(x.a) && nm(x.b)).sort((a, b) => b.n - a.n)[0]; if (side) out.push(`${nm(side.a)} took ${side.n} off ${nm(side.b)} on a side bet.`);
+  // then the floor
+  let p = most('ghost', 2); if (p) out.push(`The Tax Ghost visited ${p.name} ${p.stats.ghost} times.`);
+  p = most('busted', 5); if (p && !bust) out.push(`Security took ${p.stats.busted} dirty coins off ${p.name}.`);
+  p = most('betLost', 8); if (p) out.push(`${p.name} lost ${p.stats.betLost} coins on bets.`);
+  p = most('betWon', 10); if (p) out.push(`${p.name} made ${p.stats.betWon} coins betting.`);
+  p = most('mgWins', 2); if (p) out.push(`${p.name} won ${p.stats.mgWins} minigames.`);
+  p = most('reds', 3); if (p) out.push(`${p.name} landed on red ${p.stats.reds} times.`);
+  const lastP = ranked[ranked.length - 1]; if (ranked.length > 2 && lastP.stats.walked) out.push(`${lastP.name} walked ${lastP.stats.walked} spaces to finish last.`);
+  return out.slice(0, 6);
+}
 function showEnd() {
   G.phase = 'end'; G.cur = -1; G.mg = null;
   const ranked = G.players.slice().sort((a, b) => placeOf(a) - placeOf(b));
-  say(`${ranked[0].name} WINS BOARDOM!`);
+  G.tapes = showTapes(ranked);
+  const w = ranked[0], was = (G.b.half || {})[w.id], n = G.players.length;
+  const how = was && was > 1 && n > 2 ? ` ${w.name} was in ${ORD[was] || was + 'th'} place at half time.` : '';
+  say(own(HOSTO.podium, null) ? fmt(vary(HOSTO.podium), { win: w.name }) : `${w.name} WINS BOARDOM!${how}`);
+  if (HOSTO.signoff) setTimeout(() => { if (G.phase === 'end') say(String(HOSTO.signoff)); }, 9000);
   sfx('win'); fx('win', { big: true });
   for (const p of G.players) setView(p, isVip(p) ? { screen: 'again', place: placeOf(p) } : { ...waitView('The VIP can start another round.'), final: placeOf(p) });
   touch();
@@ -1505,7 +1582,7 @@ function showEnd() {
 
 function backToLobby() {
   G.gen++; pendings.clear();
-  G.phase = 'lobby'; G.step = null; G.mg = null; G.mgInput = null; G.awards = []; G.turn = 0; G.cur = -1; G.dice = null; G.junction = null; G.wheel = null; G.frenzy = false; G.history = []; G.b = freshBoard();
+  G.phase = 'lobby'; G.step = null; G.mg = null; G.mgInput = null; G.awards = []; G.tapes = []; G.turn = 0; G.cur = -1; G.dice = null; G.junction = null; G.wheel = null; G.frenzy = false; G.history = []; G.b = freshBoard();
   if (G.paused) setPaused(false);
   G.players = G.players.filter((p) => p.connected || p.bot);
   for (const p of G.players) { p.coins = 10; p.soups = 0; p.pos = B.START; p.items = []; p.dirty = 0; p.stats = freshStats(); p.pending = null; p.ready = false; }
@@ -1546,7 +1623,7 @@ function adminCmd(m) {
     case 'start': startGame(Number(m.turns)); break;
     case 'addbot': {
       const b = addBot();
-      if (b && G.phase !== 'lobby') { b.view = waitView(); say(`${b.name} has joined the show late. Rude, but fine.`); }
+      if (b && G.phase !== 'lobby') { b.view = waitView(); say(`${b.name} takes an empty seat.`); }
       break;
     }
     case 'nextmg': G.forcedMg = MINIGAMES.some((x) => x.id === m.id) ? m.id : null; break;

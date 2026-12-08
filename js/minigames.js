@@ -2,7 +2,7 @@
 //
 // Every minigame is an object:
 //   id, name, tag, color   what the how-to card shows
-//   desc                   three short lines of rules
+//   desc                   one or two plain lines of rules. No joke line: the game is the joke
 //   min, max               how many players it works with (default 1 to 8)
 //   format                 'ffa' (default) or 'teams' (two teams)
 //   duel                   true if it also works as a 2-player duel
@@ -10,11 +10,12 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12062238';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12062238';
-import { BIG } from './biggames.js?v=12062238';
-import { BIG2 } from './biggames2.js?v=12062238';
-import * as OPS from './ops.js?v=12062238';
+import * as C from './content.js?v=12081225';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12081225';
+import { BIG } from './biggames.js?v=12081225';
+import { HOUSE_PROMPTS } from './slone.js?v=12081225';
+import { BIG2 } from './biggames2.js?v=12081225';
+import * as OPS from './ops.js?v=12081225';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -24,7 +25,7 @@ const byName = (ps, id) => (ps.find((p) => p.id === id) || { name: 'Somebody' })
 export const MINIGAMES = [
   {
     id: 'mash', name: 'MASHTERPIECE', tag: 'SIMPLE', color: '#e8553a', duel: true,
-    desc: ['Tap the button as fast as you can.', 'Most taps wins.', 'Your thumb has trained for this.'],
+    desc: ['Tap the button as fast as you can.', 'Most taps wins.'],
     async run(d, ps, o) {
       const dur = o.practice ? 3000 : 8000, rate = {}, acc = {};
       d.taps = zero(ps); d.duration = dur; d.left = dur;
@@ -38,13 +39,13 @@ export const MINIGAMES = [
       });
       d.left = 0;
       await sleep(250); live = false; onInput(null);
-      all(ps, waitView('Thumb status: destroyed.'));
+      all(ps, waitView('Time. Thumbs down.'));
       return { scores: d.taps, labels: labelsOf(ps, (p) => d.taps[p.id] + ' taps') };
     },
   },
   {
     id: 'waiting', name: 'THE WAITING GAME', tag: 'SKILL', color: '#3f7fd1', duel: true,
-    desc: ['A timer starts. Then it disappears.', 'Tap STOP when you think the target time has passed.', 'Closest wins. Counting out loud is allowed. Bring shame.'],
+    desc: ['A timer starts, then it disappears.', 'Tap STOP when you think it has reached the target. Closest wins.'],
     async run(d, ps, o) {
       const target = o.practice ? 5000 : 10000;
       d.start = gnow(); d.hideAfter = o.practice ? 2000 : 3000; d.target = target; d.stops = {}; d.revealed = false;
@@ -60,7 +61,7 @@ export const MINIGAMES = [
   },
   {
     id: 'quickdraw', name: 'QUICK DRAW', tag: 'REFLEX', color: '#c9802a', min: 2, duel: true,
-    desc: ['Wait for the TV to say DRAW.', 'First to tap wins the round. Tap early and you are out for that round.', 'Three rounds. Cowboy hats optional.'],
+    desc: ['Wait for the TV to say DRAW. First to tap wins the round.', 'Tap early and you sit that round out. Three rounds.'],
     async run(d, ps, o) {
       const rounds = o.practice ? 1 : 3;
       d.points = zero(ps); d.rounds = rounds;
@@ -68,7 +69,7 @@ export const MINIGAMES = [
         d.round = r; d.state = 'wait'; d.winner = null; d.fouls = []; d.reaction = 0;
         const fouled = new Set();
         const tapBy = (p) => {
-          if (d.state === 'wait') { if (!fouled.has(p.id)) { fouled.add(p.id); d.fouls = [...fouled]; setView(p, waitView('TOO EARLY. Shameful.')); sfx('bad'); } }
+          if (d.state === 'wait') { if (!fouled.has(p.id)) { fouled.add(p.id); d.fouls = [...fouled]; setView(p, waitView('Too early. You sit this round out.')); sfx('bad'); } }
           else if (d.state === 'draw' && !fouled.has(p.id) && !d.winner) { d.winner = p.id; d.reaction = Math.round((gnow() - d.drawAt) / SPEED); }
         };
         all(ps, { screen: 'tap', label: 'WAIT...', color: '#7a4a2a' });
@@ -90,7 +91,7 @@ export const MINIGAMES = [
   },
   {
     id: 'boxes', name: 'PICK A BOX', tag: 'LUCK', color: '#8a5bd1', practice: false,
-    desc: ['Pick a box on your phone.', 'Some have coins. One has a bomb.', 'Boxes are copied, so friends can pick the same one. We own a 3D printer.'],
+    desc: ['Pick a box on your phone. Some have coins. One has a bomb.', 'Two people can pick the same box.'],
     async run(d, ps) {
       const n = Math.max(4, Math.min(6, ps.length + 1));
       const pool = shuffle([12, 6, -6, 3, 0, 1]).slice(0, n);
@@ -101,7 +102,7 @@ export const MINIGAMES = [
       await Promise.all(ps.map((p) => ask(p, { screen: 'choice', prompt: 'Pick a box!', options: opts, grid: true }, 20000, () => String(rand(n))).then((v) => {
         d.picks[p.id] = Math.max(0, Math.min(n - 1, Number(v) || 0));
       })));
-      say('Opening the boxes. I packed them myself. Mostly.');
+      say('Opening the boxes.');
       d.values = pool;
       for (const i of shuffle([...Array(n).keys()])) { d.open.push(i); sfx(pool[i] < 0 ? 'bomb' : pool[i] > 0 ? 'coin' : 'sad'); await sleep(1000); }
       await sleep(1100);
@@ -110,11 +111,11 @@ export const MINIGAMES = [
   },
   {
     id: 'greed', name: 'GREED MACHINE', tag: 'MIND GAMES', color: '#2faa6a', min: 2, practice: false,
-    desc: ['Secretly pick a number from 1 to 10.', 'You get that many coins...', '...unless someone else picks the same number. Then you both get nothing.'],
+    desc: ['Secretly pick a number from 1 to 10. You get that many coins.', 'If anyone else picks the same number, you both get nothing.'],
     async run(d, ps) {
       d.picks = {}; d.revealed = false;
       const opts = Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), label: String(i + 1) }));
-      await Promise.all(ps.map((p) => ask(p, { screen: 'choice', prompt: 'Pick a number. Be greedy. Or not.', options: opts, grid: true }, 20000, () => String(1 + rand(10))).then((v) => {
+      await Promise.all(ps.map((p) => ask(p, { screen: 'choice', prompt: 'Pick a number, 1 to 10', options: opts, grid: true }, 20000, () => String(1 + rand(10))).then((v) => {
         d.picks[p.id] = Math.max(1, Math.min(10, Number(v) || 1));
       })));
       d.revealed = true; sfx('drum'); await sleep(3200);
@@ -123,12 +124,15 @@ export const MINIGAMES = [
     },
   },
   {
-    id: 'quip', name: 'QUIP SOUP', tag: 'FUNNY', color: '#e86fa8', min: 3, practice: false,
-    desc: ['Answer the prompt on your phone. Be funny.', 'Then everyone votes for their favorite answer.', '3 coins per vote. Most votes gets a bonus.'],
+    id: 'quip', name: 'OPEN MIC', tag: 'FUNNY', color: '#e86fa8', min: 3, practice: false,
+    desc: ['Answer the prompt on your phone. Then everyone votes.', '3 coins per vote. Most votes gets a bonus.'],
     async run(d, ps) {
-      d.prompt = pick(C.QUIP_PROMPTS); d.stage = 'write'; d.answers = null; d.written = 0;
+      // Slone's house prompts come up first (most of the time), then the built-in ones. {p} is somebody in the room.
+      const house = HOUSE_PROMPTS.filter((q) => typeof q === 'string' && q.trim()).map((q) => ({ q, bots: [] }));
+      const pr = house.length && Math.random() < 0.7 ? pick(house) : pick(C.QUIP_PROMPTS), who = pick(ps).name, named = (t) => String(t).replace(/\{p\}/g, who);
+      d.prompt = named(pr.q); d.stage = 'write'; d.answers = null; d.written = 0;
       say(d.prompt + '...');
-      const answers = {}, botLines = shuffle(C.BOT_QUIPS.slice());
+      const answers = {}, botLines = [...shuffle((pr.bots || []).map(named)), ...shuffle(C.BOT_QUIPS.slice())]; // a bot answers this prompt if it can, and never repeats another bot
       await Promise.all(ps.map((p, i) => ask(p, { screen: 'text', prompt: d.prompt, max: 60 }, 60000, '', () => ({ delay: 2500 + Math.random() * 6000, value: botLines[i % botLines.length] })).then((v) => {
         answers[p.id] = safeText(clean(v, 60), '[bleeped by the network]') || pick(C.EMPTY_QUIP); d.written++;
       })));
@@ -152,7 +156,7 @@ export const MINIGAMES = [
   },
   {
     id: 'janken', name: 'JANKEN GAUNTLET', tag: 'LUCK', color: '#d9463b', min: 2, practice: false,
-    desc: ['Rock paper scissors against Hosto Mosto.', 'Lose and you are out. Win or tie and you survive.', 'Last ones standing win. The host cheats sometimes. Allegedly.'],
+    desc: ['Rock paper scissors against Hosto Mosto.', 'Lose and you are out. Win or tie and you stay in.'],
     async run(d, ps) {
       d.alive = ps.map((p) => p.id); d.round = 0; d.throws = {}; d.zthrow = null; d.out = {};
       const opts = [{ id: 'rock', label: 'ROCK' }, { id: 'paper', label: 'PAPER' }, { id: 'scissors', label: 'SCISSORS' }];
@@ -166,7 +170,7 @@ export const MINIGAMES = [
         })));
         d.zthrow = pick(Object.keys(beats)); sfx('drum'); await sleep(1500);
         const losers = alive.filter((p) => beats[d.zthrow] === d.throws[p.id]);
-        if (losers.length === alive.length) say('Everyone lost! I feel bad. You all survive this round.');
+        if (losers.length === alive.length) say('I beat all of you at once. Everybody stays in.');
         else { d.alive = d.alive.filter((id) => !losers.some((l) => l.id === id)); for (const l of losers) d.out[l.id] = r; }
         for (const id of d.alive) survived[id] = r;
         sfx(losers.length ? 'bad' : 'coin');
@@ -178,7 +182,7 @@ export const MINIGAMES = [
   },
   {
     id: 'math', name: 'CLASH OF CALCULATIONS', tag: 'BRAINS', color: '#3fb0a8', duel: true,
-    desc: ['Math questions. Answer on your phone.', 'Fastest correct answer gets 3 points, other correct answers get 2.', 'Wrong answers lose a point. Math is brutal.'],
+    desc: ['Math questions. Fastest right answer gets 3 points, other right answers get 2.', 'A wrong answer loses a point.'],
     async run(d, ps, o) {
       const total = o.practice ? 1 : 4;
       d.points = zero(ps); d.total = total;
@@ -204,7 +208,7 @@ export const MINIGAMES = [
   },
   {
     id: 'swat', name: 'SWAT THE ZIMBLORTS', tag: 'SKILL', color: '#4a6fd1', duel: true,
-    desc: ['Little Zimblorts pop up on your phone. Tap them.', 'Do NOT tap the red bombs.', 'Zimblort did not agree to this.'],
+    desc: ['Little Zimblorts pop up on your phone. Tap them.', 'Do not tap the red bombs.'],
     async run(d, ps, o) {
       const dur = o.practice ? 5000 : 15000, rate = {}, acc = {};
       d.scores = zero(ps); d.duration = dur; d.left = dur;
@@ -217,7 +221,7 @@ export const MINIGAMES = [
       });
       d.left = 0;
       await sleep(1200); onInput(null);
-      all(ps, waitView('The Zimblorts will remember this.'));
+      all(ps, waitView('Time. Hands off the Zimblorts.'));
       return { scores: d.scores, labels: labelsOf(ps, (p) => d.scores[p.id] + ' swats') };
     },
   },
@@ -225,7 +229,7 @@ export const MINIGAMES = [
   // ------------------------------------------------------------ new in milestone 2
   {
     id: 'stools', name: 'MUSICAL STOOLS', tag: 'REFLEX', color: '#e86fa8', min: 3,
-    desc: ['While the music plays, do NOT tap.', 'When it stops, tap SIT as fast as you can.', 'There are never enough stools. The slowest are out.'],
+    desc: ['When the music stops, tap SIT. There are never enough stools.', 'Tap while it is still playing and you are out.'],
     async run(d, ps, o) {
       d.alive = ps.map((p) => p.id); d.out = {}; d.round = 0; d.sat = []; d.state = 'music'; d.stools = 0;
       const survived = zero(ps);
@@ -271,8 +275,8 @@ export const MINIGAMES = [
     },
   },
   {
-    id: 'tug', name: "TUG O' SOUP", tag: 'TEAMS', color: '#d9463b', min: 4, format: 'teams',
-    desc: ['Two teams. One giant pot of soup.', 'Everybody mash to pull it to your side.', 'It is tug of war. With soup. You get it.'],
+    id: 'tug', name: 'TUG OF WAR', tag: 'TEAMS', color: '#d9463b', min: 4, format: 'teams',
+    desc: ['Two teams and one giant pot.', 'Everybody mash to pull it to your side.'],
     async run(d, ps, o) {
       const dur = o.practice ? 3500 : 10000, [red, blue] = o.teams, rate = {}, acc = {};
       d.taps = zero(ps); d.pos = 0; d.duration = dur; d.left = dur; d.winner = null;
@@ -290,7 +294,7 @@ export const MINIGAMES = [
       live = false; onInput(null); d.left = 0;
       d.winner = d.pos < 0 ? 'red' : d.pos > 0 ? 'blue' : 'tie';
       sfx(d.winner === 'tie' ? 'sad' : 'win');
-      all(ps, (p) => waitView(d.winner === 'tie' ? 'A tie. The soup is disappointed.' : (d.winner === 'red') === red.includes(p.id) ? 'YOUR TEAM WON!' : 'Your team lost. Blame someone.'));
+      all(ps, (p) => waitView(d.winner === 'tie' ? 'A tie.' : (d.winner === 'red') === red.includes(p.id) ? 'YOUR TEAM WON!' : 'Your team lost.'));
       await sleep(2600);
       const win = d.winner === 'red' ? red : d.winner === 'blue' ? blue : [];
       return { deltas: labelsOf(ps, (p) => (d.winner === 'tie' ? 4 : win.includes(p.id) ? 10 : 2)), labels: labelsOf(ps, (p) => (red.includes(p.id) ? 'RED' : 'BLUE') + ', ' + d.taps[p.id] + ' taps') };
@@ -298,7 +302,7 @@ export const MINIGAMES = [
   },
   {
     id: 'copy', name: 'COPY BLOB', tag: 'MEMORY', color: '#3fb0a8', duel: true,
-    desc: ['The TV flashes colored pads in order.', 'Repeat the pattern on your phone.', 'It gets longer every round. One mistake and you are out.'],
+    desc: ['The TV flashes pads in order. Repeat the pattern on your phone.', 'It gets longer every round. One mistake and you are out.'],
     async run(d, ps, o) {
       d.alive = ps.map((p) => p.id); d.out = {}; d.round = 0; d.seq = []; d.lit = -1; d.state = 'show'; d.prog = {};
       const survived = zero(ps);
@@ -316,7 +320,7 @@ export const MINIGAMES = [
         d.prog = prog;
         const press = (p, i) => {
           if (prog[p.id] == null || failed.has(p.id) || done.has(p.id)) return;
-          if (seq[prog[p.id]] === i) { prog[p.id]++; if (prog[p.id] >= seq.length) { done.add(p.id); sfx('pick'); setView(p, waitView('Perfect. Smug mode: on.')); } }
+          if (seq[prog[p.id]] === i) { prog[p.id]++; if (prog[p.id] >= seq.length) { done.add(p.id); sfx('pick'); setView(p, waitView('Perfect.')); } }
           else { failed.add(p.id); d.failed = [...failed]; sfx('bad'); setView(p, waitView('Wrong pad! Out.')); }
         };
         onInput((p, m) => { if (m.type === 'pad') press(p, Number(m.i)); });
@@ -333,7 +337,7 @@ export const MINIGAMES = [
         const outNow = alive.filter((p) => !done.has(p.id));
         const stay = alive.filter((p) => done.has(p.id));
         if (!o.practice && stay.length) { for (const p of outNow) d.out[p.id] = r; d.alive = stay.map((p) => p.id); }
-        else if (!o.practice && !stay.length) { for (const id of d.alive) survived[id] = r - 1; say('Nobody got it. You are all equally bad. Game over.'); await sleep(2000); break; }
+        else if (!o.practice && !stay.length) { for (const id of d.alive) survived[id] = r - 1; say('Nobody got that one. That ends it.'); await sleep(2000); break; }
         for (const id of d.alive) survived[id] = r;
         for (const p of ps) setView(p, waitView(d.alive.includes(p.id) ? 'Still in. Next pattern is longer.' : 'You are out.'));
         await sleep(1700);
@@ -367,7 +371,7 @@ export const MINIGAMES = [
   },
   {
     id: 'stack', name: 'STACK ATTACK', tag: 'SKILL', color: '#c9802a', duel: true,
-    desc: ['A soup can slides back and forth on your phone.', 'Tap to drop it on the stack. Sloppy drops make the tower thinner.', 'Miss completely and your tower is done. Tallest wins.'],
+    desc: ['A can slides back and forth on your phone. Tap to drop it on the stack.', 'Sloppy drops make the tower thinner. Miss and it is over. Tallest wins.'],
     async run(d, ps, o) {
       const dur = o.practice ? 8000 : 22000, bots = {};
       d.scores = zero(ps); d.duration = dur; d.left = dur;
@@ -380,13 +384,13 @@ export const MINIGAMES = [
       });
       d.left = 0;
       await sleep(900); onInput(null);
-      all(ps, waitView('Structural engineers hate this.'));
+      all(ps, waitView('Time. Step away from the tower.'));
       return { scores: d.scores, labels: labelsOf(ps, (p) => d.scores[p.id] + (d.scores[p.id] === 1 ? ' can' : ' cans')) };
     },
   },
   {
-    id: 'hotsoup', name: 'HOT SOUP', tag: 'LUCK', color: '#e8553a', min: 3, practice: false,
-    desc: ['One of you is holding a pot of boiling soup.', 'Pass it to someone else on your phone. Fast.', 'It boils over at a random moment. Do not be holding it.'],
+    id: 'hotsoup', name: 'HOT POT', tag: 'LUCK', color: '#e8553a', min: 3, practice: false,
+    desc: ['One of you is holding a boiling pot. Pass it to someone else, fast.', 'It boils over at a random moment. Do not be holding it.'],
     async run(d, ps) {
       d.alive = ps.map((p) => p.id); d.out = {}; d.round = 0; d.holder = null; d.boom = null; d.heat = 0; d.passes = 0;
       const survived = zero(ps, 9);
@@ -411,16 +415,16 @@ export const MINIGAMES = [
         }
         d.boom = holder.id; d.heat = 1; sfx('bomb');
         d.out[holder.id] = r; d.alive = d.alive.filter((id) => id !== holder.id); survived[holder.id] = r;
-        say(`SPLASH! ${holder.name} is wearing the soup.`);
-        for (const p of ps) setView(p, waitView(p === holder ? 'You got souped. Out!' : 'Not you. This time.'));
+        say(`SPLASH! ${holder.name} was holding it${d.passes ? ` after ${d.passes} pass${d.passes === 1 ? '' : 'es'}` : ' the whole time'}.`);
+        for (const p of ps) setView(p, waitView(p === holder ? 'It boiled over on you. Out!' : 'Not you. This time.'));
         await sleep(2600);
       }
-      return { scores: survived, labels: labelsOf(ps, (p) => (d.out[p.id] ? 'souped in round ' + d.out[p.id] : 'DRY')) };
+      return { scores: survived, labels: labelsOf(ps, (p) => (d.out[p.id] ? 'out in round ' + d.out[p.id] : 'DRY')) };
     },
   },
   {
     id: 'favorite', name: "HOSTO'S FAVORITE", tag: 'READ THE ROOM', color: '#8a5bd1', min: 2, practice: false,
-    desc: ['Hosto Mosto drops a hint about his mood.', 'Give him what he wants: WAVE, BOW, DANCE or DO NOTHING.', 'Three hints. A right answer scores. The first right answer scores more.'],
+    desc: ['Hosto Mosto drops a hint about his mood. Give him what he wants.', 'Three hints. A right answer scores. The first right answer scores more.'],
     async run(d, ps) {
       // What you pick is what counts: read the hint, be right, be quick.
       const ACTS = ['WAVE', 'BOW', 'DANCE', 'DO NOTHING'], rounds = 3, pts = zero(ps), hints = shuffle(C.HOST_HINTS.slice()).slice(0, rounds);
@@ -433,7 +437,7 @@ export const MINIGAMES = [
         const right = order.filter((id) => d.acts[id] === want);
         right.forEach((id, i) => { pts[id] += i === 0 ? 4 : 3; });
         d.want = want; d.winners = right; sfx(right.length ? 'win' : 'sad');
-        say(right.length ? `${want}. ${byName(ps, right[0])} got there first.` : `${want}. Nobody? I am surrounded by strangers.`);
+        say(right.length ? `${want}. ${byName(ps, right[0])} got there first.` : `${want}. None of you know me at all.`);
         await sleep(2800);
       }
       return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pt${pts[p.id] === 1 ? '' : 's'}`) };
@@ -441,7 +445,7 @@ export const MINIGAMES = [
   },
   {
     id: 'trapdoor', name: 'TRAPDOOR TANGO', tag: 'LUCK', color: '#5a3a1e', min: 2, practice: false,
-    desc: ['Pick a tile to stand on.', 'Some of the tiles drop away. More every round.', 'Last blob standing wins. There is no strategy. Do not look for one.'],
+    desc: ['Pick a tile to stand on. Some of them drop away, more every round.', 'Last blob standing wins.'],
     async run(d, ps) {
       const TILES = 6;
       d.tiles = TILES; d.alive = ps.map((p) => p.id); d.out = {}; d.round = 0; d.picks = {}; d.dropped = null;
@@ -454,10 +458,10 @@ export const MINIGAMES = [
         sfx('drum'); await sleep(1500);
         d.dropped = shuffle([...Array(TILES).keys()]).slice(0, Math.min(TILES - 1, r + 1)); sfx('bomb');
         const fell = alive.filter((p) => d.dropped.includes(d.picks[p.id]));
-        if (fell.length === alive.length) say('Everybody fell! Fine. You all stay in.');
+        if (fell.length === alive.length) say('Everybody fell at once. You all stay in.');
         else { for (const p of fell) d.out[p.id] = r; d.alive = d.alive.filter((id) => !fell.some((f) => f.id === id)); }
         for (const id of d.alive) survived[id] = r;
-        for (const p of ps) setView(p, waitView(d.alive.includes(p.id) ? 'Still standing.' : 'Aaaaaaaaaaaaa.'));
+        for (const p of ps) setView(p, waitView(d.alive.includes(p.id) ? 'Still standing.' : 'You fell. Out!'));
         await sleep(2600);
       }
       for (const id of d.alive) survived[id] += 1;
@@ -466,7 +470,7 @@ export const MINIGAMES = [
   },
   {
     id: 'rigged', name: 'RIGGED WHEEL', tag: 'MIND GAMES', color: '#c9b13a', min: 3, practice: false,
-    desc: ['Bet on a slice of the wheel.', 'The wheel is rigged: the slice with the FEWEST bets wins.', 'So pick what nobody else picks. Easy. Right?'],
+    desc: ['Bet on a slice of the wheel.', 'The wheel is rigged: the slice with the fewest bets wins.'],
     async run(d, ps) {
       const N = 6;
       d.slices = N; d.picks = {}; d.revealed = false; d.win = null;
@@ -477,14 +481,14 @@ export const MINIGAMES = [
       const used = [...Array(N).keys()].filter((i) => count(i) > 0);
       const least = Math.min(...used.map(count));
       let win = used.filter((i) => count(i) === least);
-      if (win.length === used.length && used.length > 1) { win = [pick(used)]; say('A perfect tie. So I rigged it harder and picked one myself.'); }
+      if (win.length === used.length && used.length > 1) { win = [pick(used)]; say('A perfect tie, so I picked one myself.'); }
       d.win = win; sfx('win'); await sleep(2800);
       return { deltas: labelsOf(ps, (p) => (win.includes(d.picks[p.id]) ? 10 : 1)), labels: labelsOf(ps, (p) => 'slice ' + (d.picks[p.id] + 1)) };
     },
   },
   {
     id: 'landing', name: 'SAFE LANDING', tag: 'NERVE', color: '#4a6fd1', duel: true,
-    desc: ['Everyone is falling out of the sky.', 'Tap to open your parachute. The lower you open it, the better.', 'Open it too late and, well. Splat.'],
+    desc: ['Everyone is falling. Tap to open your parachute.', 'The lower you open it, the better. Too late and you hit the ground.'],
     async run(d, ps, o) {
       const drops = o.practice ? 1 : 2;
       const total = zero(ps);
@@ -498,7 +502,7 @@ export const MINIGAMES = [
           d.opened[p.id] = alt; if (alt > 0) sfx('pick');
         })));
         d.done = true; sfx(ps.some((p) => d.opened[p.id] === 0) ? 'bomb' : 'coin');
-        for (const p of ps) { total[p.id] += d.opened[p.id] === 0 ? 1200 : d.opened[p.id]; setView(p, waitView(d.opened[p.id] === 0 ? 'SPLAT. That will buff out.' : `Opened at ${d.opened[p.id]} m.`)); }
+        for (const p of ps) { total[p.id] += d.opened[p.id] === 0 ? 1200 : d.opened[p.id]; setView(p, waitView(d.opened[p.id] === 0 ? 'SPLAT. You never opened it.' : `Opened at ${d.opened[p.id]} m.`)); }
         await sleep(2800);
       }
       return { scores: total, higher: false, labels: labelsOf(ps, (p) => (drops === 1 ? (d.opened[p.id] === 0 ? 'SPLAT' : d.opened[p.id] + ' m') : total[p.id] >= 1200 ? 'went splat' : total[p.id] + ' m total')) };
@@ -506,7 +510,7 @@ export const MINIGAMES = [
   },
   {
     id: 'orderup', name: 'ORDER UP', tag: 'MEMORY', color: '#2faa6a', duel: true,
-    desc: ['The TV shows a food order. Memorize it.', 'Then tap the items on your phone in the same order.', 'One wrong item and your order is ruined.'],
+    desc: ['The TV shows a food order. Memorize it.', 'Tap the items on your phone in the same order. One wrong item ends it.'],
     async run(d, ps, o) {
       const FOODS = ['SOUP', 'TACO', 'PIE', 'EGG', 'FRIES', 'CAKE', 'CORN', 'HAM'];
       const len = o.practice ? 3 : 5;
@@ -520,10 +524,10 @@ export const MINIGAMES = [
       await Promise.all(ps.map(async (p) => {
         for (let i = 0; i < len; i++) {
           const v = await ask(p, { screen: 'choice', prompt: `Item ${i + 1} of ${len}?`, options: opts, grid: true }, 7000, null, () => ({ delay: 600 + rand(900), value: Math.random() < 0.86 ? order[i] : pick(menu) }));
-          if (v !== order[i]) { d.failed.push(p.id); sfx('bad'); setView(p, waitView('Wrong item. The customer is furious.')); return; }
+          if (v !== order[i]) { d.failed.push(p.id); sfx('bad'); setView(p, waitView('Wrong item. Order ruined.')); return; }
           d.prog[p.id] = i + 1;
         }
-        d.finished.push(p.id); sfx('pick'); setView(p, waitView('Order perfect. Chef kiss.'));
+        d.finished.push(p.id); sfx('pick'); setView(p, waitView('Order perfect.'));
       }));
       d.state = 'reveal'; sfx('coin');
       await sleep(2800);
@@ -533,13 +537,13 @@ export const MINIGAMES = [
   },
   {
     id: 'steer', name: 'INEBRIATED STEERING', tag: 'OVER THE TOP', color: '#e8553a', duel: true,
-    desc: ['Everybody chugs a drink and drives home through town.', 'Your phone is the windshield. The steering is late and the street will not sit still.', 'Get home. Three crashes and you are wrecked.'],
+    desc: ['Everybody chugs a drink and drives home. Your phone is the windshield.', 'The steering answers late. Three crashes and you are wrecked.'],
     async run(d, ps, o) {
       const LEN = o.practice ? 330 : 1000, dur = o.practice ? 20000 : 62000, seed = 1 + rand(99999), bots = {};
       d.len = LEN; d.prog = zero(ps); d.lives = zero(ps, 3); d.done = {}; d.duration = dur; d.left = dur;
       let now = 0, lastCall = -9999;
       // the host calls the crashes, so the room knows what the phones are swerving around
-      const HIT = ['a mailbox', 'a hydrant', 'a hot dog cart', 'the SOUP sign', 'a parked hearse', 'a mime', 'a very slow pigeon', 'the same cone twice', 'a wedding'];
+      const HIT = C.CRASHES;
       const crashed = (p) => { sfx('crash'); if (!o.practice && now - lastCall > 2600) { lastCall = now; say(d.lives[p.id] <= 0 ? `${p.name} is wrecked.` : `${p.name} hit ${pick(HIT)}.`); } };
       const finish = (p, how) => { if (d.done[p.id] != null) return; d.done[p.id] = how; sfx(how > 0 ? 'soup' : 'bomb'); if (how > 0 && !o.practice) { lastCall = now; say(`${p.name} made it home.`); } };
       for (const p of ps) if (p.bot) bots[p.id] = { v: 16 + Math.random() * 7, stall: 0 };
@@ -572,7 +576,7 @@ export const MINIGAMES = [
   },
   {
     id: 'ops', name: 'BLOB OPS', tag: 'OVER THE TOP', color: '#3fa34d', min: 2, duel: true, big: true,
-    desc: ['A first-person shootout in the prop warehouse.', 'Left thumb moves. Right thumb looks. Hit FIRE to shoot.', 'Most splats wins.'],
+    desc: ['A first-person shootout in the prop warehouse. Most splats wins.', 'Left thumb moves. Right thumb looks. FIRE shoots.'],
     // Each phone runs its own movement and sends where it is. The TV is the referee: it checks hits,
     // tracks health and splats, runs the bots, and tells every phone where everybody is.
     async run(d, ps, o) {
