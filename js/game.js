@@ -42,7 +42,9 @@ export const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001
 const newId = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
 
 // ---------------------------------------------------------------- state
-const freshDeals = () => ({ offers: [], jobs: [], side: [], tips: [], snitched: {}, pals: [], log: [] }); // log: what went on in the Back Room, read out at the end of the show // pals: 'bot>player' pairs: a bribed bot will not pick a fight with whoever paid it
+// pals: 'bot>player' pairs: a bribed bot will not pick a fight with whoever paid it.
+// log: what went on in the Back Room, read out at the end of the show.
+const freshDeals = () => ({ offers: [], jobs: [], side: [], tips: [], snitched: {}, pals: [], log: [] });
 const freshBoard = () => ({ soups: [], tax: null, gate: null, light: B.LIGHT_START, traps: {}, bank: 0, plan: {}, order: [], bets: {}, seen: [], deals: freshDeals() });
 const G = {
   code: '', pin: '', vipId: null, net: 'opening',

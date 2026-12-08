@@ -118,10 +118,7 @@ export function wobText(s, x, y, size, color, outline = 8, seed = 0, maxW = 0) {
   }
   boxSkip--;
 }
-// Phones do not have the game state, so they hand the character list over once (setChars).
-let CHARS = [];
-export function setChars(list) { CHARS = list || []; }
-export const charById = (id) => (S && S.characters.find((c) => c.id === id)) || CHARS.find((c) => c.id === id) || { color: '#999', shape: 'round', eyes: 1, hat: 'none' };
+export const charById = (id) => (S && S.characters.find((c) => c.id === id)) || { color: '#999', shape: 'round', eyes: 1, hat: 'none' };
 export const playerById = (id) => S && S.players.find((p) => p.id === id);
 
 // The player characters: wobbly blobs with eyes, a tongue and a hat.
