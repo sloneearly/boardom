@@ -1,11 +1,11 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12091337';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12091337';
-import * as OPS from './ops.js?v=12091337';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12091337';
-import { CREDIT_ROWS } from './credits.js?v=12091337';
-import { CHARACTERS } from './content.js?v=12091337';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12091337';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12091540';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12091540';
+import * as OPS from './ops.js?v=12091540';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12091540';
+import { CREDIT_ROWS } from './credits.js?v=12091540';
+import { CHARACTERS } from './content.js?v=12091540';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12091540';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -499,7 +499,8 @@ const SCREENS = {
   },
   vip(v) {
     main.append(el('h2', { text: 'You are the VIP' }), el('p', { text: `${v.count} player${v.count === 1 ? '' : 's'} in${v.bots ? ` (${v.bots} bot${v.bots === 1 ? '' : 's'})` : ''}. ${v.allPicked ? 'Start when everyone is here.' : 'Waiting for everyone to pick a blob.'}` }));
-    for (const [turns, label] of [[5, 'QUICK: 5 turns'], [10, 'NORMAL: 10 turns'], [15, 'LONG: 15 turns']]) {
+    if (v.mode === 'free') { const b = tapBtn('PICK A MINIGAME', () => send({ type: 'freeplay' })); b.disabled = !v.allPicked; main.append(b); }
+    else for (const [turns, label] of [[5, 'QUICK: 5 turns'], [10, 'NORMAL: 10 turns'], [15, 'LONG: 15 turns']]) {
       const b = tapBtn(label, () => send({ type: 'start', turns })); b.disabled = !v.allPicked; main.append(b);
     }
     const row = el('div', { class: 'row' });
@@ -509,6 +510,16 @@ const SCREENS = {
     const comfort = el('div', { class: 'row' }, [tapBtn(v.calm ? 'Flashes, shake: OFF' : 'Flashes, shake: on', () => send({ type: 'opt', k: 'calm', v: !v.calm }), 'btn small' + (v.calm ? ' picked' : '')), tapBtn(v.slow ? 'Answer time: LONG' : 'Answer time: normal', () => send({ type: 'opt', k: 'slow', v: !v.slow }), 'btn small' + (v.slow ? ' picked' : ''))]);
     main.append(row, comfort, el('div', { class: 'row' }, [tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Change outfit', () => send({ type: 'pickhat', hat: null }), 'btn small')]));
     if (me && me.pin) main.append(el('p', { class: 'small', text: `Admin page PIN: ${me.pin} (only you see this)` }));
+  },
+  // Free play: the VIP's phone is a remote for the minigame list on the TV.
+  remote(v) {
+    const name = el('h1', { class: 'mid', text: v.name });
+    name.style.color = v.color;
+    main.append(el('p', { class: 'small', text: `MINIGAME ${v.at} OF ${v.of}` }), name);
+    const nav = el('div', { class: 'row' }, [tapBtn('UP', () => send({ type: 'free', act: 'up' })), tapBtn('DOWN', () => send({ type: 'free', act: 'down' }))]);
+    const play = tapBtn('PLAY IT', () => send({ type: 'free', act: 'play' }), 'btn big');
+    colorBig(play);
+    main.append(nav, play, tapBtn('Back to the lobby', () => send({ type: 'free', act: 'back' }), 'btn small')); // bots are added in the lobby. A game short of players gets stand-ins
   },
   button(v) {
     if (v.sub) main.append(el('p', { text: v.sub }));

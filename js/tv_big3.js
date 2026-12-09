@@ -1,7 +1,7 @@
 // How the third batch of big minigames looks on the TV. The rules are in biggames3.js.
-import { LAVA, lavaAt, PYRO, PYRO_SPIRAL, cartSpot } from './biggames3.js?v=12091337';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, drawHosto, quiet, hash } from './draw.js?v=12091337';
-import { gnow, SPEED } from './game.js?v=12091337';
+import { LAVA, lavaAt, PYRO, PYRO_SPIRAL, cartSpot } from './biggames3.js?v=12091540';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, drawHosto, quiet, hash } from './draw.js?v=12091540';
+import { gnow, SPEED } from './game.js?v=12091540';
 
 const colorOf = (p) => charById(p.char).color;
 // the scoreboard down the right of the stage: round, then one row per player

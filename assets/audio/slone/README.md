@@ -17,6 +17,7 @@ Keep them short and loud. Record in a room with soft things in it (a bedroom bea
 | `hosto_winner` | "Winner!" | about 1 s | The winner is shown |
 | `hosto_congrats` | Whatever Hosto says to the champion | 1 to 2 s | Final results |
 | `hosto_minigame` | "Minigame!" | about 1 s | The curtain closes for a minigame |
+| `theme_title` | The same tune, or a bigger version of it, for the opening and the main menu. It loops | 15 to 60 s | The opening and the main menu |
 | `theme_lobby` | A tune that is only BOARDOM's. It loops, so end where you started | 15 to 60 s | The lobby |
 | `theme_end` | The same tune, bigger | 15 to 60 s | Final results |
 

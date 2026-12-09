@@ -97,6 +97,7 @@ export const VOICES = {
 export const PLAYER_VOICES = ['pluck_001', 'drop_003', 'select_005', 'pepsound1'];
 
 export const MUSIC = {
+  title: 'swinging_pants', // the opening and the main menu
   lobby: 'wacky_waiting', board: 'mishief_stroll', frenzy: 'mission_plausible', results: 'cheerful_annoyance', end: 'night_at_the_beach',
   mgA: 'polka_train', mgB: 'italian_mom', mgC: 'farm_frolics', mgD: 'swinging_pants', mgE: 'drumming_sticks', mgF: 'retro_reggae',
   drive: 'time_driving', ops: 'alpha_dance',
@@ -124,5 +125,5 @@ export const OWN = {
   sfx: { n3: 'hosto_3', n2: 'hosto_2', n1: 'hosto_1', go: 'hosto_go', whistle: 'hosto_time', say_winner: 'hosto_winner', say_congrats: 'hosto_congrats', laugh: 'crowd_laugh' },
   add: { mgstart: 'hosto_minigame' },                 // played on top of the stock sound, not in place of it
   crowd: { cheer: 'crowd_cheer', clap: 'crowd_clap', aww: 'crowd_aww', gasp: 'crowd_gasp', laugh: 'crowd_laugh' },
-  music: { lobby: 'theme_lobby', end: 'theme_end' },
+  music: { title: 'theme_title', lobby: 'theme_lobby', end: 'theme_end' },
 };
