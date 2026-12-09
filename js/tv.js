@@ -3,16 +3,16 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12082101';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12082101';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12082101';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12082101';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12082101';
-import * as A from './audio.js?v=12082101';
-import * as FX from './fx.js?v=12082101';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12082101';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12082101';
-import { SKETCHES } from './slone.js?v=12082101';
+import * as Game from './game.js?v=12091337';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12091337';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12091337';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12091337';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12091337';
+import * as A from './audio.js?v=12091337';
+import * as FX from './fx.js?v=12091337';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12091337';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12091337';
+import { SKETCHES } from './slone.js?v=12091337';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -24,8 +24,13 @@ let showPin = false, showCredits = false, showKeys = false;
 let note = null;        // a short message in the corner (sound on/off)
 
 // ---------------------------------------------------------------- sizing + keys
+// The picture is never drawn with more pixels than a 1080p screen has. A 4K TV (or a laptop at 200% scaling) would
+// otherwise ask for four times the pixels every frame, and a modest TV computer drops to a crawl: measured on the
+// board, 31 frames a second at 1080p against 14 at 4K. The browser scales the picture up, which at couch distance
+// looks the same. ?hires=1 on the TV page turns the cap off.
+const HIRES = new URLSearchParams(location.search).has('hires');
 function resize() {
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = HIRES ? window.devicePixelRatio || 1 : Math.min(window.devicePixelRatio || 1, Math.max(1, Math.sqrt((1920 * 1080) / (innerWidth * innerHeight))));
   cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
   cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
   const s = Math.min(cv.width / W, cv.height / H);
@@ -130,7 +135,9 @@ function drawBG() {
   // slow sunburst
   ctx.save(); ctx.translate(W * 0.36, H * 0.44); ctx.rotate(t * 0.03);
   ctx.fillStyle = 'rgba(255,255,255,.045)';
-  for (let i = 0; i < 14; i++) { ctx.rotate(Math.PI * 2 / 14); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(1400, -150); ctx.lineTo(1400, 150); ctx.closePath(); ctx.fill(); }
+  ctx.beginPath(); // the rays never overlap, so they go out as one shape
+  for (let i = 1; i <= 14; i++) { const a = i * Math.PI * 2 / 14, c = Math.cos(a), s = Math.sin(a); ctx.moveTo(0, 0); ctx.lineTo(1400 * c + 150 * s, 1400 * s - 150 * c); ctx.lineTo(1400 * c - 150 * s, 1400 * s + 150 * c); ctx.closePath(); }
+  ctx.fill();
   ctx.restore();
   // stage floor
   ctx.fillStyle = '#3a2166'; ctx.beginPath(); ctx.moveTo(0, H);
@@ -140,9 +147,10 @@ function drawBG() {
   for (let x = 0; x <= W; x += 40) { const y = 585 + Math.sin(x * 0.011) * 6 + (hash(x, 3, boil()) - 0.5) * 2; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
   ctx.stroke();
   // marquee bulbs along the top
-  for (let i = 0; i < 33; i++) {
-    const on = (i + Math.floor(t * 2)) % 3 === 0;
-    ctx.beginPath(); ctx.arc(20 + i * 38.75, 5, 4, 0, 7); ctx.fillStyle = on ? '#ffe08a' : '#8a6a3a'; ctx.fill();
+  for (const lit of [true, false]) {
+    ctx.beginPath();
+    for (let i = 0; i < 33; i++) if (((i + Math.floor(t * 2)) % 3 === 0) === lit) { ctx.moveTo(24 + i * 38.75, 5); ctx.arc(20 + i * 38.75, 5, 4, 0, 7); }
+    ctx.fillStyle = lit ? '#ffe08a' : '#8a6a3a'; ctx.fill();
   }
 }
 
@@ -430,6 +438,7 @@ function drawResume() {
 
 // ---------------------------------------------------------------- main loop
 function frame(now) {
+  const p0 = performance.now();
   const dt = Math.min(0.25, (now - last) / 1000); last = now; time += dt; // a slow TV drops frames. The picture must still keep up with the game
   if (window.__collect) BOXES.length = 0;
   setFrame(time, Game.state());
@@ -470,6 +479,7 @@ function frame(now) {
   if (note && performance.now() < note.until) quiet(() => { const nw = Math.max(220, note.text.length * 15 + 44); panel(W / 2 - nw / 2, 60, nw, 44, PAPER, 8); txt(note.text, W / 2, 83, 22, INK, 'center'); });
   ctx.restore();
   if (window.__collect) window.__boxes = BOXES.slice();
+  if (window.__prof) window.__prof.push(performance.now() - p0); // test hook: how long each frame took to draw
   requestAnimationFrame(frame);
 }
 

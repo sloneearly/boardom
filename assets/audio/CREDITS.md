@@ -18,4 +18,4 @@ Every sound effect, voice line and music loop in BOARDOM comes from **Kenney** (
 | Voiceover Pack, Voiceover Pack: Fighter | "3, 2, 1, go", "time", "winner" and friends |
 
 The license text that ships with each pack is in `licenses/`. Which file plays for which game event is listed in `js/sounds.js`.
-Files were converted to MP3 with `tools/audio.py` so they play on every phone. Nothing else was changed.
+Files were converted to MP3 with `tools/audio.py` so they play on every phone. The music added in December 2026 (Retro Mystic, Infinite Descent, Space Cadet, German Virtue, Flowing Rocks, Retro Comedy, Retro Beat) and Retro Reggae were evened out in loudness, because the Retro tracks ship about 8 dB quieter than the rest, and Mission Plausible got a 4 ms fade at each end because the original jumps at the loop point. Nothing else was changed.

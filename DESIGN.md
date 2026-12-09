@@ -28,6 +28,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.2 | Slone's own playtest notes, all twelve: casino board with a new route (`js/board.js`), four big minigames on the TV with the phone as a gamepad (`js/biggames.js`), a warm-up screen before big games, bets on yourself and Security, lucky boxes, the slot-style event list, roaming dice, the Blob Ops gun and scope, cannon flight, tongues. Then two more review rounds | **Done** |
 | 3.3 | Slone's second set of playtest notes, all eighteen, then three **blind** review rounds by seven reviewers (rounds 6 to 8 in `dev/REVIEWS.md`): Tax Ghost and Money Laundry, bets that cost a stake, lie detector Security, the Back Room (bribes, hit jobs, side bets, snitching), duels when you walk past someone, outfits, pause from the VIP phone, a warm-up for every minigame, a Blob Ops kill cam, four more big games (`js/biggames2.js`), credits, a legend under the board, VIP hand-over | **Done** |
 | 3.5 | The minigame research and the list of 50 ideas (`claude/boardom-minigame-research.md` and `claude/boardom-minigame-ideas.md` in the project docs). Slone ticked the first 26: 24 in, 2 out. Batch one of the approved games is **in**: Capture the Soup, Props Department, Catch the Intern, Lava Lamp Floor, Pyrotechnics, Standoff. Plus a minigame menu on the admin page that plays any game at any time with any players. Batch two is **in**: Ghost in the Machine Room, King of the Charts, Cops and Robbers, Prop Tanks, Night of the Living Extras, Balloon Brawl | Batches 1 and 2 of 4 **done** |
+| 3.6 | Maintenance pass while waiting on a playtest: every minigame swept at 1 to 8 players, game-night failure tests, loop and loudness fixes for the music, seven new tracks, cutscene gags for the 14 big games that had none, a 1080p cap and fewer draw calls on the TV | **Done** |
 
 ## What milestone 1 built
 
@@ -348,6 +349,38 @@ Six more from the ticked list, merged after batch one.
 
 **What was tested, and what was not (batch two).** Tested: each game to results with bots from the lobby and mid-game, a full six-bot show with the new games in rotation, the ghost game from a real phone page as the ghost and as crew (moving, LIGHTS, FLASH), four of the gamepad games from a real phone page by keyboard, and the overlap check at 1280x720 and 1920x1080 with 8 players and long names. Not tested: real phones, real thumbs, real networks. Against bots the ghost taxes a lot (20 or more in a round) and the crew still finishes near the buzzer. How that goes with people is unknown.
 
+## Maintenance pass (no playtest needed)
+
+Done while waiting on a real playtest: work that does not need people at the table. Nothing here changes a rule, a price or a timer.
+
+**Checked, and found sound.**
+
+- Every minigame was played to the end by bots at 1, 2, 3 and 8 players, wherever the game allows that many: all 42 games in the code, 130 runs, no crash and no game that got stuck (`test/sweep.py`).
+- Game-night failures were played out with two real phone pages and bots, 19 checks, all passed (`test/robust.py`): the TV tab reopened in the middle of Prop Tanks picks the show back up with the same code, turn and seats, and both phones find their way back; a phone that drops out of Blob Ops rejoins the same seat and lands back in the shooter; the admin can hand a seat to a bot and back, or kick someone, in the middle of a minigame; pause stops the clock and the racers in Blob Derby; undo then redo leaves a running show.
+- The network load is small. In the first-person games the TV sends each phone about 2 KB a second in 6 or 7 messages. The gamepad games send almost nothing. The relay route has room to spare.
+- No unknown names, missing imports or dead code paths in the JavaScript (eslint). Every sound and music file the code names exists.
+
+**Fixed.**
+
+- **The music stumbled at every loop.** The player trimmed quiet samples off both ends of each track to hide MP3 padding. Chrome does not leave any padding, so it was cutting real music: 58 ms off Swinging Pants and 25 ms off the board music every time round, which reads as a skipped beat every 32 seconds for the whole game. Each track now loops over its exact length from the original file (`MUSIC_LEN` in `js/sounds.js`).
+- **One music track was far quieter than the rest.** Retro Reggae, used by six minigames, played about 9 dB under everything else. All new and changed tracks are evened out to the same loudness. Mission Plausible (the last turns) jumped at its loop point in Kenney's own file and clicked every 10 seconds. It has a 4 ms fade at each end now.
+- **The TV drew 4K when it did not need to.** On a 4K screen or a laptop at 200% scaling the TV canvas had four times the pixels of 1080p. Measured on the board in a software-drawn browser: 14 frames a second at 4K against 30 with the cap. The TV now draws at most 1080p worth of pixels and lets the browser scale up. `/tv/?hires=1` turns that off.
+- **The board made about 2,000 separate draw calls a frame.** Lines, bulbs and rim marks that share a color now go out together: 30% fewer calls with the same picture.
+- **Music used a lot of memory.** All tracks were unpacked at start, around 80 MB, and would have been 110 MB with the new ones. Tracks now stay as small MP3 bytes until they play, and only the last three played stay unpacked.
+- Two unused announcer files (DEATHMATCH, MULTI KILL) were deleted.
+
+**Added.**
+
+- **Seven more music tracks** from the same Kenney Music Loops pack, so the big games stop sharing six songs: Retro Mystic for Ghost in the Machine Room, Infinite Descent for Night of the Living Extras and Trapdoor Tango, Space Cadet for the sneaking games (Props Department, Catch the Intern, Vault Heist), German Virtue for Prop Tanks and Pyrotechnics, Flowing Rocks for Lava Lamp Floor, Retro Comedy for Balloon Brawl, Kitchen Flood and Swat the Zimblorts, Retro Beat for King of the Charts and Red Carpet. They were picked by name, tempo and measured brightness. Nobody has listened to them in the game yet, so swap any that feel wrong in `js/scenes.js` (`tune:`).
+- **Cutscene gags for the 14 big games that had none.** Bumper Blobs, Paint the Set, Blob Derby, Kitchen Flood, Meatbrawl, Red Carpet, Putt Luck, Vault Heist and all six batch two games used to open with only the title and the cast. Each now has a few seconds that show the idea, and most star the players who are about to play: one shoves the other into the soup, one paints a stripe and the other splats it, a tank's shot bounces twice and comes home, the crown changes heads. Each has its own sounds.
+- **New tests:** `test/sweep.py`, `test/robust.py`, `test/prof.py` (TV frame cost per game), `test/phoneprof.py` (phone frame rate on a CPU slowed four times).
+
+**Found, not changed.**
+
+- Inebriated Steering is the heaviest phone screen: about 27 frames a second on a CPU slowed four times, against 59 for every other phone game. Most of that is the seeing-double effect, which copies the whole screen once a frame. Two ways around it were tried and did not help in the test browser, which draws without a graphics chip, so it was left alone. Worth watching on an older phone. Calm mode turns the effect off.
+- The board is still the heaviest TV screen, about three times the work of any minigame. On a computer with a normal graphics chip that should not show.
+- The phone games draw at one pixel per CSS pixel, so they look a little soft on a sharp phone screen. That keeps them fast. Changing it is a look question, not a bug.
+
 ## Open questions for Slone
 
 1. Is "BOARDOM" the real name?
@@ -357,6 +390,8 @@ Six more from the ticked list, merged after batch one.
 
 ## Playtest checklist
 
+- New in 3.6: does the music fit each big game? Any track that grates after an hour? Did the cutscene gags get a laugh, or get skipped past?
+- On a 4K TV: does the picture look soft? If it does, open the TV page with `?hires=1` and see whether it still runs smoothly.
 - Did every phone connect on the first try? Which phones and networks had trouble?
 - How long did 10 turns take with your group?
 - Which minigames got cheers, which got groans?

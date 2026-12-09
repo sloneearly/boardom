@@ -100,6 +100,15 @@ export const MUSIC = {
   lobby: 'wacky_waiting', board: 'mishief_stroll', frenzy: 'mission_plausible', results: 'cheerful_annoyance', end: 'night_at_the_beach',
   mgA: 'polka_train', mgB: 'italian_mom', mgC: 'farm_frolics', mgD: 'swinging_pants', mgE: 'drumming_sticks', mgF: 'retro_reggae',
   drive: 'time_driving', ops: 'alpha_dance',
+  // added in the maintenance pass, all from the same Kenney Music Loops pack
+  spooky: 'retro_mystic', creep: 'infinite_descent', sneak: 'space_cadet', march: 'german_virtue', lava: 'flowing_rocks', silly: 'retro_comedy', club: 'retro_beat',
+};
+// The true length of each loop in seconds, from the original files. The player loops over exactly this much,
+// so the beat never skips at the seam. A new track without an entry here falls back to trimming silence.
+export const MUSIC_LEN = {
+  alpha_dance: 14.78143, cheerful_annoyance: 12, drumming_sticks: 14.75, farm_frolics: 10.67, italian_mom: 29.54, mishief_stroll: 31.84, mission_plausible: 10.5,
+  night_at_the_beach: 10.75, polka_train: 16.03, retro_reggae: 7.97396, swinging_pants: 24.21, time_driving: 8.04, wacky_waiting: 12,
+  retro_mystic: 47.98438, retro_comedy: 5.97621, retro_beat: 15.35, infinite_descent: 12, space_cadet: 24.16, german_virtue: 8, flowing_rocks: 30.75,
 };
 
 // The few sounds a phone plays (kept small so they load fast on mobile data).

@@ -2,9 +2,9 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12082101';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12082101';
-import { play, crowd } from './audio.js?v=12082101';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12091337';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12091337';
+import { play, crowd } from './audio.js?v=12091337';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -12,16 +12,16 @@ export const OX = 165;          // minigame drawings are 950 wide, centered on t
 export const META = {
   mash: { set: 'gym', ctl: 'mash', tune: 'mgA' }, waiting: { set: 'class', ctl: 'tap', tune: 'mgB' }, quickdraw: { set: 'western', ctl: 'tap', tune: 'mgF' },
   boxes: { set: 'vault', ctl: 'pick', tune: 'mgD' }, greed: { set: 'vault', ctl: 'pick', tune: 'mgB' }, quip: { set: 'club', ctl: 'type', tune: 'mgD' },
-  janken: { set: 'throne', ctl: 'pick', tune: 'mgC' }, math: { set: 'class', ctl: 'pick', tune: 'mgA' }, swat: { set: 'yard', ctl: 'mash', tune: 'mgC' },
+  janken: { set: 'throne', ctl: 'pick', tune: 'mgC' }, math: { set: 'class', ctl: 'pick', tune: 'mgA' }, swat: { set: 'yard', ctl: 'mash', tune: 'silly' },
   stools: { set: 'club', ctl: 'tap', tune: 'mgA' }, tug: { set: 'gym', ctl: 'mash', tune: 'mgE' }, copy: { set: 'club', ctl: 'pads', tune: 'mgF' },
   colors: { set: 'class', ctl: 'pick', tune: 'mgC' }, stack: { set: 'site', ctl: 'tap', tune: 'mgE' }, hotsoup: { set: 'kitchen', ctl: 'pick', tune: 'mgA' },
-  favorite: { set: 'throne', ctl: 'pick', tune: 'mgD' }, trapdoor: { set: 'dungeon', ctl: 'pick', tune: 'mgB' }, rigged: { set: 'vault', ctl: 'pick', tune: 'mgD' },
+  favorite: { set: 'throne', ctl: 'pick', tune: 'mgD' }, trapdoor: { set: 'dungeon', ctl: 'pick', tune: 'creep' }, rigged: { set: 'vault', ctl: 'pick', tune: 'mgD' },
   landing: { set: 'sky', ctl: 'tap', tune: 'mgF' }, orderup: { set: 'kitchen', ctl: 'pick', tune: 'mgC' }, steer: { set: 'road', ctl: 'steer', tune: 'drive' }, ops: { set: 'arena', ctl: 'twin', tune: 'ops' },
-  bumper: { set: 'kitchen', ctl: 'twin', tune: 'mgE' }, paint: { set: 'club', ctl: 'twin', tune: 'mgF' }, derby: { set: 'road', ctl: 'twin', tune: 'drive' }, ball: { set: 'kitchen', ctl: 'twin', tune: 'mgA' }, cycles: { set: 'club', ctl: 'twin', tune: 'mgE' }, putt: { set: 'yard', ctl: 'twin', tune: 'mgC' }, heist: { set: 'vault', ctl: 'twin', tune: 'mgB' },
-  flood: { set: 'kitchen', ctl: 'twin', tune: 'mgA' },
-  ctf: { set: 'arena', ctl: 'twin', tune: 'ops' }, props: { set: 'arena', ctl: 'twin', tune: 'mgD' }, intern: { set: 'yard', ctl: 'twin', tune: 'mgB' },
-  ghost: { set: 'dungeon', ctl: 'twin', tune: 'mgC' }, charts: { set: 'club', ctl: 'twin', tune: 'mgF' }, cops: { set: 'vault', ctl: 'twin', tune: 'mgB' }, tanks: { set: 'site', ctl: 'twin', tune: 'mgA' }, extras: { set: 'dungeon', ctl: 'twin', tune: 'mgC' }, balloons: { set: 'sky', ctl: 'twin', tune: 'mgD' },
-  lava: { set: 'dungeon', ctl: 'twin', tune: 'mgE' }, pyro: { set: 'site', ctl: 'twin', tune: 'mgA' }, standoff: { set: 'western', ctl: 'tap', tune: 'mgF' },
+  bumper: { set: 'kitchen', ctl: 'twin', tune: 'mgE' }, paint: { set: 'club', ctl: 'twin', tune: 'mgF' }, derby: { set: 'road', ctl: 'twin', tune: 'drive' }, ball: { set: 'kitchen', ctl: 'twin', tune: 'mgA' }, cycles: { set: 'club', ctl: 'twin', tune: 'club' }, putt: { set: 'yard', ctl: 'twin', tune: 'mgC' }, heist: { set: 'vault', ctl: 'twin', tune: 'sneak' },
+  flood: { set: 'kitchen', ctl: 'twin', tune: 'silly' },
+  ctf: { set: 'arena', ctl: 'twin', tune: 'ops' }, props: { set: 'arena', ctl: 'twin', tune: 'sneak' }, intern: { set: 'yard', ctl: 'twin', tune: 'sneak' },
+  ghost: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, charts: { set: 'club', ctl: 'twin', tune: 'club' }, cops: { set: 'vault', ctl: 'twin', tune: 'mgB' }, tanks: { set: 'site', ctl: 'twin', tune: 'march' }, extras: { set: 'dungeon', ctl: 'twin', tune: 'creep' }, balloons: { set: 'sky', ctl: 'twin', tune: 'silly' },
+  lava: { set: 'dungeon', ctl: 'twin', tune: 'lava' }, pyro: { set: 'site', ctl: 'twin', tune: 'march' }, standoff: { set: 'western', ctl: 'tap', tune: 'mgF' },
 };
 const metaOf = (id) => META[id] || { set: 'club', ctl: 'tap', tune: 'mgA' };
 
@@ -161,6 +161,8 @@ export const tuneOf = (id) => metaOf(id).tune;
 const pop = (g, at, d = 0.25) => ease.outBack(seg(g, at, at + d));
 function hand(x, y, s = 26) { ctx.beginPath(); ctx.arc(x, y, s, 0, 7); fillStroke('#fff', 4); }
 const CARDCOL = ['#e8553a', '#f0c22a', '#4a6fd1', '#5bb04a', '#e86fa8', '#8a5bd1'];
+// the blob of the i-th player in this game, so the gag stars the people about to play it
+const who = (i) => { const ps = parts(); return ps.length ? ps[i % ps.length].char : null; };
 const GAGS = {
   mash(g) {
     const hit = Math.max(0, Math.sin(g * 16)), press = g > 0.4 && g < 2.8 ? hit : 0;
@@ -331,6 +333,152 @@ const GAGS = {
     const k = pop(g, 2.0); if (k > 0) { ctx.save(); ctx.translate(640, 280); ctx.scale(k, k); wobText('DRAW!', 0, 0, 84, '#d9463b', 10); ctx.restore(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(470, 360); ctx.lineTo(470 + 380 * Math.min(1, shot * 1.2), 372); ctx.stroke(); }
     else if (g > 0.6) txt(g > 1.3 ? 'DRAPES!' : 'DRAWER!', 640, 280, 40, '#8a6a4a', 'center');
   },
+  // ---- the big games below had no gag: they opened with the title and the cast only. Each one stars the players in it.
+  bumper(g) {
+    // one of the cast dashes and the other goes into the soup
+    ctx.beginPath(); ctx.ellipse(640, 432, 300, 66, 0, 0, 7); fillStroke('#e8a23a', 0);
+    ctx.beginPath(); ctx.ellipse(640, 420, 190, 50, 0, 0, 7); fillStroke('#fffaf0', 5);
+    const dash = seg(g, 0.9, 1.15), fly = seg(g, 1.12, 2.0), ax = 500 + ease.outCubic(dash) * 120 - seg(g, 1.3, 1.7) * 40;
+    if (dash > 0 && dash < 1) { ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); for (const dy of [-18, 0, 18]) { ctx.moveTo(ax - 90, 392 + dy); ctx.lineTo(ax - 45, 392 + dy); } ctx.stroke(); }
+    drawBlob(ax, 420, 70, who(0));
+    if (fly < 1) { ctx.save(); ctx.translate(700 + fly * 250, 420 - Math.sin(fly * Math.PI) * 110 + fly * fly * 40); ctx.rotate(fly * 5); drawBlob(0, 0, 70, who(1), { mood: fly > 0 ? 'sad' : '' }); ctx.restore(); }
+    else { const k = seg(g, 2.0, 2.7); ctx.strokeStyle = `rgba(255,250,240,${1 - k})`; ctx.lineWidth = 5; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(950, 438, 20 + k * 60 + i * 18, 7 + k * 12 + i * 4, 0, 0, 7); ctx.stroke(); } }
+  },
+  paint(g) {
+    // a roller paints a stripe, then somebody else splats right through it
+    const C0 = charById(who(0)).color, C1 = charById(who(1)).color, x0 = 430, y0 = 330, cs = 70, roll = x0 - 30 + seg(g, 0.3, 2.0) * 470, splat = seg(g, 2.3, 2.5);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) {
+      const cx = x0 + c * cs, mine = r === 1 && roll > cx + cs * 0.5, theirs = splat > 0 && Math.hypot(c - 4, r - 0.6) < 1.7 * splat;
+      rect(cx, y0 + r * cs, cs, cs, theirs ? C1 : mine ? C0 : '#efe2c2', r * 6 + c + 3, 3);
+    }
+    if (g < 2.2) { ctx.save(); ctx.translate(Math.min(roll, x0 + 6 * cs + 10), y0 + cs * 1.5); rect(-16, -34, 32, 68, C0, 7, 4); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(-40, -90); ctx.stroke(); ctx.restore(); }
+    const k = pop(g, 2.3); if (k > 0) { ctx.save(); ctx.translate(735, 290); ctx.scale(k, k); wobText('SPLAT!', 0, 0, 56, C1, 8); ctx.restore(); }
+  },
+  derby(g) {
+    // two cars lap a little oval. The one that started behind wins it.
+    ctx.beginPath(); ctx.ellipse(640, 380, 260, 100, 0, 0, 7); fillStroke('#8e8aa0', 5);
+    ctx.beginPath(); ctx.ellipse(640, 380, 170, 46, 0, 0, 7); fillStroke('#5bb04a', 5);
+    ctx.setLineDash([16, 14]); ctx.beginPath(); ctx.ellipse(640, 380, 215, 73, 0, 0, 7); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]);
+    [[who(0), 2.3, 0], [who(1), 2.9, -0.5]].forEach(([cid, sp, a0]) => {
+      const a = a0 + g * sp, x = 640 + Math.cos(a) * 215, y = 380 + Math.sin(a) * 73;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2); rect(-26, -14, 52, 28, charById(cid).color, 9, 4); rect(-8, -10, 18, 20, '#9ad0ff', 3, 3); ctx.restore();
+    });
+    const k = pop(g, 2.4); if (k > 0) { ctx.save(); ctx.translate(640, 252); ctx.scale(k, k); for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? INK : '#fffaf0'; ctx.fillRect(-60 + i * 20, -16, 20, 16); ctx.fillStyle = i % 2 ? '#fffaf0' : INK; ctx.fillRect(-60 + i * 20, 0, 20, 16); } ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(-60, -16, 120, 32); ctx.restore(); }
+  },
+  flood(g) {
+    // the kitchen fills up, and somebody climbs the shelves to stay dry
+    const shelves = [[470, 440], [640, 360], [810, 280]], lvl = 490 - seg(g, 0.2, 3.2) * 150;
+    shelves.forEach(([x, y], i) => rect(x - 70, y, 140, 16, '#c98a4a', i + 2, 4));
+    const step = Math.min(2, Math.floor(Math.max(0, g - 0.6) / 0.8)), k = (Math.max(0, g - 0.6) % 0.8) / 0.8, from = shelves[step], to = shelves[Math.min(2, step + 1)];
+    const moving = g > 0.6 && step < 2, bx = moving ? from[0] + (to[0] - from[0]) * k : from[0], by = (moving ? from[1] + (to[1] - from[1]) * k - Math.sin(k * Math.PI) * 70 : from[1]) - 2;
+    drawBlob(bx, by, 62, who(0), { mood: lvl < by + 30 ? 'sad' : '' });
+    ctx.fillStyle = 'rgba(232,162,58,.82)'; ctx.beginPath(); ctx.moveTo(330, 500); for (let x = 330; x <= 950; x += 20) ctx.lineTo(x, lvl + Math.sin(x * 0.05 + g * 5) * 6); ctx.lineTo(950, 500); ctx.closePath(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+  },
+  ball(g) {
+    // a meatball the size of a car, shoved into the red bowl
+    rect(340, 410, 110, 60, '#4a6fd1', 2); rect(830, 410, 110, 60, '#d9463b', 3);
+    const push = seg(g, 0.5, 2.0), x = 640 + ease.outCubic(push) * 245, y = 370 + seg(g, 1.85, 2.05) * 40, r = 62;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(push * 6);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); fillStroke('#8e4a24', 6);
+    for (let i = 0; i < 6; i++) { const a = i * 1.05; ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, 9 + (i % 3) * 3, 0, 7); fillStroke('#6b3418', 0); }
+    ctx.restore();
+    if (push < 1) drawBlob(x - r - 38, 410, 62, who(0));
+    const k = pop(g, 2.1); if (k > 0) { ctx.save(); ctx.translate(885, 300); ctx.scale(k, k); wobText('+1', 0, 0, 62, '#d9463b', 8); ctx.restore(); }
+  },
+  cycles(g) {
+    // two carpets roll out. One of them runs into the other.
+    const C0 = charById(who(0)).color, C1 = charById(who(1)).color, a = seg(g, 0.3, 1.6), b = seg(g, 0.9, 2.0) / 0.88;
+    const pathA = [[380, 440], [700, 440], [700, 230]], pathB = [[930, 330], [692, 330]];
+    const run = (pts, k) => { const L = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(d); tot += d; } let left = tot * k; const out = [pts[0]]; for (let i = 1; i < pts.length && left > 0; i++) { const f = Math.min(1, left / L[i - 1]); out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]); left -= L[i - 1]; } return out; };
+    const draw = (pts, col) => { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (const [w, c] of [[24, INK], [16, col]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); } return pts[pts.length - 1]; };
+    const ha = draw(run(pathA, a), C0), crashed = g > 2.0, hb = draw(run(pathB, crashed ? 0.88 : Math.min(0.88, b)), C1);
+    drawBlob(ha[0], ha[1] + 18, 44, who(0));
+    if (!crashed) drawBlob(hb[0], hb[1] + 18, 44, who(1));
+    else { const k = pop(g, 2.0); ctx.save(); ctx.translate(hb[0], hb[1]); ctx.scale(k, k); for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(Math.cos(an) * 16, Math.sin(an) * 16); ctx.lineTo(Math.cos(an) * 46, Math.sin(an) * 46); ctx.stroke(); } ctx.restore(); }
+  },
+  putt(g) {
+    // a putt that goes the long way round and still drops
+    ctx.beginPath(); ctx.ellipse(640, 430, 300, 56, 0, 0, 7); fillStroke('#5bb04a', 5);
+    ctx.beginPath(); ctx.ellipse(850, 430, 20, 8, 0, 0, 7); fillStroke(INK, 0);
+    const wav = Math.sin(g * 6) * 0.15; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(850, 430); ctx.lineTo(850, 300); ctx.stroke(); ctx.beginPath(); ctx.moveTo(850, 300); ctx.quadraticCurveTo(890, 310 + wav * 40, 920, 318); ctx.lineTo(850, 340); ctx.closePath(); fillStroke('#d9463b', 3);
+    const k = seg(g, 0.3, 2.2), bx = 420 + k * 430, by = 430 - Math.abs(Math.sin(k * Math.PI * 3)) * 60 * (1 - k) - Math.sin(k * Math.PI) * 30;
+    if (k < 1) { ctx.beginPath(); ctx.arc(bx, by - 8, 10, 0, 7); fillStroke('#fffaf0', 3); }
+    if (g < 0.5) { ctx.save(); ctx.translate(395, 430); ctx.rotate(-0.6 + seg(g, 0, 0.3) * 0.8); rect(-4, -120, 8, 120, '#c9975a', 3, 3); rect(-6, -4, 26, 12, '#8e9aa8', 5, 3); ctx.restore(); }
+    const p = pop(g, 2.3); if (p > 0) { ctx.save(); ctx.translate(780, 260); ctx.scale(p, p); wobText('IN!', 0, 0, 60, '#5bb04a', 8); ctx.restore(); }
+  },
+  heist(g) {
+    // a hand goes for the chips. The guard's flashlight gets there first.
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 3 + (i % 2); j++) { ctx.beginPath(); ctx.ellipse(560 + i * 40, 440 - j * 12, 18, 7, 0, 0, 7); fillStroke(CARDCOL[(i + j) % CARDCOL.length], 3); }
+    const sweep = -0.1 + seg(g, 0.2, 1.6) * 0.6, caught = g > 1.6, reach = caught ? 1 : seg(g, 0.3, 1.5);
+    ctx.save(); ctx.translate(360, 262); ctx.rotate(sweep); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(470, -70); ctx.lineTo(470, 70); ctx.closePath(); ctx.fillStyle = 'rgba(255,240,170,.42)'; ctx.fill(); rect(-30, -16, 44, 32, '#2a1b52', 4, 3); ctx.restore();
+    ctx.save(); if (caught) ctx.translate(Math.sin(g * 50) * 3 * (1 - seg(g, 1.6, 2.4)), 0);
+    hand(900 - reach * 180, 390, 26); if (caught) { ctx.beginPath(); ctx.arc(900 - reach * 180, 390, 32, 0, 7); ctx.strokeStyle = '#9ad0ff'; ctx.lineWidth = 6; ctx.stroke(); }
+    ctx.restore();
+    const k = pop(g, 1.7); if (k > 0) { ctx.save(); ctx.translate(720, 300); ctx.scale(k, k); wobText('FREEZE!', 0, 0, 52, '#4a6fd1', 8); ctx.restore(); }
+  },
+  ghost(g) {
+    // a machine winds up. Something invisible drains it. A flash shows who.
+    const fill = seg(g, 0.2, 1.3) - seg(g, 1.5, 2.3) * 0.8, flash = seg(g, 2.4, 2.45) - seg(g, 2.55, 3.0), seen = g > 2.4;
+    rect(560, 300, 160, 160, '#8e9aa8', 4); rect(580, 320, 120, 24, '#2a160c', 5, 3); ctx.fillStyle = fill > 0.6 ? '#5bb04a' : '#e8a23a'; ctx.fillRect(584, 324, 112 * Math.max(0, fill), 16);
+    ctx.beginPath(); ctx.arc(640, 400, 30, 0, 7); fillStroke('#fffaf0', 4); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(640, 400); ctx.lineTo(640 + Math.cos(g * 4) * 22, 400 + Math.sin(g * 4) * 22); ctx.stroke();
+    const gx = 860 - seg(g, 1.3, 1.9) * 120;
+    if (g > 1.3) { ctx.save(); ctx.globalAlpha = seen ? 1 : 0.12; ctx.translate(gx, 360 + Math.sin(g * 3) * 10); ctx.beginPath(); ctx.moveTo(-40, 50); ctx.quadraticCurveTo(-46, -60, 0, -62); ctx.quadraticCurveTo(46, -60, 40, 50); for (let i = 0; i < 4; i++) ctx.lineTo(40 - (i + 0.5) * 20, 50 + (i % 2 ? -12 : 0)); ctx.closePath(); fillStroke('#fffaf0', 5); for (const ex of [-14, 14]) { ctx.beginPath(); ctx.ellipse(ex, -18, 6, seen ? 12 : 8, 0, 0, 7); fillStroke(INK, 0); } ctx.restore(); }
+    if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.85})`; ctx.fillRect(300, 200, 680, 300); }
+    if (g > 2.2) hand(440, 330, 24);
+  },
+  charts(g) {
+    // three steps. The crown goes to whoever stands on top, and does not stay there.
+    rect(470, 400, 110, 60, '#e86fa8', 2); rect(580, 340, 120, 120, '#f0c22a', 3); rect(700, 400, 110, 60, '#4a6fd1', 4);
+    const shove = seg(g, 1.4, 1.7), a0 = shove >= 1, ax = 640 + shove * 140, ay = 340 - Math.sin(shove * Math.PI) * 60 + (shove >= 1 ? 60 : 0);
+    const bx = 520 + seg(g, 1.0, 1.4) * 120, by = (g < 1.0 ? 400 : 340) - Math.sin(seg(g, 1.0, 1.4) * Math.PI) * 50;
+    drawBlob(ax, ay, 60, who(0), { mood: a0 ? 'sad' : '' }); drawBlob(bx, by, 60, who(1));
+    const cx = a0 ? bx : ax, cy = (a0 ? by : ay) - 76 - Math.abs(Math.sin(g * 4)) * 8;
+    ctx.beginPath(); ctx.moveTo(cx - 22, cy + 12); ctx.lineTo(cx - 24, cy - 10); ctx.lineTo(cx - 10, cy); ctx.lineTo(cx, cy - 16); ctx.lineTo(cx + 10, cy); ctx.lineTo(cx + 24, cy - 10); ctx.lineTo(cx + 22, cy + 12); ctx.closePath(); fillStroke('#ffd23f', 4);
+  },
+  cops(g) {
+    // a cash bag makes a run for it. The jail door wins.
+    const run = seg(g, 0.2, 2.0), x = 380 + run * 260, hop = Math.abs(Math.sin(g * 12)) * 16 * (run < 1 ? 1 : 0);
+    ctx.save(); ctx.translate(x, 420 - hop); ctx.beginPath(); ctx.moveTo(-34, 36); ctx.quadraticCurveTo(-46, -10, -12, -28); ctx.lineTo(12, -28); ctx.quadraticCurveTo(46, -10, 34, 36); ctx.closePath(); fillStroke('#c9b07a', 5);
+    txt('$', 0, 8, 34, INK, 'center'); for (const lx of [-14, 14]) { ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(lx, 36); ctx.lineTo(lx + Math.sin(g * 12 + lx) * 8, 54); ctx.stroke(); } ctx.restore();
+    const on = Math.floor(g * 6) % 2; ctx.beginPath(); ctx.arc(860 - run * 90, 330, 18, 0, 7); fillStroke(on ? '#d9463b' : '#4a6fd1', 4); rect(828 - run * 90, 344, 64, 30, '#2a1b52', 6, 3);
+    const drop = ease.outBounce(seg(g, 2.0, 2.5)); if (drop > 0) { ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.beginPath(); for (let i = 0; i < 6; i++) { const bx = 570 + i * 28; ctx.moveTo(bx, 236); ctx.lineTo(bx, 236 + drop * 244); } ctx.moveTo(556, 236 + drop * 244); ctx.lineTo(724, 236 + drop * 244); ctx.stroke(); }
+  },
+  tanks(g) {
+    // a toy tank fires. The shot bounces twice and comes home.
+    rect(330, 230, 620, 16, '#c9975a', 2, 4); rect(934, 230, 16, 240, '#c9975a', 3, 4);
+    const hit = g > 2.3, spin = hit ? seg(g, 2.3, 2.9) * 6 : 0;
+    ctx.save(); ctx.translate(430, 420); ctx.rotate(spin); rect(-46, -24, 92, 48, charById(who(0)).color, 4, 5); ctx.beginPath(); ctx.arc(0, -6, 18, 0, 7); fillStroke('#8e9aa8', 4); rect(0, -12, 56, 12, '#8e9aa8', 5, 4); ctx.restore();
+    const legs = [[[490, 414], [930, 340]], [[930, 340], [760, 250]], [[760, 250], [440, 410]]], times = [[0.5, 1.3], [1.3, 1.8], [1.8, 2.3]];
+    if (g > 0.5 && !hit) { const i = g < 1.3 ? 0 : g < 1.8 ? 1 : 2, k = seg(g, times[i][0], times[i][1]), [[x0, y0], [x1, y1]] = legs[i]; ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 10, 0, 7); fillStroke('#ffd23f', 3); }
+    const k = pop(g, 2.4); if (k > 0) { ctx.save(); ctx.translate(560, 330); ctx.scale(k, k); wobText('OOPS', 0, 0, 56, '#d9463b', 8); ctx.restore(); }
+  },
+  extras(g) {
+    // the extras shuffle in. The prop gun is not impressed.
+    for (let i = 0; i < 3; i++) {
+      const fall = seg(g, 0.75 + i * 0.6, 1.05 + i * 0.6), x = 900 - g * 70 + i * 70, y = 430;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(fall * 1.5); ctx.globalAlpha = 1 - seg(g, 1.4 + i * 0.6, 1.8 + i * 0.6);
+      rect(-24, -90, 48, 90, '#8fae8a', i + 3, 4); ctx.beginPath(); ctx.arc(0, -108, 22, 0, 7); fillStroke('#a8c4a0', 4);
+      for (const ex of [-8, 8]) { ctx.beginPath(); ctx.arc(ex, -112, 4, 0, 7); fillStroke(INK, 0); }
+      ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(-20, -70); ctx.lineTo(-62, -72 + Math.sin(g * 6 + i) * 6); ctx.moveTo(-18, -54); ctx.lineTo(-60, -52 + Math.cos(g * 6 + i) * 6); ctx.stroke();
+      ctx.restore();
+    }
+    rect(380, 380, 80, 30, '#5bb04a', 9, 4); rect(450, 386, 40, 12, '#8e9aa8', 8, 3);
+    [0.6, 1.2, 1.8].forEach((at, i) => { const k = seg(g, at, at + 0.15); if (k > 0 && k < 1) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(490, 392); ctx.lineTo(490 + (840 - at * 70 + i * 70 - 490) * k, 392 - 40 * k); ctx.stroke(); } });
+    drawBlob(340, 430, 56, who(0));
+  },
+  balloons(g) {
+    // three balloons. Then two. Then one.
+    const pops = [1.2, 2.0], left = 3 - pops.filter((p) => g > p).length, sink = (3 - left) * 34, bx = 640 + Math.sin(g * 2) * 30, by = 400 + sink + Math.sin(g * 5) * 6;
+    ctx.fillStyle = 'rgba(74,111,209,.5)'; ctx.fillRect(330, 446, 620, 26);
+    for (let i = 0; i < 3; i++) {
+      const hx = bx + (i - 1) * 46, hy = by - 150 - (i === 1 ? 22 : 0);
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by - 40); ctx.lineTo(hx, hy + 30); ctx.stroke();
+      if (i < left) { ctx.beginPath(); ctx.ellipse(hx, hy, 24, 30, 0, 0, 7); fillStroke(CARDCOL[i * 2 % CARDCOL.length], 4); }
+      else { const k = seg(g, pops[2 - i], pops[2 - i] + 0.3); if (k < 1) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; for (let q = 0; q < 6; q++) { const a = q * 1.05; ctx.beginPath(); ctx.moveTo(hx + Math.cos(a) * 14, hy + Math.sin(a) * 14); ctx.lineTo(hx + Math.cos(a) * (24 + k * 26), hy + Math.sin(a) * (24 + k * 26)); ctx.stroke(); } } }
+    }
+    drawBlob(bx, by, 64, who(0), { mood: left < 3 ? 'sad' : '' });
+    pops.forEach((at, i) => { const k = seg(g, at - 0.3, at); if (k > 0 && k < 1) { const hx = bx + (1 - i) * 46, hy = by - 150 - (i === 1 ? 0 : 0); ctx.save(); ctx.translate(950 - (950 - hx) * k, hy + (1 - k) * 40); rect(-22, -3, 44, 6, '#8e9aa8', 6, 2); ctx.restore(); } });
+  },
 };
 // sound cues for the cutscene: [seconds since the gag began, sound]
 const CUES = {
@@ -344,6 +492,11 @@ const CUES = {
   ops: [[0.7, 'shoot'], [1.2, 'shoot'], [1.7, 'shoot'], [2.3, 'frag']],
   ctf: [[0.5, 'pop'], [1.0, 'step'], [1.5, 'step'], [2.0, 'step'], [2.5, 'sparkle']], props: [[1.5, 'pop'], [2.3, 'laugh']], intern: [[0.7, 'swish'], [1.3, 'swish'], [1.9, 'swish']],
   lava: [[0.5, 'pop'], [0.86, 'pop'], [1.22, 'pop'], [1.58, 'pop'], [1.94, 'pop'], [2.3, 'pop']], pyro: [[0.2, 'tick'], [0.9, 'tick'], [1.6, 'tick'], [2.2, 'boom']], standoff: [[2.0, 'draw']],
+  bumper: [[0.9, 'whoosh'], [1.12, 'thud'], [2.0, 'gulp'], [2.3, 'laugh']], paint: [[0.3, 'swish'], [1.2, 'swish'], [2.3, 'pop']], derby: [[0.2, 'honk'], [1.3, 'whoosh'], [2.4, 'bell']],
+  flood: [[0.6, 'hop'], [1.4, 'hop'], [2.2, 'hop'], [3.0, 'gulp']], ball: [[0.6, 'step'], [1.2, 'step'], [1.95, 'thud'], [2.1, 'sparkle']], cycles: [[0.4, 'swish'], [1.3, 'swish'], [2.0, 'smash']],
+  putt: [[0.3, 'pop'], [2.2, 'land'], [2.3, 'sparkle']], heist: [[0.5, 'coin'], [1.6, 'zap'], [2.1, 'bad']], ghost: [[0.3, 'tick'], [1.4, 'haunt'], [2.4, 'zap'], [2.6, 'gasp']],
+  charts: [[1.0, 'hop'], [1.45, 'thud'], [1.75, 'sparkle']], cops: [[0.4, 'step'], [0.9, 'step'], [1.4, 'step'], [2.0, 'slam']],
+  tanks: [[0.5, 'shoot'], [1.3, 'pop'], [1.8, 'pop'], [2.3, 'bomb'], [2.5, 'laugh']], extras: [[0.6, 'shoot'], [1.2, 'shoot'], [1.8, 'shoot'], [2.1, 'thud']], balloons: [[1.2, 'pop'], [2.0, 'pop'], [2.4, 'gasp']],
 };
 
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map((id) => S.players.find((p) => p.id === id)).filter(Boolean) : S.players);

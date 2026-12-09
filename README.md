@@ -128,6 +128,8 @@ Every big game except Blob Ops and Inebriated Steering, and Standoff, has only b
 | R | Back to the lobby after the game |
 | N | On the "resume?" screen: forget the old game |
 
+The TV draws at most 1080p worth of pixels, even on a 4K screen, so a modest TV computer keeps up. Open `/tv/?hires=1` to draw at the screen's full resolution.
+
 ## If something goes wrong
 
 - **Phone says "Reconnecting"**: it went to sleep or lost signal. It rejoins on its own. The game also tries to keep phone screens awake.
@@ -210,7 +212,7 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `js/content.js` | Characters, jokes, host lines, prompts. Edit freely |
 | `admin/`, `js/admin.js` | Admin page |
 | `debug/` | One-window test page |
-| `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback |
+| `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback, every minigame at 1 to 8 players (`sweep.py`), game-night failures like a TV refresh or a phone dropping out (`robust.py`), and how hard the TV and phones work (`prof.py`, `phoneprof.py`) |
 | `DESIGN.md` | Design notes and the plan for the next milestones |
 | `SLONE_TODO.md` | The parts only Slone can do (his lines, prompts, recordings, sketches, playtests) and where each goes |
 | `js/slone.js` | The slots for those parts. Empty slots fall back to the built-in lines and stock sounds |
