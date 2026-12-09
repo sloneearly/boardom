@@ -4,9 +4,9 @@
 //   PROPS DEPARTMENT    one seeker, everyone else is a prop
 //   CATCH THE INTERN    one runner who sees the whole maze, hunters who only get a distance meter
 // As in Blob Ops, each phone moves its own body and reports where it is. The TV is the referee and runs the bots.
-import { tick, sfx, say, setView, onInput, cast, SPEED, pick, shuffle } from './game.js?v=12081919';
-import * as OPS from './ops.js?v=12081919';
-import { sliced } from './biggames.js?v=12081919';
+import { tick, sfx, say, setView, onInput, cast, SPEED, pick, shuffle } from './game.js?v=12082101';
+import * as OPS from './ops.js?v=12082101';
+import { sliced } from './biggames.js?v=12082101';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -15,6 +15,7 @@ let lastSaid = 0;
 const quip = (line) => { const n = Date.now(); if (n - lastSaid < 3500) return; lastSaid = n; say(line); };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const one3 = (a) => a[Math.floor(Math.random() * a.length)];
 
 // One body per player. spawnOf gives [x, y, facing].
 function fpPlayers(d, ps, spawnOf) {
@@ -318,4 +319,94 @@ const intern = {
   },
 };
 
-export const FPGAMES = [ctf, props, intern];
+// ---------------------------------------------------------------- GHOST IN THE MACHINE ROOM
+// The twist on the hidden-ghost game: nobody hunts the ghost. The crew has machines to restart and the ghost has taxes to collect.
+// A camera flash does not hurt it. It catches it on film: stunned, and on the TV for everyone to see.
+const ghost = {
+  id: 'ghost', name: 'GHOST IN THE MACHINE ROOM', tag: '1 VS ALL', color: '#7a5bd1', min: 2, format: 'solo', big: true,
+  desc: ['The Tax Ghost is invisible and sees the whole room. Everyone else has machines to restart.', 'Stand by a machine to start it. FLASH catches the ghost on film and stuns it. The meter says how close it is.'],
+  async run(d, ps, o) {
+    OPS.useMap('props');
+    const dur = o.lobby ? o.dur : o.practice ? 24000 : 75000, it = ps.find((p) => p.id === o.solo) || ps[0], crew = ps.filter((p) => p !== it), real = !o.lobby && !o.practice;
+    const N = crew.length <= 2 ? 3 : crew.length >= 6 ? 5 : 4, WORK = 7 + 3 * crew.length, speed = Math.min(1.3, 1.02 + 0.04 * crew.length);
+    const P = fpPlayers(d, ps, (p) => (p === it ? OPS.SPAWNS[4] : OPS.SPAWNS[[0, 1, 2, 3, 7, 6, 5][crew.indexOf(p) % 7]]));
+    const G = P[it.id];
+    // machines: spread out as far from each other, and from where people start, as the room allows
+    const machines = d.machines = [], taken = ps.map((p) => ({ x: P[p.id].x, y: P[p.id].y }));
+    for (let i = 0; i < N; i++) { const c = farCell(taken); machines.push({ x: c[0] + 0.5, y: c[1] + 0.5, prog: 0, on: false, at: -9999 }); taken.push({ x: c[0] + 0.5, y: c[1] + 0.5 }); }
+    Object.assign(d, { map: 'props', it: it.id, N, on: 0, taxes: 0, seen: 0, stun: 0, surge: 0, surges: 2, feed: [], duration: dur, left: dur, lobby: !!o.lobby, work: zero(ps), stuns: zero(ps), taxed: zero(ps), flashes: zero(ps) });
+    const flashAt = zero(ps, -9999);
+    let now = 0, lastCast = -999, over = false, hot = null;
+    const note = (text) => { d.feed.push({ text, at: now }); if (d.feed.length > 4) d.feed.shift(); };
+    const surge = () => { if (d.surges <= 0 || d.surge > 0 || d.stun > 0) return; d.surges--; d.surge = 3; sfx('zap'); note('The lights are out'); tell(it, { sn: 'ok' }); if (real) quip('The ghost pulls a fuse. Lights out.'); };
+    const flash = (h) => { // a hit needs the ghost close, in view, and in front of the camera
+      const s = P[h.id]; if (now - flashAt[h.id] < 5000 || s.hold || d.surge > 0) return;
+      flashAt[h.id] = now; d.flashes[h.id]++; sfx('draw'); tell(h, { fl: '#ffffff', bz: 30 });
+      const dd = dist(s, G), ang = Math.abs(OPS.wrap(Math.atan2(G.y - s.y, G.x - s.x) - s.a));
+      if (d.stun > 0 || dd > 3.4 || ang > 0.6 || !OPS.los(s.x, s.y, G.x, G.y)) return;
+      d.stun = 2.4; d.seen = 2.4; d.stuns[h.id]++; sfx('frag'); note(`${h.name} caught the ghost on film`); tell(it, { fl: '#ffffff', bz: [80, 40, 160] });
+      if (!o.lobby) quip(one3([`${h.name} gets the ghost on film.`, `Say cheese. ${h.name} stuns it.`, `There it is. ${h.name} has the photo.`]));
+    };
+    const tax = (h) => {
+      const s = P[h.id], far = OPS.SPAWNS.slice().sort((a, b) => Math.hypot(b[0] - G.x, b[1] - G.y) - Math.hypot(a[0] - G.x, a[1] - G.y)), sp = pick(far.filter((q) => Math.hypot(q[0] - G.x, q[1] - G.y) > 5).slice(0, 4)) || far[0]; // back to a door that is not next to the ghost
+      const near = machines.find((mc) => !mc.on && dist(s, mc) < 1.6); if (near) near.prog = Math.max(0, near.prog - 0.2); // taxed at a machine: it loses some of its charge
+      d.taxes++; d.taxed[h.id]++; d.seen = Math.max(d.seen, 1.2); Object.assign(s, { x: sp[0], y: sp[1], a: sp[2] || 0, sp: s.sp + 1, inv: 2500 }); if (s.ai) s.ai.goal = null;
+      sfx('ghost'); note(`The ghost taxed ${h.name}`); tell(h, { fl: '#b9a7ff', bz: [120, 60, 200] }); tell(it, { bz: 40 });
+      if (!o.lobby) quip(one3([`The ghost taxes ${h.name}. Back to the door.`, `${h.name} pays up.`, `Audited. ${h.name} starts again.`]));
+    };
+    fpInput(ps, P, o, (p, m, s) => { if (p === it) { if (m.b2 > (s.b2 || 0)) { s.b2 = m.b2; surge(); } } else if (m.b1) flash(p); });
+    ps.forEach((p) => setView(p, p === it
+      ? { screen: 'fpmap', map: 'props', me: ps.indexOf(p), names: ps.map((q) => q.name), chars: ps.map((q) => q.char), hats: ps.map((q) => q.hat || 'none'), spawn: [G.x, G.y], sp: G.sp, speed, btn: 'LIGHTS', uses: d.surges, score: 'TAXED', k0: 0, msg: 'TOUCH THEM', msgTop: true, duration: dur * SPEED, ready: !!o.lobby }
+      : fpView(ps, p, P, { map: 'props', mode: 'hunt', btn: 'FLASH', score: 'ON', k0: `0/${N}`, duration: dur * SPEED, ready: !!o.lobby })));
+    sfx('opsstart');
+    await tick(dur, (dt, el) => {
+      now = el; d.left = dur - el; d.now = el;
+      for (const p of ps) if (P[p.id].inv > 0) P[p.id].inv -= dt * 1000;
+      if (d.stun > 0) d.stun -= dt; if (d.seen > 0) d.seen -= dt; if (d.surge > 0) d.surge -= dt;
+      G.hold = d.stun > 0; G.glow = d.seen;
+      // standing by a machine starts it. Two people start it twice as fast
+      for (const mc of machines) {
+        if (mc.on) continue;
+        for (const h of crew) { const s = P[h.id]; if (s.inv > 0 || dist(s, mc) > 1.15) continue; mc.prog += dt / WORK; mc.at = now; d.work[h.id] += dt; hot = mc; }
+        if (mc.prog >= 1) {
+          mc.on = true; mc.prog = 1; d.on++; sfx('fanfare'); note(`Machine ${d.on} of ${N} is running`);
+          if (!o.lobby) quip(d.on < N ? `Machine ${d.on} is running. ${plural(N - d.on, 'more')} to go.` : 'All the machines are running!');
+          if (d.on >= N) { if (o.lobby) { for (const q of machines) { q.on = false; q.prog = 0; } d.on = 0; } else over = true; }
+        }
+      }
+      // bots. The crew walks to the nearest machine that is off and snaps a photo when the ghost gets close. The ghost goes for whoever is working
+      for (const h of crew) {
+        const s = P[h.id], ai = s.ai; if (!ai) continue;
+        const mc = machines.filter((q) => !q.on).sort((a, b) => dist(a, s) - dist(b, s))[0];
+        if (mc && dist(s, mc) > 0.8) sliced(dt, (q) => botWalk(s, [mc.x, mc.y], q, 1.05));
+        if (dist(s, G) < 3 && now - flashAt[h.id] >= 5000 && d.stun <= 0 && OPS.los(s.x, s.y, G.x, G.y) && Math.random() < dt * 1.2) { if (Math.random() < 0.3) s.a = Math.atan2(G.y - s.y, G.x - s.x); flash(h); }
+      }
+      if (G.ai && d.stun <= 0) {
+        const ai = G.ai; ai.t -= dt;
+        if (ai.t <= 0 || !ai.goal) { ai.t = 0.6; const tg = crew.map((q) => P[q.id]).filter((q) => q.inv <= 0).sort((a, b) => (dist(a, G) - (machines.some((mc) => !mc.on && dist(a, mc) < 1.2) ? 4 : 0)) - (dist(b, G) - (machines.some((mc) => !mc.on && dist(b, mc) < 1.2) ? 4 : 0)))[0]; ai.goal = tg ? [tg.x, tg.y] : null; }
+        if (ai.goal) sliced(dt, (q) => botWalk(G, ai.goal, q, speed * 1.15));
+        if (d.surges > 0 && d.surge <= 0 && Math.random() < dt * 0.04) surge();
+      }
+      if (d.stun <= 0) for (const h of crew) if (P[h.id].inv <= 0 && dist(P[h.id], G) < 0.75 && !over) { tax(h); break; }
+      if (el - lastCast >= 130) {
+        lastCast = el;
+        const rows = ps.map((p) => fpRow(P[p.id], now)), gi = ps.indexOf(it), hid = d.seen > 0 ? rows : rows.map((r, i) => (i === gi ? [r[0], r[1], r[2], r[3], r[4] | 1, r[5], r[6]] : r));
+        const f = d.feed.filter((x) => now - x.at < 4000).map((x) => x.text), l = Math.round((dur - el) * SPEED), tm = machines.map((mc) => [Math.round(mc.x * 100), Math.round(mc.y * 100), mc.on ? 1 : 6]);
+        const busy = hot && !hot.on && now - hot.at < 1500 ? [hot.x, hot.y] : null;
+        for (const p of ps) {
+          if (p.bot) continue;
+          if (p === it) { cast(p, { p: rows, k: d.taxes, l, u: d.surges, mk: machines.map((mc) => [Math.round(mc.x * 100), Math.round(mc.y * 100), mc.on ? 1 : 0, Math.round(mc.prog * 100)]), fz: d.stun > 0 ? 1 : 0, msg: d.stun > 0 ? 'CAUGHT ON FILM' : busy ? 'A MACHINE IS STARTING' : '' }); continue; }
+          const s = P[p.id], mc = machines.filter((q) => !q.on).sort((a, b) => dist(a, s) - dist(b, s))[0], at = mc && dist(s, mc) <= 1.15;
+          cast(p, { p: hid, k: `${d.on}/${N}`, l, f, t: tm, mt: Math.round(dist(s, G) * 2), cmp: mc && !at ? [mc.x, mc.y, 'MACHINE'] : null, bl: d.surge > 0 ? 1 : 0, msg: d.surge > 0 ? 'LIGHTS OUT' : at ? `STARTING ${Math.round(mc.prog * 100)}%` : now - flashAt[p.id] < 5000 ? '' : 'FLASH READY' });
+        }
+      }
+      return over || (o.lobby && o.done());
+    });
+    d.left = 0; onInput(null);
+    // whoever did the job comes first: the whole crew if every machine is running, the ghost if not
+    const won = d.on >= N, scores = {}; for (const p of ps) scores[p.id] = p === it ? (won ? 0 : 1000) + d.taxes * 5 + (N - d.on) * 30 : (won ? 1000 : 0) + Math.max(0, Math.round(d.work[p.id]) * 3 + d.stuns[p.id] * 12 - d.taxed[p.id] * 4);
+    return { scores, labels: labelsOf(ps, (p) => (p === it ? (won ? `taxed ${d.taxes}, but every machine is running` : `taxed ${d.taxes}, kept ${plural(N - d.on, 'machine')} off`) : `${Math.round(d.work[p.id])} s at the machines, ${plural(d.stuns[p.id], 'photo')}`)) };
+  },
+};
+
+export const FPGAMES = [ctf, props, intern, ghost];

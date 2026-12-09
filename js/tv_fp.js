@@ -1,9 +1,9 @@
 // How the first-person minigames (fpgames.js) look on the TV: the room from above, and a panel that says who is doing what.
 // The phones have the close-up. The TV is where the whole room sees the story.
-import * as OPS from './ops.js?v=12081919';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12081919';
-import { paintProp, TEAM_COL } from './phone_fp.js?v=12081919';
-import { SOUPMAP } from './fpgames.js?v=12081919';
+import * as OPS from './ops.js?v=12082101';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12082101';
+import { paintProp, TEAM_COL } from './phone_fp.js?v=12082101';
+import { SOUPMAP } from './fpgames.js?v=12082101';
 
 const WALLC = { 1: '#8a5bd1', 2: '#e0b070', 3: '#d9463b', 4: '#3fb0a8', 5: '#ff8f7a', 6: '#7fa2f0', 7: '#5aa84f', 9: '#f0b429' };
 const pics = {}, propPic = (k) => pics[k] || (pics[k] = (() => { const c = document.createElement('canvas'); c.width = 140; c.height = 170; paintProp(c.getContext('2d'), k); return c; })());
@@ -128,4 +128,39 @@ function drawIntern(d, ps) {
   feedLine(d);
 }
 
-export const FPDRAW = { ctf: drawCtf, props: drawProps, intern: drawIntern };
+// ---------------------------------------------------------------- GHOST IN THE MACHINE ROOM: the crew, the machines, and the ghost only when it is on film
+function drawGhost(d, ps) {
+  const it = ps.find((p) => p.id === d.it), show = d.lobby || d.seen > 0, crew = ps.filter((p) => p.id !== d.it);
+  quiet(() => {
+    const M = plan('#3b3556');
+    for (const mc of d.machines || []) { // a machine: a box, a light that comes on, and a ring that fills while somebody works on it
+      const x = M.X(mc.x), y = M.Y(mc.y), r = M.CS * 0.42;
+      wobRect(x - r, y - r, r * 2, r * 2, 530, 1); fillStroke(mc.on ? '#8bd16a' : '#8e9aa8', 4);
+      ctx.beginPath(); ctx.arc(x, y, r * 0.42, 0, 7); fillStroke(mc.on ? '#fff7b0' : '#4a4660', 3);
+      if (!mc.on && mc.prog > 0) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, y, r * 1.35, -Math.PI / 2, -Math.PI / 2 + mc.prog * 6.283); ctx.stroke(); }
+    }
+    ps.forEach((p) => {
+      const s = d.pl && d.pl[p.id]; if (!s) return;
+      if (p.id !== d.it) { body(p, s, M, { ring: s.inv > 0 ? '#b9a7ff' : '#fff4d6' }); return; }
+      if (!show) return;
+      const g = glide(p.id, s), x = M.X(g.x), y = M.Y(g.y);
+      ctx.strokeStyle = '#b9a7ff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, M.CS * (0.9 + 0.25 * Math.sin(t * 9)), 0, 7); ctx.stroke();
+      ctx.globalAlpha = d.lobby ? 0.6 : 1; body(p, s, M, { ring: '#b9a7ff' }); ctx.globalAlpha = 1;
+    });
+    if (d.surge > 0) { ctx.fillStyle = 'rgba(8,4,20,.55)'; ctx.fillRect(M.X(0), M.Y(0), M.CS * OPS.MW, M.CS * OPS.MH); }
+  });
+  if (d.stun > 0 && !d.lobby) wobText('ON FILM!', 361, 160, 40, '#b9a7ff', 9, 3, 600);
+  else if (d.surge > 0) wobText('LIGHTS OUT', 361, 160, 40, '#ffd23f', 9, 3, 600);
+  panel(704, 136, 216, 150, PAPER, 5);
+  txt('THE GHOST', 812, 154, 16, '#5a3fa8', 'center');
+  if (it) { drawBlob(736, 204, 40, it.char, {}); txtFit(it.name, 764, 190, 146, 18, INK); }
+  txtFit(d.lobby ? 'WARM UP' : `TAXED ${d.taxes || 0}`, 812, 236, 196, 17, '#5a3fa8', 'center');
+  quiet(() => { for (let i = 0; i < (d.N || 4); i++) { const x = 812 + (i - ((d.N || 4) - 1) / 2) * 44; wobRect(x - 15, 252, 30, 22, 540 + i, 1); fillStroke(i < (d.on || 0) ? '#8bd16a' : '#c9c4d6', 3); } });
+  const step = Math.min(38, 250 / Math.max(1, crew.length));
+  panel(704, 298, 216, crew.length * step + 44, PAPER, 6);
+  txt('THE CREW', 812, 316, 16, '#8e4a24', 'center');
+  crew.forEach((p, i) => { const y = 344 + i * step; drawBlob(726, y + 10, Math.min(26, step * 0.7), p.char, {}); txtFit(p.name, 746, y, 126, 15, INK); txt(String((d.stuns || {})[p.id] || 0), 908, y, 18, '#5a3fa8', 'right'); });
+  feedLine(d);
+}
+
+export const FPDRAW = { ctf: drawCtf, props: drawProps, intern: drawIntern, ghost: drawGhost };

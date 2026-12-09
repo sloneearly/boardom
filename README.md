@@ -76,7 +76,7 @@ The last three turns double every coin space. In a 5-turn game only the last tur
 
 ### Minigames
 
-There are 36 in the code and 29 switched on. The seven that are off each shared their idea with a game that stayed ([`CUTS.md`](CUTS.md) says which and why). The host can tick any of them back on from the admin page. Fifteen are big ones that last around a minute and take real play. The game picks a big one about five times as often as anything else, and a game that is not big only comes up after two big ones.
+There are 42 in the code and 35 switched on. The seven that are off each shared their idea with a game that stayed ([`CUTS.md`](CUTS.md) says which and why). The host can tick any of them back on from the admin page. Twenty-one are big ones that last around a minute and take real play. The game picks a big one about five times as often as anything else, and a game that is not big only comes up after two big ones.
 
 | Big game | What you do |
 | --- | --- |
@@ -95,14 +95,20 @@ There are 36 in the code and 29 switched on. The seven that are off each shared 
 | Catch the Intern | One player is the Intern and sees the whole maze on their phone. Everyone else hunts in first person with only a distance meter. Touch him three times |
 | Lava Lamp Floor | Three floors of tiles. A tile drops a moment after you step on it. Last one above the lava. Fallen players pop tiles from below. Two rounds |
 | Pyrotechnics | A crate maze. LIGHT drops a firework that blasts in a cross. Blast crates for pick-ups, do not stand in your own blast. Out players lob fireworks from a cart. Two rounds |
+| Ghost in the Machine Room | One player is the invisible Tax Ghost and sees the whole room. Everyone else restarts machines in first person. FLASH catches the ghost on film and stuns it. A meter says how close it is |
+| King of the Charts | A stepped stage that tips toward the crowded side. Whoever is nearest the middle of the top step wears the crown and scores. Shove them off. Hold the button to dig in |
+| Cops and Robbers | Two teams. Robbers grab cash, cops tag robbers into jail, a free robber at the jail door lets the crew out. The teams swap sides at half time |
+| Prop Tanks | Toy tanks in a crate maze. A shot bounces off two walls, and it can come back for you. A new maze at half time |
+| Night of the Living Extras | Zombie extras walk on in waves. You shoot by yourself, so staying out of reach is the game. Pick up fallen friends. Stay down and you join the extras |
+| Balloon Brawl | Three balloons each. FLAP to rise and land on a rival to pop one of theirs. The water rises and a fish jumps. With no balloons you throw darts from the shore. Two rounds |
 
-The first-person games (Blob Ops, Capture the Soup, Props Department and the hunters in Catch the Intern) and Inebriated Steering are played on your own phone screen. In every other big game the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. A quick tap on the stick side also presses the button, so one thumb is enough for most of them.
+The first-person games (Blob Ops, Capture the Soup, Props Department, the hunters in Catch the Intern and the crew in Ghost in the Machine Room) and Inebriated Steering are played on your own phone screen. In every other big game the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. A quick tap on the stick side also presses the button, so one thumb is enough for most of them.
 
 One more new game is not big: **Standoff**, a duel for two. Keep a thumb on the holster, wait for the host to say DRAW (he says other words first), then drag up to your rival and let go. Both players pick one round, best of 3 or best of 5 first. If they pick differently, a coin flip on the TV decides. It turns up as a duel game, and as the round's minigame in a two-player show.
 
 **On a laptop:** the gamepad and the first-person screens also take a keyboard. WASD moves, the arrow keys (or Q and E) turn in first person, SPACE is the red button, F or SHIFT is the blue button, ENTER is READY. A mouse works wherever a thumb does.
 
-Every big game except Blob Ops and Inebriated Steering, and Standoff, has only been tuned against bots and a stopwatch. Expect their numbers to change after real play. They borrow openly from party game staples: sumo on a shrinking platform, turf painting, a top-down race, a rising-water climb, ball in the goal, light cycles, mini golf, a stealth grab, capture the flag, prop hunt, one hidden runner against a pack, a floor that falls away, bombs in a crate maze and a quick-draw.
+Every big game except Blob Ops and Inebriated Steering, and Standoff, has only been tuned against bots and a stopwatch. Expect their numbers to change after real play. They borrow openly from party game staples: sumo on a shrinking platform, turf painting, a top-down race, a rising-water climb, ball in the goal, light cycles, mini golf, a stealth grab, capture the flag, prop hunt, one hidden runner against a pack, a floor that falls away, bombs in a crate maze, a quick-draw, a hidden ghost, king of the hill, a jailbreak, bouncing tank shells, a zombie horde and balloon popping.
 
 ## TV keys
 
@@ -197,8 +203,9 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `js/minigames.js` | The small and mid-size minigames. Add a new one here |
 | `js/biggames.js`, `js/tv_big.js` | The first four gamepad games: the rules, and how they look on the TV |
 | `js/biggames2.js`, `js/tv_big2.js` | Meatbrawl, Red Carpet, Putt Luck and Vault Heist |
-| `js/fpgames.js`, `js/tv_fp.js`, `js/phone_fp.js` | Capture the Soup, Props Department and Catch the Intern: the rules, the TV map view, and the phone screens (first person, maze map, Standoff) |
+| `js/fpgames.js`, `js/tv_fp.js`, `js/phone_fp.js` | Capture the Soup, Props Department, Catch the Intern and Ghost in the Machine Room: the rules, the TV map view, and the phone screens (first person, maze map, Standoff) |
 | `js/biggames3.js`, `js/tv_big3.js` | Lava Lamp Floor, Pyrotechnics and Standoff |
+| `js/biggames4.js`, `js/tv_big4.js` | King of the Charts, Cops and Robbers, Prop Tanks, Night of the Living Extras and Balloon Brawl |
 | `js/net.js` | Room codes and connections |
 | `js/content.js` | Characters, jokes, host lines, prompts. Edit freely |
 | `admin/`, `js/admin.js` | Admin page |

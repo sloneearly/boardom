@@ -2,9 +2,9 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12081919';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12081919';
-import { play, crowd } from './audio.js?v=12081919';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12082101';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12082101';
+import { play, crowd } from './audio.js?v=12082101';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -20,6 +20,7 @@ export const META = {
   bumper: { set: 'kitchen', ctl: 'twin', tune: 'mgE' }, paint: { set: 'club', ctl: 'twin', tune: 'mgF' }, derby: { set: 'road', ctl: 'twin', tune: 'drive' }, ball: { set: 'kitchen', ctl: 'twin', tune: 'mgA' }, cycles: { set: 'club', ctl: 'twin', tune: 'mgE' }, putt: { set: 'yard', ctl: 'twin', tune: 'mgC' }, heist: { set: 'vault', ctl: 'twin', tune: 'mgB' },
   flood: { set: 'kitchen', ctl: 'twin', tune: 'mgA' },
   ctf: { set: 'arena', ctl: 'twin', tune: 'ops' }, props: { set: 'arena', ctl: 'twin', tune: 'mgD' }, intern: { set: 'yard', ctl: 'twin', tune: 'mgB' },
+  ghost: { set: 'dungeon', ctl: 'twin', tune: 'mgC' }, charts: { set: 'club', ctl: 'twin', tune: 'mgF' }, cops: { set: 'vault', ctl: 'twin', tune: 'mgB' }, tanks: { set: 'site', ctl: 'twin', tune: 'mgA' }, extras: { set: 'dungeon', ctl: 'twin', tune: 'mgC' }, balloons: { set: 'sky', ctl: 'twin', tune: 'mgD' },
   lava: { set: 'dungeon', ctl: 'twin', tune: 'mgE' }, pyro: { set: 'site', ctl: 'twin', tune: 'mgA' }, standoff: { set: 'western', ctl: 'tap', tune: 'mgF' },
 };
 const metaOf = (id) => META[id] || { set: 'club', ctl: 'tap', tune: 'mgA' };
