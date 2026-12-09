@@ -75,6 +75,7 @@ export const SFX = {
   shoot: { f: seq('lasersmall_', 0, 2), v: 0.4, r: [0.9, 1.1] },
   hit: { f: ['impactpunch_medium_000', 'impactpunch_medium_001'], v: 0.6, r: [0.94, 1.06] },
   frag: { f: ['explosioncrunch_004'], v: 0.6 },
+  boom: { f: ['explosioncrunch_003', 'explosioncrunch_004'], v: 0.55, r: [0.9, 1.12] }, // a firework going off in Pyrotechnics: no flash, there are too many of them
   // Blob Ops used to open with a fighting-game announcer ("DEATHMATCH", "MULTI KILL"). Wrong show. It is a bell and a zap now.
   opsstart: { f: ['impactbell_heavy_001'], v: 0.8, also: [['zap', 0.12]] },
   multi: { f: ['powerup7'], v: 0.6, also: [['sparkle', 0.1]] },

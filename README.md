@@ -76,7 +76,7 @@ The last three turns double every coin space. In a 5-turn game only the last tur
 
 ### Minigames
 
-There are 30 in the code and 23 switched on. The seven that are off each shared their idea with a game that stayed ([`CUTS.md`](CUTS.md) says which and why). The host can tick any of them back on from the admin page. Ten are big ones that last up to a minute and take real play. The game picks a big one about five times as often as anything else, and a game that is not big only comes up after two big ones.
+There are 36 in the code and 29 switched on. The seven that are off each shared their idea with a game that stayed ([`CUTS.md`](CUTS.md) says which and why). The host can tick any of them back on from the admin page. Fifteen are big ones that last around a minute and take real play. The game picks a big one about five times as often as anything else, and a game that is not big only comes up after two big ones.
 
 | Big game | What you do |
 | --- | --- |
@@ -90,10 +90,19 @@ There are 30 in the code and 23 switched on. The seven that are off each shared 
 | Red Carpet | You never stop rolling and you unroll a carpet behind you. Touch a carpet or the wall and you are out. HOP jumps one. Three rounds |
 | Putt Luck | Mini golf, everybody at once on the same hole. Aim, hold for power, let go. Three holes |
 | Vault Heist | Grab chips off the vault floor. A guard's flashlight freezes you and you drop half. DASH knocks chips out of a rival |
+| Capture the Soup | Blob Ops in two teams. Carry the other team's Golden Soup back to your own. A shutter down the middle opens at half time |
+| Props Department | One seeker, everyone else is a prop in a prop room full of real props. Shoot a real prop and you lose time. Found players join the hunt |
+| Catch the Intern | One player is the Intern and sees the whole maze on their phone. Everyone else hunts in first person with only a distance meter. Touch him three times |
+| Lava Lamp Floor | Three floors of tiles. A tile drops a moment after you step on it. Last one above the lava. Fallen players pop tiles from below. Two rounds |
+| Pyrotechnics | A crate maze. LIGHT drops a firework that blasts in a cross. Blast crates for pick-ups, do not stand in your own blast. Out players lob fireworks from a cart. Two rounds |
 
-In every big game except Blob Ops and Inebriated Steering the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. A quick tap on the stick side also presses the button, so one thumb is enough for most of them.
+The first-person games (Blob Ops, Capture the Soup, Props Department and the hunters in Catch the Intern) and Inebriated Steering are played on your own phone screen. In every other big game the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. A quick tap on the stick side also presses the button, so one thumb is enough for most of them.
 
-The eight newest big games (everything except Blob Ops and Inebriated Steering) have only been tuned against bots and a stopwatch. Expect their numbers to change after real play. They borrow openly from party game staples: sumo on a shrinking platform, turf painting, a top-down race, a rising-water climb, ball in the goal, light cycles, mini golf and a stealth grab.
+One more new game is not big: **Standoff**, a duel for two. Keep a thumb on the holster, wait for the host to say DRAW (he says other words first), then drag up to your rival and let go. Both players pick one round, best of 3 or best of 5 first. If they pick differently, a coin flip on the TV decides. It turns up as a duel game, and as the round's minigame in a two-player show.
+
+**On a laptop:** the gamepad and the first-person screens also take a keyboard. WASD moves, the arrow keys (or Q and E) turn in first person, SPACE is the red button, F or SHIFT is the blue button, ENTER is READY. A mouse works wherever a thumb does.
+
+Every big game except Blob Ops and Inebriated Steering, and Standoff, has only been tuned against bots and a stopwatch. Expect their numbers to change after real play. They borrow openly from party game staples: sumo on a shrinking platform, turf painting, a top-down race, a rising-water climb, ball in the goal, light cycles, mini golf, a stealth grab, capture the flag, prop hunt, one hidden runner against a pack, a floor that falls away, bombs in a crate maze and a quick-draw.
 
 ## TV keys
 
@@ -125,7 +134,20 @@ The eight newest big games (everything except Blob Ops and Inebriated Steering) 
 
 Open **sloneearly.github.io/boardom/admin** on any phone or laptop. It asks for the room code and a PIN. The PIN is shown on the VIP's phone in the lobby and nowhere else. If the wrong person became VIP, press **V** on the TV: the next person becomes VIP, the PIN changes, and any open admin page is shut.
 
-You can: pause, skip a stuck wait, skip or redo the current step, undo the last step, force the next minigame or play one right now, end the game, edit any player's coins, soups, board space, items and name, hand a seat to a bot (or back), kick, add a bot mid-game, and make the host say something.
+You can: pause, skip a stuck wait, skip or redo the current step, undo the last step, end the game, edit any player's coins, soups, board space, items and name, hand a seat to a bot (or back), kick, add a bot mid-game, and make the host say something.
+
+### Minigame menu
+
+The admin page lists every minigame, including the ones switched off in the show. Type in the search box to filter by name, kind (teams, duel, 1 vs all) or size. Tap a game to set it up:
+
+- **Who plays:** tap a player to switch them IN or OUT.
+- **Stand-in bots:** add as many as fit in the room (8 seats in total). They leave again when the game ends. With nobody in the room, bots can play a game alone so you can watch it.
+- **The one:** for a 1 vs all game, pick who is the one, or leave it to the game.
+- **PLAY NOW** works from the lobby, in the middle of a game, and on the end screen. A game that was interrupted carries on from the step it stopped at. **Stop it** ends the menu game early.
+- **Coins:** a menu game pays nothing unless you switch coins on, and that switch is only there in the middle of a game.
+- **Queue as the next minigame** makes the show play it when the round's minigame comes up.
+
+A game that seats fewer than you marked IN (Standoff seats two) takes the first ones on the list. If you queue one for the show instead, the game draws who plays and the rest watch.
 
 The PIN is random for every room. To use your own, open the TV page as `/tv/?pin=1234`.
 
@@ -168,13 +190,15 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `js/scenes.js` | Minigame sets, cutscenes and how-to pictures |
 | `js/audio.js`, `js/sounds.js`, `js/fx.js` | The sound player, the list of which sound file plays for which event, and all screen effects |
 | `assets/audio/` | Sound effects, voice lines and music (see `CREDITS.md` in there). Rebuild with `tools/audio.py` |
-| `js/ops.js` | Blob Ops map and rules shared by the TV and the phones |
+| `js/ops.js` | The first-person maps and rules shared by the TV and the phones |
 | `js/words.js` | The word filter |
 | `js/game.js` | Rules, turns, items, bots, saving, admin commands |
 | `js/board.js` | The Backlot map: spaces, paths, forks. Edit to change the board |
 | `js/minigames.js` | The small and mid-size minigames. Add a new one here |
 | `js/biggames.js`, `js/tv_big.js` | The first four gamepad games: the rules, and how they look on the TV |
 | `js/biggames2.js`, `js/tv_big2.js` | Meatbrawl, Red Carpet, Putt Luck and Vault Heist |
+| `js/fpgames.js`, `js/tv_fp.js`, `js/phone_fp.js` | Capture the Soup, Props Department and Catch the Intern: the rules, the TV map view, and the phone screens (first person, maze map, Standoff) |
+| `js/biggames3.js`, `js/tv_big3.js` | Lava Lamp Floor, Pyrotechnics and Standoff |
 | `js/net.js` | Room codes and connections |
 | `js/content.js` | Characters, jokes, host lines, prompts. Edit freely |
 | `admin/`, `js/admin.js` | Admin page |

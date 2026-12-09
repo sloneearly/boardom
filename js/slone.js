@@ -47,6 +47,14 @@ export const HOSTO = {
 export const HOUSE_CRASHES = [
 ];
 
+// ---------------------------------------------------------------- 4b. Words that are not DRAW
+// SLONE-TODO: words Hosto says in Standoff to make people flinch before he says DRAW. ALL CAPS, 12 letters or fewer.
+// They work best when they start like DRAW, or when they are a name everyone at the table knows.
+// With none, the built-in list is used (DRAPES, DRAWER, DRAGON...). Yours are mixed in with it.
+// Examples (delete them): 'DR PEPPER', 'DREW',
+export const HOUSE_FAKE_DRAWS = [
+];
+
 // ---------------------------------------------------------------- 5. Your recordings
 // SLONE-TODO: record these and drop the files into assets/audio/slone/ (MP3, WAV or M4A all work).
 // Then list the file names here. Several takes in one slot are picked at random.

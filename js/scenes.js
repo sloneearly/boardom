@@ -2,9 +2,9 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12081225';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12081225';
-import { play, crowd } from './audio.js?v=12081225';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12081919';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12081919';
+import { play, crowd } from './audio.js?v=12081919';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -19,6 +19,8 @@ export const META = {
   landing: { set: 'sky', ctl: 'tap', tune: 'mgF' }, orderup: { set: 'kitchen', ctl: 'pick', tune: 'mgC' }, steer: { set: 'road', ctl: 'steer', tune: 'drive' }, ops: { set: 'arena', ctl: 'twin', tune: 'ops' },
   bumper: { set: 'kitchen', ctl: 'twin', tune: 'mgE' }, paint: { set: 'club', ctl: 'twin', tune: 'mgF' }, derby: { set: 'road', ctl: 'twin', tune: 'drive' }, ball: { set: 'kitchen', ctl: 'twin', tune: 'mgA' }, cycles: { set: 'club', ctl: 'twin', tune: 'mgE' }, putt: { set: 'yard', ctl: 'twin', tune: 'mgC' }, heist: { set: 'vault', ctl: 'twin', tune: 'mgB' },
   flood: { set: 'kitchen', ctl: 'twin', tune: 'mgA' },
+  ctf: { set: 'arena', ctl: 'twin', tune: 'ops' }, props: { set: 'arena', ctl: 'twin', tune: 'mgD' }, intern: { set: 'yard', ctl: 'twin', tune: 'mgB' },
+  lava: { set: 'dungeon', ctl: 'twin', tune: 'mgE' }, pyro: { set: 'site', ctl: 'twin', tune: 'mgA' }, standoff: { set: 'western', ctl: 'tap', tune: 'mgF' },
 };
 const metaOf = (id) => META[id] || { set: 'club', ctl: 'tap', tune: 'mgA' };
 
@@ -289,6 +291,45 @@ const GAGS = {
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.cos(g * 5) * 0.25 * tilt); rect(-70, -34, 140, 44, '#e8553a', 6, 5); rect(-40, -66, 76, 36, '#9ad0ff', 7, 5); for (const wx of [-42, 42]) { ctx.beginPath(); ctx.arc(wx, 14, 19, 0, 7); fillStroke('#2a160c', 3); } ctx.restore();
     for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(cx - 20 + i * 16, cy - 96 - ((g * 40 + i * 20) % 70), 6 + i, 0, 7); ctx.strokeStyle = '#4a6fd1'; ctx.lineWidth = 3; ctx.stroke(); }
   },
+  ctf(g) {
+    // a hand lifts the soup off the far plinth and runs it home
+    const go = ease.inOutCubic ? ease.inOutCubic(seg(g, 0.9, 2.5)) : seg(g, 0.9, 2.5), x = 900 - go * 520, lift = Math.min(1, seg(g, 0.4, 0.9));
+    rect(340, 430, 90, 40, '#4a6fd1', 2); rect(850, 430, 90, 40, '#d9463b', 3);
+    ctx.save(); ctx.translate(x, 400 - lift * 60 - Math.abs(Math.sin(g * 9)) * 14 * (go > 0 && go < 1 ? 1 : 0)); drawSoup(0, 0, 44); ctx.restore();
+    hand(x + 44, 380 - lift * 60, 22);
+    if (go >= 1) wobText('+1', 385, 330, 60, '#4a6fd1', 8);
+  },
+  props(g) {
+    // three crates. One of them is not a crate.
+    [0, 1, 2].forEach((i) => { const x = 470 + i * 170, me = i === 1, wig = me && g > 1.5 ? Math.sin(g * 30) * 5 * (1 - seg(g, 1.5, 2.1)) : 0; ctx.save(); ctx.translate(x + wig, 400); rect(-56, -50, 112, 100, '#c9975a', i + 2); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-56, -50); ctx.lineTo(56, 50); ctx.moveTo(56, -50); ctx.lineTo(-56, 50); ctx.stroke();
+      if (me && g > 1.5) { for (const ex of [-18, 18]) { ctx.beginPath(); ctx.arc(ex, -8, 12, 0, 7); fillStroke('#fff', 3); ctx.beginPath(); ctx.arc(ex + Math.sin(g * 4) * 4, -8, 5, 0, 7); fillStroke(INK, 0); } } ctx.restore(); });
+    const k = pop(g, 1.5); if (k > 0) { ctx.save(); ctx.translate(640, 290); ctx.scale(k, k); wobText('!', 0, 0, 90, '#d9463b', 10); ctx.restore(); }
+  },
+  intern(g) {
+    // the Intern legs it with a stack of cue cards, dropping them as he goes
+    const x = 300 + g * 230, hop = Math.abs(Math.sin(g * 11)) * 22;
+    for (let i = 0; i < 3; i++) { const at = 0.7 + i * 0.6; if (g < at) continue; const k = Math.min(1, (g - at) / 0.5); ctx.save(); ctx.translate(300 + at * 230 - 30, 380 + k * 80); ctx.rotate(k * (i % 2 ? 1 : -1) * 0.9); rect(-26, -17, 52, 34, '#fff3a8', i + 4, 3); ctx.restore(); }
+    ctx.save(); ctx.translate(x, 420 - hop); ctx.beginPath(); ctx.ellipse(0, 0, 40, 34, 0, 0, 7); fillStroke('#fffaf0', 5); rect(-14, 26, 10, 34, '#d9463b', 1, 3);
+    for (const ex of [8, 24]) { ctx.beginPath(); ctx.arc(ex, -8, 5, 0, 7); fillStroke(INK, 0); } rect(26, -4, 44, 30, '#fff3a8', 2, 3); ctx.restore();
+  },
+  lava(g) {
+    // the floor goes, one tile at a time
+    for (let i = 0; i < 6; i++) { const at = 0.5 + i * 0.36, k = seg(g, at, at + 0.45), x = 400 + i * 82; if (k >= 1) continue; ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(x, 420 + k * k * 160); ctx.rotate(k * (i % 2 ? 0.5 : -0.5)); rect(-36, -14, 72, 28, CARDCOL[i % CARDCOL.length], i + 1); ctx.restore(); }
+    for (let i = 0; i < 5; i++) { const y = 520 - ((g * 60 + i * 37) % 130); ctx.beginPath(); ctx.arc(430 + i * 100, y, 10 + (i % 3) * 5, 0, 7); ctx.strokeStyle = '#e86fa8'; ctx.lineWidth = 4; ctx.stroke(); }
+  },
+  pyro(g) {
+    // a firework with a short fuse
+    const bang = pop(g, 2.2, 0.3), fuse = Math.max(0, 1 - g / 2.2);
+    if (bang <= 0) { rect(606, 330, 68, 120, '#d9463b', 2, 5); rect(606, 366, 68, 22, '#fff4d6', 3, 3); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(640, 330); ctx.quadraticCurveTo(660, 300, 640 + fuse * 60, 330 - fuse * 70); ctx.stroke(); ctx.beginPath(); ctx.arc(640 + fuse * 60, 330 - fuse * 70, 8 + Math.sin(g * 40) * 3, 0, 7); fillStroke('#ffd23f', 3); }
+    else { ctx.save(); ctx.translate(640, 330); ctx.scale(bang, bang); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.strokeStyle = CARDCOL[i % CARDCOL.length]; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 40, Math.sin(a) * 40); ctx.lineTo(Math.cos(a) * 150, Math.sin(a) * 150); ctx.stroke(); } ctx.beginPath(); ctx.arc(0, 0, 34, 0, 7); fillStroke('#ffe08a', 5); ctx.restore(); }
+  },
+  standoff(g) {
+    // two hands hover. The word comes. One is faster.
+    const twitch = g < 2 ? Math.sin(g * 20) * 3 : 0, shot = seg(g, 2.0, 2.15);
+    hand(400 + twitch + shot * 60, 400 - shot * 40, 30); hand(880 - twitch, 400, 30);
+    const k = pop(g, 2.0); if (k > 0) { ctx.save(); ctx.translate(640, 280); ctx.scale(k, k); wobText('DRAW!', 0, 0, 84, '#d9463b', 10); ctx.restore(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(470, 360); ctx.lineTo(470 + 380 * Math.min(1, shot * 1.2), 372); ctx.stroke(); }
+    else if (g > 0.6) txt(g > 1.3 ? 'DRAPES!' : 'DRAWER!', 640, 280, 40, '#8a6a4a', 'center');
+  },
 };
 // sound cues for the cutscene: [seconds since the gag began, sound]
 const CUES = {
@@ -300,6 +341,8 @@ const CUES = {
   trapdoor: [[1.3, 'bomb'], [1.5, 'whoosh']], rigged: [[0, 'rattle'], [0.6, 'rattle'], [1.4, 'rattle']], landing: [[0, 'whoosh'], [0.6, 'pop'], [1.2, 'pop'], [1.8, 'pop']], orderup: [[0.3, 'pop'], [0.65, 'pop'], [1.0, 'pop'], [1.35, 'pop'], [2.5, 'swish']],
   steer: [[0.2, 'gulp'], [0.7, 'gulp'], [1.4, 'honk'], [2.6, 'crash']],
   ops: [[0.7, 'shoot'], [1.2, 'shoot'], [1.7, 'shoot'], [2.3, 'frag']],
+  ctf: [[0.5, 'pop'], [1.0, 'step'], [1.5, 'step'], [2.0, 'step'], [2.5, 'sparkle']], props: [[1.5, 'pop'], [2.3, 'laugh']], intern: [[0.7, 'swish'], [1.3, 'swish'], [1.9, 'swish']],
+  lava: [[0.5, 'pop'], [0.86, 'pop'], [1.22, 'pop'], [1.58, 'pop'], [1.94, 'pop'], [2.3, 'pop']], pyro: [[0.2, 'tick'], [0.9, 'tick'], [1.6, 'tick'], [2.2, 'boom']], standoff: [[2.0, 'draw']],
 };
 
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map((id) => S.players.find((p) => p.id === id)).filter(Boolean) : S.players);
@@ -328,6 +371,7 @@ export function drawCut(age) {
     if (tk > 0) { const s = 3.2 - 2.2 * ease.outCubic(tk); ctx.save(); ctx.translate(W / 2, 112); ctx.scale(s, s); ctx.globalAlpha = Math.min(1, tk * 2); wobText(m.name, 0, 0, 78, m.color, 11, 4, 900); ctx.restore(); ctx.globalAlpha = 1; }
     if (m.duel && age > 0.8) txtFit(`DUEL  ${m.duel.pot} COINS`, W / 2, 176, 500, 30, '#d9463b', 'center', 6);
     else if (m.teams && age > 0.8) txt('TEAM GAME', W / 2, 176, 30, '#4a6fd1', 'center', 6);
+    else if (m.solo && age > 0.8) { const one = S.players.find((p) => p.id === m.solo); if (one) txtFit(one.name + ' vs EVERYONE', W / 2, 176, 700, 30, '#8a5bd1', 'center', 6); }
   });
 }
 

@@ -27,6 +27,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.1 | Three rounds of harsh reviews by six personas (`dev/REVIEWERS.md`, `dev/REVIEWS.md`): quicker bots, quieter host, icons for spaces and items, room settings for streams and accessibility, shorter long minigames, host lines that name players | **Done** |
 | 3.2 | Slone's own playtest notes, all twelve: casino board with a new route (`js/board.js`), four big minigames on the TV with the phone as a gamepad (`js/biggames.js`), a warm-up screen before big games, bets on yourself and Security, lucky boxes, the slot-style event list, roaming dice, the Blob Ops gun and scope, cannon flight, tongues. Then two more review rounds | **Done** |
 | 3.3 | Slone's second set of playtest notes, all eighteen, then three **blind** review rounds by seven reviewers (rounds 6 to 8 in `dev/REVIEWS.md`): Tax Ghost and Money Laundry, bets that cost a stake, lie detector Security, the Back Room (bribes, hit jobs, side bets, snitching), duels when you walk past someone, outfits, pause from the VIP phone, a warm-up for every minigame, a Blob Ops kill cam, four more big games (`js/biggames2.js`), credits, a legend under the board, VIP hand-over | **Done** |
+| 3.5 | The minigame research and the list of 50 ideas (`claude/boardom-minigame-research.md` and `claude/boardom-minigame-ideas.md` in the project docs). Slone ticked the first 26: 24 in, 2 out. Batch one of the approved games is **in**: Capture the Soup, Props Department, Catch the Intern, Lava Lamp Floor, Pyrotechnics, Standoff. Plus a minigame menu on the admin page that plays any game at any time with any players | Batch 1 of 4 **done** |
 
 ## What milestone 1 built
 
@@ -262,6 +263,12 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 37 | Red Carpet | Skill, big | FFA | 2-8 | You never stop rolling and you unroll a carpet behind you. Touch a carpet or the wall and you are out. HOP jumps one. Three rounds. **In** |
 | 38 | Putt Luck | Skill, big | FFA | 2-8 | Mini golf, everybody at once on the same hole. Aim with the stick, hold for power, let go. Three holes, 20 s each, first in scores most. **In** |
 | 39 | Vault Heist | Skill, big | FFA | 2-8 | Grab chips off the vault floor. A guard's flashlight freezes you and you drop half. DASH knocks chips out of a rival. 50 s. **In** |
+| 40 | Capture the Soup | Over the top | Teams | 2-8 | Blob Ops in two teams on a mirrored map. Carry the other team's Golden Soup home. The carrier is slower and cannot fire. A shutter down the middle opens at half time. 75 s, then next soup wins if level. **In** |
+| 41 | Props Department | Over the top | 1 vs all | 2-8 | First person. One seeker, the rest are props among 22 real props. A wrong shot costs the seeker 3 s. Hiders must make a noise every few seconds. Found players join the hunt. 9 s to hide, 60 s to hunt. **In** |
+| 42 | Catch the Intern | Over the top | 1 vs all | 2-8 | The Intern sees the whole hedge maze on his phone. Hunters are in first person with a distance meter. The TV shows him for 2 s every so often. Three touches and the hunters win. 60 s. **In** |
+| 43 | Lava Lamp Floor | Skill, big | FFA | 2-8 | Three floors of tiles. A tile drops about a second after it is stepped on. HOP clears a gap. Fallen players pop tiles as bubbles. Two rounds. **In** |
+| 44 | Pyrotechnics | Skill, big | FFA | 2-8 | A crate maze seen from above. LIGHT drops a firework: 2.2 s fuse, cross-shaped blast, chain reactions, three pick-ups. Walls close in from 36 s. Out players ride a cart round the edge and lob fireworks. Two rounds. **In** |
+| 45 | Standoff | Simple | Duel | 2 | Hold the holster, wait for DRAW among fake words, drag to the rival and let go. One round, best of 3 or best of 5 by vote, coin flip on the TV if the two votes differ. **In** |
 
 ### Rendering
 
@@ -281,6 +288,34 @@ After a research pass on what players call "AI slop" (`dev/ANTI_SLOP_CHECKLIST.m
 - **Glitches.** Board banners and dice can no longer be drawn over a minigame set, FINISH no longer sits on the results table, PAUSED no longer fights the scoreboard, blobs spread out on a crowded space, the ghost only comes up on plain spaces.
 
 Not done in this pass, because each needs Slone's call or real art time: a different control and twist for each big game, a drawing of the minigame on the phone in place of button grids, new sets and staging for the small games, a spectator view for Blob Ops and Inebriated Steering, varied minigame intros, trimming board systems, and tuning numbers from play.
+
+## The approved list, batch one (milestone 3.5)
+
+Slone asked for many more big, over the top games in the mould of Blob Ops and Inebriated Steering. A research pass on what makes party minigames work came first, then a list of 50 ideas with a tick-box checklist. He went through the first 26: 24 approved, 2 rejected (Blind Driver, Hog the Mic), four with notes. The approved games are being built in batches of five or six, one pull request each.
+
+**Batch one**
+
+- **Capture the Soup, Props Department, Catch the Intern** reuse the Blob Ops engine. `js/ops.js` now holds four maps and a `useMap()` switch, and `js/phone_fp.js` is one first-person screen with three modes (gun, prop, hunt) plus a top-down maze screen for the Intern. The TV shows the map, as it does for Blob Ops.
+- **One against everyone** is a new format (`format: 'solo'`). The game picks whoever has had the job least often, people before bots. The ready card and the cutscene say who it is.
+- **Lava Lamp Floor and Pyrotechnics** are gamepad games on the TV. In both, a player who goes out keeps playing: bubbles that pop tiles, a cart that lobs fireworks. That is the research talking: elimination with nothing to do was the most common complaint about survival games.
+- **Standoff** is his note on the duel idea, built as written: both players vote for one round, best of 3 or best of 5, and a coin flip on the TV settles a split vote. Reaction time is measured on the phone, so a slow link does not decide a draw.
+- **Laptops and tablets.** He said some people will join on a laptop. The gamepad and the first-person screens take WASD, arrows, SPACE, F and ENTER, and a mouse works as a thumb.
+- **Minigame menu on the admin page.** Every game in a searchable list. Pick who plays, add stand-in bots that leave afterwards, choose the one for a 1 vs all game, and play it from the lobby, mid-game or the end screen. A menu game pays no coins unless that is switched on. A game queued for the show that seats fewer than the room draws its players.
+
+**Not built yet from the approved list (18):** Ghost in the Machine Room (needs a twist so it is not Luigi's Ghost Mansion), Rat in the Casino, The Hit, Getaway, Demolition Derby, Dogfight over the Lot (no tilt, controls any device can use), Office Chair Downhill, Paparazzi (needs a new premise so it is not Slaparazzi), Pie Fight, Set Builders, Night of the Living Extras, Runaway Tram, Soup Storm, Prop Tanks, Balloon Brawl, King of the Charts, Hosto's Turntable, Cops and Robbers. Ideas 27 to 50 are waiting for his ticks.
+
+**First-guess numbers to watch in a real playtest.** All of these were set against bots and a stopwatch, never against people:
+
+| Game | Number | Now |
+| --- | --- | --- |
+| Capture the Soup | Round length, carrier speed, soup auto-return | 75 s, 0.8 of normal, 9 s |
+| Props Department | Hide time, hunt time, wrong-shot cost, decoys, noise every | 9 s, 60 s, 3 s, 22, 13 then 9 then 6 s |
+| Catch the Intern | Touches to win, Intern speed, reveal every, decoys | 3, 0.98 plus 0.035 per hunter (cap 1.24), 12 then 9 then 6 s, 2 |
+| Lava Lamp Floor | Tile delay, HOP cooldown, bubble cooldown | about 1 s falling to 0.45 s, 1 s, 2.4 s |
+| Pyrotechnics | Fuse, blast range, walls start, cart cooldown | 2.2 s, 2 cells, 36 s, 3.5 s |
+| Standoff | Fake words before DRAW, slowest counted draw | 0 to 3, 5 s |
+
+**What was tested, and what was not.** Tested: every new game to the results screen with bots, a full bot show with the new games in rotation, each game driven from a real phone page by keyboard or mouse (moving, firing, LOCK and SWAP, DECOY, a clean draw and an early one), a Standoff duel from a real duel space, the admin menu from the lobby and mid-game, and the overlap check at 1280x720 and 1920x1080 with 8 players and long names. Not tested: real phones, real thumbs, real networks. The first-person games send more data than the gamepad games, so the relay route is the one to watch.
 
 ## Open questions for Slone
 
@@ -312,3 +347,10 @@ Not done in this pass, because each needs Slone's call or real art time: a diffe
 - Did rapid taps in Blob Ops still zoom the page on an iPhone?
 - Did a tap on the stick side fire the button by accident?
 - Was a warm-up before every small game too much waiting?
+- New in 3.5: Props Department: could the seeker ever find anyone? Did hiders use LOCK and SWAP, or just stand still?
+- Catch the Intern: is being the Intern fun, or lonely? Could hunters read the distance meter?
+- Capture the Soup: did anyone score? Did the shutter opening change the game?
+- Lava Lamp Floor and Pyrotechnics: did out players use the bubbles and the cart, or put the phone down?
+- Standoff: did the fake words catch anyone? Did the vote and coin flip feel like part of the duel or a delay before it?
+- Did anyone play on a laptop? Did the keys make sense without being told?
+- First-person games on the relay route: did other blobs jump around?

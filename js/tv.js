@@ -3,16 +3,16 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12081225';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12081225';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12081225';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12081225';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12081225';
-import * as A from './audio.js?v=12081225';
-import * as FX from './fx.js?v=12081225';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12081225';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12081225';
-import { SKETCHES } from './slone.js?v=12081225';
+import * as Game from './game.js?v=12081919';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12081919';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12081919';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12081919';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12081919';
+import * as A from './audio.js?v=12081919';
+import * as FX from './fx.js?v=12081919';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12081919';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12081919';
+import { SKETCHES } from './slone.js?v=12081919';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -63,6 +63,7 @@ const JUICE = {
   bomb: () => { FX.shake(0.75); FX.flash('#fff', 0.6, 0.3); },
   soup: () => { FX.shake(0.4); FX.flash('#ffe08a', 0.5, 0.5); A.crowd('cheer'); },
   bad: () => FX.shake(0.16),
+  boom: () => FX.shake(0.2),
   sad: () => A.crowd('aww'),
   frenzy: () => { FX.flash('#d9463b', 0.35, 0.5); FX.shake(0.3); },
   draw: () => { FX.flash('#fff', 0.5, 0.15); FX.shake(0.3); },

@@ -26,6 +26,10 @@ report('House prompts for Open Mic', strings(block('HOUSE_PROMPTS', '[', ']')), 
 report('Names for the bots', strings(block('FRIEND_BOT_NAMES', '[', ']')), 'FRIEND_BOT_NAMES')
 for k, v in keys(block('HOSTO', '{', '}')).items(): report(f'Hosto lines: {k}', [x for x in v if x.strip()], f'HOSTO.{k}')
 report('Things to crash into', strings(block('HOUSE_CRASHES', '[', ']')), 'HOUSE_CRASHES')
+fd = strings(block('HOUSE_FAKE_DRAWS', '[', ']')); report('Standoff: words that are not DRAW', fd, 'HOUSE_FAKE_DRAWS')
+for w in fd:
+    if len(w) > 12: problems.append(f'Fake draw word "{w}" is longer than 12 letters and will be cut off')
+    if w.strip().upper() == 'DRAW': problems.append('HOUSE_FAKE_DRAWS has the word DRAW in it. It is left out of the game: it would not be a fake')
 for k, v in keys(block('RECORDINGS', '{', '}')).items():
     report(f'Recording: {k}', v, f'RECORDINGS.{k}')
     for f in v:

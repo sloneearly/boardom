@@ -1,7 +1,7 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12081225';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12081225';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12081919';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12081919';
 
 const colorOf = (p) => charById(p.char).color;
 
@@ -176,5 +176,9 @@ function drawFlood(d, ps) {
   txt(d.lobby ? 'WARM UP' : `DRY: ${dry}   UP: ${Math.round(lead / ROW)}`, X0 + 117, Y0 + 30, 17, INK, 'center');
 }
 
-import { BIGDRAW2 } from './tv_big2.js?v=12081225';
-export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2 };
+import { BIGDRAW2 } from './tv_big2.js?v=12081919';
+import { FPDRAW } from './tv_fp.js?v=12081919';
+import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12081919';
+export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2, ...FPDRAW, ...BIGDRAW3 };
+// games that are drawn here but are not big ones with a clock (no time bar)
+export const MGDRAW = { ...MGDRAW3 };
