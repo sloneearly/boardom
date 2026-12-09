@@ -4,8 +4,8 @@
 //   blip(who, ch)     talking noises: a short sample per letter, a different voice per character
 //   music(track)      looping background music with a short crossfade
 //   crowd(kind)       clap, cheer, aww, gasp, laugh
-import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, OWN } from './sounds.js?v=12082101';
-import { RECORDINGS } from './slone.js?v=12082101';
+import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, OWN } from './sounds.js?v=12091337';
+import { RECORDINGS } from './slone.js?v=12091337';
 
 let AC = null, master = null, bus = {};
 const buf = {};            // file name -> decoded sound
@@ -46,7 +46,7 @@ export function unlock() {
   Promise.all([...files].map((f) => load('sfx', f))).then(() => { play('join'); });
   for (const slot of Object.keys(RECORDINGS)) ownFiles(slot).forEach(loadOwn);
   if (wantTrack) startMusic(wantTrack);
-  (async () => { for (const f of Object.values(MUSIC)) await load('music', f); })();
+  (async () => { for (const f of new Set(Object.values(MUSIC))) await fetchMusic(f); })();
 }
 const MUSIC_VOL = 0.38;
 // M on the TV steps through: everything on, no music, everything off.
@@ -117,8 +117,31 @@ export function blip(who, ch, isEnd) {
 
 // ---------------------------------------------------------------- music
 let wantTrack = null, cur = null;
-// MP3 files carry a sliver of silence at each end. Skip it so loops do not hiccup.
-function loopPoints(b) {
+// Music is kept as the small MP3 bytes and only unpacked to play. An unpacked minute of music takes about 20 MB,
+// and twenty tracks unpacked at once would sit on 110 MB of a TV browser's memory. The last three played stay unpacked.
+const musicBytes = {}, musicBuf = new Map();
+function fetchMusic(f) {
+  if (!musicBytes[f]) musicBytes[f] = fetch(AUDIO_BASE + 'music/' + f + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).catch(() => { delete musicBytes[f]; return null; });
+  return musicBytes[f];
+}
+async function musicBuffer(f) {
+  if (musicBuf.has(f)) { const b = musicBuf.get(f); musicBuf.delete(f); musicBuf.set(f, b); return b; }
+  const ab = await fetchMusic(f); if (!ab) return null;
+  const b = await decode(ab.slice(0)).catch(() => null); if (!b) return null; // decoding takes the bytes away, so hand it a copy
+  musicBuf.set(f, b); while (musicBuf.size > 3) musicBuf.delete(musicBuf.keys().next().value);
+  return b;
+}
+// Loop over the track's true length. Chrome decodes these MP3s to exactly that length, so the whole buffer loops.
+// A browser that leaves the encoder's sliver of silence at the start gets that much skipped and no more.
+// (This used to trim quiet samples off both ends, which cut up to 60 ms of real music and made the beat stumble.)
+function loopPoints(b, file) {
+  const len = MUSIC_LEN[file];
+  if (len && b.duration >= len - 0.003) {
+    if (b.duration - len < 0.003) return [0, b.duration];
+    const ch = b.getChannelData(0), most = Math.floor((b.duration - len) * b.sampleRate);
+    let a = 0; while (a < most && Math.abs(ch[a]) < 0.0005) a++;
+    return [a / b.sampleRate, a / b.sampleRate + len];
+  }
   const ch = b.getChannelData(0); let a = 0, z = ch.length - 1;
   while (a < z && Math.abs(ch[a]) < 0.004) a++;
   while (z > a && Math.abs(ch[z]) < 0.004) z--;
@@ -126,10 +149,10 @@ function loopPoints(b) {
 }
 async function startMusic(name) {
   const theme = OWN.music[name] && ownFiles(OWN.music[name])[0]; // Slone's own theme, if there is one for this spot
-  const b = (theme && await loadOwn(theme)) || await load('music', MUSIC[name]);
+  const b = (theme && await loadOwn(theme)) || await musicBuffer(MUSIC[name]);
   if (!b || wantTrack !== name || (cur && cur.name === name)) return;
   stopMusic();
-  const s = AC.createBufferSource(), g = AC.createGain(), [a, z] = loopPoints(b);
+  const s = AC.createBufferSource(), g = AC.createGain(), [a, z] = loopPoints(b, theme ? null : MUSIC[name]);
   s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = z;
   g.gain.setValueAtTime(0.0001, AC.currentTime); g.gain.linearRampToValueAtTime(1, AC.currentTime + 0.5);
   s.connect(g).connect(bus.music); s.start(0, a);

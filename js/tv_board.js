@@ -1,11 +1,11 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12082101';
-import { ITEMS } from './content.js?v=12082101';
-import { gnow, SPEED } from './game.js?v=12082101';
-import { play } from './audio.js?v=12082101';
-import { burst } from './fx.js?v=12082101';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12082101';
+import * as B from './board.js?v=12091337';
+import { ITEMS } from './content.js?v=12091337';
+import { gnow, SPEED } from './game.js?v=12091337';
+import { play } from './audio.js?v=12091337';
+import { burst } from './fx.js?v=12091337';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12091337';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -91,19 +91,19 @@ function floor() {
   // back wall: a velvet curtain with a gold rail of bulbs
   poly([P(F.x0, F.y0, 0), P(F.x1, F.y0, 0), P(F.x1, F.y0, WALL_H), P(F.x0, F.y0, WALL_H)], '#6a1a34', 5);
   ctx.strokeStyle = 'rgba(20,8,30,.35)'; ctx.lineWidth = 5 * z;
-  for (let x = F.x0 + 30; x < F.x1; x += 58) { const [a, b] = P(x, F.y0, 4), [c, d] = P(x + Math.sin(x) * 6, F.y0, WALL_H - 14); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+  ctx.beginPath(); for (let x = F.x0 + 30; x < F.x1; x += 58) { const [a, b] = P(x, F.y0, 4), [c, d] = P(x + Math.sin(x) * 6, F.y0, WALL_H - 14); ctx.moveTo(a, b); ctx.lineTo(c, d); } ctx.stroke();
   poly([P(F.x0, F.y0, WALL_H - 14), P(F.x1, F.y0, WALL_H - 14), P(F.x1, F.y0, WALL_H), P(F.x0, F.y0, WALL_H)], '#c9972a', 3);
-  for (let i = 0; i < 30; i++) { const [x, y] = P(F.x0 + 20 + i * 39.3, F.y0, WALL_H - 7); ctx.beginPath(); ctx.arc(x, y, 3.2 * z, 0, 7); ctx.fillStyle = (i + Math.floor(t * 3)) % 3 === 0 ? '#fff4d6' : '#7a5a1a'; ctx.fill(); }
+  bulbs(30, (i) => P(F.x0 + 20 + i * 39.3, F.y0, WALL_H - 7), 3.2 * z, (i) => (i + Math.floor(t * 3)) % 3 === 0, '#fff4d6', '#7a5a1a');
   // carpet with a diamond pattern
   const rim = [P(F.x0, F.y0), P(F.x1, F.y0), P(F.x1, F.y1), P(F.x0, F.y1)];
   poly(rim, '#4a1838', 5);
   ctx.save(); poly(rim, '#4a1838'); ctx.clip();
   ctx.strokeStyle = 'rgba(240,194,42,.09)'; ctx.lineWidth = 2 * z;
-  for (let i = -9; i < 14; i++) for (const d of [1, -1]) { const [a, b] = P(i * 90 + (d < 0 ? 790 : 0), F.y0), [c, e] = P(i * 90 + (d < 0 ? 0 : 790), F.y1); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, e); ctx.stroke(); }
+  ctx.beginPath(); for (let i = -9; i < 14; i++) for (const d of [1, -1]) { const [a, b] = P(i * 90 + (d < 0 ? 790 : 0), F.y0), [c, e] = P(i * 90 + (d < 0 ? 0 : 790), F.y1); ctx.moveTo(a, b); ctx.lineTo(c, e); } ctx.stroke();
   ctx.restore();
   // the front lip of the stage, with chaser bulbs
   poly([P(F.x0, F.y1, 0), P(F.x1, F.y1, 0), P(F.x1, F.y1, -34), P(F.x0, F.y1, -34)], '#2a0f22', 5);
-  for (let i = 0; i < 30; i++) { const [x, y] = P(F.x0 + 20 + i * 39.3, F.y1, -17); ctx.beginPath(); ctx.arc(x, y, 3.6 * z, 0, 7); ctx.fillStyle = (i + Math.floor(t * 2)) % 2 === 0 ? '#ffe08a' : '#7a5a1a'; ctx.fill(); }
+  bulbs(30, (i) => P(F.x0 + 20 + i * 39.3, F.y1, -17), 3.6 * z, (i) => (i + Math.floor(t * 2)) % 2 === 0, '#ffe08a', '#7a5a1a');
   // the felt: one giant gaming table inside The Strip
   const felt = (k) => { ctx.beginPath(); for (let i = 0; i < B.RING_N; i++) { const n = B.NODES['r' + i], [x, y] = P(500 + (n.x - 500) * k, 300 + (n.y - 300) * k); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); };
   felt(0.94); fillStroke('#174f38', 4 * z); felt(0.9); ctx.fillStyle = '#1f6a4a'; ctx.fill();
@@ -137,6 +137,12 @@ function roulette() {
   ctx.beginPath(); ctx.arc(0, 0, R * 0.56, 0, 7); fillStroke('#c9972a', 3 * z);
   ctx.restore();
 }
+// Many lines of the same width and color go out as one path and one stroke. The TV draws the board 60 times a second,
+// and a few hundred separate strokes a frame were most of its work.
+const segs = (list, w, color, dy = 0) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); for (const [a, b] of list) { ctx.moveTo(a[0], a[1] + dy); ctx.lineTo(b[0], b[1] + dy); } ctx.stroke(); };
+function bulbs(n, at, r, lit, on, off) {
+  for (const want of [true, false]) { ctx.beginPath(); for (let i = 0; i < n; i++) if (lit(i) === want) { const [x, y] = at(i); ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); } ctx.fillStyle = want ? on : off; ctx.fill(); }
+}
 const seg = (a, b, w, color, dy = 0) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1] + dy); ctx.lineTo(b[0], b[1] + dy); ctx.stroke(); };
 // Walkways. Floor paths are raised stone slabs. The balcony is a red carpet deck on posts.
 function roads(high) {
@@ -144,10 +150,10 @@ function roads(high) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const n of Object.values(B.NODES)) for (const e of n.next) { const m = B.NODES[e.to]; if ((n.z > 0 || m.z > 0) === high) edges.push([P(n.x, n.y, n.z), P(m.x, m.y, m.z), e, n, m]); }
   if (!high) {
-    for (const [a, b] of edges) seg(a, b, 35 * z, INK, 7 * z);
-    for (const [a, b] of edges) seg(a, b, 35 * z, INK);
-    for (const [a, b] of edges) seg(a, b, 28 * z, '#d8c69a');
-    ctx.setLineDash([7 * z, 10 * z]); for (const [a, b] of edges) seg(a, b, 2.5 * z, 'rgba(42,22,12,.3)'); ctx.setLineDash([]);
+    segs(edges, 35 * z, INK, 7 * z);
+    segs(edges, 35 * z, INK);
+    segs(edges, 28 * z, '#d8c69a');
+    ctx.setLineDash([7 * z, 10 * z]); segs(edges, 2.5 * z, 'rgba(42,22,12,.3)'); ctx.setLineDash([]);
   } else {
     // posts first, so the deck sits on top of them
     for (const id of B.BALCONY) { const n = B.NODES[id]; ctx.lineCap = 'butt'; seg(P(n.x, n.y, n.z - 6), P(n.x, n.y, 0), 9 * z, INK); seg(P(n.x, n.y, n.z - 6), P(n.x, n.y, 2), 5 * z, '#c9972a'); ctx.lineCap = 'round'; }
@@ -393,7 +399,7 @@ function spaces(high) {
     wobPath(x, y, rx, ry, n.x * 3 + n.y, 0.05, 16); fillStroke(ty.color, 3 * z);
     const pale = ['S', 'X', 'G', 'U'].includes(n.type);
     ctx.strokeStyle = pale ? 'rgba(42,22,12,.3)' : 'rgba(255,255,255,.75)'; ctx.lineWidth = 3.5 * z;
-    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.52; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * rx * 0.8, y + Math.sin(a) * ry * 0.8); ctx.lineTo(x + Math.cos(a) * rx * 0.96, y + Math.sin(a) * ry * 0.96); ctx.stroke(); }
+    ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.52; ctx.moveTo(x + Math.cos(a) * rx * 0.8, y + Math.sin(a) * ry * 0.8); ctx.lineTo(x + Math.cos(a) * rx * 0.96, y + Math.sin(a) * ry * 0.96); } ctx.stroke();
     if (ICONS[n.type]) { ctx.save(); ctx.translate(x, y - 1 * z); ctx.scale(z, z); ctx.lineJoin = 'round'; ICONS[n.type](); ctx.restore(); }
     else if (ty.icon) txt(ty.icon, x, y + 1, (ty.icon.length > 1 ? 12 : 18) * z, pale ? INK : '#fff', 'center', pale ? 0 : 3.5);
     if (S.b.traps[n.id]) { // banana peel
