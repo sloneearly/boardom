@@ -5,12 +5,12 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12081919';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12081919';
-import * as B from './board.js?v=12081919';
-import { MINIGAMES } from './minigames.js?v=12081919';
-import { blocked } from './words.js?v=12081919';
-import { HOSTO } from './slone.js?v=12081919';
+import * as C from './content.js?v=12082101';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12082101';
+import * as B from './board.js?v=12082101';
+import { MINIGAMES } from './minigames.js?v=12082101';
+import { blocked } from './words.js?v=12082101';
+import { HOSTO } from './slone.js?v=12082101';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -1343,7 +1343,7 @@ function payByRank(scores, higherBetter = true) {
   return deltas;
 }
 // Games that ask for the same thing from your thumbs. The picker avoids two from one family in a row.
-const FAMILY = { mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains', favorite: 'pick', hotsoup: 'pick', bumper: 'brawl', ball: 'brawl', derby: 'race', steer: 'race', ops: 'fps', ctf: 'fps', props: 'seek', intern: 'seek' };
+const FAMILY = { ghost: 'seek', charts: 'brawl', cops: 'chase', extras: 'horde', mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains', favorite: 'pick', hotsoup: 'pick', bumper: 'brawl', ball: 'brawl', derby: 'race', steer: 'race', ops: 'fps', ctf: 'fps', props: 'seek', intern: 'seek' };
 let lastFam = null;
 // How big a game is. Big ones last about a minute and need real play. Small ones are one or two taps.
 const SMALL_TAGS = ['SIMPLE', 'LUCK', 'PURE NONSENSE', 'FUNNY'];

@@ -43,6 +43,7 @@ but the voice is still not yours. Any line you write is used about half the time
 - [ ] **Read `js/content.js` top to bottom once and rewrite any line that does not sound like your show.** It is one file of plain text. Good material: the things people yelled at the TV in your last playtest.
 - [ ] `HOUSE_CRASHES`: things from your town to crash into in Inebriated Steering ("SLONE hit ...").
 - [ ] `HOUSE_FAKE_DRAWS`: words Hosto says in Standoff before DRAW to make people flinch. Yours are mixed in with the built-in ones (DRAPES, DRAWER, DRAGON...). Names from your group that start like DRAW are the best ones.
+- [ ] **The same for batch two** (Ghost in the Machine Room, King of the Charts, Cops and Robbers, Prop Tanks, Night of the Living Extras, Balloon Brawl): the host's remarks are in `js/fpgames.js` and `js/biggames4.js`.
 - [ ] **Names and jokes inside the six newest games.** The prop names in Props Department ("Just a cone"), the host's remarks in Capture the Soup and Pyrotechnics, and the rule cards were written by an AI. They are in `js/fpgames.js`, `js/biggames3.js` and `js/content.js` (`HOW` and `CONTROLS`). Rewrite any that do not sound like your show.
 
 ## 3. Make it yours to look at

@@ -3,9 +3,9 @@
 //   mapScreen  the room from above with a thumb stick, for the one player who gets to see everything.
 // Each phone moves its own body and tells the TV where it is. The TV is the referee.
 // A laptop can play too: WASD moves, the arrow keys (or Q and E) turn, SPACE is the red button, F the blue one.
-import * as OPS from './ops.js?v=12081919';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12081919';
-import { CHARACTERS } from './content.js?v=12081919';
+import * as OPS from './ops.js?v=12082101';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12082101';
+import { CHARACTERS } from './content.js?v=12082101';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'], 5: ['#ff8f7a', '#e8735e'], 6: ['#7fa2f0', '#6587d6'], 7: ['#5aa84f', '#478f3f'], 9: ['#f0b429', '#cf9a1e'] };
@@ -286,7 +286,7 @@ export function mapScreen(v, env) {
   const st = { x: v.spawn[0], y: v.spawn[1], a: 0, sp: v.sp || 0, inv: 0 };
   const oth = v.names.map(() => ({ x: 0, y: 0, tx: 0, ty: 0, seen: false }));
   const bx = land ? cw * 0.82 : cw * 0.76, by = land ? ch * 0.62 : mapH + (ch - mapH) * 0.52, BR = Math.min(62, cw * 0.17);
-  let stick = null, score = v.k0 == null ? '' : v.k0, left = dur, msg = v.msg || '', frozen = false, uses = v.uses == null ? 0 : v.uses, b2n = 0, sent = 0, last = performance.now(), raf = 0, rdy = false, fake = null;
+  let stick = null, score = v.k0 == null ? '' : v.k0, left = dur, msg = v.msg || '', frozen = false, uses = v.uses == null ? 0 : v.uses, b2n = 0, sent = 0, last = performance.now(), raf = 0, rdy = false, fake = null; let marks = [];
   const rb = v.ready ? { x: cw / 2 - 84, y: 2, w: 168, h: 30 } : null;
   const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
   const report = (extra) => { sent = performance.now(); send({ type: 'ops', x: Math.round(st.x * 100) / 100, y: Math.round(st.y * 100) / 100, a: Math.round(st.a * 100) / 100, sp: st.sp, b2: b2n, ...(extra || {}) }); };
@@ -309,7 +309,7 @@ export function mapScreen(v, env) {
     });
     if (m.k !== undefined) score = m.k;
     if (m.l != null) left = m.l;
-    if (m.p) { msg = m.msg || ''; frozen = !!m.fz; fake = m.fk || null; } if (m.u != null) uses = m.u;
+    if (m.p) { msg = m.msg || ''; frozen = !!m.fz; fake = m.fk || null; marks = m.mk || []; } if (m.u != null) uses = m.u;
     if (m.bz) buzz(m.bz); if (m.fl) flash(m.fl); if (m.sn) snd(m.sn);
   });
   const text = (s, x, y, size, color = CREAM, align = 'center', lw = 4) => { g.font = size + 'px VCR, monospace'; g.textAlign = align; g.lineWidth = lw; g.strokeStyle = INK; g.fillStyle = color; g.strokeText(s, x, y); g.fillText(s, x, y); };
@@ -329,13 +329,17 @@ export function mapScreen(v, env) {
     for (let y = 0; y < OPS.MH; y++) for (let x = 0; x < OPS.MW; x++) { const c = OPS.cell(x, y); if (!c) continue; g.fillStyle = (WALL[c] || WALL[1])[0]; g.fillRect(mx + x * cs, my + y * cs, cs + 0.5, cs + 0.5); g.strokeStyle = 'rgba(42,22,12,.35)'; g.lineWidth = 1; g.strokeRect(mx + x * cs, my + y * cs, cs, cs); }
     g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(mx, my, cs * OPS.MW, cs * OPS.MH);
     const bs = Math.max(18, cs * 1.25);
+    for (const a of marks) { // things on the floor: [x, y, done, how far along]
+      const x = mx + a[0] / 100 * cs, y = my + a[1] / 100 * cs, r = cs * 0.36; g.fillStyle = a[2] ? '#8bd16a' : '#8e9aa8'; g.strokeStyle = INK; g.lineWidth = 2.5; g.fillRect(x - r, y - r, r * 2, r * 2); g.strokeRect(x - r, y - r, r * 2, r * 2);
+      if (!a[2] && a[3] > 0) { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, r * 1.5, -Math.PI / 2, -Math.PI / 2 + a[3] / 100 * 6.283); g.stroke(); }
+    }
     if (fake) { g.globalAlpha = 0.5 + 0.3 * Math.sin(now / 90); g.drawImage(spr[ME], mx + fake[0] * cs - bs * 0.41, my + fake[1] * cs - bs * 0.8, bs * 0.82, bs); g.globalAlpha = 1; }
     oth.forEach((o, i) => { if (i === ME || !o.seen) return; g.fillStyle = '#d9463b'; g.beginPath(); g.arc(mx + o.x * cs, my + o.y * cs, cs * 0.5, 0, 7); g.fill(); g.drawImage(spr[i], mx + o.x * cs - bs * 0.41, my + o.y * cs - bs * 0.8, bs * 0.82, bs); });
     g.strokeStyle = '#ffe08a'; g.lineWidth = 3; g.beginPath(); g.arc(mx + st.x * cs, my + st.y * cs, cs * 0.62 + Math.sin(now / 150) * 2, 0, 7); g.stroke();
     g.globalAlpha = st.inv ? 0.5 + 0.3 * Math.sin(now / 60) : 1; g.drawImage(spr[ME], mx + st.x * cs - bs * 0.41, my + st.y * cs - bs * 0.8, bs * 0.82, bs); g.globalAlpha = 1;
     if (!rb || rdy) { text(`${v.score || ''} ${score}`, 10, 24, 18, CREAM, 'left'); text(String(Math.max(0, Math.ceil(left / 1000))), cw - 10, 24, 18, CREAM, 'right'); }
     if (rb) { g.fillStyle = rdy ? '#5bb04a' : CREAM; g.strokeStyle = INK; g.lineWidth = 3; g.fillRect(rb.x, rb.y, rb.w, rb.h); g.strokeRect(rb.x, rb.y, rb.w, rb.h); g.fillStyle = rdy ? '#fff' : INK; g.font = '18px VCR, monospace'; g.textAlign = 'center'; g.fillText(rdy ? 'READY!' : 'TAP: READY', cw / 2, rb.y + 22); }
-    if (msg) text(msg, mx + cs * OPS.MW / 2, my + cs * OPS.MH / 2, 20, '#ffe08a', 'center', 5);
+    if (msg) text(msg, mx + cs * OPS.MW / 2, v.msgTop && my > 60 ? my - 14 : my + cs * OPS.MH / 2, 20, '#ffe08a', 'center', 5);
     if (left <= 0) text('TIME!', mx + cs * OPS.MW / 2, my + cs * OPS.MH / 2, 40);
     // stick and button
     const sx0 = stick ? stick.x0 : land ? cw * 0.82 : cw * 0.27, sy0 = stick ? stick.y0 : land ? ch * 0.3 : by, SR = Math.min(54, cw * 0.15);
