@@ -77,6 +77,7 @@ export const RECORDINGS = {
   hosto_congrats: [], // said over the final results
   hosto_minigame: [], // "Minigame!" when the curtain closes
   // Music: a theme that is only BOARDOM's. Hummed, played, anything. It loops.
+  theme_title: [],   // one file. Replaces the music of the opening and the main menu
   theme_lobby: [],   // one file. Replaces the lobby music
   theme_end: [],     // one file. Replaces the final results music
 };

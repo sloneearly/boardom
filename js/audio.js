@@ -4,8 +4,8 @@
 //   blip(who, ch)     talking noises: a short sample per letter, a different voice per character
 //   music(track)      looping background music with a short crossfade
 //   crowd(kind)       clap, cheer, aww, gasp, laugh
-import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, OWN } from './sounds.js?v=12091337';
-import { RECORDINGS } from './slone.js?v=12091337';
+import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, OWN } from './sounds.js?v=12091540';
+import { RECORDINGS } from './slone.js?v=12091540';
 
 let AC = null, master = null, bus = {};
 const buf = {};            // file name -> decoded sound
@@ -57,6 +57,10 @@ export function cycleSound() {
   return ['SOUND ON', 'MUSIC OFF', 'SOUND OFF'][soundMode];
 }
 
+export const soundLabel = () => ['ALL ON', 'NO MUSIC', 'OFF'][soundMode];
+export function setSound(i) { soundMode = (((i - 1) % 3) + 3) % 3; return cycleSound(); }
+// Fetch a track's bytes ahead of time, so it starts on the beat it was cued for. Needs no sound to be on yet.
+export function preload(name) { if (MUSIC[name]) fetchMusic(MUSIC[name]); }
 function fire(file, o = {}) {
   const b = buf['sfx/' + file]; if (!AC || !b) return;
   const s = AC.createBufferSource(), g = AC.createGain(), t0 = AC.currentTime + (o.delay || 0);

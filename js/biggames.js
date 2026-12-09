@@ -1,7 +1,7 @@
 // BOARDOM big minigames: real-time games that last about a minute.
 // The TV runs the whole game and draws it (tv_big.js). Every phone is a gamepad: one thumb stick and one button.
 // In the ready-up lobby (o.lobby) the game runs with nothing at stake until o.done() says everyone is ready.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12091337';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12091540';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));

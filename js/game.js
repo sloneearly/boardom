@@ -5,12 +5,12 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12091337';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12091337';
-import * as B from './board.js?v=12091337';
-import { MINIGAMES } from './minigames.js?v=12091337';
-import { blocked } from './words.js?v=12091337';
-import { HOSTO } from './slone.js?v=12091337';
+import * as C from './content.js?v=12091540';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12091540';
+import * as B from './board.js?v=12091540';
+import { MINIGAMES } from './minigames.js?v=12091540';
+import { blocked } from './words.js?v=12091540';
+import { HOSTO } from './slone.js?v=12091540';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -48,7 +48,9 @@ const freshDeals = () => ({ offers: [], jobs: [], side: [], tips: [], snitched: 
 const freshBoard = () => ({ soups: [], tax: null, gate: null, light: B.LIGHT_START, traps: {}, bank: 0, plan: {}, order: [], bets: {}, seen: [], deals: freshDeals() });
 const G = {
   code: '', pin: '', vipId: null, net: 'opening',
-  phase: 'lobby', // lobby | resume | intro | roll | board | mg_intro | mg | mg_results | awards | end
+  phase: 'lobby', // lobby | free | resume | intro | roll | board | mg_intro | mg | mg_results | awards | end
+  mode: 'show',   // what the lobby leads to: 'show' (the board game) or 'free' (minigame free play). Picked on the TV's main menu
+  freeSel: 0,     // free play: which minigame the list is on
   players: [],
   turn: 0, maxTurns: 10, cur: -1,
   step: null,           // where the game loop is: {kind:'intro'|'roll'|'turn'|'mg'|'awards'|'end', turn, i}
@@ -60,6 +62,8 @@ const G = {
   paused: false, gen: 0, history: [], resumeLeft: 0,
 };
 let H = { onEvent() {} };
+// The lobby and the free play list both seat people between games: phones can join, pick a blob and leave.
+const lobbyish = () => G.phase === 'lobby' || G.phase === 'free';
 let room = null;
 let SEQ = 0;
 const admins = new Set();
@@ -152,7 +156,7 @@ export function passVip() {
   G.pin = String(1000 + rand(9000));
   for (const a of admins) { try { a.send({ type: 'admin_bad' }); } catch (e) { /* gone */ } }
   admins.clear();
-  if (G.phase === 'lobby') refreshLobbyViews(); else if (G.phase === 'end') for (const p of G.players) setView(p, isVip(p) ? { screen: 'again', place: placeOf(p) } : { ...waitView('The VIP can start another round.'), final: placeOf(p) });
+  if (lobbyish()) refreshLobbyViews(); else if (G.phase === 'end') for (const p of G.players) setView(p, isVip(p) ? { screen: 'again', place: placeOf(p) } : { ...waitView('The VIP can start another round.'), final: placeOf(p) });
   for (const p of G.players) sendView(p);
   touch(); return next.name;
 }
@@ -160,14 +164,14 @@ function publicPlayer(p) {
   const plan = G.b.plan[p.id];
   return {
     id: p.id, name: p.name, char: p.char, hat: hatOf(p), coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, bot: p.bot,
-    connected: p.connected || p.bot, place: placeOf(p), ready: !!p.ready, asking: !!p.pending && !p.pending.soft,
+    connected: p.connected || p.bot, place: placeOf(p), ready: !!p.ready, asking: !!p.pending && !p.pending.soft, vip: isVip(p),
     roll: plan && !plan.done ? plan.roll : null,
   };
 }
 function me(p) {
   const c = charOf(p);
   // dirty: coins from deals and illegal bets. Only the player's own phone is told, so they know what Security could take.
-  return { id: p.id, name: p.name, char: p.char, hat: hatOf(p), color: c ? c.color : '#888', coins: p.coins, soups: p.soups, dirty: Math.min(p.dirty || 0, p.coins), place: placeOf(p), vip: isVip(p), pin: isVip(p) ? G.pin : undefined, inGame: G.phase !== 'lobby', items: p.items.map((i) => C.ITEMS[i].name) };
+  return { id: p.id, name: p.name, char: p.char, hat: hatOf(p), color: c ? c.color : '#888', coins: p.coins, soups: p.soups, dirty: Math.min(p.dirty || 0, p.coins), place: placeOf(p), vip: isVip(p), pin: isVip(p) ? G.pin : undefined, inGame: !lobbyish(), items: p.items.map((i) => C.ITEMS[i].name) };
 }
 
 // What the TV renderer reads every frame.
@@ -178,7 +182,7 @@ export function state() {
     cur: G.cur, dice: G.dice, junction: G.junction, wheel: G.wheel, show: G.show, b: G.b,
     say: G.sayText, sayId: G.sayId, sayAt: G.sayAt, sayWho: G.sayWho, frenzy: G.frenzy,
     mg: G.mg, awards: G.awards, tapes: G.tapes || [], characters: C.CHARACTERS, soupCost: SOUP_COST, paused: G.paused, resumeLeft: G.resumeLeft,
-    maxPlayers: MAX_PLAYERS, opts,
+    maxPlayers: MAX_PLAYERS, opts, mode: G.mode, freeSel: G.freeSel, arcade: !!arcade,
   };
 }
 
@@ -281,7 +285,7 @@ export function ask(p, view, timeoutMs, def, bot, soft) {
 function snapshot() {
   return JSON.stringify({
     v: 3, t: Date.now(), code: G.code, pin: G.pin,
-    phase: G.phase === 'lobby' ? 'lobby' : 'game',
+    phase: lobbyish() ? 'lobby' : 'game', mode: G.mode,
     players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, hat: p.hat || null, coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, dirty: p.dirty || 0, bot: p.bot, stats: p.stats })),
     turn: G.turn, maxTurns: G.maxTurns, step: G.step, b: G.b, frenzy: G.frenzy, bag: G.bag, forcedMg: G.forcedMg,
   });
@@ -313,7 +317,7 @@ function restore(snap) {
 }
 function applySnapshot(s) {
   const old = new Map(G.players.map((p) => [p.id, p]));
-  G.code = s.code; G.pin = s.pin;
+  G.code = s.code; G.pin = s.pin; G.mode = s.mode === 'free' ? 'free' : 'show';
   G.players = s.players.map((sp) => {
     const data = { ...sp, items: (sp.items || []).slice(), pos: B.NODES[sp.pos] ? sp.pos : B.START, stats: { ...freshStats(), ...sp.stats } };
     const o = old.get(sp.id);
@@ -332,7 +336,7 @@ function touch() {
   if (touchTimer) return;
   touchTimer = setTimeout(() => {
     touchTimer = null;
-    if (G.phase === 'lobby') persist(snapshot());
+    if (lobbyish()) persist(snapshot());
     if (admins.size) { const s = adminState(); for (const a of admins) a.send(s); }
   }, 120);
 }
@@ -341,13 +345,25 @@ function touch() {
 export function boot(hooks) {
   H = hooks;
   const save = params.has('fresh') ? null : loadSave();
+  let from = 'new', age = 0;
   if (save && Date.now() - save.t < 12 * 3600e3 && (!LOCAL || save.code === LOCAL_CODE)) {
-    applySnapshot(save);
-    if (save.phase === 'lobby') { G.phase = 'lobby'; say('We are back. Did anybody see that? No? Good.'); }
-    else { G.phase = 'resume'; G.resumeLeft = 10; resumeCountdown(); }
+    applySnapshot(save); age = Date.now() - save.t;
+    if (save.phase === 'lobby') { G.phase = 'lobby'; from = 'lobby'; say('We are back. Did anybody see that? No? Good.'); }
+    else { G.phase = 'resume'; from = 'resume'; G.resumeLeft = 10; resumeCountdown(); }
   } else newRoom();
   openRoom();
   setInterval(lobbyJanitor, 4000);
+  // The TV uses this to decide whether to play the opening: a refreshed tab goes straight back to the room.
+  return { from, age, people: G.players.filter((p) => !p.bot).length };
+}
+// The main menu picked what the room is for. The room itself (code, phones, seats) stays the same.
+export function setMode(mode) {
+  if (arcade || !lobbyish()) return;
+  const m = mode === 'free' ? 'free' : 'show';
+  if (G.phase === 'free') G.phase = 'lobby';
+  if (m !== G.mode || !G.players.length) say(m === 'free' ? vary(FREE_HELLO) : 'Grab your phone and join the show!');
+  G.mode = m;
+  refreshLobbyViews(); touch();
 }
 function newRoom() {
   G.code = LOCAL ? LOCAL_CODE : makeCode();
@@ -381,7 +397,7 @@ function resumeGame() {
   runLoop();
 }
 function lobbyJanitor() {
-  if (G.phase !== 'lobby') return;
+  if (!lobbyish()) return;
   const before = G.players.length, now = Date.now();
   G.players = G.players.filter((p) => p.bot || p.connected || now - p.dcAt < 30000);
   if (G.players.length !== before) refreshLobbyViews();
@@ -396,7 +412,7 @@ function onConn(conn) {
     conn.send({ type: 'joined', pid: p.id, code: G.code });
     if (!p.view) p.view = waitView();
     sendView(p); touch();
-    if (G.phase === 'lobby') refreshLobbyViews();
+    if (lobbyish()) refreshLobbyViews();
   };
   conn.onmsg = (m) => {
     if (!m || typeof m !== 'object') return;
@@ -410,13 +426,13 @@ function onConn(conn) {
     if (m.type === 'hello' && m.role === 'phone') {
       role = 'phone';
       const p = m.pid && byId(m.pid);
-      if (p) attach(p); else conn.send({ type: 'need_join', inProgress: G.phase !== 'lobby' });
+      if (p) attach(p); else conn.send({ type: 'need_join', inProgress: !lobbyish() });
       return;
     }
     if (role !== 'phone') return;
     if (m.type === 'join' && !conn.player) {
       let name = safeText(clean(m.name, 12).toUpperCase(), '') || 'NO NAME';
-      if (G.phase !== 'lobby') {
+      if (!lobbyish()) {
         // Mid-game you can only take back an empty seat (yours, or a bot the admin named for you).
         const seat = G.players.find((q) => q.name === name && (q.bot || !q.connected));
         if (seat) return attach(seat);
@@ -438,7 +454,7 @@ function onConn(conn) {
     const p = conn.player;
     if (p && p.conn === conn) {
       p.conn = null; p.connected = false; p.dcAt = Date.now(); touch();
-      if (G.phase === 'lobby') refreshLobbyViews();
+      if (lobbyish()) refreshLobbyViews();
     }
   };
 }
@@ -454,14 +470,15 @@ function handlePhone(p, m) {
     if (opts.talk !== 'off' && G.phase !== 'lobby' && s && now - p.lastHeckle > 1500) { p.lastHeckle = now; H.onEvent({ kind: 'heckle', pid: p.id, text: safeText(s, 'BLEEP!'), own: true }); }
     return;
   }
-  if (m.type === 'pause') { if (isVip(p) && G.phase !== 'lobby' && G.phase !== 'resume') setPaused(!G.paused); return; } // the VIP can stop the show from their phone
+  if (m.type === 'pause') { if (isVip(p) && !lobbyish() && G.phase !== 'resume') setPaused(!G.paused); return; } // the VIP can stop the show from their phone
   if (G.paused) return;
   if (m.type === 'ready') { if (warmReady) warmReady(p); return; }
   if (m.type === 'sync') { if (G.show && G.show.pid === p.id && G.show.stop == null && G.show.val == null) { G.show.t0 = gnow(); touch(); } return; } // the phone's needle just started: the TV's starts with it
   if (m.type === 'deal') { try { handleDeal(p, m); } catch (e) { console.error('deal failed', e); } return; }
   if (m.type === 'input') { if (p.pending && m.token === p.pending.token) p.pending.fin(m.value); return; }
   if (m.type === 'tap' || m.type === 'score' || m.type === 'stick' || m.type === 'pad' || m.type === 'ops' || m.type === 'joy') { if (G.mgInput) G.mgInput(p, m); return; }
-  if (G.phase === 'lobby') {
+  if (G.phase === 'free' && isVip(p) && m.type === 'free') { freeCmd(m.act, m.i); return; }
+  if (lobbyish()) {
     if (m.type === 'pickchar') {
       if (m.char === null) p.char = null;
       else {
@@ -477,6 +494,7 @@ function handlePhone(p, m) {
     if (isVip(p)) {
       if (m.type === 'opt' && (m.k === 'calm' || m.k === 'slow')) { setOpt(m.k, !!m.v); refreshLobbyViews(); } // the two comfort switches, from the VIP's phone
       if (m.type === 'start') startGame(m.turns);
+      if (m.type === 'freeplay') enterFree();
       if (m.type === 'addbot') addBot();
       if (m.type === 'rmbot') removeBot();
     }
@@ -485,14 +503,15 @@ function handlePhone(p, m) {
 }
 
 function refreshLobbyViews() {
-  if (G.phase !== 'lobby') return;
+  if (!lobbyish()) return;
   const allPicked = G.players.length > 0 && G.players.every((q) => q.char);
   for (const p of G.players) {
     if (p.bot) continue;
     if (!p.char) p.view = { screen: 'pickchar', chars: C.CHARACTERS.map((c) => ({ id: c.id, name: c.name, color: c.color, taken: G.players.some((q) => q !== p && q.char === c.id) })) };
     else if (!p.hat) p.view = { screen: 'outfit', char: p.char, hats: C.HATS, own: (charOf(p) || {}).hat || 'none' };
-    else if (isVip(p)) p.view = { screen: 'vip', count: G.players.length, bots: G.players.filter((q) => q.bot).length, allPicked, max: MAX_PLAYERS, calm: opts.calm, slow: opts.slow };
-    else p.view = { ...waitView('You are in! The VIP starts the game when everyone is here.'), canRepick: true };
+    else if (G.phase === 'free') p.view = isVip(p) ? freeRemote() : { ...waitView('The VIP is picking a minigame.'), canRepick: true };
+    else if (isVip(p)) p.view = { screen: 'vip', mode: G.mode, count: G.players.length, bots: G.players.filter((q) => q.bot).length, allPicked, max: MAX_PLAYERS, calm: opts.calm, slow: opts.slow };
+    else p.view = { ...waitView(G.mode === 'free' ? 'You are in! The VIP picks the minigames.' : 'You are in! The VIP starts the game when everyone is here.'), canRepick: true };
     sendView(p);
   }
   touch();
@@ -504,7 +523,7 @@ function addBot() {
   const name = C.BOT_NAMES.find((n) => !G.players.some((q) => q.name === n)) || 'BOT ' + (G.players.length + 1);
   const p = makePlayer(name, { bot: true, char: freeChar ? freeChar.id : null });
   G.players.push(p); sfx('join');
-  if (G.phase === 'lobby') refreshLobbyViews();
+  if (lobbyish()) refreshLobbyViews();
   touch();
   return p;
 }
@@ -516,8 +535,9 @@ function removeBot() {
 // Keyboard shortcuts on the TV.
 export function key(k) {
   if (G.phase === 'resume') { if (k === 'enter') { G.resumeLeft = 0; resumeGame(); } if (k === 'n') { localStorage.removeItem(SAVE_KEY); newRoom(); openRoom(); } return; }
-  if ((k === 'space' || k === 'p') && G.phase !== 'lobby') setPaused(!G.paused);
-  if (G.phase === 'lobby') { if (k === 'enter') startGame(10); if (k === 'b') addBot(); if (k === 'x') removeBot(); }
+  if ((k === 'space' || k === 'p') && !lobbyish()) setPaused(!G.paused);
+  if (G.phase === 'lobby') { if (k === 'enter') { if (G.mode === 'free') enterFree(); else startGame(10); } if (k === 'b') addBot(); if (k === 'x') removeBot(); }
+  else if (G.phase === 'free') { if (k === 'up' || k === 'down' || k === 'left' || k === 'right') freeCmd(k); if (k === 'enter') freeCmd('play'); if (k === 'escape') freeCmd('back'); if (k === 'b') addBot(); if (k === 'x') removeBot(); }
   if (G.phase === 'end' && k === 'r') backToLobby();
 }
 
@@ -1606,6 +1626,47 @@ function backToLobby() {
   persist(snapshot());
 }
 
+// ---------------------------------------------------------------- free play
+// Minigame free play, from the TV's main menu. The VIP's phone is a remote for the list on the TV (so is the TV's
+// keyboard). Any game plays with whoever is in the room, and stand-in bots make up a game's minimum. Nothing is at
+// stake. After the results the room comes back to the list.
+const FREE_HELLO = ['Rehearsal. Nothing counts, so nobody cry.', 'Free play. Pick anything. I will pretend to be impressed.'];
+const FREE_BACK = ['Again? Pick another.', 'That one goes in the blooper reel. Next.', 'The VIP has the remote. Pick one.'];
+const SIZE_ORDER = { big: 0, mid: 1, small: 2 };
+// What the list shows: every game that is switched on, the big ones first.
+export function freeList() {
+  return MINIGAMES.filter((m) => !opts.off.includes(m.id)).map((m, i) => [m, i])
+    .sort((a, b) => SIZE_ORDER[sizeOf(a[0])] - SIZE_ORDER[sizeOf(b[0])] || a[1] - b[1]).map(([m]) => m);
+}
+function freeRemote() {
+  const list = freeList(), m = list[Math.min(G.freeSel, list.length - 1)];
+  return { screen: 'remote', name: m ? m.name : '', color: m ? m.color : '#8a5bd1', at: G.freeSel + 1, of: list.length, count: G.players.length, bots: G.players.filter((q) => q.bot).length, max: MAX_PLAYERS };
+}
+function enterFree() {
+  if (G.phase !== 'lobby' || G.mode !== 'free' || !G.players.length || !G.players.every((q) => q.char)) return;
+  for (const p of G.players) if (!p.hat) p.hat = (charOf(p) || {}).hat || 'none';
+  G.phase = 'free'; G.freeSel = Math.min(G.freeSel, freeList().length - 1);
+  sfx('pick'); say(vary(FREE_BACK.slice(2)));
+  refreshLobbyViews(); touch();
+}
+function freeCmd(act, i) {
+  if (G.phase !== 'free' || arcade) return;
+  const list = freeList(), n = list.length;
+  if (!n) return;
+  if (act === 'up' || act === 'left') { G.freeSel = (G.freeSel - 1 + n) % n; sfx('pick'); }
+  else if (act === 'down' || act === 'right') { G.freeSel = (G.freeSel + 1) % n; sfx('pick'); }
+  else if (act === 'sel' && Number.isInteger(i) && i >= 0 && i < n) { if (i !== G.freeSel) sfx('pick'); G.freeSel = i; }
+  else if (act === 'back') { G.phase = 'lobby'; sfx('back'); refreshLobbyViews(); touch(); return; }
+  else if (act === 'play') {
+    const m = list[G.freeSel];
+    startArcade({ id: m.id, bots: Math.max(0, (m.min || 1) - G.players.length) });
+    return;
+  }
+  for (const p of G.players) if (isVip(p) && p.view && p.view.screen === 'remote') { p.view = freeRemote(); sendView(p); }
+  touch();
+}
+export function freeKey(act, i) { freeCmd(act, i); } // the TV's mouse picks from the list too
+
 // ---------------------------------------------------------------- the arcade
 // The admin page can put any minigame on right now: in the lobby or in the middle of a game, with any of the
 // people in the room, and with stand-in bots to make up the numbers. Nothing is at stake unless the host says so.
@@ -1616,7 +1677,8 @@ function startArcade(m) {
   const mg = MINIGAMES.find((x) => x.id === m.id);
   if (!mg || arcade || G.phase === 'resume') return;
   if (G.phase === 'end') backToLobby();
-  const from = G.phase === 'lobby' ? 'lobby' : 'game';
+  const home = lobbyish() ? G.phase : null; // where the arcade puts the room back: the lobby or the free play list
+  const from = home ? 'lobby' : 'game';
   if (from === 'game') { if (!G.step) return; interrupt(); }
   const max = mg.max || MAX_PLAYERS;
   let ps = G.players.filter((p) => !Array.isArray(m.pids) || m.pids.includes(p.id)).slice(0, max);
@@ -1631,22 +1693,22 @@ function startArcade(m) {
   for (const p of ps) if (!p.char) { const free = shuffle(C.CHARACTERS).find((c) => !G.players.some((q) => q.char === c.id)); p.char = free ? free.id : C.CHARACTERS[0].id; }
   if (!ps.length) { dropStandIns({ temps }); if (from === 'game') runLoop(); return; }
   if (from === 'lobby') G.gen++;
-  const a = arcade = { from, temps }, gen = G.gen;
+  const a = arcade = { from, home, temps }, gen = G.gen;
   runMinigame({ ps, mg, arcade: from, pay: !!m.pay && from === 'game', solo: m.solo })
     .catch((e) => { if (e !== ABORT) { console.error('arcade minigame crashed', e); say('That one broke backstage.'); } })
     .finally(() => {
       if (arcade !== a) return; // stopped by hand: already tidied up
       arcade = null; dropStandIns(a);
-      if (G.gen !== gen) { if (G.phase === 'lobby') refreshLobbyViews(); return; } // something else took over the show
+      if (G.gen !== gen) { if (lobbyish()) refreshLobbyViews(); return; } // something else took over the show
       G.mg = null; G.mgInput = null; say('');
-      if (from === 'lobby') { G.phase = 'lobby'; fx('curtain', { close: false }); refreshLobbyViews(); } else { fx('curtain', { close: false }); runLoop(); }
+      if (from === 'lobby') { G.phase = home; fx('curtain', { close: false }); if (home === 'free') say(vary(FREE_BACK)); refreshLobbyViews(); } else { fx('curtain', { close: false }); runLoop(); }
       touch();
     });
 }
 function stopArcade() {
   const a = arcade; if (!a) return;
   arcade = null; interrupt(); dropStandIns(a);
-  if (a.from === 'lobby') { G.phase = 'lobby'; refreshLobbyViews(); } else runLoop();
+  if (a.from === 'lobby') { G.phase = a.home || 'lobby'; refreshLobbyViews(); } else runLoop();
 }
 
 // ---------------------------------------------------------------- admin
@@ -1661,7 +1723,7 @@ function adminState() {
   };
 }
 if (LOCAL) window.__admin = (m) => { adminCmd(m); touch(); }; // test hook, debug mode only
-const inGame = () => !['lobby', 'resume'].includes(G.phase) && G.step;
+const inGame = () => !['lobby', 'free', 'resume'].includes(G.phase) && G.step;
 function adminCmd(m) {
   const p = m.pid ? byId(m.pid) : null;
   const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
@@ -1680,7 +1742,7 @@ function adminCmd(m) {
     case 'start': startGame(Number(m.turns)); break;
     case 'addbot': {
       const b = addBot();
-      if (b && G.phase !== 'lobby') { b.view = waitView(); say(`${b.name} takes an empty seat.`); }
+      if (b && !lobbyish()) { b.view = waitView(); say(`${b.name} takes an empty seat.`); }
       break;
     }
     case 'nextmg': G.forcedMg = MINIGAMES.some((x) => x.id === m.id) ? m.id : null; break;
@@ -1717,7 +1779,7 @@ function adminCmd(m) {
       const idx = G.players.indexOf(p);
       if (p.conn) { p.conn.player = null; p.conn.send({ type: 'need_join', kicked: true }); p.conn = null; }
       p.connected = false;
-      if (G.phase === 'lobby') { G.players.splice(idx, 1); refreshLobbyViews(); break; }
+      if (lobbyish()) { G.players.splice(idx, 1); refreshLobbyViews(); break; }
       if (!inGame()) { G.players.splice(idx, 1); break; }
       interrupt();
       G.players.splice(idx, 1);

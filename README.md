@@ -10,10 +10,26 @@ A party board game hosted by Hosto Mosto. The TV shows the board, everyone plays
 
 ## How to run a game
 
-1. On the TV computer, open **https://sloneearly.github.io/boardom/tv** in Chrome. Press **F** for fullscreen and click once so sound works.
-2. The TV shows a 4-letter room code.
-3. On each phone, open **sloneearly.github.io/boardom**, type the code and a name.
-4. The first player in is the VIP. They pick the game length and start.
+1. On the TV computer, open **https://sloneearly.github.io/boardom/tv** in Chrome. Press **F** for fullscreen.
+2. Press any key (or click, or any button on a gamepad). That turns the sound on and plays the opening. Any button skips it.
+3. On the main menu, pick **START A SHOW** (the Main Stage). The TV shows a 4-letter room code.
+4. On each phone, open **sloneearly.github.io/boardom**, type the code and a name.
+5. The first player in is the VIP. They pick the game length and start.
+
+### The main menu
+
+Hosto's lot at night, with four places on it, each with its own host:
+
+| Place | Host | What it does |
+| --- | --- | --- |
+| Main Stage: START A SHOW | Hosto Mosto | The board game |
+| Rehearsal Hall: MINIGAMES | Grub | Free play. Everyone joins as usual, then the VIP's phone becomes a remote for a list of every minigame on the TV. Any game plays with whoever is in the room, and stand-in bots fill a game's minimum. Nothing counts. After the results it comes back to the list |
+| The Booth: OPTIONS | The Tax Ghost | Sound, flashes and shake, answer time, room code on the TV, shout box filter, and whether the opening plays |
+| Back Alley: EXTRAS | Zimblort | Who made this, the opening again, the TV keys |
+
+Arrow keys or WASD move, Enter picks, Esc goes back. A mouse or a gamepad works too. **Esc in the lobby goes back to the menu.** The room, its code and everyone in it stay put, so you can switch between a show and free play.
+
+The opening and the menu only come up on a fresh TV. A TV tab refreshed in the middle of a show, or while people are sitting in the lobby, goes straight back to the room. `/tv/?nomenu=1` skips the front every time.
 
 Nothing to install. Phones do not need to be on the same Wi-Fi as the TV.
 
@@ -115,7 +131,9 @@ Every big game except Blob Ops and Inebriated Steering, and Standoff, has only b
 | Key | What it does |
 | --- | --- |
 | F | Fullscreen |
-| Enter | Start a 10-turn game from the lobby |
+| Arrows, Enter, Esc | Move, pick and go back on the main menu and the free play list. A gamepad's d-pad, A and B do the same |
+| Enter | Start a 10-turn game from the lobby (in free play: open the list) |
+| Esc | From the lobby: back to the main menu |
 | B / X | Add / remove a bot in the lobby |
 | V | Pass VIP to the next person in the lobby. The admin PIN changes when you do |
 | P | Show the admin address. The PIN is on the VIP's phone, never on the TV |
@@ -174,7 +192,7 @@ On the admin page, under "Room settings". They are remembered on the TV computer
 
 ## Testing alone
 
-Open **/debug/** (works from the live site or a local server). It puts the TV, the admin panel and up to 8 fake phones in one browser window, with no internet needed. Use the menus for speed and to pick one minigame. Add bots with the B key on the TV, the VIP phone, or the admin panel.
+Open **/debug/** (works from the live site or a local server). It puts the TV, the admin panel and up to 8 fake phones in one browser window, with no internet needed. Use the menus for speed and to pick one minigame. The debug TV starts in the lobby. Tick **Opening and menu** to start it on the power button instead. Add bots with the B key on the TV, the VIP phone, or the admin panel.
 
 Local server for development: `python -m http.server 8080` in this folder, then open `http://localhost:8080/debug/`.
 
@@ -186,7 +204,8 @@ Local server for development: `python -m http.server 8080` in this folder, then 
   - **Relay:** messages passed through free public MQTT brokers over a normal secure web connection. Works wherever a web page works. The admin page shows which route each player is on.
 - The relay brokers are public test servers. Do not type anything private into the game.
 - The game autosaves to the TV browser at the start of every turn and minigame.
-- `?local=1` swaps WebRTC for an in-browser channel. The debug page and the tests use that.
+- `?local=1` swaps WebRTC for an in-browser channel. The debug page and the tests use that. It also starts the TV in the lobby, unless `?intro=1` (power button and opening) or `?intro=menu` (straight to the main menu) is added.
+- The room opens as soon as the TV page loads, before the opening. The main menu only decides what the room is for (`setMode` in `game.js`).
 
 ## Files
 
@@ -194,6 +213,8 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | --- | --- |
 | `index.html`, `js/phone.js`, `css/phone.css` | Phone controller |
 | `tv/index.html`, `js/tv.js` | TV screen: lobby, HUD, end screens, and what each event feels like |
+| `js/tv_front.js` | The power button, the opening and the main menu (with its options and extras) |
+| `js/tv_free.js` | Minigame free play on the TV: the list and the picked game |
 | `js/tv_board.js`, `js/tv_mg.js`, `js/draw.js` | TV drawing: the board, the minigames, shared drawing tools |
 | `js/scenes.js` | Minigame sets, cutscenes and how-to pictures |
 | `js/audio.js`, `js/sounds.js`, `js/fx.js` | The sound player, the list of which sound file plays for which event, and all screen effects |
@@ -212,7 +233,7 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `js/content.js` | Characters, jokes, host lines, prompts. Edit freely |
 | `admin/`, `js/admin.js` | Admin page |
 | `debug/` | One-window test page |
-| `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback, every minigame at 1 to 8 players (`sweep.py`), game-night failures like a TV refresh or a phone dropping out (`robust.py`), and how hard the TV and phones work (`prof.py`, `phoneprof.py`) |
+| `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback, every minigame at 1 to 8 players (`sweep.py`), game-night failures like a TV refresh or a phone dropping out (`robust.py`), the opening, the main menu and free play (`front.py`), and how hard the TV and phones work (`prof.py`, `phoneprof.py`) |
 | `DESIGN.md` | Design notes and the plan for the next milestones |
 | `SLONE_TODO.md` | The parts only Slone can do (his lines, prompts, recordings, sketches, playtests) and where each goes |
 | `js/slone.js` | The slots for those parts. Empty slots fall back to the built-in lines and stock sounds |
