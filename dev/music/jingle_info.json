@@ -1,0 +1,79 @@
+[
+ {
+  "name": "turn",
+  "start": 0.0,
+  "seconds": 1.5,
+  "lufs": -11.5,
+  "peak": -1.0
+ },
+ {
+  "name": "turn_phone",
+  "start": 5.455,
+  "seconds": 1.104,
+  "lufs": -11.7,
+  "peak": -1.0
+ },
+ {
+  "name": "round",
+  "start": 10.909,
+  "seconds": 2.204,
+  "lufs": -14.1,
+  "peak": -0.8
+ },
+ {
+  "name": "bad",
+  "start": 16.364,
+  "seconds": 0.904,
+  "lufs": -11.8,
+  "peak": -1.0
+ },
+ {
+  "name": "sad",
+  "start": 21.818,
+  "seconds": 2.304,
+  "lufs": -11.4,
+  "peak": -1.0
+ },
+ {
+  "name": "soup",
+  "start": 27.273,
+  "seconds": 1.804,
+  "lufs": -14.8,
+  "peak": -1.0
+ },
+ {
+  "name": "event",
+  "start": 32.727,
+  "seconds": 1.304,
+  "lufs": -11.5,
+  "peak": -0.6
+ },
+ {
+  "name": "frenzy",
+  "start": 38.182,
+  "seconds": 2.804,
+  "lufs": -13.1,
+  "peak": 0.1
+ },
+ {
+  "name": "mgstart",
+  "start": 43.636,
+  "seconds": 2.204,
+  "lufs": -14.2,
+  "peak": -1.1
+ },
+ {
+  "name": "win",
+  "start": 49.091,
+  "seconds": 2.804,
+  "lufs": -14.0,
+  "peak": -1.0
+ },
+ {
+  "name": "fanfare",
+  "start": 54.545,
+  "seconds": 1.804,
+  "lufs": -13.0,
+  "peak": -0.8
+ }
+]

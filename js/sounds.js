@@ -1,8 +1,10 @@
-// Every sound in the game, and which file it plays. All files are in assets/audio and come from
-// Kenney's free CC0 packs (see assets/audio/CREDITS.md). To swap a sound, change its file names here.
+// Every sound in the game, and which file it plays. All files are in assets/audio. Most come from Kenney's free CC0 packs
+// (see assets/audio/CREDITS.md). The ones named boardom_* are BOARDOM's own, built from its theme (dev/music/).
+// To swap a sound, change its file names here. The stock file each boardom_ sound replaced is named in the comment beside it.
 // Slone's own recordings (the crowd, Hosto's voice, a theme) are listed in slone.js and take over the
 // slots named in OWN below as soon as they exist. Stock impact sounds get a little random pitch (r) so no two hits sound stamped.
 //   f: files (one is picked at random)   v: volume   r: [low, high] playback speed   also: [[other sound, delay in seconds]]
+//   duck: seconds the music steps back for this sound   duckTo: how far (0 = silent, the default; 0.35 = about a third)
 export const AUDIO_BASE = new URL('../assets/audio/', import.meta.url).href;
 const seq = (name, a, b) => Array.from({ length: b - a + 1 }, (_, i) => name + String(a + i).padStart(3, '0'));
 
@@ -17,8 +19,9 @@ export const SFX = {
   count: { f: ['tick_001'], v: 0.22, r: [1.3, 1.5] },
   tick: { f: ['tick_002'], v: 0.7 },
   // the board
-  turn: { f: ['jingles-steel_08'], v: 0.7 },
-  round: { f: ['jingles-steel_00'], v: 0.8 },
+  // BOARDOM's own jingles: each one is a piece of the theme (dev/music/boardom_jingles.ceol)
+  turn: { f: ['boardom_turn'], v: 0.9 }, // the first three notes on bells, with no third so it fits over any of the music (was jingles-steel_08)
+  round: { f: ['boardom_round'], v: 1.35, duck: 1.4, duckTo: 0.35 }, // the second half of the first bar, on brass (was jingles-steel_00)
   rattle: { f: ['dice-shake-1', 'dice-shake-2', 'dice-shake-3'], v: 0.9 },
   thunk: { f: ['dice-throw-1', 'dice-throw-2', 'dice-throw-3'], v: 1, also: [['wood', 0]] },
   wood: { f: ['impactwood_heavy_000'], v: 0.6 },
@@ -28,14 +31,14 @@ export const SFX = {
   land: { f: seq('impactsoft_medium_', 0, 2), v: 0.9, r: [0.94, 1.06] },
   coin: { f: ['chips-collide-1', 'chips-collide-2', 'chips-stack-1'], v: 0.9, also: [['coins', 0.05]] },
   coins: { f: ['handlecoins2'], v: 0.5 },
-  bad: { f: ['jingles-pizzicato_14'], v: 0.7, also: [['thud', 0]] },
+  bad: { f: ['boardom_bad'], v: 0.55, also: [['thud', 0]] }, // the tune's last slide, backwards (was jingles-pizzicato_14)
   thud: { f: ['impactpunch_medium_000', 'impactpunch_medium_001'], v: 0.7, r: [0.94, 1.06] },
-  sad: { f: ['jingles-steel_10'], v: 0.8 },
-  soup: { f: ['jingles-retro_11'], v: 0.9, also: [['sparkle', 0.1], ['coins', 0.3]] },
+  sad: { f: ['boardom_sad'], v: 1.15, duck: 1.8, duckTo: 0.35 }, // the fall from the high note, in minor, on a muted trumpet (was jingles-steel_10)
+  soup: { f: ['boardom_soup'], v: 1.4, duck: 1.2, duckTo: 0.35, also: [['sparkle', 0.1], ['coins', 0.3]] }, // up the chord to the slide (was jingles-retro_11)
   sparkle: { f: ['powerup7', 'powerup2'], v: 0.35 },
-  event: { f: ['jingles-pizzicato_06'], v: 0.7, also: [['question', 0]] },
+  event: { f: ['boardom_event'], v: 0.65, also: [['question', 0]] }, // three notes that stop on the seventh, like a question (was jingles-pizzicato_06)
   question: { f: ['question_001', 'question_002', 'question_003'], v: 0.45 },
-  frenzy: { f: ['jingles-saxophone_06'], v: 0.8, also: [['say_hurry', 0.7]] },
+  frenzy: { f: ['boardom_frenzy'], v: 0.7, duck: 2.0, duckTo: 0.35, also: [['say_hurry', 0.7]] }, // the first three notes climbing by half steps (was jingles-saxophone_06)
   zap: { f: ['zap1'], v: 0.45 },
   // the Tax Ghost: ordinary sounds played far too slowly
   ghost: { f: ['lowdown'], v: 0.9, r: [0.42, 0.46], also: [['ghostb', 0], ['ghostc', 0.25]] },
@@ -53,15 +56,15 @@ export const SFX = {
   plate: { f: ['impactplate_heavy_000'], v: 0.45 },
   roll: { f: seq('impactgeneric_light_', 0, 4), v: 0.5, r: [0.9, 1.1] },
   bell: { f: ['impactbell_heavy_000'], v: 0.5 },
-  mgstart: { f: ['jingles-saxophone_01'], v: 0.9 },
+  mgstart: { f: ['boardom_mgstart'], v: 0.9, duck: 1.6, duckTo: 0.35 }, // the first bar of the theme jumping to the high note (was jingles-saxophone_01)
   n3: { f: ['vo_3'], v: 1, also: [['tick', 0]] }, n2: { f: ['vo_2'], v: 1, also: [['tick', 0]] }, n1: { f: ['vo_1'], v: 1, also: [['tick', 0]] },
   go: { f: ['vo_go'], v: 1, also: [['bell', 0]] },
   whistle: { f: ['vof_time'], v: 1, also: [['bell2', 0]] },
   bell2: { f: ['impactbell_heavy_001'], v: 0.55 },
-  fanfare: { f: ['jingles-steel_13'], v: 0.9, also: [['say_winner', 0.4]] },
+  fanfare: { f: ['boardom_fanfare'], v: 1.4, duck: 1.2, duckTo: 0.35, also: [['say_winner', 0.4]] }, // the slide, then up to the high note (was jingles-steel_13)
   // BOARDOM's own winner sting (the first phrase of the theme, in major). duck = seconds the music steps aside for it.
   sting: { f: ['boardom_sting'], v: 0.9, duck: 3.9, also: [['say_winner', 0.4]] },
-  win: { f: ['jingles-retro_16'], v: 0.9, also: [['jhit', 0], ['say_congrats', 0.6]] },
+  win: { f: ['boardom_win'], v: 1.4, duck: 2.2, duckTo: 0.35, also: [['say_congrats', 0.6]] }, // the second bar of the theme, an octave up (was jingles-retro_16 with jhit)
   jhit: { f: ['jingles-hit_02'], v: 0.7 },
   say_hurry: { f: ['vo_hurry_up'], v: 1 }, say_winner: { f: ['vof_winner'], v: 1 }, say_congrats: { f: ['vo_congratulations'], v: 1 },
   say_tie: { f: ['vo_its_a_tie'], v: 1 }, say_final: { f: ['vo_final_round'], v: 1 }, say_ready: { f: ['vo_ready'], v: 1 },
@@ -99,14 +102,15 @@ export const VOICES = {
 export const PLAYER_VOICES = ['pluck_001', 'drop_003', 'select_005', 'pepsound1'];
 
 export const MUSIC = {
-  // BOARDOM's own music (assets/audio/music/boardom_*.mp3, sources and notes in dev/music/). One motif in four costumes.
+  // BOARDOM's own music (assets/audio/music/boardom_*.mp3, sources and notes in dev/music/). One motif in six costumes.
   // The stock tracks they replaced are still in the folder: put the old name back to switch.
   title: 'boardom_theme', // the opening and the main menu (was swinging_pants)
   lobby: 'boardom_theme', // was wacky_waiting. Same file as the title, so it carries on without a restart
   board: 'boardom_board', // was mishief_stroll
   frenzy: 'boardom_final', // the last turns (was mission_plausible)
   backroom: 'boardom_backroom', // Security's lie detector
-  results: 'cheerful_annoyance', end: 'night_at_the_beach',
+  results: 'boardom_results', // the tally after a minigame and the awards: the tune as a cha-cha (was cheerful_annoyance)
+  end: 'boardom_end', // the final scores: the tune as a music-box waltz (was night_at_the_beach)
   mgA: 'polka_train', mgB: 'italian_mom', mgC: 'farm_frolics', mgD: 'swinging_pants', mgE: 'drumming_sticks', mgF: 'retro_reggae',
   drive: 'time_driving', ops: 'alpha_dance',
   // added in the maintenance pass, all from the same Kenney Music Loops pack
@@ -118,14 +122,14 @@ export const MUSIC_LEN = {
   alpha_dance: 14.78143, cheerful_annoyance: 12, drumming_sticks: 14.75, farm_frolics: 10.67, italian_mom: 29.54, mishief_stroll: 31.84, mission_plausible: 10.5,
   night_at_the_beach: 10.75, polka_train: 16.03, retro_reggae: 7.97396, swinging_pants: 24.21, time_driving: 8.04, wacky_waiting: 12,
   retro_mystic: 47.98438, retro_comedy: 5.97621, retro_beat: 15.35, infinite_descent: 12, space_cadet: 24.16, german_virtue: 8, flowing_rocks: 30.75,
-  boardom_theme: 58.18181, boardom_board: 70.81483, boardom_backroom: 71.96399, boardom_final: 54.85714,
+  boardom_theme: 58.18181, boardom_board: 70.81483, boardom_backroom: 71.96399, boardom_final: 54.85714, boardom_results: 33.1034, boardom_end: 43.2,
 };
 // These pick up where they left off when they come back, so the first bars are not the most-heard music in the game.
 export const MUSIC_RESUME = ['board'];
 
 // The few sounds a phone plays (kept small so they load fast on mobile data).
 export const PHONE = {
-  tap: 'click1', ok: 'confirmation_001', no: 'error_003', turn: 'jingles-retro_02', rattle: 'dice-shake-2', land: 'die-throw-1',
+  tap: 'click1', ok: 'confirmation_001', no: 'error_003', turn: 'boardom_turn_phone', rattle: 'dice-shake-2', land: 'die-throw-1',
   coin: 'handlecoins2', lose: 'error_006', shout: 'pluck_001', shoot: 'lasersmall_001', hurt: 'impactpunch_medium_000', frag: 'powerup2',
   crash: 'explosioncrunch_003', respawn: 'phaserup1', youwin: 'vo_you_win', youlose: 'vo_you_lose',
 };

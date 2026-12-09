@@ -1,12 +1,12 @@
 // BOARDOM TV sound. Every sound effect and most of the music is a real recording from Kenney's free CC0 packs.
-// The theme, the board music, the Back Room, the last turns and the winner sting are BOARDOM's own (dev/music/).
+// The theme, the board, Back Room, last-turns, results and end music, the winner sting and the short jingles are BOARDOM's own (dev/music/).
 // See js/sounds.js for which file plays when, and assets/audio/CREDITS.md for where they come from.
 //   play(name)        one-shot effects
 //   blip(who, ch)     talking noises: a short sample per letter, a different voice per character
 //   music(track)      looping background music with a short crossfade
 //   crowd(kind)       clap, cheer, aww, gasp, laugh
-import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12091604';
-import { RECORDINGS } from './slone.js?v=12091604';
+import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12091655';
+import { RECORDINGS } from './slone.js?v=12091655';
 
 let AC = null, master = null, bus = {};
 const buf = {};            // file name -> decoded sound
@@ -84,13 +84,13 @@ export function play(name, o = {}) {
   if (name === 'coin') { const n = AC.currentTime; coinStep = n - coinAt < 0.6 ? Math.min(7, coinStep + 1) : 0; coinAt = n; rate = 1 + coinStep * 0.06; } // quick coins climb in pitch
   const file = pickOf(d.f);
   fire(file, { vol: (d.v == null ? 1 : d.v) * (o.vol == null ? 1 : o.vol), rate: rate * (o.rate || 1), delay: o.delay, to: o.to });
-  if (d.duck && buf['sfx/' + file]) duckMusic(d.duck, o.delay || 0);
+  if (d.duck && buf['sfx/' + file]) duckMusic(d.duck, o.delay || 0, d.duckTo || 0);
   for (const [other, delay] of d.also || []) play(other, { delay: (o.delay || 0) + delay, to: o.to });
 }
 // A sting that owns its moment: the music steps aside for it and comes back when it has rung out.
-function duckMusic(sec, delay) {
+function duckMusic(sec, delay, to = 0) {
   const g = bus.music.gain, t = AC.currentTime + delay, back = soundMode === 0 ? MUSIC_VOL : 0;
-  g.cancelScheduledValues(t); g.setTargetAtTime(0.0001, t, 0.04); g.setTargetAtTime(back, t + sec, 0.3);
+  g.cancelScheduledValues(t); g.setTargetAtTime(Math.max(0.0001, back * to), t, 0.04); g.setTargetAtTime(back, t + sec, 0.3);
 }
 SFX.drum = { f: SFX.roll.f };
 function drumRoll() { // a roll that speeds up, then a bell

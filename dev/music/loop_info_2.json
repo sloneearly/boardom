@@ -1,0 +1,56 @@
+[
+ {
+  "name": "boardom_results",
+  "src": "results_v3.wav",
+  "export_seconds": 33.483,
+  "loop_samples": 1459860,
+  "loop_seconds": 33.10340136054422,
+  "nominal_seconds": 33.10344827586207,
+  "corr": 0.9686,
+  "tail_samples": 16748,
+  "gain_db": -1.2,
+  "lufs": -16.0,
+  "true_peak_db": -3.3,
+  "seam_jump": 0.0636,
+  "typical_step": 0.0286,
+  "bar_rms_db": [
+   -18.5,
+   -18.4,
+   -18.4,
+   -18.7,
+   -18.9,
+   -18.4,
+   -17.8,
+   -18.4
+  ]
+ },
+ {
+  "name": "boardom_end",
+  "src": "end_v3.wav",
+  "export_seconds": 43.607,
+  "loop_samples": 1905120,
+  "loop_seconds": 43.2,
+  "nominal_seconds": 43.2,
+  "corr": 0.9983,
+  "tail_samples": 17952,
+  "gain_db": 1.8,
+  "lufs": -16.0,
+  "true_peak_db": -2.5,
+  "seam_jump": 0.2159,
+  "typical_step": 0.0131,
+  "bar_rms_db": [
+   -18.9,
+   -19.0,
+   -17.7,
+   -18.2,
+   -18.6,
+   -18.8,
+   -18.6,
+   -18.8,
+   -17.7,
+   -17.7,
+   -17.7,
+   -17.7
+  ]
+ }
+]

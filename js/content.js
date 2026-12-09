@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12091604';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12091655';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 

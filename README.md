@@ -271,7 +271,9 @@ Every commit made by the AI says so in its message.
 
 **Original music (the AI, on Slone's computer)**
 
-- The theme (title and lobby), the board music, the Back Room, the last turns and the winner sting. Slone asked for music that is only BOARDOM's and named the kind he wanted. The AI researched it, wrote one tune and four variations, and entered every note by hand in Bosca Ceoil Blue on his desktop. The sounds are that program's built-in synth. There are no samples and nothing from a music generator. The song files and the notes are in `dev/music/`.
+- The theme (title and lobby), the board music, the Back Room, the last turns and the winner sting. Slone asked for music that is only BOARDOM's and named the kind he wanted. The AI researched it, wrote one tune and four variations, and entered every note by hand in Bosca Ceoil Blue on his desktop.
+- The results music, the end-of-show music and eleven short jingles (turn, new turn, MINIGAME!, Golden Soup, wins, events, bad news), all built from the same tune. For these the AI wrote the notes out as Bosca Ceoil song files, then opened and exported them in Bosca Ceoil on his desktop.
+- For all of it: the sounds are that program's built-in synth. There are no samples and nothing from a music generator. The song files and the notes are in `dev/music/`.
 
 **What has not happened yet:** see `PLAYTESTS.md`. Most prices, payouts and odds are first guesses that have not been tuned with a real group.
 
@@ -279,4 +281,4 @@ Every commit made by the AI says so in its message.
 
 - [PeerJS](https://github.com/peers/peerjs) (MIT license), in `vendor/`
 - VCR OSD Mono font by Riciery Leal
-- All sound effects, voice lines and the stock music by [Kenney](https://kenney.nl), Creative Commons Zero (public domain). Pack list and license files in `assets/audio/`. BOARDOM's own five tunes (`assets/audio/music/boardom_*.mp3`, `assets/audio/sfx/boardom_sting.mp3`) were made in [Bosca Ceoil Blue](https://yurisizov.itch.io/boscaceoil-blue) by Terry Cavanagh and Yuri Sizov. To swap a sound, drop an MP3 in `assets/audio/sfx/` and change its name in `js/sounds.js`. Your own recordings (crowd, host voice, theme) go in `assets/audio/slone/` and are listed in `js/slone.js`. **M** on the TV cycles sound: all, no music, mute
+- All sound effects, voice lines and the stock music by [Kenney](https://kenney.nl), Creative Commons Zero (public domain). Pack list and license files in `assets/audio/`. BOARDOM's own tunes and jingles (`assets/audio/music/boardom_*.mp3`, `assets/audio/sfx/boardom_*.mp3`) were made in [Bosca Ceoil Blue](https://yurisizov.itch.io/boscaceoil-blue) by Terry Cavanagh and Yuri Sizov. To swap a sound, drop an MP3 in `assets/audio/sfx/` and change its name in `js/sounds.js`. Your own recordings (crowd, host voice, theme) go in `assets/audio/slone/` and are listed in `js/slone.js`. **M** on the TV cycles sound: all, no music, mute
