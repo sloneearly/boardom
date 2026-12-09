@@ -5,12 +5,12 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12091540';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12091540';
-import * as B from './board.js?v=12091540';
-import { MINIGAMES } from './minigames.js?v=12091540';
-import { blocked } from './words.js?v=12091540';
-import { HOSTO } from './slone.js?v=12091540';
+import * as C from './content.js?v=12091604';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12091604';
+import * as B from './board.js?v=12091604';
+import { MINIGAMES } from './minigames.js?v=12091604';
+import { blocked } from './words.js?v=12091604';
+import { HOSTO } from './slone.js?v=12091604';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -1500,7 +1500,7 @@ async function runMinigame(o = {}) {
   G.mg.tops = tops;
   G.phase = 'mg_results'; G.mg.resultsAt = gnow(); G.mg.paid = false;
   // The winners get their moment first. The coins come after.
-  fx('win', { none: !tops.length }); sfx(tops.length ? 'fanfare' : 'sad');
+  fx('win', { none: !tops.length }); sfx(tops.length ? 'sting' : 'sad');
   // The host talks about the people in the room, by name: the winner, or whoever came last.
   const winner = tops.length === 1 ? byId(tops[0]) : null, lastR = G.mg.results[G.mg.results.length - 1], loser = lastR && !tops.includes(lastR.pid) && ps.length > 2 ? byId(lastR.pid) : null;
   say(o.duel || G.mg.free ? '' : resultLine(ps, tops, winner, loser));

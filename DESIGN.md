@@ -29,6 +29,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.3 | Slone's second set of playtest notes, all eighteen, then three **blind** review rounds by seven reviewers (rounds 6 to 8 in `dev/REVIEWS.md`): Tax Ghost and Money Laundry, bets that cost a stake, lie detector Security, the Back Room (bribes, hit jobs, side bets, snitching), duels when you walk past someone, outfits, pause from the VIP phone, a warm-up for every minigame, a Blob Ops kill cam, four more big games (`js/biggames2.js`), credits, a legend under the board, VIP hand-over | **Done** |
 | 3.5 | The minigame research and the list of 50 ideas (`claude/boardom-minigame-research.md` and `claude/boardom-minigame-ideas.md` in the project docs). Slone ticked the first 26: 24 in, 2 out. Batch one of the approved games is **in**: Capture the Soup, Props Department, Catch the Intern, Lava Lamp Floor, Pyrotechnics, Standoff. Plus a minigame menu on the admin page that plays any game at any time with any players. Batch two is **in**: Ghost in the Machine Room, King of the Charts, Cops and Robbers, Prop Tanks, Night of the Living Extras, Balloon Brawl | Batches 1 and 2 of 4 **done** |
 | 3.6 | Maintenance pass while waiting on a playtest: every minigame swept at 1 to 8 players, game-night failure tests, loop and loudness fixes for the music, seven new tracks, cutscene gags for the 14 big games that had none, a 1080p cap and fewer draw calls on the TV | **Done** |
+| 3.7 | BOARDOM's own music: a theme, a board theme, a Back Room theme, a last-turns remix and a winner sting, all from one motif, made by hand in Bosca Ceoil Blue on Slone's computer (`dev/music/`) | **In review** (nobody has listened in the game yet) |
 
 ## What milestone 1 built
 
@@ -381,6 +382,18 @@ Done while waiting on a real playtest: work that does not need people at the tab
 - The board is still the heaviest TV screen, about three times the work of any minigame. On a computer with a normal graphics chip that should not show.
 - The phone games draw at one pixel per CSS pixel, so they look a little soft on a sharp phone screen. That keeps them fast. Changing it is a look question, not a bug.
 
+## BOARDOM's own music (milestone 3.7)
+
+Slone asked for music people would associate with the game: weird but addictive, in the spirit of Balatro, EarthBound, Undertale and Deltarune, and Nelward, with a party and casino feel. He asked for it to be made in the music programs on his own computer, not generated.
+
+- **Research first.** What those soundtracks share: a plain, hummable tune in a familiar groove, one strange thing at a time, and the same few bars of melody reused in different clothes. The report and the guide written from it are in the project docs.
+- **One motif, five cues.** A two-bar tune built on a short-short-long rhythm, a held high note, and a slide from the wrong third up to the right one. The theme states it in D Mixolydian and lifts it to F for the middle. The board swings it in D Dorian and trades it between a chip lead and a marimba. The Back Room plays it at half speed on a muted trumpet and was then slowed down so it sits between keys. The last turns chop it to its first cell over a ticking pulse. The winner sting is its rhythm in plain major.
+- **Made by hand in Bosca Ceoil Blue.** Every note was clicked into the piano roll on Slone's desktop. The saved song files were read back after each pattern to check the notes against the plan. The slowdown was done in Audacity. Song files and notes: `dev/music/`.
+- **Where it plays.** Title, menu and lobby: the theme (one file, so it carries on from the menu into the lobby). Board: the board theme, which now picks up where it left off after a minigame. Security's lie detector: the Back Room. Last turns: the final-turns cue. Minigame winners: the sting, with the music stepping aside for four seconds.
+- **What was kept.** Minigame music, the results loop and the end screen are still Kenney's. The four stock tracks that were replaced are still in the folder.
+
+Not checked, because the AI cannot hear: whether the tunes are any good, whether the chip lead is too sharp on a TV, and whether any phrase reminds people of an existing tune.
+
 ## Open questions for Slone
 
 1. Is "BOARDOM" the real name?
@@ -390,6 +403,7 @@ Done while waiting on a real playtest: work that does not need people at the tab
 
 ## Playtest checklist
 
+- New in 3.7: could anyone hum the theme afterwards? Does the board music grate after an hour? Is the chip lead too sharp on the TV? Does any tune remind someone of a song they know? Did the winner sting feel like a win?
 - New in 3.6: does the music fit each big game? Any track that grates after an hour? Did the cutscene gags get a laugh, or get skipped past?
 - On a 4K TV: does the picture look soft? If it does, open the TV page with `?hires=1` and see whether it still runs smoothly.
 - Did every phone connect on the first try? Which phones and networks had trouble?

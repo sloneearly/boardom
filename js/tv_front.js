@@ -5,11 +5,11 @@
 //   menu     Hosto's lot at night. Four places, each with its own host, like Mario Party 4's rooms and 8's tents:
 //            the Main Stage (a show), the Rehearsal Hall (free play), the Booth (options), the Back Alley (extras)
 // The room and its code exist the whole time (game.js opens it as the page loads). The menu decides what it is for.
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12091540';
-import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12091540';
-import * as A from './audio.js?v=12091540';
-import * as Game from './game.js?v=12091540';
-import { drawGhost } from './tv_board.js?v=12091540';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12091604';
+import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12091604';
+import * as A from './audio.js?v=12091604';
+import * as Game from './game.js?v=12091604';
+import { drawGhost } from './tv_board.js?v=12091604';
 
 const FRONT_KEY = 'boardom_front';
 export const prefs = { opening: true };

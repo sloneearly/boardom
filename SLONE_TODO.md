@@ -49,7 +49,7 @@ but the voice is still not yours. Any line you write is used about half the time
 ## 3. Make it yours to look at
 
 - [ ] **Your sketches.** Photograph the Hosto Mosto sketch and any early drawings. Put them in `assets/slone/` and list up to three in `SKETCHES` in `js/slone.js`. They show on the WHO MADE THIS screen.
-- [ ] **A theme tune.** Hum it, play it, anything, as long as it is only BOARDOM's. Slots: `theme_title` (the opening and the main menu), `theme_lobby` and `theme_end`. Then fill in `CREDITS.theme`.
+- [ ] **A theme tune.** Hum it, play it, anything, as long as it is only BOARDOM's. Slots: `theme_title` (the opening and the main menu), `theme_lobby` and `theme_end`. Then fill in `CREDITS.theme`. Since December 2026 the title and the lobby play a theme the AI wrote in Bosca Ceoil Blue on your computer (`dev/music/`). Listen to it first. If the tune is not the one you would hum, open `dev/music/boardom_main_theme.ceol` in Bosca Ceoil and change the notes, or record your own: a file in these slots still plays in its place.
 - [ ] **Check the new faces.** Each blob now has its own eyes and mouth (`eye:` and `mouth:` on each line of `CHARACTERS` in `js/content.js`). The choices are listed in the comment above them. Swap any you do not like. Better still, redraw them from your own sketches and tell the AI what to copy.
 - [ ] **Check Zimblort.** He is drawn in code now, from your pixel art in `assets/originals/`. If he is off-model, say what is wrong and it gets fixed (`drawZimblort` in `js/draw.js`).
 - [ ] **Character names.** Gloob, Mr. Toast, Plinky, Soup Man, Doux, Sir Wobbles, Grub, Blort Jr. Keep the ones you chose. Rename the ones you did not (the `name:` on each line of `CHARACTERS`).
