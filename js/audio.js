@@ -4,8 +4,8 @@
 //   blip(who, ch)     talking noises: a short sample per letter, a different voice per character
 //   music(track)      looping background music with a short crossfade
 //   crowd(kind)       clap, cheer, aww, gasp, laugh
-import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, OWN } from './sounds.js?v=12081225';
-import { RECORDINGS } from './slone.js?v=12081225';
+import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, OWN } from './sounds.js?v=12081919';
+import { RECORDINGS } from './slone.js?v=12081919';
 
 let AC = null, master = null, bus = {};
 const buf = {};            // file name -> decoded sound

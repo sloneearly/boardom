@@ -5,12 +5,12 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12081225';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12081225';
-import * as B from './board.js?v=12081225';
-import { MINIGAMES } from './minigames.js?v=12081225';
-import { blocked } from './words.js?v=12081225';
-import { HOSTO } from './slone.js?v=12081225';
+import * as C from './content.js?v=12081919';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12081919';
+import * as B from './board.js?v=12081919';
+import { MINIGAMES } from './minigames.js?v=12081919';
+import { blocked } from './words.js?v=12081919';
+import { HOSTO } from './slone.js?v=12081919';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -997,7 +997,7 @@ async function fight(p, rival) {
     addCoins(w, stake * 2); void l; await sleep(1400); return;
   }
   // not a game that was on lately, as a duel or as the round's minigame
-  const all = duelGames(), fresh = all.filter((m) => !duelBag.includes(m.id) && !G.bag.slice(-3).includes(m.id)), mg = pick(fresh.length ? fresh : all);
+  const all = duelGames(), fresh = all.filter((m) => !duelBag.includes(m.id) && !G.bag.slice(-3).includes(m.id)), mg = all.find((m) => m.id === ONLY) || pick(fresh.length ? fresh : all); // ONLY: the debug page's pick
   duelBag = [...duelBag, mg.id].slice(-Math.min(5, all.length - 1));
   G.bag = [...G.bag.filter((id) => id !== mg.id), mg.id].slice(-7); // the round picker stays away from it too
   await runMinigame({ ps: [p, rival], duel: { pot: stake * 2 }, mg });
@@ -1343,7 +1343,7 @@ function payByRank(scores, higherBetter = true) {
   return deltas;
 }
 // Games that ask for the same thing from your thumbs. The picker avoids two from one family in a row.
-const FAMILY = { mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains', favorite: 'pick', hotsoup: 'pick', bumper: 'brawl', ball: 'brawl', derby: 'race', steer: 'race' };
+const FAMILY = { mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains', favorite: 'pick', hotsoup: 'pick', bumper: 'brawl', ball: 'brawl', derby: 'race', steer: 'race', ops: 'fps', ctf: 'fps', props: 'seek', intern: 'seek' };
 let lastFam = null;
 // How big a game is. Big ones last about a minute and need real play. Small ones are one or two taps.
 const SMALL_TAGS = ['SIMPLE', 'LUCK', 'PURE NONSENSE', 'FUNNY'];
@@ -1372,25 +1372,37 @@ function nextMinigame(n) {
   for (const m of pool) { r -= SIZE_W[sizeOf(m)]; if (r <= 0) return took(m); }
   return took(pool[pool.length - 1]);
 }
+// One against everyone: whoever has had the job least often gets it, people before bots.
+const soloSeen = {};
+function pickSolo(ps, want) {
+  const asked = want && ps.find((p) => p.id === want);
+  const least = Math.min(...ps.map((p) => soloSeen[p.id] || 0)), pool = ps.filter((p) => (soloSeen[p.id] || 0) === least), people = pool.filter((p) => !p.bot);
+  const p = asked || pick(people.length ? people : pool);
+  soloSeen[p.id] = (soloSeen[p.id] || 0) + 1;
+  return p.id;
+}
 // Two teams, as even as possible. Used by team minigames.
 function makeTeams(ps) { const s = shuffle(ps), half = Math.ceil(s.length / 2); return [s.slice(0, half).map((p) => p.id), s.slice(half).map((p) => p.id)]; }
 
 // Runs one minigame: curtain, cutscene, warm-up, countdown, the game, FINISH, winners, payout.
 // o.ps limits who plays (duels), o.duel = { pot }.
 async function runMinigame(o = {}) {
-  const ps = o.ps || G.players.slice();
+  let ps = o.ps || G.players.slice();
   const mg = o.mg || nextMinigame(ps.length);
+  // A game queued by hand can seat fewer than the room (Standoff seats two). Draw who plays; the rest watch.
+  if (ps.length > (mg.max || MAX_PLAYERS)) { const drawn = shuffle(ps).slice(0, mg.max); ps = ps.filter((p) => drawn.includes(p)); }
   const firstTime = !G.b.seen.includes(mg.id);
   const teams = mg.format === 'teams' ? makeTeams(ps) : null;
+  const solo = mg.format === 'solo' ? pickSolo(ps, o.solo) : null; // one against everyone: this is the one
   // A duel cuts into somebody's turn. Anyone in the middle of the round's bet question gets it back afterwards.
   const stash = o.duel ? G.players.filter((p) => p.pending && p.pending.soft).map((p) => [p, p.pending, p.view]) : [];
-  if (!o.duel) { closeBets(); for (const of of G.b.deals.offers.slice()) endOffer(of, false); }
+  if (!o.duel && !o.arcade) { closeBets(); for (const of of G.b.deals.offers.slice()) endOffer(of, false); }
   for (const p of G.players) p.ready = false;
   say('');
   fx('banner', { text: o.duel ? 'DUEL!' : 'MINIGAME!', bg: o.duel ? '#d9463b' : '#8a5bd1', sfx: 'mgstart', hold: 1.0 });
   await sleep(1500, true);
   fx('curtain', { close: true }); await sleep(800, true);
-  G.mg = { id: mg.id, name: mg.name, tag: mg.tag, color: mg.color, desc: mg.desc, pids: ps.map((p) => p.id), teams, data: {}, results: null, countdown: null, practice: false, duel: o.duel || null, bets: {}, betWinners: null, betLosers: null, cutAt: gnow(), resultsAt: null, finished: false };
+  G.mg = { id: mg.id, name: mg.name, tag: mg.tag, color: mg.color, desc: mg.desc, pids: ps.map((p) => p.id), teams, solo, free: !!o.arcade && !o.pay, data: {}, results: null, countdown: null, practice: false, duel: o.duel || null, bets: {}, betWinners: null, betLosers: null, cutAt: gnow(), resultsAt: null, finished: false };
   G.phase = 'mg_cut';
   for (const p of G.players) setView(p, ps.includes(p) ? bigView(mg.name, 'Watch the TV') : waitView('You are in the audience.'));
   fx('curtain', { close: false });
@@ -1426,10 +1438,10 @@ async function runMinigame(o = {}) {
     warmReady = ready;
     for (const p of ps) if (p.bot) sleep(1100 + rand(1500), true).then(() => ready(p)).catch(() => {}); // bots never keep the room waiting
     if (o.duel) for (const p of G.players) if (!ps.includes(p)) offerBet(p, ps);
-    if (mg.big) await mg.run(G.mg.data, ps, { practice: true, lobby: true, teams, ready, done, dur: lobbyMs });
+    if (mg.big) await mg.run(G.mg.data, ps, { practice: true, lobby: true, teams, solo, ready, done, dur: lobbyMs });
     else if (mg.practice === false) {
       // nothing to practice in a pure luck or writing game: the phone shows the one-line rule and a READY button
-      for (const p of ps) setView(p, { screen: 'ready', name: mg.name, how: C.HOW[mg.id] || mg.desc[0], team: teams ? (teams[0].includes(p.id) ? 'RED TEAM' : 'BLUE TEAM') : '' });
+      for (const p of ps) setView(p, { screen: 'ready', name: mg.name, how: C.HOW[mg.id] || mg.desc[0], team: teams ? (teams[0].includes(p.id) ? 'RED TEAM' : 'BLUE TEAM') : solo ? (solo === p.id ? 'YOU vs EVERYONE' : 'EVERYONE vs ' + byId(solo).name) : '' });
       while (!done()) await sleep(80, true);
     } else {
       // the practice round repeats until everyone is ready, and is cut off the moment they are
@@ -1437,7 +1449,7 @@ async function runMinigame(o = {}) {
       try {
         while (!done()) {
           G.mg.data = {}; G.mgInput = null;
-          await mg.run(G.mg.data, ps, { practice: true, warm: true, teams });
+          await mg.run(G.mg.data, ps, { practice: true, warm: true, teams, solo });
           if (!done()) { for (const p of ps) setView(p, bigView('AGAIN', 'Still practice')); await sleep(1300, true); }
         }
       } catch (e) { if (e !== WARM) throw e; } finally { clearInterval(watch); scope = 0; }
@@ -1452,7 +1464,7 @@ async function runMinigame(o = {}) {
     await sleep(1700, true);
   }
   await countdown();
-  const res = await mg.run(G.mg.data, ps, { practice: false, teams });
+  const res = await mg.run(G.mg.data, ps, { practice: false, teams, solo });
   await finish('FINISH!');
   // Work out the payout. Games return either coin deltas directly, or scores to rank.
   let deltas = res.deltas || payByRank(res.scores, res.higher !== false);
@@ -1471,13 +1483,12 @@ async function runMinigame(o = {}) {
   fx('win', { none: !tops.length }); sfx(tops.length ? 'fanfare' : 'sad');
   // The host talks about the people in the room, by name: the winner, or whoever came last.
   const winner = tops.length === 1 ? byId(tops[0]) : null, lastR = G.mg.results[G.mg.results.length - 1], loser = lastR && !tops.includes(lastR.pid) && ps.length > 2 ? byId(lastR.pid) : null;
-  say(o.duel ? '' : resultLine(ps, tops, winner, loser));
+  say(o.duel || G.mg.free ? '' : resultLine(ps, tops, winner, loser));
   for (const p of ps) setView(p, bigView(tops.includes(p.id) ? 'YOU WIN!' : tops.length ? 'Not this time.' : 'Oof.'));
   await sleep(o.duel ? 1500 : 2000, true);
   G.mg.paid = true;
-  for (const r of G.mg.results) { const p = byId(r.pid); if (p) addCoins(p, r.delta, 'mg'); }
-  sfx('coin');
-  {
+  if (!G.mg.free) { for (const r of G.mg.results) { const p = byId(r.pid); if (p) addCoins(p, r.delta, 'mg'); } sfx('coin'); }
+  if (!o.arcade) {
     // Bets pay out to anyone who picked a top earner. Everyone else's stake goes to the Bank.
     const store = o.duel ? G.mg.bets : G.b.bets;
     if (Object.values(store).some((b) => b.stake)) {
@@ -1489,6 +1500,7 @@ async function runMinigame(o = {}) {
   }
   await sleep(o.duel ? 3000 : 3800, true);
   fx('curtain', { close: true }); await sleep(800, true);
+  if (o.arcade === 'lobby') return; // the arcade puts the lobby back itself
   G.mg = null; G.phase = 'board'; say('');
   for (const [p, entry, view] of stash) if (pendings.has(entry) && !p.pending) { p.pending = entry; p.view = view; } // the round's bet question comes back
   for (const p of G.players) if (!p.pending) setView(p, waitView('Back to the board.')); else sendView(p);
@@ -1594,13 +1606,56 @@ function backToLobby() {
   persist(snapshot());
 }
 
+// ---------------------------------------------------------------- the arcade
+// The admin page can put any minigame on right now: in the lobby or in the middle of a game, with any of the
+// people in the room, and with stand-in bots to make up the numbers. Nothing is at stake unless the host says so.
+// A game that was interrupted carries on afterwards from the step it stopped at.
+let arcade = null; // { from: 'lobby' | 'game', temps: [stand-in bots] }
+function dropStandIns(a) { if (a.temps.length) G.players = G.players.filter((p) => !a.temps.includes(p)); }
+function startArcade(m) {
+  const mg = MINIGAMES.find((x) => x.id === m.id);
+  if (!mg || arcade || G.phase === 'resume') return;
+  if (G.phase === 'end') backToLobby();
+  const from = G.phase === 'lobby' ? 'lobby' : 'game';
+  if (from === 'game') { if (!G.step) return; interrupt(); }
+  const max = mg.max || MAX_PLAYERS;
+  let ps = G.players.filter((p) => !Array.isArray(m.pids) || m.pids.includes(p.id)).slice(0, max);
+  const temps = [], want = Math.max(0, Math.min(Number(m.bots) || 0, max - ps.length, MAX_PLAYERS - G.players.length));
+  for (let i = 0; i < want; i++) {
+    const free = shuffle(C.CHARACTERS).find((c) => !G.players.some((q) => q.char === c.id));
+    const name = C.BOT_NAMES.find((n) => !G.players.some((q) => q.name === n)) || 'STAND-IN ' + (i + 1);
+    const b = makePlayer(name, { bot: true, char: free ? free.id : null, hat: free ? free.hat : 'none', standIn: true });
+    G.players.push(b); temps.push(b); ps.push(b);
+  }
+  // in the lobby somebody may not have picked a blob yet
+  for (const p of ps) if (!p.char) { const free = shuffle(C.CHARACTERS).find((c) => !G.players.some((q) => q.char === c.id)); p.char = free ? free.id : C.CHARACTERS[0].id; }
+  if (!ps.length) { dropStandIns({ temps }); if (from === 'game') runLoop(); return; }
+  if (from === 'lobby') G.gen++;
+  const a = arcade = { from, temps }, gen = G.gen;
+  runMinigame({ ps, mg, arcade: from, pay: !!m.pay && from === 'game', solo: m.solo })
+    .catch((e) => { if (e !== ABORT) { console.error('arcade minigame crashed', e); say('That one broke backstage.'); } })
+    .finally(() => {
+      if (arcade !== a) return; // stopped by hand: already tidied up
+      arcade = null; dropStandIns(a);
+      if (G.gen !== gen) { if (G.phase === 'lobby') refreshLobbyViews(); return; } // something else took over the show
+      G.mg = null; G.mgInput = null; say('');
+      if (from === 'lobby') { G.phase = 'lobby'; fx('curtain', { close: false }); refreshLobbyViews(); } else { fx('curtain', { close: false }); runLoop(); }
+      touch();
+    });
+}
+function stopArcade() {
+  const a = arcade; if (!a) return;
+  arcade = null; interrupt(); dropStandIns(a);
+  if (a.from === 'lobby') { G.phase = 'lobby'; refreshLobbyViews(); } else runLoop();
+}
+
 // ---------------------------------------------------------------- admin
 function adminState() {
   const cur = G.players[G.cur];
   return {
     type: 'admin_state', code: G.code, phase: G.phase, turn: G.turn, maxTurns: G.maxTurns, step: G.step, paused: G.paused, net: G.net,
     players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, dirty: Math.min(p.dirty || 0, p.coins), bot: p.bot, connected: p.connected, via: p.via || '', vip: isVip(p), waiting: !!p.pending && !p.pending.soft })),
-    minigames: MINIGAMES.map((m) => ({ id: m.id, name: m.name })), forcedMg: G.forcedMg,
+    minigames: MINIGAMES.map((m) => ({ id: m.id, name: m.name, tag: m.tag, size: sizeOf(m), min: m.min || 1, max: m.max || MAX_PLAYERS, format: m.format || 'ffa', duel: !!m.duel, how: C.HOW[m.id] || m.desc[0] })), forcedMg: G.forcedMg, arcade: !!arcade,
     spaces: B.ORDER.map((id) => ({ id, label: B.label(id) })), items: Object.entries(C.ITEMS).map(([id, it]) => ({ id, name: it.name })),
     soups: G.b.soups, cur: cur ? cur.id : null, mg: G.mg ? G.mg.name : null, undo: Math.max(0, G.history.length - 1), say: G.sayText, opts,
   };
@@ -1630,6 +1685,8 @@ function adminCmd(m) {
     }
     case 'nextmg': G.forcedMg = MINIGAMES.some((x) => x.id === m.id) ? m.id : null; break;
     case 'mgnow': if (inGame() && G.step.kind !== 'end') { if (m.id) G.forcedMg = m.id; interrupt(); G.step = { kind: 'mg', turn: Math.max(1, G.turn) }; runLoop(); } break;
+    case 'arcade': startArcade(m); break;
+    case 'arcadestop': stopArcade(); break;
     case 'say': if (clean(m.text, 140)) say(clean(m.text, 140)); break;
     // Test hooks. Each one stops whatever the show is doing, plays one thing, then carries on from the step it stopped.
     case 'ghost': if (p && inGame()) { interrupt(); G.phase = 'board'; G.cur = G.players.indexOf(p); G.b.tax = p.pos; setView(p, waitView()); ghostTouch([p]).then(() => runLoop()).catch(() => {}); } break; // the Tax Ghost gets this player now

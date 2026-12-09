@@ -1,10 +1,11 @@
 // BOARDOM admin page. Connects to the TV like a phone does, but with the admin PIN,
 // and can fix things while the game is running.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12081225';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12081919';
 
 const $ = (id) => document.getElementById(id);
 let link = null, st = null, authed = false;
-const editing = () => document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName) && $('panel').contains(document.activeElement);
+// Typing in a field holds the page still. The minigame search box does not: it is put back, caret and all, after a redraw.
+const editing = () => document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName) && !document.activeElement.classList.contains('mgsearch') && $('panel').contains(document.activeElement);
 
 function connect(code, pin) {
   if (link) link.close();
@@ -50,7 +51,7 @@ function sure(label, fn, cls, disabled, key = label) {
 let lastKey = '', dirty = false;
 function structKey() {
   const ended = st.step && st.step.kind === 'end';
-  return JSON.stringify([st.phase, st.paused, st.step && st.step.kind, ended, st.forcedMg, st.undo > 0, st.players.length, st.players.some((p) => p.waiting),
+  return JSON.stringify([st.phase, st.paused, st.step && st.step.kind, ended, st.forcedMg, st.arcade, st.undo > 0, st.players.length, st.players.some((p) => p.waiting),
     st.players.map((p) => [p.id, p.name, p.bot, p.connected, p.via, p.vip, st.cur === p.id, p.waiting, p.items.join()]), st.soups.join()]);
 }
 function update() {
@@ -113,8 +114,67 @@ function pickItem(pl) {
   sel.onchange = () => { if (sel.value === '-') cmd('set', { pid: pl.id, clearItems: true }); else if (sel.value) cmd('set', { pid: pl.id, give: sel.value }); sel.value = ''; };
   return el('div', { class: 'field' }, [el('label', { text: 'Items' }), sel]);
 }
+// The minigame menu: every minigame in the code, with a search box. Tap one, pick who plays, add stand-in bots
+// to make up the numbers, and it goes on right now: in the lobby or in the middle of a game.
+// What is picked lives out here so it survives the panel redrawing.
+const menu = { q: '', id: null, out: {}, bots: null, pay: false, solo: '' };
+const SIZE = { big: 'BIG', mid: 'MID', small: 'SMALL' };
+const kindOf = (m) => (m.format === 'teams' ? 'teams' : m.format === 'solo' ? '1 vs all' : m.max === 2 ? 'duel' : 'free-for-all');
+const seatsOf = (m) => (m.min === m.max ? String(m.min) : m.min + ' to ' + m.max) + ' players';
+function gameMenu(inGame, ended) {
+  const list = el('div', { class: 'mglist' }), detail = el('div', { class: 'mgdetail' });
+  const search = el('input', { type: 'search', placeholder: 'Search by name, kind or size', value: menu.q, 'aria-label': 'Search minigames', class: 'mgsearch' });
+  const isOff = (m) => st.opts && st.opts.off.includes(m.id);
+  const fill = () => {
+    list.innerHTML = '';
+    const q = menu.q.trim().toLowerCase();
+    const hits = st.minigames.filter((m) => !q || [m.name, m.tag, m.id, kindOf(m), m.format, SIZE[m.size], m.how, m.duel ? 'duel' : ''].join(' ').toLowerCase().includes(q));
+    for (const m of hits) {
+      list.append(el('button', { class: 'mgcard' + (menu.id === m.id ? ' on' : ''), onclick: () => { menu.id = menu.id === m.id ? null : m.id; menu.bots = null; menu.solo = ''; fill(); show(); } },
+        [el('b', { text: m.name }), el('span', { text: `${SIZE[m.size]} · ${kindOf(m)} · ${seatsOf(m)}${isOff(m) ? ' · off in the show' : ''}` })]));
+    }
+    if (!hits.length) list.append(el('div', { class: 'hint', text: 'No minigame matches that.' }));
+  };
+  const show = () => {
+    detail.innerHTML = '';
+    const m = st.minigames.find((x) => x.id === menu.id);
+    if (!m) { detail.append(el('div', { class: 'hint', text: 'Tap a minigame to set it up. It can be played from the lobby or in the middle of a game. A game that was interrupted carries on afterwards.' })); return; }
+    const picked = st.players.filter((pl) => !menu.out[pl.id]), room = Math.max(0, Math.min(8 - st.players.length, m.max - picked.length));
+    if (menu.bots == null) menu.bots = Math.min(room, Math.max(0, m.min - picked.length)); // enough stand-ins to reach the game's minimum
+    menu.bots = Math.max(0, Math.min(room, menu.bots));
+    const total = Math.min(m.max, picked.length) + menu.bots;
+    detail.append(el('h3', { text: m.name }), el('div', { class: 'hint', text: `${m.how}  (${m.tag}, ${kindOf(m)}, ${seatsOf(m)})` }));
+    // who plays
+    const who = el('div', { class: 'btns' }, st.players.map((pl) => btn((menu.out[pl.id] ? 'OUT: ' : 'IN: ') + pl.name + (pl.bot ? ' (bot)' : ''), () => { menu.out[pl.id] = !menu.out[pl.id]; menu.bots = null; show(); }, menu.out[pl.id] ? '' : 'on')));
+    detail.append(el('div', { class: 'field' }, [el('label', { text: 'Who plays' }), st.players.length ? who : el('div', { class: 'hint', text: 'Nobody has joined. Stand-in bots can play it alone.' })]));
+    detail.append(el('div', { class: 'rowline' }, [el('label', { text: 'Stand-in bots: ' + menu.bots }), btn('-1', () => { menu.bots--; show(); }, '', menu.bots <= 0), btn('+1', () => { menu.bots++; show(); }, '', menu.bots >= room)]));
+    if (m.format === 'solo' && picked.length) {
+      const sel = el('select', { 'aria-label': 'The one against everyone' }, [el('option', { value: '', text: 'The one: whoever is due' }), ...picked.map((pl) => el('option', { value: pl.id, text: 'The one: ' + pl.name, selected: menu.solo === pl.id }))]);
+      sel.onchange = () => { menu.solo = sel.value; };
+      detail.append(el('div', { class: 'rowline' }, [sel]));
+    }
+    if (inGame && st.step && !ended && !st.arcade) detail.append(el('div', { class: 'rowline' }, [btn(menu.pay ? 'Coins: PAID like a normal minigame' : 'Coins: none, just for fun', () => { menu.pay = !menu.pay; show(); }, menu.pay ? 'on' : '')]));
+    const notes = [];
+    if (picked.length > m.max) notes.push(`This game seats ${m.max}. The first ${m.max} marked IN play.`);
+    if (total < m.min) notes.push(`Made for ${m.min} or more. With ${total} it will run, but it may end at once.`);
+    if (menu.bots) notes.push('Stand-in bots leave again when the game ends.');
+    if (notes.length) detail.append(el('div', { class: 'hint', text: notes.join(' ') }));
+    detail.append(el('div', { class: 'btns' }, [
+      btn(st.arcade ? 'A menu game is running' : `PLAY NOW with ${total}`, () => cmd('arcade', { id: m.id, pids: picked.map((pl) => pl.id), bots: menu.bots, pay: menu.pay, solo: menu.solo || undefined }), 'warn', st.arcade || total < 1),
+      st.arcade ? sure('Stop it', () => cmd('arcadestop'), 'danger') : null,
+      btn(st.forcedMg === m.id ? 'Queued as the next minigame' : 'Queue as the next minigame', () => cmd('nextmg', { id: st.forcedMg === m.id ? null : m.id }), st.forcedMg === m.id ? 'on' : ''),
+    ]));
+  };
+  search.oninput = () => { menu.q = search.value; fill(); };
+  fill(); show();
+  const queued = st.minigames.find((m) => m.id === st.forcedMg);
+  return el('section', {}, [el('h2', { text: `Minigame menu (${st.minigames.length})` }), search, list, detail,
+    queued ? el('div', { class: 'hint', text: `Next minigame in the show: ${queued.name}.` }) : null]);
+}
 function render() {
-  const p = $('panel'); p.innerHTML = '';
+  const p = $('panel');
+  const was = document.activeElement && document.activeElement.classList.contains('mgsearch') ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
+  p.innerHTML = '';
   const inGame = !['lobby', 'resume'].includes(st.phase);
   const ended = st.step && st.step.kind === 'end';
 
@@ -143,11 +203,7 @@ function render() {
   p.append(show);
 
   // minigames
-  if (st.phase !== 'resume') {
-    const sel = el('select', { 'aria-label': 'Minigame' }, [el('option', { value: '', text: 'Random (normal)' }), ...st.minigames.map((m) => el('option', { value: m.id, text: m.name, selected: st.forcedMg === m.id }))]);
-    sel.onchange = () => cmd('nextmg', { id: sel.value || null });
-    p.append(el('section', {}, [el('h2', { text: 'Next minigame' }), el('div', { class: 'rowline' }, [sel, sure('Play it right now', () => cmd('mgnow', { id: sel.value || null }), 'warn', !inGame || ended)])]));
-  }
+  if (st.phase !== 'resume') p.append(gameMenu(inGame, ended));
 
   // room settings
   if (st.phase !== 'resume' && st.opts) {
@@ -201,6 +257,7 @@ function render() {
   const sayGo = () => { if (say.value.trim()) { cmd('say', { text: say.value }); say.value = ''; } };
   say.addEventListener('keydown', (e) => { if (e.key === 'Enter') sayGo(); });
   p.append(el('section', {}, [el('h2', { text: 'Host microphone' }), el('div', { class: 'rowline' }, [say, btn('Say it', sayGo)])]));
+  if (was) { const box = p.querySelector('.mgsearch'); if (box) { box.focus({ preventScroll: true }); try { box.setSelectionRange(was[0], was[1]); } catch (e) { /* some browsers have no caret on a search box */ } } }
 }
 
 // start: local debug mode logs in by itself; otherwise reuse this tab's last login

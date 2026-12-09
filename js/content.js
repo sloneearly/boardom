@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12081225';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12081919';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -46,6 +46,7 @@ export const HOW = {
   steer: 'GET HOME IN ONE PIECE', ops: 'AIM AND FIRE',
   bumper: 'SHOVE THEM OFF THE PLATE', paint: 'PAINT THE MOST FLOOR', derby: 'FIVE LAPS', flood: 'CLIMB TO STAY DRY',
   ball: 'MEATBALL IN THEIR BOWL', cycles: 'DO NOT TOUCH A CARPET', putt: 'HOLD FOR POWER, LET GO', heist: 'GRAB CHIPS, STAY OUT OF THE LIGHT',
+  ctf: 'CARRY THEIR SOUP HOME', props: 'SHOOT THE PROPS THAT ARE PEOPLE', intern: 'TOUCH THE INTERN', lava: 'KEEP MOVING', pyro: 'BLAST THE CRATES, NOT YOURSELF', standoff: 'HOLD. WAIT FOR DRAW. DRAG UP.',
 };
 // What each control does in the big games, for the warm-up screen. First word is the picture: stick, drag or btn.
 export const CONTROLS = {
@@ -58,6 +59,11 @@ export const CONTROLS = {
   cycles: [['stick', 'STEER', 'you never stop'], ['btn', 'HOP', 'jumps one carpet']],
   putt: [['stick', 'AIM', 'point the dotted line'], ['btn', 'HOLD, THEN LET GO', 'longer is harder']],
   heist: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'fast, and mugs a rival']],
+  ctf: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'FIRE', 'not while you carry soup'], ['btn2', 'SCOPE', 'blue button']],
+  props: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'FIRE or LOCK', 'seeker shoots, props freeze'], ['btn2', 'SCOPE or SWAP', 'props change shape']],
+  intern: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'hunters: drag the right side'], ['btn', 'DECOY', 'Intern only: fools the meters']],
+  lava: [['stick', 'MOVE', 'left thumb'], ['btn', 'HOP', 'clears one gap']],
+  pyro: [['stick', 'MOVE', 'left thumb'], ['btn', 'LIGHT', 'drops a firework']],
 };
 
 // code = the 3 letters shown on the TV sidebar. use = can be played before a roll.

@@ -1,11 +1,11 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12081225';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12081225';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12081225';
-import { BIGDRAW } from './tv_big.js?v=12081225';
-import * as OPS from './ops.js?v=12081225';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12081225';
+import { gnow, SPEED } from './game.js?v=12081919';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12081919';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12081919';
+import { BIGDRAW, MGDRAW } from './tv_big.js?v=12081919';
+import * as OPS from './ops.js?v=12081919';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12081919';
 
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
 // The players taking part (everyone, or just the two in a duel).
@@ -362,6 +362,7 @@ export function drawMg() {
   if (m.id === 'steer') drawSteer(d, ps, n);
   if (m.id === 'ops') drawOps(d, ps);
   if (BIGDRAW[m.id]) { if (!m.lobby) timeBar(d.left ?? 0, d.duration || 1, 114); BIGDRAW[m.id](d, ps); }
+  if (MGDRAW[m.id]) MGDRAW[m.id](d, ps);
   if (m.id === 'orderup') {
     const len = (d.order || []).length, cw = Math.min(140, 760 / Math.max(1, len));
     txt(d.state === 'show' ? 'MEMORIZE!' : d.state === 'input' ? 'YOUR TURN' : '', 475, 132, 20, '#8e4a24', 'center');
@@ -516,7 +517,8 @@ export function drawReadyUp(HOW, CONTROLS) {
   panel(fx + fw / 2 - 110, fy + fh - 20, 220, 34, '#f0b429', 701); txt('WARM UP', fx + fw / 2, fy + fh - 2, 18, INK, 'center');
   panel(fx + 20, fy + fh + 22, fw - 40, 56, PAPER, 702);
   txtFit(HOW[m.id] || m.desc[0], fx + fw / 2, fy + fh + 51, fw - 90, 28, INK, 'center');
-  if (m.duel || m.teams) { panel(fx + fw - 236, fy + 10, 222, 36, m.duel ? '#d9463b' : '#4a6fd1', 705); txtFit(m.duel ? `WINNER TAKES ${m.duel.pot}` : 'RED vs BLUE', fx + fw - 125, fy + 29, 200, 18, '#fff', 'center'); }
+  const one = m.solo && playerById(m.solo); // one against everyone: say who
+  if (m.duel || m.teams || one) { panel(fx + fw - 236, fy + 10, 222, 36, m.duel ? '#d9463b' : m.teams ? '#4a6fd1' : '#8a5bd1', 705); txtFit(m.duel ? `WINNER TAKES ${m.duel.pot}` : m.teams ? 'RED vs BLUE' : one.name + ' vs ALL', fx + fw - 125, fy + 29, 200, 18, '#fff', 'center'); }
   // controls: a row for each stick and button in the big games, a picture of the phone for the rest
   const rx = 800, rw = 444, rows = CONTROLS[m.id] || [], rh = 54, ch = rows.length ? rows.length * rh + 52 : 222;
   panel(rx, 96, rw, ch, PAPER, 703);
@@ -604,7 +606,8 @@ export function drawResults() {
     drawBlob(170, y + 16, Math.min(34, step * 0.66), p.char, { hop: tops.includes(r.pid) });
     txtFit(p.name, 206, y, 200, 22, INK);
     txtFit(r.label, 590, y, 330, 18, '#8e4a24', 'center');
-    txt((r.delta >= 0 ? '+' : '') + r.delta, 810, y, 26, !m.paid ? '#b09a7a' : r.delta > 0 ? '#2faa4a' : r.delta < 0 ? '#d9463b' : '#8e4a24', 'right');
+    if (m.free) txt('#' + (i + 1), 810, y, 24, '#8e4a24', 'right'); // played from the admin menu for fun: places, no coins
+    else txt((r.delta >= 0 ? '+' : '') + r.delta, 810, y, 26, !m.paid ? '#b09a7a' : r.delta > 0 ? '#2faa4a' : r.delta < 0 ? '#d9463b' : '#8e4a24', 'right');
   });
   ctx.restore();
 }

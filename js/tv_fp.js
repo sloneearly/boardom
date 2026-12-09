@@ -1,0 +1,131 @@
+// How the first-person minigames (fpgames.js) look on the TV: the room from above, and a panel that says who is doing what.
+// The phones have the close-up. The TV is where the whole room sees the story.
+import * as OPS from './ops.js?v=12081919';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12081919';
+import { paintProp, TEAM_COL } from './phone_fp.js?v=12081919';
+import { SOUPMAP } from './fpgames.js?v=12081919';
+
+const WALLC = { 1: '#8a5bd1', 2: '#e0b070', 3: '#d9463b', 4: '#3fb0a8', 5: '#ff8f7a', 6: '#7fa2f0', 7: '#5aa84f', 9: '#f0b429' };
+const pics = {}, propPic = (k) => pics[k] || (pics[k] = (() => { const c = document.createElement('canvas'); c.width = 140; c.height = 170; paintProp(c.getContext('2d'), k); return c; })());
+const seen = {};
+// Bodies glide between the places the phones report. A body the TV moved (a respawn) jumps.
+const glide = (id, s) => { const o = seen[id] || (seen[id] = { x: s.x, y: s.y }); if (Math.hypot(s.x - o.x, s.y - o.y) > 3) { o.x = s.x; o.y = s.y; } o.x += (s.x - o.x) * 0.3; o.y += (s.y - o.y) * 0.3; return o; };
+// The floor plan, sized to fit the left of the stage. Returns how to turn a spot in the room into a spot on the screen.
+function plan(bg) {
+  const CS = Math.min(650 / OPS.MW, 452 / OPS.MH), x0 = 36 + (650 - CS * OPS.MW) / 2, y0 = 138 + (452 - CS * OPS.MH) / 2;
+  wobRect(x0 - 6, y0 - 6, OPS.MW * CS + 12, OPS.MH * CS + 12, 400, 2); fillStroke(bg, 5);
+  for (let y = 0; y < OPS.MH; y++) for (let x = 0; x < OPS.MW; x++) {
+    const raw = OPS.MAP[y].charCodeAt(x) - 48; if (!raw) continue;
+    if (raw === 9 && OPS.doorsOpen()) { ctx.strokeStyle = 'rgba(42,22,12,.3)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.strokeRect(x0 + x * CS + 3, y0 + y * CS + 3, CS - 6, CS - 6); ctx.setLineDash([]); continue; }
+    ctx.fillStyle = WALLC[raw] || WALLC[1]; ctx.fillRect(x0 + x * CS, y0 + y * CS, CS + 0.5, CS + 0.5);
+    if (raw === 9) { ctx.fillStyle = 'rgba(42,22,12,.5)'; for (let i = 0; i < 3; i++) ctx.fillRect(x0 + x * CS, y0 + y * CS + (i * 2 + 1) * CS / 6, CS, CS / 6); }
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(x0 + x * CS, y0 + y * CS, CS, CS);
+  }
+  return { CS, X: (x) => x0 + x * CS, Y: (y) => y0 + y * CS };
+}
+const prop = (k, x, y, h) => ctx.drawImage(propPic(k), x - h * 0.41, y - h * 0.82, h * 0.82, h);
+const feedLine = (d) => { const f = (d.feed || []).filter((x) => (d.now || 0) - x.at < 3500).slice(-1)[0]; if (f) txtFit(f.text, 361, 618, 620, 20, '#8e4a24', 'center'); };
+// a blob seen from above, with a line for where it is looking
+function body(p, s, M, o = {}) {
+  const g = glide(p.id, s), x = M.X(g.x), y = M.Y(g.y), sz = Math.max(24, M.CS * 0.8);
+  if (s.dead > 0) { ctx.globalAlpha = 0.5; txt('X', x, y, 24, '#d9463b', 'center'); ctx.globalAlpha = 1; return [x, y]; }
+  if (o.ring) { ctx.beginPath(); ctx.ellipse(x, y + sz * 0.3, sz * 0.52, sz * 0.24, 0, 0, 7); ctx.fillStyle = o.ring; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke(); }
+  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(s.a) * sz * 0.75, y + Math.sin(s.a) * sz * 0.75); ctx.stroke();
+  ctx.globalAlpha = s.inv > 0 ? 0.5 : 1; drawBlob(x, y + sz * 0.42, sz, p.char, { mood: (o.now || 0) - s.hurtAt < 300 ? 'sad' : '' }); ctx.globalAlpha = 1;
+  if (o.hp) { ctx.fillStyle = INK; ctx.fillRect(x - 15, y - sz * 0.75, 30, 6); ctx.fillStyle = s.hp > 40 ? '#5bb04a' : '#d9463b'; ctx.fillRect(x - 14, y - sz * 0.75 + 1, 28 * s.hp / 100, 4); }
+  return [x, y];
+}
+
+// ---------------------------------------------------------------- CAPTURE THE SOUP
+function drawCtf(d, ps) {
+  const side = (p) => (d.teams && d.teams[0].includes(p.id) ? 0 : 1), now = d.now || 0;
+  quiet(() => {
+    const M = plan('#efe2c2');
+    SOUPMAP.HOME.forEach((h, k) => { ctx.beginPath(); ctx.arc(M.X(h[0]), M.Y(h[1]), M.CS * 1.25, 0, 7); ctx.fillStyle = k ? 'rgba(74,111,209,.28)' : 'rgba(217,70,59,.28)'; ctx.fill(); });
+    (d.soup || []).forEach((S, k) => { if (!S.by) prop(10 + k, M.X(S.x), M.Y(S.y) + M.CS * 0.3, M.CS * (S.home ? 1.6 : 1.3)); });
+    ps.forEach((p) => {
+      const s = d.pl && d.pl[p.id]; if (!s) return;
+      if (now - s.shotAt < 160 && !s.dead) { const g = glide(p.id, s), r = OPS.ray(g.x, g.y, s.a); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(M.X(g.x), M.Y(g.y)); ctx.lineTo(M.X(g.x + Math.cos(s.a) * Math.min(r.d, OPS.RANGE)), M.Y(g.y + Math.sin(s.a) * Math.min(r.d, OPS.RANGE))); ctx.stroke(); }
+      const [x, y] = body(p, s, M, { ring: TEAM_COL[side(p)], hp: true, now });
+      if (s.carry && !s.dead) prop(10 + (1 - side(p)), x, y - M.CS * 0.55 - Math.abs(Math.sin(t * 8)) * 4, M.CS * 1.1);
+    });
+  });
+  // the score, what the shutter is doing, and who is on which team
+  const sc = d.score || [0, 0], half = (d.duration || 1) / 2;
+  panel(704, 136, 216, 96, PAPER, 5);
+  txt(String(sc[0]), 762, 172, 44, TEAM_COL[0], 'center'); txt('-', 812, 170, 30, INK, 'center'); txt(String(sc[1]), 862, 172, 44, TEAM_COL[1], 'center');
+  txtFit(d.lobby ? 'WARM UP' : d.sudden ? 'NEXT SOUP WINS' : d.doors ? 'SHUTTER OPEN' : `SHUTTER OPENS IN ${Math.max(1, Math.ceil(((d.left || 0) - half) / 1000))}`, 812, 212, 196, 15, '#8e4a24', 'center');
+  [0, 1].forEach((k) => {
+    const team = ps.filter((p) => side(p) === k), y0 = 244 + k * 172, step = Math.min(36, 124 / Math.max(1, team.length));
+    panel(704, y0, 216, 162, PAPER, 6 + k);
+    txt(k ? 'BLUE' : 'RED', 812, y0 + 18, 18, TEAM_COL[k], 'center');
+    team.forEach((p, i) => { const y = y0 + 44 + i * step, s = (d.pl && d.pl[p.id]) || {}; drawBlob(726, y + 10, Math.min(26, step * 0.7), p.char, { mood: s.dead > 0 ? 'sad' : '' }); txtFit(p.name, 746, y, 126, 15, s.dead > 0 ? '#9a7a60' : INK); txt(String(s.k || 0), 908, y, 17, '#8e4a24', 'right'); });
+  });
+  feedLine(d);
+}
+
+// ---------------------------------------------------------------- PROPS DEPARTMENT
+// The TV never says which props are people. But it shows the whole floor, and a prop that walks is a prop that lies.
+function drawProps(d, ps) {
+  const role = d.role || {}, now = d.now || 0, hide = d.phase === 'hide';
+  quiet(() => {
+    const M = plan('#e9d9b4'), list = [];
+    (d.things || []).forEach((th) => { if (!th.gone) list.push([th.y, () => prop(th.k, M.X(th.x), M.Y(th.y) + M.CS * 0.3, M.CS * 0.95)]); });
+    ps.forEach((p) => {
+      const s = d.pl && d.pl[p.id]; if (!s) return;
+      if (role[p.id] === 'hide') { const g = glide(p.id, s), wig = s.glow > 0 ? Math.sin(t * 40) * 5 : 0; list.push([g.y, () => { prop(s.look, M.X(g.x) + wig, M.Y(g.y) + M.CS * 0.3, M.CS * 0.95); if (s.glow > 0) txt('!', M.X(g.x), M.Y(g.y) - M.CS * 0.7, 26, '#d9463b', 'center', 4); }]); }
+      else list.push([s.y, () => {
+        const g = glide(p.id, s);
+        if (!hide) { ctx.beginPath(); ctx.moveTo(M.X(g.x), M.Y(g.y)); ctx.arc(M.X(g.x), M.Y(g.y), M.CS * 3.2, s.a - 0.5, s.a + 0.5); ctx.closePath(); ctx.fillStyle = 'rgba(255,224,138,.35)'; ctx.fill(); }
+        if (now - s.shotAt < 160) { const r = OPS.ray(g.x, g.y, s.a); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(M.X(g.x), M.Y(g.y)); ctx.lineTo(M.X(g.x + Math.cos(s.a) * Math.min(r.d, OPS.RANGE)), M.Y(g.y + Math.sin(s.a) * Math.min(r.d, OPS.RANGE))); ctx.stroke(); }
+        body(p, s, M, { ring: p.id === d.seeker ? '#ffe08a' : '#fff4d6' });
+      }]);
+    });
+    list.sort((a, b) => a[0] - b[0]).forEach((x) => x[1]());
+  });
+  if (hide) wobText(`HIDE!  ${Math.ceil((d.hideLeft || 0) / 1000)}`, 361, 160, 40, '#d9463b', 9, 3, 600);
+  const boss = ps.find((p) => p.id === d.seeker), hiding = ps.filter((p) => role[p.id] === 'hide').length, found = ps.filter((p) => p.id !== d.seeker && role[p.id] === 'seek');
+  panel(704, 136, 216, 108, PAPER, 5);
+  txt('SEEKER', 812, 154, 16, '#8e4a24', 'center');
+  if (boss) { drawBlob(736, 204, 40, boss.char, {}); txtFit(boss.name, 764, 190, 146, 18, INK); }
+  panel(704, 256, 216, 74, PAPER, 6);
+  txt(d.lobby ? 'WARM UP' : 'STILL HIDING', 812, 276, 16, '#8e4a24', 'center');
+  txt(d.lobby ? '' : `${hiding} of ${d.total || 0}`, 812, 306, 28, hiding ? '#2faa4a' : '#d9463b', 'center');
+  if (found.length) {
+    const step = Math.min(34, 190 / found.length);
+    panel(704, 342, 216, found.length * step + 44, PAPER, 7);
+    txt('FOUND', 812, 360, 16, '#d9463b', 'center');
+    found.forEach((p, i) => { const y = 388 + i * step; drawBlob(726, y + 10, Math.min(26, step * 0.7), p.char, { mood: 'sad' }); txtFit(p.name, 746, y, 160, 15, INK); });
+  }
+  feedLine(d);
+}
+
+// ---------------------------------------------------------------- CATCH THE INTERN
+// The TV shows the hunters all the time and the Intern only now and then. The Intern's own phone has the full map.
+function drawIntern(d, ps) {
+  const it = ps.find((p) => p.id === d.it), show = d.lobby || d.reveal > 0, now = d.now || 0;
+  quiet(() => {
+    const M = plan('#d8c690');
+    ps.forEach((p) => {
+      const s = d.pl && d.pl[p.id]; if (!s) return;
+      if (p.id !== d.it) { body(p, s, M, { ring: d.freeze > 0 ? '#c9b9a0' : '#fff4d6' }); return; }
+      if (!show) return;
+      const g = glide(p.id, s), x = M.X(g.x), y = M.Y(g.y);
+      ctx.strokeStyle = '#d9463b'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, M.CS * (0.9 + 0.25 * Math.sin(t * 9)), 0, 7); ctx.stroke();
+      body(p, s, M, { ring: '#ffe08a' });
+    });
+  });
+  if (d.reveal > 0 && !d.lobby) wobText('THERE!', 361, 160, 40, '#d9463b', 9, 3, 600);
+  panel(704, 136, 216, 150, PAPER, 5);
+  txt('THE INTERN', 812, 154, 16, '#8e4a24', 'center');
+  if (it) { drawBlob(736, 204, 40, it.char, {}); txtFit(it.name, 764, 190, 146, 18, INK); }
+  quiet(() => { for (let i = 0; i < 3; i++) { wobRect(742 + i * 50, 232, 38, 26, 520 + i, 1); fillStroke(d.lobby || i < (d.cards || 0) ? '#fff4d6' : '#c9b9a0', 3); if (d.lobby || i < (d.cards || 0)) { ctx.fillStyle = INK; ctx.fillRect(749 + i * 50, 240, 24, 3); ctx.fillRect(749 + i * 50, 247, 16, 3); } } });
+  txtFit(d.lobby ? 'WARM UP' : d.reveal > 0 ? 'ON CAMERA!' : `ON CAMERA IN ${Math.max(1, Math.ceil(((d.nextReveal || 0) - now) / 1000))}`, 812, 272, 196, 15, d.reveal > 0 ? '#d9463b' : '#8e4a24', 'center');
+  const hunters = ps.filter((p) => p.id !== d.it), step = Math.min(38, 250 / Math.max(1, hunters.length));
+  panel(704, 298, 216, hunters.length * step + 44, PAPER, 6);
+  txt('HUNTERS', 812, 316, 16, '#8e4a24', 'center');
+  hunters.forEach((p, i) => { const y = 344 + i * step; drawBlob(726, y + 10, Math.min(26, step * 0.7), p.char, {}); txtFit(p.name, 746, y, 126, 15, INK); txt(String((d.tags || {})[p.id] || 0), 908, y, 18, '#d9463b', 'right'); });
+  feedLine(d);
+}
+
+export const FPDRAW = { ctf: drawCtf, props: drawProps, intern: drawIntern };
