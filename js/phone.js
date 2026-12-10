@@ -1,11 +1,12 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12101314';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12101314';
-import * as OPS from './ops.js?v=12101314';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12101314';
-import { CREDIT_ROWS } from './credits.js?v=12101314';
-import { CHARACTERS } from './content.js?v=12101314';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12101314';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12101644';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12101644';
+import * as OPS from './ops.js?v=12101644';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12101644';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12101644';
+import { CREDIT_ROWS } from './credits.js?v=12101644';
+import { CHARACTERS } from './content.js?v=12101644';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12101644';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -510,6 +511,36 @@ const SCREENS = {
     const comfort = el('div', { class: 'row' }, [tapBtn(v.calm ? 'Flashes, shake: OFF' : 'Flashes, shake: on', () => send({ type: 'opt', k: 'calm', v: !v.calm }), 'btn small' + (v.calm ? ' picked' : '')), tapBtn(v.slow ? 'Answer time: LONG' : 'Answer time: normal', () => send({ type: 'opt', k: 'slow', v: !v.slow }), 'btn small' + (v.slow ? ' picked' : ''))]);
     main.append(row, comfort, el('div', { class: 'row' }, [tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Change outfit', () => send({ type: 'pickhat', hat: null }), 'btn small')]));
     if (me && me.pin) main.append(el('p', { class: 'small', text: `Admin page PIN: ${me.pin} (only you see this)` }));
+  },
+  // Things that should not be here (odd.js). No words on any of these.
+  // The empty couch from the opening, with the TV on. Only this phone sees it, for a few seconds.
+  couch() {
+    const w = Math.min(innerWidth, 520), h = Math.round(w * 9 / 16), dpr = Math.min(2, devicePixelRatio || 1);
+    const cvs = el('canvas', { width: Math.round(w * dpr), height: Math.round(h * dpr), style: `width:${w}px;height:${h}px;display:block;margin:30vh auto 0` });
+    main.append(cvs);
+    const g = cvs.getContext('2d'); let raf = 0; const t0 = performance.now();
+    const draw = (now) => {
+      setFrame((now - t0) / 1000, { characters: CHARACTERS, players: [] });
+      g.setTransform(cvs.width / 1280, 0, 0, cvs.height / 720, 0, 0);
+      const old = useCtx(g);
+      try { livingRoom(0); couch(495, SEAT_Y + 40); lighting('#7a8aa0', 0.55); tvSet(TVX, TVY, TVW, TVH, 1, staticNoise); } catch (e) { /* a black screen is fine too */ }
+      useCtx(old); raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw); cleanups.push(() => cancelAnimationFrame(raf));
+  },
+  // Space Zero: down under the board. A faint ring of spaces in the dark and one button.
+  stay() {
+    const w = Math.min(innerWidth - 24, 360), cvs = el('canvas', { width: w, height: w, style: `width:${w}px;height:${w}px;display:block;margin:12vh auto 24px;opacity:.5` });
+    const g = cvs.getContext('2d'); g.strokeStyle = '#3a3640'; g.lineWidth = 3;
+    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.beginPath(); g.ellipse(w / 2 + Math.cos(a) * w * 0.38, w / 2 + Math.sin(a) * w * 0.38, 13, 7, 0, 0, 7); g.stroke(); }
+    const b = tapBtn('STAY', () => send({ type: 'stay' }), 'btn'); b.style.background = '#16141a'; b.style.color = '#6a6470'; b.style.borderColor = '#2a2630';
+    main.append(cvs, b);
+  },
+  // Free play's game with no name. Nothing at all. The VIP finds a way out after a while.
+  void(v) {
+    if (!v.vip) return;
+    const id = setTimeout(() => { const b = tapBtn('...', () => send({ type: 'void' }), 'btn small'); b.style.opacity = '.35'; b.style.marginTop = '60vh'; main.append(b); }, 20000);
+    cleanups.push(() => clearTimeout(id));
   },
   // Free play: the VIP's phone is a remote for the minigame list on the TV.
   remote(v) {

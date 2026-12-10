@@ -1,11 +1,11 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12101314';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12101314';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12101314';
-import { BIGDRAW, MGDRAW } from './tv_big.js?v=12101314';
-import * as OPS from './ops.js?v=12101314';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12101314';
+import { gnow, SPEED } from './game.js?v=12101644';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12101644';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12101644';
+import { BIGDRAW, MGDRAW } from './tv_big.js?v=12101644';
+import * as OPS from './ops.js?v=12101644';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12101644';
 
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
 // The players taking part (everyone, or just the two in a duel).

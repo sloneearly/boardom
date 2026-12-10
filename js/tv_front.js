@@ -5,11 +5,14 @@
 //   menu     Hosto's lot at night. Four places, each with its own host, like Mario Party 4's rooms and 8's tents:
 //            the Main Stage (a show), the Rehearsal Hall (free play), the Booth (options), the Back Alley (extras)
 // The room and its code exist the whole time (game.js opens it as the page loads). The menu decides what it is for.
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12101314';
-import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12101314';
-import * as A from './audio.js?v=12101314';
-import * as Game from './game.js?v=12101314';
-import { drawGhost } from './tv_board.js?v=12101314';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12101644';
+import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12101644';
+import * as A from './audio.js?v=12101644';
+import * as Game from './game.js?v=12101644';
+import { hand, livingRoom, couch, lighting, tvSet, staticNoise, bars, news, hostoShow, SEAT_Y, SEATS, TVX, TVY, TVW, TVH } from './room.js?v=12101644';
+import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12101644';
+import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12101644';
+import { drawGhost } from './tv_board.js?v=12101644';
 
 const FRONT_KEY = 'boardom_front';
 export const prefs = { opening: true };
@@ -22,27 +25,30 @@ let hooks = { start() {}, credits() {}, keys() {} };
 export const frontOn = () => F.kind !== null;
 export const frontKind = () => F.kind;
 // kind null: the TV starts in the room (a refresh), but the menu is still there behind ESC.
-export function initFront(kind, h) { hooks = { ...hooks, ...h }; F.kind = kind; F.age = 0; F.was = -1; F.menuAge = 0; if (kind === 'menu') A.music('title'); }
+export function initFront(kind, h) { hooks = { ...hooks, ...h }; Game.rollMenu(); F.kind = kind; F.age = 0; F.was = -1; F.menuAge = 0; if (kind === 'menu') A.music('title'); }
 // Back to the menu from the lobby. The room stays open and everyone in it stays in.
 export function toMenu(mode) {
   if (F.kind) return;
   F.sel = mode === 'free' ? 1 : 0; F.selAt = 0; F.said = 0; // the place you came out of is the one picked
   curtain(true); A.play('back');
-  setTimeout(() => { F.kind = 'menu'; F.panel = null; F.menuAge = 0; F.skipped = true; curtain(false); }, 650);
+  setTimeout(() => { F.kind = 'menu'; F.panel = null; F.menuAge = 0; F.skipped = true; Game.rollMenu(); curtain(false); }, 650);
 }
-export const frontMusic = () => (F.kind === 'menu' || (F.kind === 'opening' && F.age >= T.tunnel) ? 'title' : null);
+export const frontMusic = () => (F.kind === 'tree' || F.kind === 'tape' ? null : F.kind === 'menu' || (F.kind === 'opening' && F.age >= T.tunnel) ? 'title' : null);
 
 // ---------------------------------------------------------------- the timeline of the opening (seconds)
 const T = { room: 0, close: 3.4, grab: 7.2, tunnel: 11.4, strip: 14.0, leap: 18.0, logo: 18.5, end: 22.2 };
 const COUCH = ['gloob', 'toast', 'plinky', 'soupman'];
 const CAST = [...COUCH, 'grub'];
-const TVX = 1040, TVY = 372, TVW = 300, TVH = 236; // the TV in the wide shot: centre of the screen and its size
+// After the route is over the couch is empty: the opening runs with nobody in it.
+const cast = () => (routeDone() ? [] : CAST), couchCast = () => (routeDone() ? [] : COUCH);
 
 // ---------------------------------------------------------------- input
 const NAV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export function frontInput(btn) {
   if (F.kind === 'gate') { begin(); return true; }
-  if (F.kind === 'opening') { if (F.age > 1) skip(); return true; } // not in the first second: a double tap on the power button should not skip it
+  if (F.kind === 'opening') { if (F.age > 1) skip(); return true; }
+  if (F.kind === 'tree') { if (treeInput(btn) === 'exit') backFromOdd(); return true; }
+  if (F.kind === 'tape') { if (F.age > 1) backFromOdd(); return true; } // not in the first second: a double tap on the power button should not skip it
   if (F.kind !== 'menu' || F.leaving) return F.kind === 'menu';
   if (F.panel) return panelInput(btn);
   if (btn === 'left' || btn === 'up') move(-1);
@@ -50,6 +56,12 @@ export function frontInput(btn) {
   else if (btn === 'ok') choose(F.sel);
   return true;
 }
+// The tree room: open the Back Alley ten times in one sitting, and after that each time has a 1 in 12 chance of
+// going somewhere else. Like Deltarune's egg rooms, which you reach by leaving and coming back over and over.
+const FORCE_TREE = new URLSearchParams(location.search).has('tree'); // testing: the 11th time always works
+function alleyTree() { F.alley = (F.alley || 0) + 1; return F.alley > 10 && (FORCE_TREE || Math.random() < 1 / 12); }
+// Back to the street after the tree room or the tape. Quietly, as if nothing happened.
+function backFromOdd() { F.kind = 'menu'; F.menuAge = 0; F.skipped = true; F.panel = null; A.music('title'); }
 function move(d) { F.sel = (F.sel + d + PLACES.length) % PLACES.length; F.selAt = F.menuAge; F.said = 0; A.play('pick'); }
 function begin() {
   A.unlock();
@@ -65,11 +77,13 @@ function choose(i) {
   if (p.id === 'show' || p.id === 'free') {
     F.leaving = 1; curtain(true);
     setTimeout(() => { F.kind = null; F.leaving = 0; hooks.start(p.id); curtain(false); }, 700);
-  } else { F.panel = p.id; F.row = 0; }
+  } else if (p.id === 'extras' && alleyTree()) { F.kind = 'tree'; startTree(); }
+  else { F.panel = p.id; F.row = 0; }
 }
 // mouse: point at a place to pick it, click to go in. Panels take clicks on their rows.
 export function frontPoint(x, y, click) {
-  if (F.kind === 'gate' || F.kind === 'opening') { if (click) frontInput('any'); return; }
+  if (F.kind === 'gate' || F.kind === 'opening' || F.kind === 'tape') { if (click) frontInput('any'); return; }
+  if (F.kind === 'tree') { if (click) frontInput(x < W / 2 - 200 ? 'left' : x > W / 2 + 200 ? 'right' : 'ok'); return; }
   if (F.kind !== 'menu' || F.leaving) return;
   if (F.panel) {
     const rows = panelRows(), i = rows.findIndex((r) => r.y0 <= y && y < r.y1 && x > PX - 30 && x < PX + PW + 30);
@@ -84,13 +98,6 @@ export function frontPoint(x, y, click) {
 
 // ---------------------------------------------------------------- shared drawing bits
 const lerp = (a, b, k) => a + (b - a) * k;
-function hand(x, y, s, rot = 0, grip = 0) { // Hosto's floating glove. grip 0..1 curls the fingers in
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  wobPath(0, 0, s, s * (1 - grip * 0.18), 501, 0.07, 14); fillStroke(PAPER, Math.max(3, s * 0.12));
-  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.08); ctx.lineCap = 'round';
-  for (const d of [-0.35, 0, 0.35]) { ctx.beginPath(); ctx.moveTo(s * 0.15 + grip * s * 0.2, d * s); ctx.lineTo(s * (0.62 - grip * 0.3), d * s * 1.1); ctx.stroke(); }
-  ctx.lineCap = 'butt'; ctx.restore();
-}
 function bubble(x, y, text, n, size = 26) { // a speech bubble that types out n letters of text
   font(size); const w = ctx.measureText(text).width + size * 1.7, h = size * 2.1;
   ctx.save(); ctx.translate(x, y);
@@ -118,110 +125,6 @@ function chip(x, y, r, color, rot = 0) { // a poker chip seen from the front
   for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(0, 0, r * 0.82, i * Math.PI / 3, i * Math.PI / 3 + 0.4); ctx.stroke(); }
   wobPath(0, 0, r * 0.55, r * 0.55, 512, 0.05, 14); fillStroke(PAPER, Math.max(2, r * 0.07));
   ctx.restore();
-}
-
-// ---------------------------------------------------------------- the living room
-function livingRoom(a, light, lightA) {
-  // wallpaper
-  ctx.fillStyle = '#2f5163'; ctx.fillRect(0, 0, W, 520);
-  ctx.fillStyle = 'rgba(255,255,255,.05)'; for (let x = 0; x < W; x += 72) ctx.fillRect(x, 0, 30, 520);
-  // window with the moon
-  wobRect(70, 70, 230, 250, 521, 3); fillStroke('#14243a', 6);
-  ctx.save(); wobRect(70, 70, 230, 250, 521, 3); ctx.clip();
-  wobPath(230, 140, 34, 34, 522, 0.05, 14); fillStroke('#fff3c4', 3);
-  for (let i = 0; i < 9; i++) { ctx.fillStyle = '#fff3c4'; ctx.fillRect(90 + hash(i, 1) * 190, 90 + hash(i, 2) * 200, 3, 3); }
-  ctx.restore();
-  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(185, 70); ctx.lineTo(185, 320); ctx.moveTo(70, 195); ctx.lineTo(300, 195); ctx.stroke();
-  // a framed picture of the Golden Soup over the couch
-  wobRect(408, 92, 150, 120, 523, 2); fillStroke('#c98a4a', 6); wobRect(424, 108, 118, 88, 524, 2); fillStroke('#3a5a4a', 3);
-  quiet(() => drawSoup(483, 152, 52, false));
-  // floor and rug
-  ctx.fillStyle = '#5a3a22'; ctx.fillRect(0, 520, W, H - 520);
-  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 3; for (let x = -100; x < W + 100; x += 120) { ctx.beginPath(); ctx.moveTo(x, 522); ctx.lineTo(x - 70, H); ctx.stroke(); }
-  ctx.fillStyle = INK; ctx.fillRect(0, 514, W, 8);
-  wobPath(560, 640, 330, 54, 525, 0.03, 24); fillStroke('#8a3a3a', 4);
-  // floor lamp, off
-  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(1230, 540); ctx.lineTo(1230, 250); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(1190, 250); ctx.lineTo(1270, 250); ctx.lineTo(1250, 190); ctx.lineTo(1210, 190); ctx.closePath(); fillStroke('#c9b087', 5);
-  void a; void light; void lightA;
-}
-function couch(x, y) { // x, y: middle of the seat front
-  wobRect(x - 300, y - 210, 600, 140, 531, 3); fillStroke('#b5562f', 5);           // back
-  wobRect(x - 300, y - 80, 600, 90, 532, 3); fillStroke('#c96a3a', 5);             // seat
-  for (const d of [-1, 1]) { wobRect(x + d * 300 - 46, y - 150, 92, 162, 533 + d, 3); fillStroke('#a94a26', 5); } // arms
-  for (const d of [-260, 260]) { ctx.fillStyle = INK; ctx.fillRect(x + d - 10, y + 10, 20, 22); }
-}
-const SEAT_Y = 446, SEATS = [330, 440, 550, 660];
-function lighting(light, a) { // the room goes dark, and the TV throws its colour at the couch
-  ctx.fillStyle = 'rgba(6,10,24,.5)'; ctx.fillRect(0, 0, W, H);
-  if (!light || a <= 0) return;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  const g = ctx.createRadialGradient(TVX, TVY, 40, TVX - 200, TVY + 60, 900);
-  g.addColorStop(0, light + Math.round(a * 120).toString(16).padStart(2, '0')); g.addColorStop(1, light + '00');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
-}
-// The TV set. screen(x, y, w, h) draws the picture. on: 0 = off, 1 = on, between = switching.
-function tvSet(cx, cy, sw, sh, on, screen) {
-  const bw = sw + 90, bh = sh + 60, x0 = cx - sw / 2 - 30, y0 = cy - sh / 2 - 30;
-  // rabbit ears
-  ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx - 70, y0 - 110); ctx.moveTo(cx, y0); ctx.lineTo(cx + 60, y0 - 120); ctx.stroke();
-  for (const [ex, ey] of [[cx - 70, y0 - 110], [cx + 60, y0 - 120]]) { ctx.beginPath(); ctx.arc(ex, ey, 7, 0, 7); fillStroke('#c9c9d6', 3); }
-  // stand
-  ctx.fillStyle = INK; ctx.fillRect(x0 + 30, y0 + bh - 4, 16, 160); ctx.fillRect(x0 + bw - 46, y0 + bh - 4, 16, 160);
-  wobRect(x0 - 20, y0 + bh + 60, bw + 40, 26, 541, 2); fillStroke('#6a4426', 4);
-  // cabinet
-  wobRect(x0, y0, bw, bh, 542, 3); fillStroke('#8a5a32', 6);
-  ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 3; for (let y = y0 + 14; y < y0 + bh - 8; y += 16) { ctx.beginPath(); ctx.moveTo(x0 + 8, y); ctx.lineTo(x0 + bw - 8, y + 2); ctx.stroke(); }
-  // knobs
-  for (const k of [0, 1]) { ctx.beginPath(); ctx.arc(x0 + bw - 32, y0 + 50 + k * 60, 15, 0, 7); fillStroke('#e0c89a', 4); }
-  ctx.beginPath(); ctx.arc(x0 + bw - 32, y0 + bh - 34, 6, 0, 7); ctx.fillStyle = on > 0.5 ? '#7cff6a' : (Math.sin(t * 3) > 0 ? '#ff3a2a' : '#6a1a14'); ctx.fill();
-  // the glass
-  const sx = cx - sw / 2, sy = cy - sh / 2;
-  ctx.save(); wobRect(sx, sy, sw, sh, 543, 2); ctx.fillStyle = '#10161a'; ctx.fill(); ctx.clip();
-  if (on > 0) {
-    // switching on: a bright line opens into the picture. Switching off is the same, backwards
-    const k = Math.min(1, on), open = k < 1 ? ease.outCubic(seg(k, 0.25, 1)) : 1, line = Math.min(1, k * 4);
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, Math.max(0.01, open)); ctx.translate(-cx, -cy);
-    screen(sx, sy, sw, sh);
-    ctx.restore();
-    if (k < 1) { ctx.fillStyle = `rgba(255,255,255,${1 - open})`; ctx.fillRect(cx - sw / 2 * line, cy - 3 - sh * open / 2, sw * line, 6 + sh * open); }
-    // scan lines and a bit of curve
-    ctx.fillStyle = 'rgba(0,0,0,.14)'; for (let y = sy; y < sy + sh; y += 5) ctx.fillRect(sx, y, sw, 2);
-    const vg = ctx.createRadialGradient(cx, cy, Math.min(sw, sh) * 0.3, cx, cy, Math.max(sw, sh) * 0.7); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)');
-    ctx.fillStyle = vg; ctx.fillRect(sx, sy, sw, sh);
-  } else {
-    ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.beginPath(); ctx.moveTo(sx + 20, sy + 16); ctx.lineTo(sx + sw * 0.45, sy + 16); ctx.lineTo(sx + 20, sy + sh * 0.6); ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
-  wobRect(sx, sy, sw, sh, 543, 2); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.stroke();
-}
-
-// What is on: static, colour bars, the news, or Hosto. Each takes the screen's box.
-function staticNoise(x, y, w, h) {
-  ctx.fillStyle = '#777'; ctx.fillRect(x, y, w, h);
-  const f = Math.floor(t * 30);
-  for (let i = 0; i < 260; i++) { const v = hash(i, f) > 0.5 ? '#ddd' : '#333'; ctx.fillStyle = v; ctx.fillRect(x + hash(i, f, 1) * w, y + hash(i, f, 2) * h, 6 + hash(i, f, 3) * 20, 3 + hash(i, f, 4) * 4); }
-}
-function bars(x, y, w, h) {
-  const cols = ['#e6e6e6', '#e6e63a', '#3ae6e6', '#3ae63a', '#e63ae6', '#e63a3a', '#3a3ae6'];
-  cols.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(x + i * w / 7, y, w / 7 + 1, h * 0.72); });
-  ctx.fillStyle = '#16161e'; ctx.fillRect(x, y + h * 0.72, w, h * 0.28);
-  txt('PLEASE STAND BY', x + w / 2, y + h * 0.86, Math.round(h * 0.09), '#e6e6e6', 'center');
-}
-function news(x, y, w, h) {
-  ctx.fillStyle = '#25456e'; ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 6; i++) ctx.fillRect(x + i * w / 6, y, w / 12, h * 0.7);
-  drawBlob(x + w * 0.5, y + h * 0.62, h * 0.42, 'doux', { mood: 'sad' });
-  wobRect(x + w * 0.12, y + h * 0.56, w * 0.76, h * 0.2, 551, 2); fillStroke('#c98a4a', 3);
-  ctx.fillStyle = '#d9463b'; ctx.fillRect(x, y + h * 0.8, w, h * 0.2);
-  txtFit('NOTHING HAPPENED TODAY', x + w / 2, y + h * 0.9, w * 0.9, Math.round(h * 0.08), '#fff4d6', 'center');
-}
-function hostoShow(x, y, w, h, rise, talking) {
-  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#a81f2c'); g.addColorStop(1, '#5c0f18');
-  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = 'rgba(30,0,8,.4)'; ctx.lineWidth = w * 0.03; for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.moveTo(x + i * w / 7, y); ctx.quadraticCurveTo(x + i * w / 7 - w * 0.03, y + h / 2, x + i * w / 7, y + h); ctx.stroke(); }
-  for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(x + (i + 0.5) * w / 9, y + h * 0.06, h * 0.025, 0, 7); ctx.fillStyle = (i + Math.floor(t * 4)) % 2 ? '#ffe08a' : '#8a6a3a'; ctx.fill(); }
-  drawHosto(x + w * 0.5, y + h * (1.35 - 0.7 * rise), h * 0.5, talking);
 }
 
 // ---------------------------------------------------------------- the Strip: Hosto's lot at night
@@ -277,7 +180,7 @@ export function logo(cx, cy, s, drop = null) { // drop(i) = 0..1 how far letter 
     const y = cy - (1 - ease.outBounce(k)) * 420, wob = Math.sin(t * 3 + i * 0.7) * 4 * s;
     ctx.save(); ctx.translate(lx, y + wob); ctx.rotate((hash(i, 2) - 0.5) * 0.14 + (1 - k) * (i % 2 ? 0.6 : -0.6));
     if (i === 1) drawDie(0, 0, 96 * s, 5, Math.sin(t * 1.3) * 0.08);
-    else if (i === 5) chip(0, 0, 50 * s, '#d9463b', t * 0.6);
+    else if (i === 5) chip(0, 0, 50 * s, routeAt() >= 3 ? '#6a6a6a' : '#d9463b', t * 0.6); // gray once the route is three steps in
     else txt(ch, 0, 4 * s, Math.round(120 * s), ['#ffe08a', '#fff4d6', '#e86fa8', '#7fd1ff', '#fff4d6', '#d9463b', '#8fd14a'][i], 'center', Math.round(12 * s));
     ctx.restore();
   });
@@ -292,10 +195,10 @@ const SHOTS = [
     const ch = Math.floor(Math.max(0, a - 0.6) / 0.7), colors = ['#7a8aa0', '#4a6fd1', '#d9463b', '#5bb04a', '#e6e63a'];
     if (a >= 0.6 && Math.floor(Math.max(0, F.was - 0.6) / 0.7) !== ch && F.was >= 0.6) A.play('tick');
     cue(0.05, () => A.play('zap'));
-    livingRoom(a);
+    livingRoom(a, { picture: routeAt() < 1 });
     couch(495, SEAT_Y + 40);
-    COUCH.forEach((c, i) => { ctx.save(); ctx.translate(SEATS[i], SEAT_Y); ctx.scale(1.06, 0.9); drawBlob(0, 0, 92, c, { mood: 'sad' }); ctx.restore(); });
-    drawBlob(170, 650, 70, 'grub', { mood: 'sad' }); // on the floor, past caring
+    couchCast().forEach((c, i) => { ctx.save(); ctx.translate(SEATS[i], SEAT_Y); ctx.scale(1.06, 0.9); drawBlob(0, 0, 92, c, { mood: 'sad' }); ctx.restore(); });
+    if (!routeDone()) drawBlob(170, 650, 70, 'grub', { mood: 'sad' }); // on the floor, past caring
     lighting(colors[ch % colors.length], 0.55 + Math.sin(t * 20) * 0.05);
     tvSet(TVX, TVY, TVW, TVH, Math.min(1, a / 0.4), (x, y, w, h) => [staticNoise, bars, news, staticNoise, bars][ch % 5](x, y, w, h));
     if (a > 1.2) for (let i = 0; i < 3; i++) { const k = ((a - 1.2) * 0.5 + i / 3) % 1; txt('z', 198 + k * 40, 580 - k * 70, 18 + k * 14, `rgba(255,244,214,${1 - k})`, 'center'); }
@@ -315,10 +218,10 @@ const SHOTS = [
   }],
   // 3. The grab. Two gloves come out of the screen and pull everyone in, one at a time
   [T.grab, T.tunnel, (a) => {
-    livingRoom(a);
+    livingRoom(a, { picture: routeAt() < 1 });
     couch(495, SEAT_Y + 40);
     // when each blob gets taken: [blob, hand reaches it, gone into the TV]
-    const plan = [[3, 0.55, 0.95], [2, 0.95, 1.35], [1, 1.35, 1.75], [0, 2.0, 3.0], [4, 3.25, 3.55]];
+    const plan = routeDone() ? [] : [[3, 0.55, 0.95], [2, 0.95, 1.35], [1, 1.35, 1.75], [0, 2.0, 3.0], [4, 3.25, 3.55]];
     const tvIn = [TVX, TVY];
     const blobs = CAST.map((c, i) => (i < 4 ? [SEATS[i], SEAT_Y - 46] : [170, 612]));
     const hands = [];
@@ -370,9 +273,9 @@ const SHOTS = [
       else if (kind === 1) chip(x, y, s * 0.5, ['#d9463b', '#4a6fd1', '#5bb04a'][i % 3], t * 4 + i);
       else { ctx.save(); ctx.translate(x, y); ctx.rotate(t * 2 + i); wobRect(-s * 0.35, -s * 0.5, s * 0.7, s, 600 + i, 1); fillStroke(PAPER, 3); ctx.beginPath(); ctx.moveTo(0, -s * 0.22); ctx.lineTo(s * 0.16, 0); ctx.lineTo(0, s * 0.22); ctx.lineTo(-s * 0.16, 0); ctx.closePath(); ctx.fillStyle = i % 2 ? '#d9463b' : INK; ctx.fill(); ctx.restore(); }
     }
-    CAST.forEach((c, i) => { const k = seg(a, 0.15 + i * 0.32, 1.25 + i * 0.32); if (k <= 0 || k >= 1) return; const an = i * 2.1 + 0.6, r = Math.pow(k, 2) * 560; blobAt(cx + Math.cos(an) * r, cy + Math.sin(an) * r * 0.6, 18 + Math.pow(k, 2) * 300, c, { rot: a * (5 + i) }); });
+    cast().forEach((c, i) => { const k = seg(a, 0.15 + i * 0.32, 1.25 + i * 0.32); if (k <= 0 || k >= 1) return; const an = i * 2.1 + 0.6, r = Math.pow(k, 2) * 560; blobAt(cx + Math.cos(an) * r, cy + Math.sin(an) * r * 0.6, 18 + Math.pow(k, 2) * 300, c, { rot: a * (5 + i) }); });
     if (a > 0.3 && a < 2.4) { const k = seg(a, 0.3, 2.4); ctx.save(); ctx.translate(cx + Math.sin(k * 6) * 220, cy - 80 + Math.cos(k * 4) * 90); ctx.rotate(Math.sin(t * 6) * 0.3); drawHosto(0, 0, 40 + k * 70, true); ctx.restore(); }
-    CAST.forEach((c, i) => cue(T.tunnel + 0.6 + i * 0.32, () => A.play('swish')));
+    cast().forEach((c, i) => cue(T.tunnel + 0.6 + i * 0.32, () => A.play('swish')));
   }],
   // 5. They land on the Strip in a heap. The Golden Soup comes down in a spotlight and Hosto makes it simple
   [T.strip, T.leap + 0.5, (a) => {
@@ -388,7 +291,7 @@ const SHOTS = [
       ctx.restore();
       quiet(() => drawSoup(640, lerp(-90, 330, ease.outCubic(sk)), 86));
     }
-    CAST.forEach((c, i) => {
+    cast().forEach((c, i) => {
       const fall = seg(a, i * 0.09, 0.35 + i * 0.09), pop = seg(a, 0.9, 1.25), leap = seg(a, T.leap - T.strip, T.leap - T.strip + 0.45);
       let x = heap[i][0], y = lerp(-120, heap[i][1], ease.inCubic(fall)), rot = (1 - fall) * (i % 2 ? 4 : -4) + (fall >= 1 ? (i % 2 ? 0.4 : -0.3) : 0);
       if (pop > 0) { x = lerp(heap[i][0], lineX[i], ease.outCubic(pop)); y = lerp(heap[i][1], 648, pop) - Math.sin(pop * Math.PI) * 110; rot *= 1 - pop; }
@@ -397,7 +300,7 @@ const SHOTS = [
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot); drawBlob(0, 0, 82, c, { hop: pop >= 1 && a > 2.3 && leap === 0 }); ctx.restore();
       if (pop >= 1 && a < 2.2) for (let j = 0; j < 3; j++) { const an = t * 5 + j * 2.1 + i; ctx.save(); ctx.translate(x + Math.cos(an) * 34, y - 104 + Math.sin(an) * 10); ctx.fillStyle = '#ffe08a'; ctx.beginPath(); for (let q = 0; q < 8; q++) { const r = q % 2 ? 3 : 8, aa = q * Math.PI / 4; ctx.lineTo(Math.cos(aa) * r, Math.sin(aa) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); }
     });
-    CAST.forEach((c, i) => cue(T.strip + 0.33 + i * 0.09, () => { A.play(i === 4 ? 'thud' : 'land'); shake(i === 4 ? 0.35 : 0.1); burst('dust', heap[i][0], heap[i][1], 6, { w: 40 }); }));
+    cast().forEach((c, i) => cue(T.strip + 0.33 + i * 0.09, () => { A.play(i === 4 ? 'thud' : 'land'); shake(i === 4 ? 0.35 : 0.1); burst('dust', heap[i][0], heap[i][1], 6, { w: 40 }); }));
     cue(T.strip + 0.9, () => A.play('hop'));
     cue(T.strip + 1.6, () => { A.play('sparkle'); A.crowd('gasp'); });
     cue(T.strip + 2.6, () => { burst('star', 640, 330, 14, { speed: 360 }); A.play('bell'); });
@@ -422,7 +325,7 @@ const SHOTS = [
     const on = [0, 2, 3, 4, 6];
     const ws = logoWidths(1), total = ws.reduce((x, y) => x + y, 0);
     let x = 640 - total / 2; const mids = ws.map((w) => { const m = x + w / 2; x += w; return m; });
-    CAST.forEach((c, i) => {
+    cast().forEach((c, i) => {
       const k = seg(a, 1.5 + i * 0.12, 1.85 + i * 0.12); if (k <= 0) return;
       quiet(() => drawBlob(mids[on[i]], lerp(-80, 254, ease.outBounce(k)), 56, c, { hop: k >= 1 && a > 2.6 }));
       cue(T.logo + 1.75 + i * 0.12, () => A.play('hop'));
@@ -445,12 +348,19 @@ function drawOpening(dt) {
 }
 
 // ---------------------------------------------------------------- the gate: the TV is off
-function drawGate() {
+const IDLE_FOR = Number(new URLSearchParams(location.search).get('gate')) || 180; // testing: ?gate=5
+// Step one of the route: leave the TV off. Three minutes on the power button with nobody touching anything.
+function gateIdle(dt) {
+  F.idle = (F.idle || 0) + dt;
+  if (F.idle >= IDLE_FOR && ODD.route === 0 && !F.idleDone) { F.idleDone = true; ODD.route = 1; saveOdd(); A.chime(true); }
+}
+function drawGate(dt) {
+  gateIdle(dt);
   quiet(() => {
-    livingRoom(0);
+    livingRoom(0, { picture: routeAt() < 1 });
     couch(495, SEAT_Y + 40);
-    COUCH.forEach((c, i) => { ctx.save(); ctx.translate(SEATS[i], SEAT_Y); ctx.scale(1.06, 0.9); drawBlob(0, 0, 92, c, { mood: 'sad' }); ctx.restore(); });
-    drawBlob(170, 650, 70, 'grub', { mood: 'sad' });
+    couchCast().forEach((c, i) => { ctx.save(); ctx.translate(SEATS[i], SEAT_Y); ctx.scale(1.06, 0.9); drawBlob(0, 0, 92, c, { mood: 'sad' }); ctx.restore(); });
+    if (!routeDone()) drawBlob(170, 650, 70, 'grub', { mood: 'sad' });
     lighting(null, 0);
     tvSet(TVX, TVY, TVW, TVH, 0, () => {});
   });
@@ -520,10 +430,16 @@ const BUILD = [
     return { y: 262, h: 72, w: 230, fill: '#e86fa8', tilt: -0.04 };
   },
 ];
+// Planks nailed across a building's door, after the last show
+function boards(x, s) {
+  for (const [dy, r] of [[440, -0.18], [500, 0.14], [560, -0.08]]) { ctx.save(); ctx.translate(x, dy); ctx.rotate(r); wobRect(-110, -14, 220, 28, dy, 2); fillStroke('#6a4a2a', 4); ctx.fillStyle = INK; for (const nx of [-96, 96]) { ctx.beginPath(); ctx.arc(nx, 0, 3, 0, 7); ctx.fill(); } ctx.restore(); }
+  void s;
+}
 function storefront(i, lit, k) {
   const p = PLACES[i], x = placeX(i);
   ctx.save(); ctx.translate(0, (1 - k) * 440);
-  const s = BUILD[i](x, lit);
+  const s = BUILD[i](x, lit), shut = routeDone() && i < 3;
+  if (shut) boards(x, s);
   // the sign: a marquee, a painted board, a neon box or a crooked plank. The words sit in the same place on each
   ctx.save(); ctx.translate(x, s.y + s.h / 2); ctx.rotate(s.tilt || 0);
   if (s.neon && lit) { ctx.shadowColor = s.fill; ctx.shadowBlur = 18; }
@@ -536,6 +452,7 @@ function storefront(i, lit, k) {
   ctx.restore();
 }
 function hostAt(i, lit) {
+  if (routeDone() && i < 3) return; // after the last show only the Back Alley has anyone in it
   const p = PLACES[i], x = placeX(i), y = 598, hop = lit ? Math.abs(Math.sin(t * 6)) * 8 : 0;
   quiet(() => {
     if (p.host === 'hosto') drawHosto(x + 96, y - 104 - hop, 66, lit && F.talking);
@@ -543,6 +460,12 @@ function hostAt(i, lit) {
     else if (p.host === 'zim') drawZimblort(x, y - hop, 84);
     else drawBlob(x - 6, y - hop, 76, p.host, {});
   });
+}
+// What a place's host says. Two steps into the route, Hosto stops halfway. After the last show only Zimblort talks.
+function placeLine(p) {
+  if (routeDone() && p.id !== 'extras') return '';
+  if (p.id === 'show' && routeAt() >= 2) return 'The full show.';
+  return p.line;
 }
 function drawMenu(dt) {
   F.menuAge += dt;
@@ -560,11 +483,13 @@ function drawMenu(dt) {
   // what the host of the picked place says, under the street
   const p = PLACES[F.sel];
   if (k > 0.8 && !F.panel) {
-    const at = Math.max(F.selAt || 0, 0.9), n = typed(p.line, at, m, VOICE[p.host]);
-    F.talking = n < p.line.length;
-    panel(150, 628, 980, 64, PAPER, 731);
-    txt(p.who, 176, 646, 13, p.color);
-    txtFit(p.line.slice(0, n), 176, 672, 930, 21, INK);
+    const line = placeLine(p), at = Math.max(F.selAt || 0, 0.9), n = typed(line, at, m, VOICE[p.host]);
+    F.talking = n < line.length;
+    if (line) {
+      panel(150, 628, 980, 64, PAPER, 731);
+      txt(p.who, 176, 646, 13, p.color);
+      txtFit(line.slice(0, n), 176, 672, 930, 21, INK);
+    }
   }
   // who is in the room already (people who joined, then the host came back here)
   if (S && S.players && S.players.length) {
@@ -590,6 +515,7 @@ function panelRows() {
     { label: 'WHO MADE THIS', act: () => hooks.credits() },
     { label: 'WATCH THE OPENING', act: () => { F.panel = null; F.kind = 'opening'; F.age = 0; F.was = -1; F.shot = null; A.music(null); } },
     { label: 'KEYS FOR THE HOST', act: () => hooks.keys() },
+    ...(rarest() ? [{ label: 'TAPE 0', act: () => { F.panel = null; F.kind = 'tape'; F.age = 0; startTape(); } }] : []),
     { label: 'DONE', act: () => close() },
   ];
   const top = 360 - rows.length * 27;
@@ -597,6 +523,8 @@ function panelRows() {
   return rows;
 }
 function close() { F.panel = null; A.play('back'); }
+// Every option on the setting almost nobody picks
+const rarest = () => A.soundLabel() === 'OFF' && Game.opts.calm && Game.opts.slow && Game.opts.hide && Game.opts.talk === 'off' && !prefs.opening;
 function panelInput(btn) {
   const rows = panelRows(), r = rows[F.row];
   if (btn === 'back') { close(); return true; }
@@ -621,8 +549,10 @@ function drawPanel() {
 
 // ---------------------------------------------------------------- frame
 export function drawFront(dt) {
-  if (F.kind === 'gate') drawGate();
+  if (F.kind === 'gate') drawGate(dt);
   else if (F.kind === 'opening') drawOpening(dt);
   else if (F.kind === 'menu') drawMenu(dt);
+  else if (F.kind === 'tree') drawTree(dt);
+  else if (F.kind === 'tape') { F.age += dt; drawTape(dt, () => strip(0, false)); if (tapeDone()) backFromOdd(); }
 }
 void CREAM; void NAV;

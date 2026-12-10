@@ -215,6 +215,7 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `tv/index.html`, `js/tv.js` | TV screen: lobby, HUD, end screens, and what each event feels like |
 | `js/tv_front.js` | The power button, the opening and the main menu (with its options and extras) |
 | `js/tv_free.js` | Minigame free play on the TV: the list and the picked game |
+| `js/odd.js`, `js/tv_odd.js`, `js/room.js` | Things that should not be here. Spoilers in the comments. `room.js` is the opening's living room, shared with the phones |
 | `js/tv_board.js`, `js/tv_mg.js`, `js/draw.js` | TV drawing: the board, the minigames, shared drawing tools |
 | `js/scenes.js` | Minigame sets, cutscenes and how-to pictures |
 | `js/audio.js`, `js/sounds.js`, `js/fx.js` | The sound player, the list of which sound file plays for which event, and all screen effects |
@@ -233,7 +234,7 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `js/content.js` | Characters, jokes, host lines, prompts. Edit freely |
 | `admin/`, `js/admin.js` | Admin page |
 | `debug/` | One-window test page |
-| `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback, every minigame at 1 to 8 players (`sweep.py`), game-night failures like a TV refresh or a phone dropping out (`robust.py`), the opening, the main menu and free play (`front.py`), and how hard the TV and phones work (`prof.py`, `phoneprof.py`) |
+| `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback, every minigame at 1 to 8 players (`sweep.py`), game-night failures like a TV refresh or a phone dropping out (`robust.py`), the opening, the main menu and free play (`front.py`), the hidden things (`eggs.py`, spoilers), and how hard the TV and phones work (`prof.py`, `phoneprof.py`) |
 | `DESIGN.md` | Design notes and the plan for the next milestones |
 | `SLONE_TODO.md` | The parts only Slone can do (his lines, prompts, recordings, sketches, playtests) and where each goes |
 | `js/slone.js` | The slots for those parts. Empty slots fall back to the built-in lines and stock sounds |
