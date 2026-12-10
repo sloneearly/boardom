@@ -1,0 +1,1832 @@
+{
+"MIDI:Grand Piano": [
+0,
+0,
+0
+],
+"MIDI:Bright Piano": [
+1,
+0,
+1
+],
+"MIDI:Electric Grand": [
+2,
+0,
+2
+],
+"MIDI:Honky Tonk": [
+3,
+0,
+3
+],
+"MIDI:Electric Piano 1": [
+4,
+0,
+4
+],
+"MIDI:Electric Piano 2": [
+5,
+0,
+5
+],
+"MIDI:Harpsichord": [
+6,
+0,
+0
+],
+"MIDI:Clavichord": [
+7,
+0,
+1
+],
+"MIDI:Celesta": [
+8,
+0,
+2
+],
+"MIDI:Glockenspiel": [
+9,
+0,
+3
+],
+"MIDI:Music Box": [
+10,
+0,
+4
+],
+"MIDI:Vibraphone": [
+11,
+0,
+5
+],
+"MIDI:Marimba": [
+12,
+0,
+0
+],
+"MIDI:Xylophone": [
+13,
+0,
+1
+],
+"MIDI:Tubular Bells": [
+14,
+0,
+2
+],
+"MIDI:Dulcimer": [
+15,
+0,
+3
+],
+"MIDI:Drawbar Organ": [
+16,
+0,
+4
+],
+"MIDI:Percussive Organ": [
+17,
+0,
+5
+],
+"MIDI:Rock Organ": [
+18,
+0,
+0
+],
+"MIDI:Church Organ": [
+19,
+0,
+1
+],
+"MIDI:Reed Organ": [
+20,
+0,
+2
+],
+"MIDI:Accordion": [
+21,
+0,
+3
+],
+"MIDI:Harmonica": [
+22,
+0,
+4
+],
+"MIDI:Tango Accordion": [
+23,
+0,
+5
+],
+"MIDI:Nylon Guitar": [
+24,
+0,
+0
+],
+"MIDI:Steel Guitar": [
+25,
+0,
+1
+],
+"MIDI:Jazz Guitar": [
+26,
+0,
+2
+],
+"MIDI:Clean Electric": [
+27,
+0,
+3
+],
+"MIDI:Muted Electric": [
+28,
+0,
+4
+],
+"MIDI:Overdriven Guitar": [
+29,
+0,
+5
+],
+"MIDI:Distortion Guitar": [
+30,
+0,
+0
+],
+"MIDI:Guitar Harmonics": [
+31,
+0,
+1
+],
+"MIDI:Acoustic Bass": [
+32,
+0,
+2
+],
+"MIDI:Finger Bass": [
+33,
+0,
+3
+],
+"MIDI:Pick Bass": [
+34,
+0,
+4
+],
+"MIDI:Fretless Bass": [
+35,
+0,
+5
+],
+"MIDI:Slap Bass 1": [
+36,
+0,
+0
+],
+"MIDI:Slap Bass 2": [
+37,
+0,
+1
+],
+"MIDI:Synth Bass 1": [
+38,
+0,
+2
+],
+"MIDI:Synth Bass 2": [
+39,
+0,
+3
+],
+"MIDI:Violin": [
+40,
+0,
+4
+],
+"MIDI:Viola": [
+41,
+0,
+5
+],
+"MIDI:Cello": [
+42,
+0,
+0
+],
+"MIDI:Contrabass": [
+43,
+0,
+1
+],
+"MIDI:Tremolo Strings": [
+44,
+0,
+2
+],
+"MIDI:Pizzicato Strings": [
+45,
+0,
+3
+],
+"MIDI:Orchestral Harp": [
+46,
+0,
+4
+],
+"MIDI:Timpani": [
+47,
+0,
+5
+],
+"MIDI:String Ensemble 1": [
+48,
+0,
+0
+],
+"MIDI:String Ensemble 2": [
+49,
+0,
+1
+],
+"MIDI:Synth Strings 1": [
+50,
+0,
+2
+],
+"MIDI:Synth Strings 2": [
+51,
+0,
+3
+],
+"MIDI:Choir Aahs": [
+52,
+0,
+4
+],
+"MIDI:Voice Oohs": [
+53,
+0,
+5
+],
+"MIDI:Synth Voice": [
+54,
+0,
+0
+],
+"MIDI:Orchestra Hit": [
+55,
+0,
+1
+],
+"MIDI:Trumpet": [
+56,
+0,
+2
+],
+"MIDI:Trombone": [
+57,
+0,
+3
+],
+"MIDI:Tuba": [
+58,
+0,
+4
+],
+"MIDI:Muted Trumpet": [
+59,
+0,
+5
+],
+"MIDI:French Horn": [
+60,
+0,
+0
+],
+"MIDI:Brass Section": [
+61,
+0,
+1
+],
+"MIDI:Synth Brass 1": [
+62,
+0,
+2
+],
+"MIDI:Synth Brass 2": [
+63,
+0,
+3
+],
+"MIDI:Soprano Sax": [
+64,
+0,
+4
+],
+"MIDI:Alto Sax": [
+65,
+0,
+5
+],
+"MIDI:Tenor Sax": [
+66,
+0,
+0
+],
+"MIDI:Baritone Sax": [
+67,
+0,
+1
+],
+"MIDI:Oboe": [
+68,
+0,
+2
+],
+"MIDI:English Horn": [
+69,
+0,
+3
+],
+"MIDI:Bassoon": [
+70,
+0,
+4
+],
+"MIDI:Clarinet": [
+71,
+0,
+5
+],
+"MIDI:Piccolo": [
+72,
+0,
+0
+],
+"MIDI:Flute": [
+73,
+0,
+1
+],
+"MIDI:Recorder": [
+74,
+0,
+2
+],
+"MIDI:Pan Flute": [
+75,
+0,
+3
+],
+"MIDI:Blown Bottle": [
+76,
+0,
+4
+],
+"MIDI:Shakuhachi": [
+77,
+0,
+5
+],
+"MIDI:Whistle": [
+78,
+0,
+0
+],
+"MIDI:Ocarina": [
+79,
+0,
+1
+],
+"MIDI:Square Lead": [
+80,
+0,
+2
+],
+"MIDI:Saw Lead": [
+81,
+0,
+3
+],
+"MIDI:Calliope Lead": [
+82,
+0,
+4
+],
+"MIDI:Chiff Lead": [
+83,
+0,
+5
+],
+"MIDI:Charang Lead": [
+84,
+0,
+0
+],
+"MIDI:Voice Lead": [
+85,
+0,
+1
+],
+"MIDI:Fifths Lead": [
+86,
+0,
+2
+],
+"MIDI:Bass & Lead": [
+87,
+0,
+3
+],
+"MIDI:New Age Pad": [
+88,
+0,
+4
+],
+"MIDI:Warm Pad": [
+89,
+0,
+5
+],
+"MIDI:Polysynth Pad": [
+90,
+0,
+0
+],
+"MIDI:Choir Pad": [
+91,
+0,
+1
+],
+"MIDI:Bowed Pad": [
+92,
+0,
+2
+],
+"MIDI:Metallic Pad": [
+93,
+0,
+3
+],
+"MIDI:Halo Pad": [
+94,
+0,
+4
+],
+"MIDI:Sweep Pad": [
+95,
+0,
+5
+],
+"MIDI:Rain": [
+96,
+0,
+0
+],
+"MIDI:Soundtrack": [
+97,
+0,
+1
+],
+"MIDI:Crystal": [
+98,
+0,
+2
+],
+"MIDI:Atmosphere": [
+99,
+0,
+3
+],
+"MIDI:Bright": [
+100,
+0,
+4
+],
+"MIDI:Goblins": [
+101,
+0,
+5
+],
+"MIDI:Echoes": [
+102,
+0,
+0
+],
+"MIDI:Sci-Fi": [
+103,
+0,
+1
+],
+"MIDI:Sitar": [
+104,
+0,
+2
+],
+"MIDI:Banjo": [
+105,
+0,
+3
+],
+"MIDI:Shamisen": [
+106,
+0,
+4
+],
+"MIDI:Koto": [
+107,
+0,
+5
+],
+"MIDI:Kalimba": [
+108,
+0,
+0
+],
+"MIDI:Bagpipe": [
+109,
+0,
+1
+],
+"MIDI:Fiddle": [
+110,
+0,
+2
+],
+"MIDI:Shanai": [
+111,
+0,
+3
+],
+"MIDI:Tinkle Bell": [
+112,
+0,
+4
+],
+"MIDI:Agogo": [
+113,
+0,
+5
+],
+"MIDI:Steel Drums": [
+114,
+0,
+0
+],
+"MIDI:Wood Block": [
+115,
+0,
+1
+],
+"MIDI:Taiko Drum": [
+116,
+0,
+2
+],
+"MIDI:Melodic Tom": [
+117,
+0,
+3
+],
+"MIDI:Synth Drum": [
+118,
+0,
+4
+],
+"MIDI:Reverse Cymbal": [
+119,
+0,
+5
+],
+"MIDI:Fret Noise": [
+120,
+0,
+0
+],
+"MIDI:Breath Noise": [
+121,
+0,
+1
+],
+"MIDI:Seashore": [
+122,
+0,
+2
+],
+"MIDI:Bird Tweet": [
+123,
+0,
+3
+],
+"MIDI:Telephone": [
+124,
+0,
+4
+],
+"MIDI:Helicopter": [
+125,
+0,
+5
+],
+"MIDI:Applause": [
+126,
+0,
+0
+],
+"MIDI:Gunshot": [
+127,
+0,
+1
+],
+"CHIPTUNE:Square Wave": [
+128,
+0,
+0
+],
+"CHIPTUNE:Saw Wave": [
+129,
+0,
+1
+],
+"CHIPTUNE:Triangle Wave": [
+130,
+0,
+2
+],
+"CHIPTUNE:Sine Wave": [
+131,
+0,
+3
+],
+"CHIPTUNE:Noise": [
+132,
+0,
+20
+],
+"CHIPTUNE:Dual Square": [
+133,
+0,
+0
+],
+"CHIPTUNE:Dual Saw": [
+134,
+0,
+1
+],
+"CHIPTUNE:Triangle Lo-Fi": [
+135,
+0,
+2
+],
+"CHIPTUNE:Konami Wave": [
+136,
+0,
+4
+],
+"CHIPTUNE:Ramp Wave": [
+137,
+0,
+4
+],
+"CHIPTUNE:Pulse Wave": [
+138,
+0,
+4
+],
+"CHIPTUNE:MA-3 Wave": [
+139,
+0,
+4
+],
+"CHIPTUNE:Noise (Bass)": [
+140,
+0,
+20
+],
+"CHIPTUNE:Noise (Snare)": [
+141,
+0,
+20
+],
+"CHIPTUNE:Noise (Hi-Hat)": [
+142,
+0,
+20
+],
+"BASS:Analog Bass (FB)": [
+143,
+0,
+2
+],
+"BASS:Analog Bass #2": [
+144,
+0,
+2
+],
+"BASS:Analog Bass #2 (q2)": [
+145,
+0,
+2
+],
+"BASS:Chopper Bass 0": [
+146,
+0,
+2
+],
+"BASS:Chopper Bass 1": [
+147,
+0,
+2
+],
+"BASS:Chopper Bass 2 (Cut)": [
+148,
+0,
+2
+],
+"BASS:Chopper Bass 3": [
+149,
+0,
+2
+],
+"BASS:Electric Chopper +4": [
+150,
+0,
+2
+],
+"BASS:Effect Bass 1": [
+151,
+0,
+2
+],
+"BASS:Effect Bass 2 (Up)": [
+152,
+0,
+2
+],
+"BASS:Effect Bass 3": [
+153,
+0,
+2
+],
+"BASS:Mohaaa": [
+154,
+0,
+2
+],
+"BASS:Effect FB Bass #5": [
+155,
+0,
+2
+],
+"BASS:Magical Bass": [
+156,
+0,
+2
+],
+"BASS:Electric Bass #6": [
+157,
+0,
+2
+],
+"BASS:Electric Bass #7": [
+158,
+0,
+2
+],
+"BASS:Electric Bass 70": [
+159,
+0,
+2
+],
+"BASS:VAL006 Bass (Euro)": [
+160,
+0,
+2
+],
+"BASS:Electric Bass x2": [
+161,
+0,
+2
+],
+"BASS:Electric Bass x4": [
+162,
+0,
+2
+],
+"BASS:Metal Pick Bass x5": [
+163,
+0,
+2
+],
+"BASS:Groove Bass #1": [
+164,
+0,
+2
+],
+"BASS:Analog Groove #2": [
+165,
+0,
+2
+],
+"BASS:Harmonics #1": [
+166,
+0,
+2
+],
+"BASS:Low Bass x1": [
+167,
+0,
+2
+],
+"BASS:Low Bass x2 (Little FB)": [
+168,
+0,
+2
+],
+"BASS:Low Bass x1 (Rezz)": [
+169,
+0,
+2
+],
+"BASS:Low Bass Picked": [
+170,
+0,
+2
+],
+"BASS:Metal Bass": [
+171,
+0,
+2
+],
+"BASS:E.N. Bass 1": [
+172,
+0,
+2
+],
+"BASS:PSG Bass 1": [
+173,
+0,
+2
+],
+"BASS:PSG Bass 2": [
+174,
+0,
+2
+],
+"BASS:Rezonance Bass": [
+175,
+0,
+2
+],
+"BASS:Slap Bass": [
+176,
+0,
+2
+],
+"BASS:Slap Bass 1": [
+177,
+0,
+2
+],
+"BASS:Slap Bass 2 (1+)": [
+178,
+0,
+2
+],
+"BASS:Slap Bass #3": [
+179,
+0,
+2
+],
+"BASS:Slap Bass (Pull)": [
+180,
+0,
+2
+],
+"BASS:Slap Bass (Mute)": [
+181,
+0,
+2
+],
+"BASS:Slap Bass (Pick+Pipe)": [
+182,
+0,
+2
+],
+"BASS:Super Bass #2": [
+183,
+0,
+2
+],
+"BASS:SP Bass #3 (Soft)": [
+184,
+0,
+2
+],
+"BASS:SP Bass #4 (Soft*2)": [
+185,
+0,
+2
+],
+"BASS:SP Bass #5 (Attack)": [
+186,
+0,
+2
+],
+"BASS:SP Bass #6 (Rezz)": [
+187,
+0,
+2
+],
+"BASS:Synth Bass 1": [
+188,
+0,
+2
+],
+"BASS:Synth Bass 2 (myon)": [
+189,
+0,
+2
+],
+"BASS:Synth Bass #3 (cho!)": [
+190,
+0,
+2
+],
+"BASS:Synth Wind Bass #4": [
+191,
+0,
+2
+],
+"BASS:Synth Bass #5 (q2)": [
+192,
+0,
+2
+],
+"BASS:Old Wood Bass": [
+193,
+0,
+2
+],
+"BASS:Wood Bass (Bright)": [
+194,
+0,
+2
+],
+"BASS:Wood Bass x2 (Bow)": [
+195,
+0,
+2
+],
+"BASS:Wood Bass 3 (Muted)": [
+196,
+0,
+2
+],
+"BRASS:Brass Strings": [
+197,
+0,
+0
+],
+"BRASS:Electric Trumpet (Muted)": [
+198,
+0,
+1
+],
+"BRASS:Horn 2": [
+199,
+0,
+2
+],
+"BRASS:Alpine Horn #3": [
+200,
+0,
+3
+],
+"BRASS:Lead Brass": [
+201,
+0,
+4
+],
+"BRASS:Normal Horn": [
+202,
+0,
+5
+],
+"BRASS:Synth Oboe": [
+203,
+0,
+0
+],
+"BRASS:Oboe 2": [
+204,
+0,
+1
+],
+"BRASS:Attack Brass (q2)": [
+205,
+0,
+2
+],
+"BRASS:Sax": [
+206,
+0,
+3
+],
+"BRASS:Soft Brass (Lead)": [
+207,
+0,
+4
+],
+"BRASS:Synth Brass 1 (Old)": [
+208,
+0,
+5
+],
+"BRASS:Synth Brass 2 (Old)": [
+209,
+0,
+0
+],
+"BRASS:Synth Brass 3": [
+210,
+0,
+1
+],
+"BRASS:Synth Brass #4": [
+211,
+0,
+2
+],
+"BRASS:Synth Brass 5 (Long)": [
+212,
+0,
+3
+],
+"BRASS:Synth Brass 6": [
+213,
+0,
+4
+],
+"BRASS:Trumpet": [
+214,
+0,
+5
+],
+"BRASS:Trumpet 2": [
+215,
+0,
+0
+],
+"BRASS:Twin Horn": [
+216,
+0,
+1
+],
+"BELL:Calm Bell": [
+217,
+0,
+1
+],
+"BELL:China Bell Double": [
+218,
+0,
+2
+],
+"BELL:Church Bell": [
+219,
+0,
+3
+],
+"BELL:Church Bell 2": [
+220,
+0,
+4
+],
+"BELL:Glocken 1": [
+221,
+0,
+5
+],
+"BELL:Harp #1": [
+222,
+0,
+0
+],
+"BELL:Harp #2": [
+223,
+0,
+1
+],
+"BELL:Kirakira": [
+224,
+0,
+2
+],
+"BELL:Marimba": [
+225,
+0,
+3
+],
+"BELL:Old Bell": [
+226,
+0,
+4
+],
+"BELL:Percussive Bell": [
+227,
+0,
+5
+],
+"BELL:Pretty Bell": [
+228,
+0,
+0
+],
+"BELL:Synth Bell #0": [
+229,
+0,
+1
+],
+"BELL:Synth Bell #1 (o5)": [
+230,
+0,
+2
+],
+"BELL:Synth Bell 2": [
+231,
+0,
+3
+],
+"BELL:Vibraphone": [
+232,
+0,
+4
+],
+"BELL:Twin Marinba": [
+233,
+0,
+5
+],
+"BELL:Bellend": [
+234,
+0,
+0
+],
+"GUITAR:VeloLow Guitar": [
+235,
+0,
+0
+],
+"GUITAR:VeloHigh Guitar": [
+236,
+0,
+1
+],
+"GUITAR:Acoustic Guitar #3": [
+237,
+0,
+2
+],
+"GUITAR:Cutting Electric": [
+238,
+0,
+3
+],
+"GUITAR:Distortion Synth (Old)": [
+239,
+0,
+4
+],
+"GUITAR:Distortion (Dra-spi)": [
+240,
+0,
+5
+],
+"GUITAR:Distortion 3-": [
+241,
+0,
+0
+],
+"GUITAR:Distortion 3+": [
+242,
+0,
+1
+],
+"GUITAR:Feedback Guitar 1": [
+243,
+0,
+2
+],
+"GUITAR:Hard Distortion 1": [
+244,
+0,
+3
+],
+"GUITAR:Hard Distortion 3": [
+245,
+0,
+4
+],
+"GUITAR:Distortion ('94 Hard)": [
+246,
+0,
+5
+],
+"GUITAR:New Distortion 1": [
+247,
+0,
+0
+],
+"GUITAR:New Distortion 2": [
+248,
+0,
+1
+],
+"GUITAR:New Distortion 3": [
+249,
+0,
+2
+],
+"GUITAR:Overdriven Guitar": [
+250,
+0,
+3
+],
+"GUITAR:Metal Strings": [
+251,
+0,
+4
+],
+"GUITAR:Soft Distortion": [
+252,
+0,
+5
+],
+"LEAD:Acoustic Code": [
+253,
+0,
+0
+],
+"LEAD:Analog Synth 1": [
+254,
+0,
+1
+],
+"LEAD:Bosco Lead": [
+255,
+0,
+2
+],
+"LEAD:Cosmo Lead": [
+256,
+0,
+3
+],
+"LEAD:Cosmo Lead 2": [
+257,
+0,
+4
+],
+"LEAD:Digital Lead #1": [
+258,
+0,
+5
+],
+"LEAD:Double Sin Wave": [
+259,
+0,
+0
+],
+"LEAD:Bright Organ": [
+260,
+0,
+1
+],
+"LEAD:Voice Organ": [
+261,
+0,
+2
+],
+"LEAD:Click Organ 4": [
+262,
+0,
+3
+],
+"LEAD:Click Organ 5": [
+263,
+0,
+4
+],
+"LEAD:Electric Organ 6": [
+264,
+0,
+5
+],
+"LEAD:Church Organ": [
+265,
+0,
+0
+],
+"LEAD:Metal Lead": [
+266,
+0,
+1
+],
+"LEAD:Metal Lead 3": [
+267,
+0,
+2
+],
+"LEAD:Mono Lead": [
+268,
+0,
+3
+],
+"LEAD:PSG like PC88 (Long)": [
+269,
+0,
+4
+],
+"LEAD:PSG Cut 1": [
+270,
+0,
+5
+],
+"LEAD:Attack Synth": [
+271,
+0,
+0
+],
+"LEAD:Sin Wave": [
+272,
+0,
+1
+],
+"LEAD:Synth & Bell 2": [
+273,
+0,
+2
+],
+"LEAD:Chorus #2 & Bell": [
+274,
+0,
+3
+],
+"LEAD:Synth 8-4 (Cut)": [
+275,
+0,
+4
+],
+"LEAD:Synth 8-4 (Long)": [
+276,
+0,
+5
+],
+"LEAD:Acoustic Code #2": [
+277,
+0,
+0
+],
+"LEAD:Acoustic Code #3": [
+278,
+0,
+1
+],
+"LEAD:Synth FB 4 (Long)": [
+279,
+0,
+2
+],
+"LEAD:Synth FB 5 (Long)": [
+280,
+0,
+3
+],
+"LEAD:Synth Lead 0": [
+281,
+0,
+4
+],
+"LEAD:Synth Lead 1": [
+282,
+0,
+5
+],
+"LEAD:Synth Lead 2": [
+283,
+0,
+0
+],
+"LEAD:Synth Lead 3": [
+284,
+0,
+1
+],
+"LEAD:Synth Lead 4": [
+285,
+0,
+2
+],
+"LEAD:Synth Lead 5": [
+286,
+0,
+3
+],
+"LEAD:Synth Lead 6": [
+287,
+0,
+4
+],
+"LEAD:Synth Lead 7 (Soft FB)": [
+288,
+0,
+5
+],
+"LEAD:Synth PSG": [
+289,
+0,
+0
+],
+"LEAD:Synth PSG 2": [
+290,
+0,
+1
+],
+"LEAD:Synth PSG 3": [
+291,
+0,
+2
+],
+"LEAD:Synth PSG 4": [
+292,
+0,
+3
+],
+"LEAD:Synth PSG 5": [
+293,
+0,
+4
+],
+"LEAD:Sin Water Synth": [
+294,
+0,
+5
+],
+"PIANO:Acoustic Piano 2 (Attack)": [
+295,
+0,
+2
+],
+"PIANO:Clavichord 1 (Backing)": [
+296,
+0,
+3
+],
+"PIANO:Clavichord 2": [
+297,
+0,
+4
+],
+"PIANO:Deep Piano 1": [
+298,
+0,
+5
+],
+"PIANO:Deep Piano 3": [
+299,
+0,
+0
+],
+"PIANO:Electric Piano #2": [
+300,
+0,
+1
+],
+"PIANO:Electric Piano #3": [
+301,
+0,
+2
+],
+"PIANO:Electric Piano #4 (2+)": [
+302,
+0,
+3
+],
+"PIANO:Electric Piano #5 (Bell)": [
+303,
+0,
+4
+],
+"PIANO:Electric Piano #6": [
+304,
+0,
+5
+],
+"PIANO:Electric Piano #7": [
+305,
+0,
+0
+],
+"PIANO:Harpsichord 1": [
+306,
+0,
+1
+],
+"PIANO:Harpsichord 2": [
+307,
+0,
+2
+],
+"PIANO:Piano 1": [
+308,
+0,
+3
+],
+"PIANO:Piano 3": [
+309,
+0,
+4
+],
+"PIANO:Piano 4": [
+310,
+0,
+5
+],
+"PIANO:Digital Piano #5": [
+311,
+0,
+0
+],
+"PIANO:Piano 6 (High-tone)": [
+312,
+0,
+1
+],
+"PIANO:Panning Harpsichord": [
+313,
+0,
+2
+],
+"PIANO:Yam Harpsichord": [
+314,
+0,
+3
+],
+"SPECIAL:Effect 1 (o2c)": [
+315,
+0,
+4
+],
+"SPECIAL:Effect 2 (o0-o2)": [
+316,
+0,
+5
+],
+"SPECIAL:Effect 3 (FB + Noise)": [
+317,
+0,
+0
+],
+"SPECIAL:Digital 1": [
+318,
+0,
+1
+],
+"SPECIAL:Digital 2": [
+319,
+0,
+2
+],
+"SPECIAL:Digital Bass 3 (o2-o3)": [
+320,
+0,
+3
+],
+"SPECIAL:Digital Guitar 3 (o2-o3)": [
+321,
+0,
+4
+],
+"SPECIAL:Digital 4 (o4a)": [
+322,
+0,
+5
+],
+"STRINGS:Accordion 1": [
+323,
+0,
+0
+],
+"STRINGS:Accordion 2": [
+324,
+0,
+1
+],
+"STRINGS:Accordion 3": [
+325,
+0,
+2
+],
+"STRINGS:Chorus #2 (Voice)": [
+326,
+0,
+3
+],
+"STRINGS:Chorus #3": [
+327,
+0,
+4
+],
+"STRINGS:Chorus #4": [
+328,
+0,
+5
+],
+"STRINGS:Fretless 1": [
+329,
+0,
+0
+],
+"STRINGS:Fretless 2": [
+330,
+0,
+1
+],
+"STRINGS:Fretless 3": [
+331,
+0,
+2
+],
+"STRINGS:Fretless 4 (Low)": [
+332,
+0,
+3
+],
+"STRINGS:Pizzicato #1 (Koto 2)": [
+333,
+0,
+4
+],
+"STRINGS:Soundtrack (Modoki)": [
+334,
+0,
+5
+],
+"STRINGS:Strings": [
+335,
+0,
+0
+],
+"STRINGS:Synth Accordion": [
+336,
+0,
+1
+],
+"STRINGS:Phaser Synth": [
+337,
+0,
+2
+],
+"STRINGS:FB Synth": [
+338,
+0,
+3
+],
+"STRINGS:Synth Strings (MB)": [
+339,
+0,
+4
+],
+"STRINGS:Synth Strings #2": [
+340,
+0,
+5
+],
+"STRINGS:Synth Sweep Pad #1": [
+341,
+0,
+0
+],
+"STRINGS:Twin Synth #1 (Calm)": [
+342,
+0,
+1
+],
+"STRINGS:Twin Synth #2 (FB)": [
+343,
+0,
+2
+],
+"STRINGS:Twin Synth #3 (FB)": [
+344,
+0,
+3
+],
+"STRINGS:Vocoder Voice 1": [
+345,
+0,
+4
+],
+"STRINGS:Voice (o3-o5)": [
+346,
+0,
+5
+],
+"STRINGS:Voice 2 (o3-o5)": [
+347,
+0,
+0
+],
+"WIND:Clarinet #1": [
+348,
+0,
+1
+],
+"WIND:Clarinet #2 (Brighter)": [
+349,
+0,
+2
+],
+"WIND:Electric Flute": [
+350,
+0,
+3
+],
+"WIND:Electric Flute 2": [
+351,
+0,
+4
+],
+"WIND:Flute + Bell": [
+352,
+0,
+5
+],
+"WIND:Old Flute": [
+353,
+0,
+0
+],
+"WIND:Whistle 1": [
+354,
+0,
+1
+],
+"WIND:Whistle 2": [
+355,
+0,
+2
+],
+"WORLD:Banjo (Harpsichord)": [
+356,
+0,
+3
+],
+"WORLD:Koto 1": [
+357,
+0,
+4
+],
+"WORLD:Koto 2": [
+358,
+0,
+5
+],
+"WORLD:Sitar 1": [
+359,
+0,
+0
+],
+"WORLD:Shamisen 1": [
+360,
+0,
+1
+],
+"WORLD:Shamisen 2": [
+361,
+0,
+2
+],
+"WORLD:Synth Shamisen": [
+362,
+0,
+3
+],
+"DRUMKIT:Simple Drumkit": [
+363,
+1,
+20
+],
+"DRUMKIT:SiON Drumkit": [
+364,
+1,
+20
+],
+"DRUMKIT:MIDI Drumkit": [
+365,
+1,
+20
+]
+}

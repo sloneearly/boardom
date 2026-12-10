@@ -2,7 +2,8 @@
 # (so the loop seam lands on the beat), every sound effect file the TV and the phone name is there and decodes,
 # and switching tracks and playing the jingles throws nothing.
 # usage: python3 test/music.py   (with the site served on localhost:8080)
-import asyncio, sys
+import asyncio, sys, re, os
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from playwright.async_api import async_playwright
 BASE = 'http://localhost:8080'
 results = []
@@ -27,14 +28,14 @@ LENGTHS_JS = """async () => {
     try { const b = await ac.decodeAudioData(await r.arrayBuffer()); if (f.startsWith('boardom_')) own.push([f, b.duration]); } catch (e) { bad.push(f); }
   }
   const ducks = Object.entries(S.SFX).filter(([, d]) => d.duck).map(([k, d]) => [k, d.duck, d.duckTo || 0]);
-  return { tracks: out, sting: st.ok, resume: S.MUSIC_RESUME, keys: Object.keys(S.MUSIC), bad, own, ducks, n: names.size };
+  return { tracks: out, sting: st.ok, resume: S.MUSIC_RESUME, keys: Object.keys(S.MUSIC), files: Object.values(S.MUSIC), bad, own, ducks, n: names.size };
 }"""
 SWITCH_JS = """async () => {
   const A = await import('/js/audio.js');
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   A.unlock(); await wait(1500);
   for (const t of ['title', 'lobby', 'board', 'backroom', 'board', 'frenzy', 'results', null, 'board']) { A.music(t); await wait(700); }
-  for (const t of ['results', 'end', 'board']) { A.music(t); await wait(500); }
+  for (const t of ['results', 'end', 'show', 'sly', 'action', 'drive', 'spooky', 'board']) { A.music(t); await wait(500); }
   for (const j of ['turn', 'round', 'mgstart', 'soup', 'win', 'fanfare', 'event', 'frenzy', 'bad', 'sad']) { A.play(j); await wait(250); }
   A.play('sting'); await wait(600); A.cycleSound(); A.cycleSound(); A.cycleSound();
   return A.ready();
@@ -56,6 +57,9 @@ async def main():
         check('no jingle is longer than three seconds, bar the sting', all(d <= 3.0 or f == 'boardom_sting' for f, d in got['own']))
         check('a sound never ducks the music for longer than it lasts', all(sec <= 4 and 0 <= to < 1 for _, sec, to in got['ducks']), str(got['ducks']))
         check('every track that resumes is a real track', all(k in got['keys'] for k in got['resume']))
+        check('all the music is BOARDOM\'s own', all(f.startswith('boardom_') for f in got['files']), ', '.join(f for f in got['files'] if not f.startswith('boardom_')))
+        tunes = set(re.findall(r"tune: '(\w+)'", open(os.path.join(ROOT, 'js', 'scenes.js')).read()))
+        check('every minigame tune is a track in MUSIC', tunes <= set(got['keys']), ', '.join(sorted(tunes - set(got['keys']))))
         check('switching tracks and playing the sting works', await page.evaluate(SWITCH_JS) is True)
         check('no errors in the page', not errs, '; '.join(errs[:3]))
         await b.close()

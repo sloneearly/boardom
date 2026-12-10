@@ -102,7 +102,7 @@ export const VOICES = {
 export const PLAYER_VOICES = ['pluck_001', 'drop_003', 'select_005', 'pepsound1'];
 
 export const MUSIC = {
-  // BOARDOM's own music (assets/audio/music/boardom_*.mp3, sources and notes in dev/music/). One motif in six costumes.
+  // BOARDOM's own music (assets/audio/music/boardom_*.mp3, sources and notes in dev/music/). Every track is the same two-bar tune in a new costume.
   // The stock tracks they replaced are still in the folder: put the old name back to switch.
   title: 'boardom_theme', // the opening and the main menu (was swinging_pants)
   lobby: 'boardom_theme', // was wacky_waiting. Same file as the title, so it carries on without a restart
@@ -111,10 +111,14 @@ export const MUSIC = {
   backroom: 'boardom_backroom', // Security's lie detector
   results: 'boardom_results', // the tally after a minigame and the awards: the tune as a cha-cha (was cheerful_annoyance)
   end: 'boardom_end', // the final scores: the tune as a music-box waltz (was night_at_the_beach)
-  mgA: 'polka_train', mgB: 'italian_mom', mgC: 'farm_frolics', mgD: 'swinging_pants', mgE: 'drumming_sticks', mgF: 'retro_reggae',
-  drive: 'time_driving', ops: 'alpha_dance',
-  // added in the maintenance pass, all from the same Kenney Music Loops pack
-  spooky: 'retro_mystic', creep: 'infinite_descent', sneak: 'space_cadet', march: 'german_virtue', lava: 'flowing_rocks', silly: 'retro_comedy', club: 'retro_beat',
+  // The minigames: five songs, picked by the feel of the game (tune in scenes.js). They replaced fifteen Kenney loops:
+  // polka_train, italian_mom, farm_frolics, swinging_pants, drumming_sticks, retro_reggae, time_driving, alpha_dance,
+  // retro_mystic, infinite_descent, space_cadet, german_virtue, flowing_rocks, retro_comedy and retro_beat, all still in the folder.
+  show: 'boardom_showtime', // the quick party games: a galop in D, tuba and honky-tonk piano
+  sly: 'boardom_undertable', // bluffing, greed, heists and duels: spy lounge in D minor, clarinet and brushes
+  action: 'boardom_mayhem', // the brawls and shooters: gallop rock in D minor that bursts into D Lydian
+  drive: 'boardom_joyride', // the driving games: road rock in D on a harmonica that swerves up to E flat and back
+  spooky: 'boardom_basement', // the dungeon games: a skeleton jig in 6/8, the theme played backwards on a xylophone
 };
 // The true length of each loop in seconds, from the original files. The player loops over exactly this much,
 // so the beat never skips at the seam. A new track without an entry here falls back to trimming silence.
@@ -123,6 +127,7 @@ export const MUSIC_LEN = {
   night_at_the_beach: 10.75, polka_train: 16.03, retro_reggae: 7.97396, swinging_pants: 24.21, time_driving: 8.04, wacky_waiting: 12,
   retro_mystic: 47.98438, retro_comedy: 5.97621, retro_beat: 15.35, infinite_descent: 12, space_cadet: 24.16, german_virtue: 8, flowing_rocks: 30.75,
   boardom_theme: 58.18181, boardom_board: 70.81483, boardom_backroom: 71.96399, boardom_final: 54.85714, boardom_results: 33.1034, boardom_end: 43.2,
+  boardom_showtime: 37.89469, boardom_undertable: 57.36, boardom_mayhem: 48, boardom_joyride: 48.69556, boardom_basement: 41.73905,
 };
 // These pick up where they left off when they come back, so the first bars are not the most-heard music in the game.
 export const MUSIC_RESUME = ['board'];
