@@ -1,7 +1,7 @@
 // How the second batch of big minigames looks on the TV. The rules are in biggames2.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12091540';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12091540';
+import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12091604';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12091604';
 
 const { X0, Y0, W, H } = FIELD;
 const colorOf = (p) => charById(p.char).color;

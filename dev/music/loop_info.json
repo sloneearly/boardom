@@ -1,0 +1,64 @@
+[
+ {
+  "name": "boardom_main_theme",
+  "src": "main_theme_v1.wav",
+  "loop_samples": 2565818,
+  "loop_seconds": 58.18181405895692,
+  "nominal_seconds": 58.18181818181818,
+  "corr": 1.0,
+  "tail_samples": 14662,
+  "gain_db": -0.3,
+  "lufs": -16.0,
+  "true_peak_db": -3.6,
+  "seam_jump": 0.044,
+  "typical_step": 0.0349
+ },
+ {
+  "name": "boardom_board_theme",
+  "src": "board_theme_v2.wav",
+  "loop_samples": 3122934,
+  "loop_seconds": 70.8148299319728,
+  "nominal_seconds": 70.81504,
+  "corr": 0.9978,
+  "tail_samples": 18698,
+  "gain_db": -0.3,
+  "lufs": -16.0,
+  "true_peak_db": -2.1,
+  "seam_jump": 0.0277,
+  "typical_step": 0.0239
+ },
+ {
+  "name": "boardom_back_room",
+  "src": "back_room_slow_v1.wav",
+  "loop_samples": 3173612,
+  "loop_seconds": 71.96399092970522,
+  "nominal_seconds": 71.96401799100451,
+  "corr": 0.7622,
+  "tail_samples": 32567,
+  "gain_db": 1.8,
+  "lufs": -16.0,
+  "true_peak_db": -3.9,
+  "seam_jump": 0.0329,
+  "typical_step": 0.0282
+ },
+ {
+  "name": "boardom_final_turns",
+  "src": "final_turns_v1.wav",
+  "loop_samples": 2419200,
+  "loop_seconds": 54.857142857142854,
+  "nominal_seconds": 54.857142857142854,
+  "corr": 1.0,
+  "tail_samples": 13824,
+  "gain_db": -4.3,
+  "lufs": -16.0,
+  "true_peak_db": -5.8,
+  "seam_jump": 0.1099,
+  "typical_step": 0.0334
+ },
+ {
+  "name": "boardom_results_sting",
+  "seconds": 5.599977324263039,
+  "lufs": -15.6,
+  "true_peak_db": -1.0
+ }
+]

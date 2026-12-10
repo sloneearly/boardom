@@ -1,0 +1,48 @@
+# The music files: every track named in js/sounds.js loads and decodes, its decoded length matches MUSIC_LEN
+# (so the loop seam lands on the beat), the winner sting loads, and switching tracks throws nothing.
+# usage: python3 test/music.py   (with the site served on localhost:8080)
+import asyncio, sys
+from playwright.async_api import async_playwright
+BASE = 'http://localhost:8080'
+results = []
+def check(name, ok, info=''):
+    results.append(ok); print(('PASS ' if ok else 'FAIL ') + name + (f' | {info}' if info else ''))
+
+LENGTHS_JS = """async () => {
+  const S = await import('/js/sounds.js');
+  const ac = new AudioContext(), out = [];
+  for (const f of new Set(Object.values(S.MUSIC))) {
+    const r = await fetch(S.AUDIO_BASE + 'music/' + f + '.mp3');
+    if (!r.ok) { out.push([f, 'missing', 0, 0]); continue; }
+    const b = await ac.decodeAudioData(await r.arrayBuffer());
+    out.push([f, 'ok', b.duration, S.MUSIC_LEN[f] || 0]);
+  }
+  const st = await fetch(S.AUDIO_BASE + 'sfx/' + S.SFX.sting.f[0] + '.mp3');
+  return { tracks: out, sting: st.ok, resume: S.MUSIC_RESUME, keys: Object.keys(S.MUSIC) };
+}"""
+SWITCH_JS = """async () => {
+  const A = await import('/js/audio.js');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  A.unlock(); await wait(1500);
+  for (const t of ['title', 'lobby', 'board', 'backroom', 'board', 'frenzy', 'results', null, 'board']) { A.music(t); await wait(700); }
+  A.play('sting'); await wait(600); A.cycleSound(); A.cycleSound(); A.cycleSound();
+  return A.ready();
+}"""
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+        page = await b.new_page(); errs = []
+        page.on('pageerror', lambda e: errs.append(str(e))); page.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+        await page.goto(BASE + '/tv/?local=1'); await page.wait_for_timeout(800)
+        got = await page.evaluate(LENGTHS_JS)
+        for f, state, dur, want in got['tracks']:
+            check(f'{f} loads', state == 'ok')
+            if state == 'ok': check(f'{f} length matches MUSIC_LEN', bool(want) and abs(dur - want) < 0.05, f'decoded {dur:.5f} s, listed {want}')
+            if f.startswith('boardom_'): check(f'{f} loops over the whole file', abs(dur - want) < 0.003, f'{(dur - want) * 1000:.2f} ms apart')
+        check('the winner sting file is there', got['sting'])
+        check('every track that resumes is a real track', all(k in got['keys'] for k in got['resume']))
+        check('switching tracks and playing the sting works', await page.evaluate(SWITCH_JS) is True)
+        check('no errors in the page', not errs, '; '.join(errs[:3]))
+        await b.close()
+    print(f'{sum(results)} of {len(results)} passed'); sys.exit(0 if all(results) else 1)
+asyncio.run(main())

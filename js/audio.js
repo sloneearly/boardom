@@ -1,11 +1,12 @@
-// BOARDOM TV sound. Every sound is a real recording from Kenney's free CC0 packs (see js/sounds.js
-// for which file plays when, and assets/audio/CREDITS.md for where they come from).
+// BOARDOM TV sound. Every sound effect and most of the music is a real recording from Kenney's free CC0 packs.
+// The theme, the board music, the Back Room, the last turns and the winner sting are BOARDOM's own (dev/music/).
+// See js/sounds.js for which file plays when, and assets/audio/CREDITS.md for where they come from.
 //   play(name)        one-shot effects
 //   blip(who, ch)     talking noises: a short sample per letter, a different voice per character
 //   music(track)      looping background music with a short crossfade
 //   crowd(kind)       clap, cheer, aww, gasp, laugh
-import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, OWN } from './sounds.js?v=12091540';
-import { RECORDINGS } from './slone.js?v=12091540';
+import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12091604';
+import { RECORDINGS } from './slone.js?v=12091604';
 
 let AC = null, master = null, bus = {};
 const buf = {};            // file name -> decoded sound
@@ -53,7 +54,7 @@ const MUSIC_VOL = 0.38;
 let soundMode = 0;
 export function cycleSound() {
   soundMode = (soundMode + 1) % 3;
-  if (master) { master.gain.value = soundMode === 2 ? 0 : 0.9; bus.music.gain.value = soundMode === 0 ? MUSIC_VOL : 0; }
+  if (master) { master.gain.value = soundMode === 2 ? 0 : 0.9; bus.music.gain.cancelScheduledValues(AC.currentTime); bus.music.gain.value = soundMode === 0 ? MUSIC_VOL : 0; }
   return ['SOUND ON', 'MUSIC OFF', 'SOUND OFF'][soundMode];
 }
 
@@ -81,8 +82,15 @@ export function play(name, o = {}) {
   if (OWN.add[name]) fireBuf(ownBuf(OWN.add[name]), { vol: 1, delay: (o.delay || 0) + 0.25, to: 'voice' });
   let rate = d.r ? d.r[0] + Math.random() * (d.r[1] - d.r[0]) : 1;
   if (name === 'coin') { const n = AC.currentTime; coinStep = n - coinAt < 0.6 ? Math.min(7, coinStep + 1) : 0; coinAt = n; rate = 1 + coinStep * 0.06; } // quick coins climb in pitch
-  fire(pickOf(d.f), { vol: (d.v == null ? 1 : d.v) * (o.vol == null ? 1 : o.vol), rate: rate * (o.rate || 1), delay: o.delay, to: o.to });
+  const file = pickOf(d.f);
+  fire(file, { vol: (d.v == null ? 1 : d.v) * (o.vol == null ? 1 : o.vol), rate: rate * (o.rate || 1), delay: o.delay, to: o.to });
+  if (d.duck && buf['sfx/' + file]) duckMusic(d.duck, o.delay || 0);
   for (const [other, delay] of d.also || []) play(other, { delay: (o.delay || 0) + delay, to: o.to });
+}
+// A sting that owns its moment: the music steps aside for it and comes back when it has rung out.
+function duckMusic(sec, delay) {
+  const g = bus.music.gain, t = AC.currentTime + delay, back = soundMode === 0 ? MUSIC_VOL : 0;
+  g.cancelScheduledValues(t); g.setTargetAtTime(0.0001, t, 0.04); g.setTargetAtTime(back, t + sec, 0.3);
 }
 SFX.drum = { f: SFX.roll.f };
 function drumRoll() { // a roll that speeds up, then a bell
@@ -151,19 +159,24 @@ function loopPoints(b, file) {
   while (z > a && Math.abs(ch[z]) < 0.004) z--;
   return [a / b.sampleRate, (z + 1) / b.sampleRate];
 }
+const leftAt = {}; // for the tracks in MUSIC_RESUME: how far into the loop each was when it last stopped
 async function startMusic(name) {
   const theme = OWN.music[name] && ownFiles(OWN.music[name])[0]; // Slone's own theme, if there is one for this spot
+  // The same file under another name (the title and the lobby share the theme): let it play on.
+  if (!theme && cur && cur.file && cur.file === MUSIC[name]) { cur.name = name; return; }
   const b = (theme && await loadOwn(theme)) || await musicBuffer(MUSIC[name]);
   if (!b || wantTrack !== name || (cur && cur.name === name)) return;
   stopMusic();
   const s = AC.createBufferSource(), g = AC.createGain(), [a, z] = loopPoints(b, theme ? null : MUSIC[name]);
+  const off = MUSIC_RESUME.includes(name) && leftAt[name] ? leftAt[name] % (z - a) : 0;
   s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = z;
   g.gain.setValueAtTime(0.0001, AC.currentTime); g.gain.linearRampToValueAtTime(1, AC.currentTime + 0.5);
-  s.connect(g).connect(bus.music); s.start(0, a);
-  cur = { name, s, g };
+  s.connect(g).connect(bus.music); s.start(0, a + off);
+  cur = { name, s, g, file: theme ? null : MUSIC[name], t0: AC.currentTime, off, len: z - a };
 }
 function stopMusic() {
   if (!cur) return;
+  if (MUSIC_RESUME.includes(cur.name)) leftAt[cur.name] = (cur.off + AC.currentTime - cur.t0) % cur.len;
   const { s, g } = cur; cur = null;
   g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.12); s.stop(AC.currentTime + 0.6);
 }

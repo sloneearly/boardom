@@ -4,9 +4,9 @@
 //   PROP TANKS                  toy tanks in a crate maze. Shots bounce off two walls
 //   NIGHT OF THE LIVING EXTRAS  zombie extras in waves. Go down and stay down, and you join them
 //   BALLOON BRAWL               three balloons each. Land on a rival's balloons to pop them
-import { tick, sleep, sfx, say, onInput, shuffle } from './game.js?v=12091540';
-import { pads, tell, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12091540';
-import { FIELD, dist, aim, input } from './biggames2.js?v=12091540';
+import { tick, sleep, sfx, say, onInput, shuffle } from './game.js?v=12091604';
+import { pads, tell, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12091604';
+import { FIELD, dist, aim, input } from './biggames2.js?v=12091604';
 
 const { W, H } = FIELD;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;

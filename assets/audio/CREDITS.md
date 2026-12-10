@@ -1,6 +1,22 @@
 # Audio credits
 
-Every sound effect, voice line and music loop in BOARDOM comes from **Kenney** (https://kenney.nl), released under
+## BOARDOM's own music
+
+| File | Plays | Made how |
+| --- | --- | --- |
+| `music/boardom_theme.mp3` | the opening, the main menu, the lobby | D Mixolydian, 132 BPM, 32 bars. The middle eight lifts to F and comes home |
+| `music/boardom_board.mp3` | the board | D Dorian, 108 BPM, swung, 32 bars. The same tune traded between a chip lead and a marimba |
+| `music/boardom_backroom.mp3` | Security's lie detector | D minor in 12/8 on a muted trumpet, then slowed to 87% in Audacity so it sits between keys |
+| `music/boardom_final.mp3` | the last turns | D minor at 140 BPM. The first cell of the tune climbing over a ticking pulse |
+| `sfx/boardom_sting.mp3` | minigame winners | the first phrase of the tune in D major, about four seconds |
+
+Written by an AI (Claude) at Slone's direction in December 2026, one note at a time in Bosca Ceoil Blue 3.1.2 on his
+desktop. Every sound is that program's built-in synth. No samples, no recordings of anybody else's music, nothing from
+a music generator. The song files (`.ceol`), how each tune was built and what it was checked against are in `dev/music/`.
+
+## Everything else
+
+Every other sound effect, voice line and music loop in BOARDOM comes from **Kenney** (https://kenney.nl), released under
 **Creative Commons Zero (CC0 1.0)**: public domain, free for any use, no credit required. Credit given anyway. Thanks, Kenney.
 
 | Pack | Used for |
@@ -14,7 +30,7 @@ Every sound effect, voice line and music loop in BOARDOM comes from **Kenney** (
 | RPG Audio | coins, the curtain |
 | Sci-fi Sounds | explosions, the Blob Ops blaster |
 | Music Jingles | short stings (your turn, minigame, winner) |
-| Music Loops | all background music |
+| Music Loops | the minigame music, the results and the end screen |
 | Voiceover Pack, Voiceover Pack: Fighter | "3, 2, 1, go", "time", "winner" and friends |
 
 The license text that ships with each pack is in `licenses/`. Which file plays for which game event is listed in `js/sounds.js`.

@@ -59,6 +59,8 @@ export const SFX = {
   whistle: { f: ['vof_time'], v: 1, also: [['bell2', 0]] },
   bell2: { f: ['impactbell_heavy_001'], v: 0.55 },
   fanfare: { f: ['jingles-steel_13'], v: 0.9, also: [['say_winner', 0.4]] },
+  // BOARDOM's own winner sting (the first phrase of the theme, in major). duck = seconds the music steps aside for it.
+  sting: { f: ['boardom_sting'], v: 0.9, duck: 3.9, also: [['say_winner', 0.4]] },
   win: { f: ['jingles-retro_16'], v: 0.9, also: [['jhit', 0], ['say_congrats', 0.6]] },
   jhit: { f: ['jingles-hit_02'], v: 0.7 },
   say_hurry: { f: ['vo_hurry_up'], v: 1 }, say_winner: { f: ['vof_winner'], v: 1 }, say_congrats: { f: ['vo_congratulations'], v: 1 },
@@ -97,8 +99,14 @@ export const VOICES = {
 export const PLAYER_VOICES = ['pluck_001', 'drop_003', 'select_005', 'pepsound1'];
 
 export const MUSIC = {
-  title: 'swinging_pants', // the opening and the main menu
-  lobby: 'wacky_waiting', board: 'mishief_stroll', frenzy: 'mission_plausible', results: 'cheerful_annoyance', end: 'night_at_the_beach',
+  // BOARDOM's own music (assets/audio/music/boardom_*.mp3, sources and notes in dev/music/). One motif in four costumes.
+  // The stock tracks they replaced are still in the folder: put the old name back to switch.
+  title: 'boardom_theme', // the opening and the main menu (was swinging_pants)
+  lobby: 'boardom_theme', // was wacky_waiting. Same file as the title, so it carries on without a restart
+  board: 'boardom_board', // was mishief_stroll
+  frenzy: 'boardom_final', // the last turns (was mission_plausible)
+  backroom: 'boardom_backroom', // Security's lie detector
+  results: 'cheerful_annoyance', end: 'night_at_the_beach',
   mgA: 'polka_train', mgB: 'italian_mom', mgC: 'farm_frolics', mgD: 'swinging_pants', mgE: 'drumming_sticks', mgF: 'retro_reggae',
   drive: 'time_driving', ops: 'alpha_dance',
   // added in the maintenance pass, all from the same Kenney Music Loops pack
@@ -110,7 +118,10 @@ export const MUSIC_LEN = {
   alpha_dance: 14.78143, cheerful_annoyance: 12, drumming_sticks: 14.75, farm_frolics: 10.67, italian_mom: 29.54, mishief_stroll: 31.84, mission_plausible: 10.5,
   night_at_the_beach: 10.75, polka_train: 16.03, retro_reggae: 7.97396, swinging_pants: 24.21, time_driving: 8.04, wacky_waiting: 12,
   retro_mystic: 47.98438, retro_comedy: 5.97621, retro_beat: 15.35, infinite_descent: 12, space_cadet: 24.16, german_virtue: 8, flowing_rocks: 30.75,
+  boardom_theme: 58.18181, boardom_board: 70.81483, boardom_backroom: 71.96399, boardom_final: 54.85714,
 };
+// These pick up where they left off when they come back, so the first bars are not the most-heard music in the game.
+export const MUSIC_RESUME = ['board'];
 
 // The few sounds a phone plays (kept small so they load fast on mobile data).
 export const PHONE = {
