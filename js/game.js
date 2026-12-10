@@ -5,12 +5,13 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12091655';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12091655';
-import * as B from './board.js?v=12091655';
-import { MINIGAMES } from './minigames.js?v=12091655';
-import { blocked } from './words.js?v=12091655';
-import { HOSTO } from './slone.js?v=12091655';
+import * as C from './content.js?v=12092250';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12092250';
+import * as B from './board.js?v=12092250';
+import { MINIGAMES } from './minigames.js?v=12092250';
+import { blocked } from './words.js?v=12092250';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12092250';
+import { HOSTO } from './slone.js?v=12092250';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -51,6 +52,8 @@ const G = {
   phase: 'lobby', // lobby | free | resume | intro | roll | board | mg_intro | mg | mg_results | awards | end
   mode: 'show',   // what the lobby leads to: 'show' (the board game) or 'free' (minigame free play). Picked on the TV's main menu
   freeSel: 0,     // free play: which minigame the list is on
+  odd: null,      // what is wrong with this show, if anything (see odd.js). Rolled in startGame
+  menuFun: 0,     // the hidden number from the last time the main menu came up
   players: [],
   turn: 0, maxTurns: 10, cur: -1,
   step: null,           // where the game loop is: {kind:'intro'|'roll'|'turn'|'mg'|'awards'|'end', turn, i}
@@ -164,7 +167,7 @@ function publicPlayer(p) {
   const plan = G.b.plan[p.id];
   return {
     id: p.id, name: p.name, char: p.char, hat: hatOf(p), coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, bot: p.bot,
-    connected: p.connected || p.bot, place: placeOf(p), ready: !!p.ready, asking: !!p.pending && !p.pending.soft, vip: isVip(p),
+    connected: p.connected || p.bot, place: placeOf(p), ready: !!p.ready, asking: !!p.pending && !p.pending.soft, vip: isVip(p), egg: !!p.egg,
     roll: plan && !plan.done ? plan.roll : null,
   };
 }
@@ -182,13 +185,14 @@ export function state() {
     cur: G.cur, dice: G.dice, junction: G.junction, wheel: G.wheel, show: G.show, b: G.b,
     say: G.sayText, sayId: G.sayId, sayAt: G.sayAt, sayWho: G.sayWho, frenzy: G.frenzy,
     mg: G.mg, awards: G.awards, tapes: G.tapes || [], characters: C.CHARACTERS, soupCost: SOUP_COST, paused: G.paused, resumeLeft: G.resumeLeft,
-    maxPlayers: MAX_PLAYERS, opts, mode: G.mode, freeSel: G.freeSel, arcade: !!arcade,
+    maxPlayers: MAX_PLAYERS, opts, mode: G.mode, freeSel: G.freeSel, arcade: !!arcade, odd: oddPublic(), voidAt: G.voidAt || 0,
   };
 }
 
 export function sfx(name) { H.onEvent({ kind: 'sfx', name }); }
 function pop(p, text, color) { H.onEvent({ kind: 'pop', pid: p.id, text, color }); }
 export function say(text, who) {
+  if (G.odd && G.odd.last && text && (who || 'hosto') === 'hosto') text = fading(text);
   G.sayText = text; G.sayWho = who || 'hosto'; G.sayId++; G.sayAt = gnow();
   sayNeed = text ? gnow() + Math.min(6500, 650 + text.length * 62) * SPEED : 0;
   touch();
@@ -286,8 +290,8 @@ function snapshot() {
   return JSON.stringify({
     v: 3, t: Date.now(), code: G.code, pin: G.pin,
     phase: lobbyish() ? 'lobby' : 'game', mode: G.mode,
-    players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, hat: p.hat || null, coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, dirty: p.dirty || 0, bot: p.bot, stats: p.stats })),
-    turn: G.turn, maxTurns: G.maxTurns, step: G.step, b: G.b, frenzy: G.frenzy, bag: G.bag, forcedMg: G.forcedMg,
+    players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, hat: p.hat || null, coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, dirty: p.dirty || 0, bot: p.bot, stats: p.stats, egg: !!p.egg })),
+    turn: G.turn, maxTurns: G.maxTurns, step: G.step, b: G.b, frenzy: G.frenzy, bag: G.bag, forcedMg: G.forcedMg, odd: G.odd,
   });
 }
 function persist(s) { try { localStorage.setItem(SAVE_KEY, s); } catch (e) {} }
@@ -325,6 +329,7 @@ function applySnapshot(s) {
     return makePlayer(sp.name, { ...data, dcAt: Date.now() });
   });
   G.turn = s.turn; G.maxTurns = s.maxTurns; G.step = s.step; G.frenzy = s.frenzy; G.bag = s.bag || []; G.forcedMg = s.forcedMg || null;
+  G.odd = s.odd ? { ...s.odd, gone: null } : null;
   G.b = { ...freshBoard(), ...JSON.parse(JSON.stringify(s.b || {})) };
   G.b.deals = { ...freshDeals(), ...(G.b.deals || {}) };
   for (const o of G.b.deals.offers) { const f = G.players.find((p) => p.id === o.from); if (f) f.coins += o.amount; } // offers in flight are refunded: their timers died with the old run
@@ -477,6 +482,8 @@ function handlePhone(p, m) {
   if (m.type === 'deal') { try { handleDeal(p, m); } catch (e) { console.error('deal failed', e); } return; }
   if (m.type === 'input') { if (p.pending && m.token === p.pending.token) p.pending.fin(m.value); return; }
   if (m.type === 'tap' || m.type === 'score' || m.type === 'stick' || m.type === 'pad' || m.type === 'ops' || m.type === 'joy') { if (G.mgInput) G.mgInput(p, m); return; }
+  if (m.type === 'stay') { if (G.odd && G.odd.gone === p.id && stayMore) stayMore(); return; }
+  if (G.phase === 'void' && isVip(p) && m.type === 'void') { leaveVoid(); return; }
   if (G.phase === 'free' && isVip(p) && m.type === 'free') { freeCmd(m.act, m.i); return; }
   if (lobbyish()) {
     if (m.type === 'pickchar') {
@@ -537,6 +544,7 @@ export function key(k) {
   if (G.phase === 'resume') { if (k === 'enter') { G.resumeLeft = 0; resumeGame(); } if (k === 'n') { localStorage.removeItem(SAVE_KEY); newRoom(); openRoom(); } return; }
   if ((k === 'space' || k === 'p') && !lobbyish()) setPaused(!G.paused);
   if (G.phase === 'lobby') { if (k === 'enter') { if (G.mode === 'free') enterFree(); else startGame(10); } if (k === 'b') addBot(); if (k === 'x') removeBot(); }
+  else if (G.phase === 'void') { if (k === 'escape') leaveVoid(); }
   else if (G.phase === 'free') { if (k === 'up' || k === 'down' || k === 'left' || k === 'right') freeCmd(k); if (k === 'enter') freeCmd('play'); if (k === 'escape') freeCmd('back'); if (k === 'b') addBot(); if (k === 'x') removeBot(); }
   if (G.phase === 'end' && k === 'r') backToLobby();
 }
@@ -563,6 +571,7 @@ function startGame(turns) {
   G.b.tax = ghostSpot(); // the Tax Ghost is on the floor from the first turn
   for (const p of G.players) if (!p.hat) p.hat = (charOf(p) || {}).hat || 'none';
   G.bag = []; G.turn = 0; G.frenzy = false; G.history = []; G.awards = [];
+  G.odd = rollShow();
   G.step = { kind: 'intro' };
   G.phase = 'intro';
   for (const p of G.players) setView(p, bigView('SHOWTIME', 'Eyes on the TV'));
@@ -589,7 +598,7 @@ async function runLoop() {
       G.cur = -1; G.dice = null; G.junction = null; G.wheel = null; G.show = null;
       if (st.kind === 'intro') {
         G.phase = 'intro';
-        fx('curtain', { close: false }); fx('banner', { text: 'BOARDOM', sub: `${G.maxTurns} TURNS`, bg: '#8a5bd1', hold: 1.6, sfx: 'round' });
+        fx('curtain', { close: false }); fx('banner', { text: 'BOARDOM', sub: G.odd && G.odd.last ? 'THE LAST SHOW' : `${G.maxTurns} TURNS`, bg: G.odd && G.odd.last ? '#3a3440' : '#8a5bd1', hold: 1.6, sfx: 'round' });
         await sleep(2400, true);
         for (const line of C.INTRO_LINES) { say(fmt(line, { cost: SOUP_COST, bonus: bonusCount() })); await sleep(1800); }
         if (HOSTO.intro && HOSTO.intro.length) { say(vary(HOSTO.intro)); await sleep(1800); }
@@ -602,6 +611,7 @@ async function runLoop() {
         const p = byId(G.b.order[st.i]);
         if (st.i === 0) startBets();
         await runTips();
+        await oddTurn(st, p);
         if (p) { G.cur = G.players.indexOf(p); touch(); await playerTurn(p); offerBet(p); } // anyone whose turn swallowed the bet question gets it again
       } else if (st.kind === 'mg') {
         G.turn = st.turn; G.phase = 'board';
@@ -768,7 +778,7 @@ async function playerTurn(p) {
   await sleep(p.bot ? 1150 : 1900, true); // long enough for the banner to clear before the dice drop
   let plan = G.b.plan[p.id];
   if (!plan || !plan.roll) plan = await rollFor(p);
-  G.dice = plan.roll; touch();
+  G.dice = plan.roll; G.lastRoll = plan.roll; touch();
   await move(p, plan.roll);
   plan.done = true; G.dice = null;
   if (!p.pending) setView(p, waitView('Your turn is over.'));
@@ -873,6 +883,7 @@ function newSoupSpot(avoid) {
   return pick(far.length ? far : free.length ? free : B.SOUP_SPOTS);
 }
 async function soupStop(p, id) {
+  if (isVip(p) && G.odd && p.coins >= SOUP_COST) G.odd.could = true; // step two of the route watches the VIP here
   if (p.coins < SOUP_COST) { say(fmt(vary(C.NO_SOUP_MONEY), { name: p.name, need: SOUP_COST - p.coins })); sfx('sad'); await sleep(1700); return; }
   const canTwo = p.coins >= SOUP_COST * 2;
   say(fmt(vary(C.SOUP_LINES), { cost: SOUP_COST, name: p.name }));
@@ -883,6 +894,7 @@ async function soupStop(p, id) {
   if (v === '1' || v === '2') {
     const k = v === '2' && canTwo ? 2 : 1;
     addCoins(p, -SOUP_COST * k); p.soups += k; sfx('soup'); pop(p, `+${k} SOUP`, '#ffe08a');
+    if (isVip(p)) vipBoughtSoup();
     say(k === 2 ? `TWO Golden Soups for ${p.name}! That makes ${p.soups}.` : fmt(vary(p.soups > 1 ? C.SOUP_GET_MORE : C.SOUP_GET), { name: p.name, soups: p.soups })); await sleep(2300);
     // The soup moves to another spot, and the Tax Ghost takes the place where it was.
     G.b.soups = G.b.soups.filter((s) => s !== id);
@@ -925,6 +937,7 @@ async function lightSwitch(p) {
 }
 
 async function landOn(p) {
+  if (zeroHere(p)) return spaceZero(p);
   const node = B.NODES[p.pos], t = node.type;
   fx('land', { pid: p.id, type: t, label: (B.TYPES[t] || {}).name || '' }); sfx('land');
   await sleep(p.bot ? 550 : 900, true);
@@ -1270,6 +1283,7 @@ function handleDeal(p, m) {
     if (!target || target === p || target === to) return no();
     if (D.jobs.some((j) => j.hit === to.id)) return no(`${to.name} already has a job.`);
     slip(p, null, amt); makeOffer({ kind: 'hit', from: p.id, to: to.id, target: target.id, amount: amt });
+    if (isVip(p) && G.odd && !G.odd.hits.includes(target.id)) G.odd.hits.push(target.id); // step three watches who the VIP wants hit
     return toast(p, `Offer sent to ${to.name}.`, true);
   }
   if (m.kind === 'side') {
@@ -1581,6 +1595,7 @@ const ORD = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth', 6: '
 function showTapes(ranked) {
   const nm = (id) => (byId(id) || {}).name, log = (G.b.deals && G.b.deals.log) || [], w = ranked[0];
   const out = [`${w.name} won with ${w.soups} Golden Soup${w.soups === 1 ? '' : 's'} and ${w.coins} coins.`];
+  for (const p of G.players) if (p.egg) out.push(`${p.name} carried an egg the whole show.`);
   const most = (k, min) => { const p = G.players.slice().sort((a, b) => (b.stats[k] || 0) - (a.stats[k] || 0))[0]; return p && (p.stats[k] || 0) >= min ? p : null; };
   // the Back Room first: it was private until now
   const bribes = {}; for (const e of log.filter((x) => x.k === 'bribe')) { const key = e.a + '>' + e.b; bribes[key] = (bribes[key] || 0) + e.n; }
@@ -1605,6 +1620,7 @@ function showEnd() {
   G.phase = 'end'; G.cur = -1; G.mg = null;
   const ranked = G.players.slice().sort((a, b) => placeOf(a) - placeOf(b));
   G.tapes = showTapes(ranked);
+  oddShowEnd();
   const w = ranked[0], was = (G.b.half || {})[w.id], n = G.players.length;
   const how = was && was > 1 && n > 2 ? ` ${w.name} was in ${ORD[was] || was + 'th'} place at half time.` : '';
   say(own(HOSTO.podium, null) ? fmt(vary(HOSTO.podium), { win: w.name }) : `${w.name} WINS BOARDOM!${how}`);
@@ -1626,6 +1642,122 @@ function backToLobby() {
   persist(snapshot());
 }
 
+// ---------------------------------------------------------------- things that should not be here
+// See odd.js for the list. The hidden number is rolled here, and the route's steps are checked here.
+// The test bench only: set the last roll, to reach Space Zero without waiting for luck.
+if (LOCAL) window.__oddTest = { roll: (n) => { G.lastRoll = n; }, odd: () => G.odd };
+export function rollMenu() { G.menuFun = roll('menu'); touch(); }
+function rollShow() {
+  for (const p of G.players) p.egg = false;
+  const fun = roll('show'), o = { fun, could: false, bought: false, hits: [], gone: null, zero: false, last: false };
+  if (ODD.route === 3 || ODD.route === 'last') { o.last = true; ODD.route = 'last'; saveOdd(); }
+  // the egg from behind the tree goes with someone tonight. It is not an item: it changes nothing for them
+  if (ODD.egg === 'held') {
+    const people = G.players.filter((p) => !p.bot), p = pick(people.length ? people : G.players);
+    if (p) { p.egg = true; ODD.egg = 'carried'; saveOdd(); }
+  }
+  if (o.last) return o; // the last show is strange enough
+  const span = Math.max(1, G.maxTurns - 2), mid = () => 2 + Math.floor(Math.random() * span); // turn 2 to the second last
+  const here = new Set(G.players.map((p) => p.name)), crew = C.BOT_NAMES.filter((n) => !here.has(n));
+  if (showHas(fun, 'ninth')) {
+    const seen = (ODD.names || []).filter((n) => !here.has(n)); // someone who has played on this TV, who is not here tonight
+    const spaces = Object.keys(B.NODES).filter((id) => B.NODES[id].type === 'B');
+    const a = mid(); let b = mid(); if (b === a) b = a < G.maxTurns - 1 ? a + 1 : a - 1;
+    o.ninth = { name: seen.length ? pick(seen) : pick(crew), turns: [Math.min(a, b), Math.max(a, b)], space: pick(spaces), shown: false, did: [] };
+  }
+  if (showHas(fun, 'wrong')) o.wrong = { turn: mid(), name: pick(crew) };
+  if (showHas(fun, 'phone')) o.phone = { turn: mid() };
+  return o;
+}
+function oddPublic() {
+  const o = G.odd, menu = { flicker: menuHas(G.menuFun, 'flicker') };
+  if (!o) return menu;
+  return {
+    ...menu, last: !!o.last, gone: o.gone, zero: !!o.zero, zeroAt: ZERO_SPACE,
+    ninthSpace: o.ninth && o.ninth.shown ? o.ninth.space : null,
+    ninthRow: o.ninth && G.turn === o.ninth.turns[1] && G.phase === 'board' ? o.ninth.name : null,
+  };
+}
+// The last show: Hosto's lines lose words as the turns go, until he says nothing.
+function fading(text) {
+  const k = Math.max(0, 1 - G.turn / Math.max(1, G.maxTurns * 0.8)), w = text.split(' '), n = Math.ceil(w.length * k);
+  return n <= 0 ? '' : n < w.length ? w.slice(0, n).join(' ') + '...' : text;
+}
+// Before a turn: a turn for someone who is not here, a call for someone nobody knows, or one phone that sees the couch.
+async function oddTurn(st, p) {
+  const o = G.odd; if (!o || o.last) return;
+  const ns = o.ninth;
+  if (ns && st.i === 0 && ns.turns.includes(st.turn) && !ns.did.includes(st.turn)) {
+    ns.did.push(st.turn); ns.shown = true;
+    say(''); fx('turn', { ghost: true, name: ns.name }); touch();
+    await sleep(2600);
+  }
+  const w = o.wrong;
+  if (w && st.i === 0 && st.turn === w.turn && !w.did) {
+    w.did = true;
+    say(`${w.name}, you're up.`); await sleep(2200);
+    say(''); await sleep(3400); // nobody comes
+  }
+  const ph = o.phone;
+  if (ph && p && st.turn === ph.turn && st.i > 0 && !ph.did) {
+    const who = shuffle(G.players.filter((q) => !q.bot && q !== p && q.connected && (!q.pending || q.pending.soft)))[0]; // a waiting phone, or one with only a bet on it
+    if (who) {
+      ph.did = true;
+      const before = who.view;
+      setView(who, { screen: 'couch' });
+      setTimeout(() => { if (who.view && who.view.screen === 'couch') setView(who, before && before.screen !== 'couch' ? before : waitView()); }, 4500);
+    }
+  }
+}
+// SPACE ZERO: the last turn, a roll of exactly 3, ending on the space straight across from Start.
+const ZERO_SPACE = 'r16';
+let stayMore = null;
+const zeroHere = (p) => !p.bot && !!G.odd && !G.odd.zero && !G.odd.last && G.turn === G.maxTurns && G.lastRoll === 3 && p.pos === ZERO_SPACE;
+async function spaceZero(p) {
+  const o = G.odd; o.zero = true;
+  say(''); fx('zero', { pid: p.id }); touch();
+  await sleep(1500);
+  o.gone = p.id; touch();
+  let left = 30, total = 30;
+  stayMore = () => { if (total < 60) { left += 10; total += 10; } }; // STAY keeps them down there a little longer
+  setView(p, { screen: 'stay' });
+  while (left > 0 && G.odd === o) { await sleep(500); left -= 0.5; }
+  stayMore = null; o.gone = null; o.zero = false;
+  p.coins = Math.max(0, p.coins - 1); // nobody mentions it
+  fx('unzero', { pid: p.id }); touch();
+  setView(p, waitView());
+  await sleep(900);
+}
+// The route (CANCELLED). Step one is on the power button (tv_front.js). Steps two and three are read at the end of a
+// show. The VIP buying a Golden Soup undoes all of it, before or after the last show.
+function vipBoughtSoup() {
+  if (!G.odd) return;
+  G.odd.bought = true;
+  if (!G.odd.last && [1, 2, 3, 'done'].includes(ODD.route)) { ODD.route = 0; saveOdd(); fx('chime', { up: true }); }
+}
+function oddShowEnd() {
+  const o = G.odd; if (!o) return;
+  const vip = G.players.find(isVip), others = vip ? G.players.filter((q) => q !== vip) : [];
+  if (o.last) ODD.route = 'done';
+  else if (vip && !vip.bot) {
+    let moved = false;
+    if (ODD.route === 1 && o.could && !o.bought) { ODD.route = 2; moved = true; }
+    if (ODD.route === 2 && others.length >= 2 && others.every((q) => o.hits.includes(q.id))) { ODD.route = 3; moved = true; }
+    if (moved) fx('chime', { down: true });
+  }
+  if (ODD.egg === 'carried') ODD.egg = 'gone';
+  ODD.names = [...new Set([...G.players.filter((q) => !q.bot).map((q) => q.name), ...(ODD.names || [])])].slice(0, 16);
+  saveOdd();
+}
+// Free play's unnamed game. No rules, no end. The VIP's phone or ESC on the TV leaves.
+const VOID_GAME = { id: 'void', name: '', color: '#2a2a2a', min: 1, max: 8, desc: [] };
+function enterVoid() {
+  G.phase = 'void'; G.voidAt = Date.now();
+  for (const p of G.players) setView(p, { screen: 'void', vip: isVip(p) });
+  touch();
+}
+function leaveVoid() { if (G.phase !== 'void') return; G.phase = 'free'; G.voidAt = 0; refreshLobbyViews(); touch(); }
+
 // ---------------------------------------------------------------- free play
 // Minigame free play, from the TV's main menu. The VIP's phone is a remote for the list on the TV (so is the TV's
 // keyboard). Any game plays with whoever is in the room, and stand-in bots make up a game's minimum. Nothing is at
@@ -1636,7 +1768,8 @@ const SIZE_ORDER = { big: 0, mid: 1, small: 2 };
 // What the list shows: every game that is switched on, the big ones first.
 export function freeList() {
   return MINIGAMES.filter((m) => !opts.off.includes(m.id)).map((m, i) => [m, i])
-    .sort((a, b) => SIZE_ORDER[sizeOf(a[0])] - SIZE_ORDER[sizeOf(b[0])] || a[1] - b[1]).map(([m]) => m);
+    .sort((a, b) => SIZE_ORDER[sizeOf(a[0])] - SIZE_ORDER[sizeOf(b[0])] || a[1] - b[1]).map(([m]) => m)
+    .concat(menuHas(G.menuFun, 'blank') ? [VOID_GAME] : []);
 }
 function freeRemote() {
   const list = freeList(), m = list[Math.min(G.freeSel, list.length - 1)];
@@ -1659,6 +1792,7 @@ function freeCmd(act, i) {
   else if (act === 'back') { G.phase = 'lobby'; sfx('back'); refreshLobbyViews(); touch(); return; }
   else if (act === 'play') {
     const m = list[G.freeSel];
+    if (m === VOID_GAME) { enterVoid(); return; }
     startArcade({ id: m.id, bots: Math.max(0, (m.min || 1) - G.players.length) });
     return;
   }

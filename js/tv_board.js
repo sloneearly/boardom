@@ -1,11 +1,11 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12091655';
-import { ITEMS } from './content.js?v=12091655';
-import { gnow, SPEED } from './game.js?v=12091655';
-import { play } from './audio.js?v=12091655';
-import { burst } from './fx.js?v=12091655';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12091655';
+import * as B from './board.js?v=12092250';
+import { ITEMS } from './content.js?v=12092250';
+import { gnow, SPEED } from './game.js?v=12092250';
+import { play } from './audio.js?v=12092250';
+import { burst } from './fx.js?v=12092250';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12092250';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -26,6 +26,9 @@ export function cannonFx(pid) { loads[pid] = 0; }
 const LOAD_IN = 0.6;
 export function hopToken(pid) { hops[pid] = 0; }
 export function squashToken(pid) { squashes[pid] = 0; }
+// Space Zero: the blob sinks into the floor. sinks[pid] runs 0 to 1, then the token is gone until the game puts it back
+const sinks = {};
+export function sinkToken(pid) { sinks[pid] = 0; }
 function stepAnim(dt) {
   for (const p of S.players) {
     let a = anim[p.id];
@@ -44,6 +47,7 @@ function stepAnim(dt) {
     if (hops[p.id] != null) { hops[p.id] += dt; if (hops[p.id] > 0.7) delete hops[p.id]; }
     if (squashes[p.id] != null) { squashes[p.id] += dt; if (squashes[p.id] > 0.6) delete squashes[p.id]; }
     if (a.pop < 1) a.pop = Math.min(1, a.pop + dt * 3);
+    if (sinks[p.id] != null) { sinks[p.id] += dt / 1.3; if (sinks[p.id] > 1 && !(S.odd && S.odd.zero)) delete sinks[p.id]; }
   }
 }
 const moving = (p) => anim[p.id] && anim[p.id].k < 1;
@@ -433,10 +437,13 @@ function token(p, w, isCur) {
   const z = cam.z, a = anim[p.id], [x, y] = P(w[0], w[1], w[2]);
   const ld = loads[p.id];
   if (ld != null && ld >= LOAD_IN) return; // inside the cannon
+  if (S.odd && S.odd.gone === p.id) return; // under the floor
+  const sink = sinks[p.id] != null ? Math.min(1, sinks[p.id]) : 0;
+  if (sink >= 1) return;
   if (w[2] > 4) { const [gx, gy] = P(w[0], w[1], 0); ctx.fillStyle = 'rgba(20,8,30,.25)'; ctx.beginPath(); ctx.ellipse(gx, gy, 14 * z, 6 * z, 0, 0, 7); ctx.fill(); }
   if (isCur && !flying(p)) { ctx.fillStyle = 'rgba(255,240,150,.55)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 30 * z, 13 * z, 0, 0, 7); ctx.fill(); }
   const sq = squashes[p.id], sk = sq == null ? 0 : 0.3 * Math.exp(-sq * 9) * Math.cos(sq * 22);
-  const size = (isCur ? 46 : 36) * z * (a ? 0.4 + 0.6 * a.pop : 1) * (ld != null ? 1 - 0.45 * ld / LOAD_IN : 1);
+  const size = (isCur ? 46 : 36) * z * (a ? 0.4 + 0.6 * a.pop : 1) * (ld != null ? 1 - 0.45 * ld / LOAD_IN : 1) * (1 - sink);
   ctx.save(); ctx.translate(x, y + 5 * z);
   if (a && a.kind === 'fly' && a.k < 1) { ctx.translate(0, -size * 0.5); ctx.rotate(a.k * 14); ctx.translate(0, size * 0.5); }
   ctx.scale(1 + sk, 1 - sk);
@@ -457,6 +464,9 @@ export function drawBoard(dt) {
     if (S.b.gate) items.push({ y: B.NODES[B.GATE_AT[S.b.gate]].y + 1, fn: barricade });
     if (S.b.tax && gh.id) (gh.z > 10 ? up : items).push({ y: gh.y + 0.5, x: gh.x, fn: ghost });
     for (const id of S.b.soups) { const n = B.NODES[id], fn = () => { const [x, y] = PN(id), z = cam.z; drawSoup(x, y - 44 * z, 34 * z); wobRect(x + 12 * z, y - 76 * z, 34 * z, 19 * z, 97, 1); fillStroke('#d9463b', 2.5 * z); txt(String(S.soupCost), x + 29 * z, y - 66 * z, 13 * z, '#fff', 'center'); }; (n.z > 0 ? up : items).push({ y: n.y - 1, x: n.x - 1, fn }); }
+    // Space Zero's hole, while someone is down there. The Ninth Seat's gray blob, once it has had a turn
+    if (S.odd && S.odd.zero) { const id = S.odd.zeroAt; items.push({ y: B.NODES[id].y - 2, fn: () => { const [x, y] = PN(id), z = cam.z; ctx.fillStyle = '#050307'; ctx.beginPath(); ctx.ellipse(x, y + 2 * z, 24 * z, 10 * z, 0, 0, 7); ctx.fill(); } }); }
+    if (S.odd && S.odd.ninthSpace) { const id = S.odd.ninthSpace; items.push({ y: B.NODES[id].y + 0.5, fn: () => { const [x, y] = PN(id), z = cam.z; drawBlob(x + 14 * z, y + 5 * z, 34 * z, 'nobody', { alpha: 0.85 }); } }); }
     for (const p of S.players) {
       const w = tokenWorld(p), isCur = !!cur && cur.id === p.id, fn = () => token(p, w, isCur);
       const a = anim[p.id], A = a && B.NODES[a.from], Z = a && B.NODES[a.to], high = !!a && ((Z && Z.z > 0) || (a.k < 1 && A && A.z > 0));

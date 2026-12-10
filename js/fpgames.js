@@ -4,9 +4,9 @@
 //   PROPS DEPARTMENT    one seeker, everyone else is a prop
 //   CATCH THE INTERN    one runner who sees the whole maze, hunters who only get a distance meter
 // As in Blob Ops, each phone moves its own body and reports where it is. The TV is the referee and runs the bots.
-import { tick, sfx, say, setView, onInput, cast, SPEED, pick, shuffle } from './game.js?v=12091655';
-import * as OPS from './ops.js?v=12091655';
-import { sliced } from './biggames.js?v=12091655';
+import { tick, sfx, say, setView, onInput, cast, SPEED, pick, shuffle } from './game.js?v=12092250';
+import * as OPS from './ops.js?v=12092250';
+import { sliced } from './biggames.js?v=12092250';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
