@@ -9,9 +9,13 @@
 | `music/boardom_backroom.mp3` | Security's lie detector | D minor in 12/8 on a muted trumpet, then slowed to 87% in Audacity so it sits between keys |
 | `music/boardom_final.mp3` | the last turns | D minor at 140 BPM. The first cell of the tune climbing over a ticking pulse |
 | `sfx/boardom_sting.mp3` | minigame winners | the first phrase of the tune in D major, about four seconds |
+| `music/boardom_results.mp3` | the tally after a minigame, the awards | D major cha-cha at 116 BPM on a vibraphone, with one borrowed G sharp and one borrowed G minor |
+| `music/boardom_end.mp3` | the final scores | a music-box waltz in D at 100 BPM that goes home through B flat and C |
+| `sfx/boardom_turn.mp3`, `boardom_round.mp3`, `boardom_mgstart.mp3`, `boardom_soup.mp3`, `boardom_win.mp3`, `boardom_fanfare.mp3`, `boardom_event.mp3`, `boardom_frenzy.mp3`, `boardom_bad.mp3`, `boardom_sad.mp3`, `boardom_turn_phone.mp3` | the short jingles: a turn starting, a new turn banner, MINIGAME!, a Golden Soup, small wins, events, the last-turns alarm, bad news | each is one piece of the tune, one to three seconds |
 
-Written by an AI (Claude) at Slone's direction in December 2026, one note at a time in Bosca Ceoil Blue 3.1.2 on his
-desktop. Every sound is that program's built-in synth. No samples, no recordings of anybody else's music, nothing from
+Written by an AI (Claude) at Slone's direction in December 2026 and made in Bosca Ceoil Blue 3.1.2 on his desktop. The first
+five (theme, board, Back Room, last turns, sting) were clicked in one note at a time. The results and end music and the
+jingles were written out as Bosca Ceoil song files, then opened, saved and exported in Bosca Ceoil. Every sound is that program's built-in synth. No samples, no recordings of anybody else's music, nothing from
 a music generator. The song files (`.ceol`), how each tune was built and what it was checked against are in `dev/music/`.
 
 ## Everything else

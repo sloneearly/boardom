@@ -1,6 +1,6 @@
 # BOARDOM's own music
 
-Five tunes that are only BOARDOM's, made in December 2026. Slone asked for a main theme that is weird but addictive, in the spirit of Balatro, EarthBound, Undertale and Deltarune, and Nelward, with a party and casino feel, and said to make it in the music programs on his own computer. An AI (Claude) researched those soundtracks, wrote a guide from the research, then composed the tunes and entered every note by hand in Bosca Ceoil Blue 3.1.2 on his desktop. One step (the Back Room slowdown) was done in Audacity. Nothing here came from a music generator and nothing was sampled.
+Music that is only BOARDOM's, made in December 2026. The first batch was five tunes; the second batch is further down. Slone asked for a main theme that is weird but addictive, in the spirit of Balatro, EarthBound, Undertale and Deltarune, and Nelward, with a party and casino feel, and said to make it in the music programs on his own computer. An AI (Claude) researched those soundtracks, wrote a guide from the research, then composed the tunes and entered every note by hand in Bosca Ceoil Blue 3.1.2 on his desktop. One step (the Back Room slowdown) was done in Audacity. Nothing here came from a music generator and nothing was sampled.
 
 The song files in this folder open in Bosca Ceoil Blue (free, https://yurisizov.itch.io/boscaceoil-blue). Change any note and export again.
 
@@ -26,6 +26,41 @@ It uses five pitch classes inside one octave, rises then falls, and has one odd 
 | Back Room | `boardom_back_room.ceol` | D minor, 12/8, written at 92 BPM, 24 bars | Muted trumpet plays the motif at half speed over a bass that steps down by half steps (D, C sharp, C, B, then B flat and A). Vibraphone on beats 2 and 4, a slow shuffle, chorus. The last phrase stops on the leading note. Then the whole mix was slowed to 87% in Audacity, which drops it about 2.4 semitones to between keys: 71.96 s, about 80 BPM |
 | Final turns | `boardom_final_turns.ceol` | D minor with E flat, 140 BPM, straight, 32 bars, 54.86 s | Only the first cell of the motif, stepping upward over D minor and E flat, with a ticking hat on every eighth, kick on every beat, and a bass that accents in threes against the beat. Brass stabs come in after eight bars. The whole motif appears once, two bars before the loop, and a diminished run leads back to the top. Compressor |
 | Winner sting | `boardom_results_sting.ceol` | D major, 132 BPM, about 4 s | The motif's rhythm climbing through G and A to a held D with an added sixth, a bell run, and a button hit |
+
+## The second batch: results music, end music and the jingles
+
+Slone heard the first five and said it was the direction he wanted, so the rest of the placeholder music is being replaced a batch at a time. He picked the order and asked for the musical sound effects only: dice, footsteps, impacts, whooshes and voices stay Kenney's.
+
+Asked how the notes should go in, he said to use whatever gives the best result. The sound is the same either way, so this batch was written out as Bosca Ceoil song files by `build_batch2.py` (the notes are in that file as plain lists), then opened, saved and exported in Bosca Ceoil Blue on his desktop. Bosca Ceoil saved all three files back byte for byte.
+
+| Cue | File | Key and tempo | What happens |
+| --- | --- | --- | --- |
+| Results ("The Tally") | `boardom_results.ceol` | D major, 116 BPM, 16 bars, 33.10 s | The motif on a vibraphone over a cha-cha: bass on one and the and of two, electric piano off the beat. The motif's C is a C sharp here. The answer goes through E7, which brings a G sharp, and the middle eight goes G major to G minor. A whistle echoes the slide. Light reverb |
+| End of show ("Goodnight") | `boardom_end.ceol` | D major, 3/4, 100 BPM, 24 bars, 43.2 s | The motif stretched into a waltz on a music box (glockenspiel). The second phrase comes home through B flat and C. A middle section in B minor on vibraphone, then the tune again with a whistle holding long notes above it. More reverb |
+| Jingles | `boardom_jingles.ceol` | 176 BPM, one jingle every second bar | Eleven pieces of the motif, listed below |
+
+| Jingle | Plays when | Notes |
+| --- | --- | --- |
+| `turn` | a player's turn starts | D D A on bells. The motif's rhythm with the third left out, so it fits over the major theme and the minor board music |
+| `turn_phone` | the same, on the phone | D D A on the chip lead and bells |
+| `round` | TURN 3, ROUND 2, last lap | A A C A up to D on brass, ending on a bare fifth |
+| `mgstart` | the MINIGAME! banner | D D F sharp A and a jump to the high D, with a snare run and a crash |
+| `soup` | a Golden Soup | A D F sliding to F sharp on bells |
+| `win` | small minigame wins | the motif's second bar an octave up, over D, C, G, D |
+| `fanfare` | a score in a minigame | F sliding to F sharp, A, high D |
+| `event` | events, duels, items | D A C: stops on the seventh, like a question |
+| `frenzy` | the last turns begin, the Spotlight warms up | the first cell climbing by half steps, D, E flat, E, to an A chord |
+| `bad` | bad news | F sharp falling to F in parallel tritones: the slide backwards |
+| `sad` | nobody won | D C A F on a muted trumpet, and the bass drops to B flat under the last note |
+
+Things learned from measuring the exports, since the AI cannot hear them:
+
+- Bosca Ceoil's instruments do not all sound at the written pitch. Glocken 1 sounds an octave higher, Marimba an octave lower, Electric Piano 2 an octave higher and Whistle 1 two octaves higher. The first export had bells at 2,300 to 3,000 Hz and a whistle near 5,900 Hz. Every part was moved to the octave it was meant for and exported again.
+- The first version of `turn`, `round` and `event` had an F sharp in it. The board music is in D Dorian, with F natural, and a turn starts dozens of times a game. The third was taken out of those three.
+- The longer jingles dip the music to about a third of its level while they play (`duck` and `duckTo` in `js/sounds.js`), because the minigame music is still Kenney's and is in other keys.
+- The jingles were cut from one export by where each one starts, trimmed, faded and set to a peak of -1 dB. `v` in `js/sounds.js` was then set so the loudest moment of each matches the stock jingle it replaced.
+
+Not checked, same as before: how any of it sounds. The numbers say the notes, timing, levels and loop seams are right. Whether the cha-cha is charming or cheesy, and whether the waltz is sweet or thin, needs ears.
 
 ## How the files in the game were made
 

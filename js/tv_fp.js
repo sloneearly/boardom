@@ -1,9 +1,9 @@
 // How the first-person minigames (fpgames.js) look on the TV: the room from above, and a panel that says who is doing what.
 // The phones have the close-up. The TV is where the whole room sees the story.
-import * as OPS from './ops.js?v=12091604';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12091604';
-import { paintProp, TEAM_COL } from './phone_fp.js?v=12091604';
-import { SOUPMAP } from './fpgames.js?v=12091604';
+import * as OPS from './ops.js?v=12091655';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12091655';
+import { paintProp, TEAM_COL } from './phone_fp.js?v=12091655';
+import { SOUPMAP } from './fpgames.js?v=12091655';
 
 const WALLC = { 1: '#8a5bd1', 2: '#e0b070', 3: '#d9463b', 4: '#3fb0a8', 5: '#ff8f7a', 6: '#7fa2f0', 7: '#5aa84f', 9: '#f0b429' };
 const pics = {}, propPic = (k) => pics[k] || (pics[k] = (() => { const c = document.createElement('canvas'); c.width = 140; c.height = 170; paintProp(c.getContext('2d'), k); return c; })());

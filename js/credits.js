@@ -1,7 +1,7 @@
 // Who made what. One list, shown on the TV (press I) and on every phone (WHO MADE THIS).
 // Keep every line exactly true. If something changes (a new recording, a hand-drawn picture), change the line.
 // Slone's own rows come from slone.js and only show once he has filled them in.
-import { CREDITS } from './slone.js?v=12091604';
+import { CREDITS } from './slone.js?v=12091655';
 
 const mine = [
   [CREDITS.voices, 'VOICES'], [CREDITS.crowd, 'THE CROWD'], [CREDITS.theme, 'THEME'], [CREDITS.prompts, 'HOUSE PROMPTS'], [CREDITS.playtesters, 'PLAYTESTERS'],
@@ -12,7 +12,7 @@ export const CREDIT_ROWS = [
   ['CHARACTERS', "Hosto Mosto comes from Slone's own sketch. Zimblort is Slone's own character, from his pixel art. Both were redrawn in code for this game."],
   ['CODE, DRAWINGS, MOST OF THE WORDS', 'Written by an AI (Claude, by Anthropic) from Slone\'s direction and playtest notes. Every picture in the game is drawn by code, live. None of it is a generated image.'],
   ...mine,
-  ['ORIGINAL MUSIC', "The theme, the board music, the Back Room, the last turns and the winner sting: written by an AI (Claude) note by note in Bosca Ceoil Blue on Slone's computer, at his direction. One tune in five costumes. Synth sounds, no samples."],
+  ['ORIGINAL MUSIC', "The theme, the board, Back Room, last-turns, results and end music, the winner sting and the jingles: written by an AI (Claude) in Bosca Ceoil Blue on Slone's computer, at his direction. One tune in many costumes. Synth sounds, no samples."],
   ['SOUND AND MUSIC', mine.some(([h]) => h === 'VOICES' || h === 'THE CROWD' || h === 'THEME') ? 'Everything else you hear is a recording by Kenney (kenney.nl), public domain. None of it is generated.' : 'Everything else you hear is a recording by Kenney (kenney.nl), public domain. None of it is generated. The crowd is built from small impact sounds.'],
   ['FONT', 'VCR OSD Mono by Riciery Leal.'],
   ['PHONE CONNECTION', 'PeerJS (MIT license).'],
