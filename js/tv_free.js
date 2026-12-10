@@ -1,9 +1,9 @@
 // Minigame free play on the TV: the list on the left, the picked game on the right, painted on its own set.
 // The VIP's phone is the remote (game.js, freeCmd). The TV's keys and mouse work too.
-import { ctx, W, H, t, S, INK, PAPER, wobRect, fillStroke, txt, txtFit, txtWrap, wobText, quiet, panel, drawBlob, drawHosto } from './draw.js?v=12091655';
-import { drawSet, setOf, phonePic, ctlOf } from './scenes.js?v=12091655';
-import { HOW } from './content.js?v=12091655';
-import * as Game from './game.js?v=12091655';
+import { ctx, W, H, t, S, INK, PAPER, wobRect, fillStroke, txt, txtFit, txtWrap, wobText, quiet, panel, drawBlob, drawHosto } from './draw.js?v=12092250';
+import { drawSet, setOf, phonePic, ctlOf } from './scenes.js?v=12092250';
+import { HOW } from './content.js?v=12092250';
+import * as Game from './game.js?v=12092250';
 
 const LX = 30, LW = 380, ROW0 = 150, RH = 44, SHOWN = 10;
 const SIZE = { big: 'BIG GAME', mid: 'MINIGAME', small: 'QUICK GAME' };
@@ -21,7 +21,8 @@ export function drawFree(sayText, talking) {
   list = Game.freeList();
   const sel = Math.min(S.freeSel || 0, list.length - 1), m = list[sel];
   if (!m) return;
-  drawSet(setOf(m.id));
+  const blank = m.id === 'void'; // the one with no name (odd.js)
+  if (blank) { ctx.fillStyle = '#070608'; ctx.fillRect(0, 0, W, H); } else drawSet(setOf(m.id));
   ctx.fillStyle = 'rgba(20,12,30,.38)'; ctx.fillRect(0, 0, W, H);
 
   // the list
@@ -39,6 +40,7 @@ export function drawFree(sayText, talking) {
 
   // the picked game
   const n = S.players.length, min = m.min || 1, max = m.max || S.maxPlayers;
+  if (blank) { panel(440, 60, 810, 420, '#141216', 802); return castRow(sayText, talking, n); }
   panel(440, 60, 810, 420, PAPER, 802);
   wobText(m.name, 845, 118, 50, m.color, 9, 2, 760);
   const fmt = FORMAT[m.format] || (m.duel && max === 2 ? 'DUEL' : 'FREE FOR ALL');
@@ -49,7 +51,10 @@ export function drawFree(sayText, talking) {
   const note = n < min ? `${min - n} STAND-IN BOT${min - n === 1 ? '' : 'S'} WILL JOIN` : n > max ? `${max} PLAY, THE REST WATCH` : 'EVERYONE PLAYS';
   txt(note, 470, 448, 18, n < min || n > max ? '#d9463b' : '#3f8f3a');
 
-  // what Hosto says, and everyone in the room
+  castRow(sayText, talking, n);
+}
+// what Hosto says, and everyone in the room
+function castRow(sayText, talking, n) {
   if (sayText) {
     panel(440, 498, 810, 52, PAPER, 803);
     txtFit(sayText, 520, 524, 710, 19, INK);

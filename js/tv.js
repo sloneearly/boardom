@@ -3,18 +3,19 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12091655';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12091655';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12091655';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost } from './tv_board.js?v=12091655';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12091655';
-import * as A from './audio.js?v=12091655';
-import * as FX from './fx.js?v=12091655';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12091655';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12091655';
-import { SKETCHES } from './slone.js?v=12091655';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12091655';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12091655';
+import * as Game from './game.js?v=12092250';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12092250';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12092250';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12092250';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12092250';
+import * as A from './audio.js?v=12092250';
+import * as FX from './fx.js?v=12092250';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12092250';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12092250';
+import { SKETCHES } from './slone.js?v=12092250';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12092250';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12092250';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12092250';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -68,7 +69,7 @@ function pollPads() {
     A.unlock();
     if (frontOn()) {
       if (showCredits || showKeys) { if (ok || back) showCredits = showKeys = false; continue; }
-      if (frontKind() !== 'menu') { frontInput('any'); continue; }
+      if (frontKind() !== 'menu' && frontKind() !== 'tree') { frontInput('any'); continue; }
       if (dir) frontInput(dir); if (ok) frontInput('ok'); if (back) frontInput('back');
       continue;
     }
@@ -83,8 +84,9 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'backspace'].includes(k)) e.preventDefault();
   if (frontOn()) { // the opening and the main menu
-    if (e.repeat && frontKind() !== 'menu') return;
+    if (e.repeat && frontKind() !== 'menu' && frontKind() !== 'tree') return;
     if (showCredits || showKeys) { if (['escape', 'enter', ' ', 'backspace', 'i', 'k'].includes(k)) { showCredits = showKeys = false; A.play('back'); } return; }
+    if (frontKind() === 'tree') { if (NAVKEYS[k]) frontInput(NAVKEYS[k]); return; } // the tree room walks with the arrows
     if (frontKind() !== 'menu') { if (k === 'f') toggleFull(); frontInput('any'); return; }
     if (NAVKEYS[k]) { frontInput(NAVKEYS[k]); return; }
     if (!['f', 'm', 'c', 'i', 'k'].includes(k)) return; // the menu's own keys only: no bots or room codes from here
@@ -95,6 +97,7 @@ addEventListener('keydown', (e) => {
     if (nav === 'back') { Game.key('escape'); return; }
     if (nav) { Game.key(nav); return; }
   }
+  if (k === 'escape' && S && S.phase === 'void') { Game.key('escape'); return; } // free play's unnamed game
   if (k === 'escape' && S && S.phase === 'lobby' && !showKeys && !showPin && !showCredits) { toMenu(S.mode); return; }
   if (k === 'f') { toggleFull(); return; }
   if (k === 'p') { showPin = !showPin; showCredits = false; showKeys = false; return; }
@@ -135,7 +138,7 @@ const FXH = {
   banner: (m) => FX.banner(m.text, { ...m, full: m.full || isFull() }),
   curtain: (m) => FX.curtain(m.close),
   dice: (m) => FX.dice(m.vals, { fast: m.fast, wild: m.wild }),
-  turn: (m) => { const p = playerById(m.pid); if (!p) return; FX.banner(p.name, { char: p.char, bg: charById(p.char).color, sfx: 'swish', shake: m.fast ? 0 : 0.12, hold: m.fast ? 0.35 : 1.0 }); if (!m.fast) speak(m.pid, p.name); },
+  turn: (m) => { if (m.ghost) { FX.banner(m.name, { char: 'nobody', bg: '#55525a', hold: 1.0 }); return; } const p = playerById(m.pid); if (!p) return; FX.banner(p.name, { char: p.char, bg: charById(p.char).color, sfx: 'swish', shake: m.fast ? 0 : 0.12, hold: m.fast ? 0.35 : 1.0 }); if (!m.fast) speak(m.pid, p.name); },
   land: (m) => {
     const [x, y] = tokenXY(m.pid); FX.burst('dust', x, y + 6, 8, { w: 44 }); squashToken(m.pid);
     if (m.label && !['Blue', 'Red', 'Gold', 'Start', 'Stairs'].includes(m.label)) pops.push({ pid: m.pid, text: m.label.toUpperCase(), color: '#fff4d6', age: 0, tag: true });
@@ -148,6 +151,9 @@ const FXH = {
   go: () => { FX.bump('count'); FX.shake(0.45); FX.flash('#fff', 0.35, 0.2); },
   win: (m) => { if (m.none) return A.crowd('aww'); if (!Game.opts.calm) FX.rain('confetti', m.big ? 7 : 2.8); A.crowd('cheer'); FX.shake(0.25); },
   reveal: () => { FX.shake(0.32); FX.flash('#fff', 0.4, 0.2); A.play('slam'); },
+  chime: (m) => A.chime(!m.up),
+  zero: (m) => { sinkToken(m.pid); A.play('gulp', { rate: 0.5 }); },
+  unzero: (m) => hopToken(m.pid),
 };
 function onEvent(m) {
   if (m.kind === 'sfx') { A.play(m.name); if (JUICE[m.name]) JUICE[m.name](); }
@@ -172,6 +178,8 @@ function pickMusic() {
   if (frontOn()) { A.music(frontMusic()); return; }
   const ph = S.phase;
   if (ph === 'free') { A.music('lobby'); return; }
+  if (ph === 'void') { A.music(null); return; }
+  if (S.odd && S.odd.last && !['mg_intro', 'mg', 'mg_results'].includes(ph)) { A.music(null); return; } // the last show: nothing but the minigames
   A.music(S.paused ? null : ph === 'lobby' ? 'lobby' : ph === 'resume' ? null : isFull() ? (ph === 'mg_results' ? 'results' : tuneOf(S.mg.id)) : ph === 'awards' ? 'results' : ph === 'end' ? 'end' : S.show && S.show.kind === 'check' ? 'backroom' : S.frenzy ? 'frenzy' : 'board');
 }
 // Typing and talking: how much of the host's line is on screen, with a voice blip per letter.
@@ -227,7 +235,9 @@ function drawTopBar() {
   }
 }
 const SB = { x: 935, w: 330 };
-function sbRow(i) { const n = S.players.length, h = Math.min(72, 600 / n - 6); return { y: 14 + i * (h + 6), h }; }
+// Rows on the scoreboard: a player under Space Zero is not listed, and the Ninth Seat can add a row for one turn.
+const sbList = () => S.players.filter((p) => !(S.odd && S.odd.gone === p.id));
+function sbRow(i) { const n = sbList().length + (S.odd && S.odd.ninthRow ? 1 : 0), h = Math.min(72, 600 / Math.max(1, n) - 6); return { y: 14 + i * (h + 6), h }; }
 // A tiny picture of each item for the pocket slots in the sidebar. Drawn around 0,0, about 28 by 16.
 const ITEM_ICONS = {
   double() { for (const dx of [-8, 8]) { ctx.beginPath(); ctx.rect(dx - 6, -6, 12, 12); fillStroke('#fffaf0', 2); ctx.fillStyle = INK; for (const [px, py] of [[-3, -3], [3, 3]]) { ctx.beginPath(); ctx.arc(dx + px, py, 1.4, 0, 7); ctx.fill(); } } },
@@ -240,7 +250,7 @@ const ITEM_ICONS = {
   shield() { ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(7, -7); ctx.lineTo(7, 0); ctx.lineTo(0, 8); ctx.lineTo(-7, 0); ctx.closePath(); fillStroke('#4a6fd1', 2); },
 };
 function drawSidebar() {
-  const ps = S.players; if (!ps.length) return;
+  const ps = sbList(); if (!S.players.length) return;
   const { x, w } = SB;
   const curP = S.players[S.cur];
   const ranked = ps.some((p) => p.place !== 1); // no point in eight '#1' tags before anybody has scored
@@ -250,7 +260,8 @@ function drawSidebar() {
     panel(x, y, w, h, isCur ? '#fff3a8' : CREAM, 30 + i);
     drawBlob(x + 36, y + h - 8, h * 0.6 * FX.bumpScale('row' + p.id, 0.3), p.char, { hop: isCur || p.asking });
     FX.setTarget('c' + p.id, p.coins); FX.setTarget('s' + p.id, p.soups);
-    txtFit(p.name, x + 72, y + h * 0.32, 196, 22, !p.connected ? '#9a7a60' : p.bot ? '#6a3fb0' : INK);
+    txtFit(p.name, x + 72, y + h * 0.32, p.egg ? 172 : 196, 22, !p.connected ? '#9a7a60' : p.bot ? '#6a3fb0' : INK);
+    if (p.egg) quiet(() => drawEgg(x + w - 48, y + h * 0.32, 16)); // it changes nothing. It is just there
     if (ranked) txt('#' + p.place, x + w - 12, y + h * 0.32, 20, p.place === 1 ? '#d9463b' : '#8e4a24', 'right');
     if (!p.connected) txt('(phone asleep?)', x + 72, y2, 14, '#b04a2a');
     else {
@@ -265,6 +276,13 @@ function drawSidebar() {
       });
     }
   });
+  if (S.odd && S.odd.ninthRow) { // somebody who is not here, for one turn
+    const { y, h } = sbRow(ps.length), y2 = y + h * 0.7;
+    panel(x, y, w, h, '#d8d4d0', 39);
+    quiet(() => drawBlob(x + 36, y + h - 8, h * 0.6, 'nobody', {}));
+    txtFit(S.odd.ninthRow, x + 72, y + h * 0.32, 196, 22, '#55525a');
+    quiet(() => { drawSoup(x + 82, y2, 18, false); txt('x0', x + 95, y2, 19, '#55525a'); ctx.beginPath(); ctx.arc(x + 148, y2, 9, 0, 7); fillStroke('#bbb', 2); txt('0', x + 162, y2, 19, '#55525a'); });
+  }
   // how to get back in, always visible
   txt('ROOM ' + codeText(), x + w / 2, 648, 26, CREAM, 'center', 5);
   txtFit(JOIN_URL, x + w / 2, 678, w, 16, '#cdb8ee', 'center', 3);
@@ -385,7 +403,8 @@ function drawLobby() {
       if (p.char) drawBlob(cx, y0 + 80, 50, p.char, { hop: true, alpha: p.connected ? 1 : 0.45 });
       else txt('picking...', cx, y0 + 50, 16, '#8e4a24', 'center');
       txtFit(p.name + (p.bot ? ' (bot)' : ''), cx, y0 + 97, 164, 16, INK, 'center');
-    } else txt('?', cx, y0 + 56, 40, 'rgba(251,232,200,.5)', 'center');
+    } else if (S.odd && S.odd.flicker && i === S.players.length && time % 17 < 0.04) { quiet(() => { wobRect(x0, y0, 180, 112, 99, 2); fillStroke('#d8d4d0', 4); drawBlob(cx, y0 + 80, 50, 'nobody', {}); }); } // a frame, every 17 s
+    else txt('?', cx, y0 + 56, 40, 'rgba(251,232,200,.5)', 'center');
   }
   const vip = S.players.find((p) => p.vip);
   const ready = S.players.length > 0 && S.players.every((p) => p.char);
@@ -433,6 +452,7 @@ function drawEnd() {
     const bs = i === 0 ? 104 : 78;
     drawBlob(x, y, bs, p.char, { hop: i === 0 });
     txtFit(p.name, x, y - bs * 1.72, 180, 24, '#fff', 'center', 6);
+    if (p.egg) quiet(() => drawEgg(x + 70, y + 18, 26)); // carried all night, here at the end too
   });
   const rest = ranked.slice(3);
   rest.forEach((p, i) => txtFit(`#${p.place} ${p.name}  ${p.soups} soup  ${p.coins} coins`, rest.length > 2 ? (i % 2 ? 670 : 280) : 475, 544 + Math.floor(rest.length > 2 ? i / 2 : i) * 22, 380, 17, '#fff4d6', 'center', 4));
@@ -507,7 +527,7 @@ function frame(now) {
   if (window.__collect) BOXES.length = 0;
   setFrame(time, Game.state());
   FX.opts.calm = !!Game.opts.calm;
-  FX.update(dt); pickMusic();
+  FX.update(dt); pickMusic(); A.setHush(!!(S.odd && S.odd.last));
   if (isFull()) FX.boardGone();
   if (S.phase !== lastPhase) { if (S.phase === 'mg_results') FX.dropBanner(); lastPhase = S.phase; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#160c2b'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -518,6 +538,7 @@ function frame(now) {
   pollPads();
   if (frontOn()) drawFront(dt);
   else if (S.phase === 'free') { drawFree(...freeSay()); drawPops(dt); }
+  else if (S.phase === 'void') drawVoid((Date.now() - S.voidAt) / 1000);
   else drawRoom(dt);
   if (S.phase !== 'end' && S.phase !== 'mg_results') FX.drawParticles(); // on a results screen the confetti is drawn under the table
   ctx.restore();
@@ -534,6 +555,12 @@ function frame(now) {
 }
 function freeSay() { const pr = talk(); return pr ? [pr.text, pr.talking] : [null, false]; }
 // Everything that happens in the room: the lobby, the board, the minigames, the results.
+let lastEndAt = 0;
+// The last show: half the studio lights are off.
+function halfLit() {
+  const g = ctx.createRadialGradient(470, 300, 120, 470, 300, 640); g.addColorStop(0, 'rgba(4,2,8,.3)'); g.addColorStop(1, 'rgba(4,2,8,.8)');
+  ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = g; ctx.fillRect(0, 0, 925, 600); ctx.restore();
+}
 function drawRoom(dt) {
   drawBG();
   if (S.phase === 'resume') drawResume();
@@ -541,7 +568,10 @@ function drawRoom(dt) {
   else if (isFull()) { drawFull(dt); drawPops(dt); }
   else {
     const overlay = ['awards', 'end'].includes(S.phase);
+    if (S.phase === 'end' && S.odd && S.odd.last) { if (!lastEndAt) lastEndAt = time; drawLastEnd(time - lastEndAt); return; }
+    lastEndAt = 0;
     if (S.phase !== 'end') drawBoard(overlay ? 0 : dt);
+    if (S.odd && S.odd.last && S.phase !== 'end') halfLit();
     if (S.wheel || S.show) FX.noDie();
     if (S.wheel) drawWheel();
     if (S.show) drawShow();

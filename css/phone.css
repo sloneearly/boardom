@@ -147,6 +147,8 @@ body[data-screen=join], body[data-screen=connecting] { background-color: var(--c
 body[data-screen=bet] { background-color: var(--felt-dark); }
 body[data-screen=bet] #main { outline: 3px dashed rgba(243,234,210,.35); outline-offset: -7px; } /* the betting box painted on the felt. An outline, so it takes no room */
 body[data-screen=gp], body[data-screen=ops], body[data-screen=steer] { background-color: #1b1b22; background-image: none; }
+body[data-screen=couch], body[data-screen=stay], body[data-screen=void] { background: #000; }
+body[data-screen=couch] #hdr, body[data-screen=stay] #hdr, body[data-screen=void] #hdr { visibility: hidden; }
 body[data-screen=timing] { background-color: #23262e; background-image: none; }
 body[data-screen=text] { background-color: #2a2420; background-image: none; } /* a dark comedy club for Open Mic */
 /* who made this */

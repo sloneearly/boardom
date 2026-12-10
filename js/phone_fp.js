@@ -3,9 +3,9 @@
 //   mapScreen  the room from above with a thumb stick, for the one player who gets to see everything.
 // Each phone moves its own body and tells the TV where it is. The TV is the referee.
 // A laptop can play too: WASD moves, the arrow keys (or Q and E) turn, SPACE is the red button, F the blue one.
-import * as OPS from './ops.js?v=12091655';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12091655';
-import { CHARACTERS } from './content.js?v=12091655';
+import * as OPS from './ops.js?v=12092250';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12092250';
+import { CHARACTERS } from './content.js?v=12092250';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'], 5: ['#ff8f7a', '#e8735e'], 6: ['#7fa2f0', '#6587d6'], 7: ['#5aa84f', '#478f3f'], 9: ['#f0b429', '#cf9a1e'] };

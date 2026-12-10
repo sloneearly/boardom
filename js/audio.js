@@ -5,8 +5,8 @@
 //   blip(who, ch)     talking noises: a short sample per letter, a different voice per character
 //   music(track)      looping background music with a short crossfade
 //   crowd(kind)       clap, cheer, aww, gasp, laugh
-import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12091655';
-import { RECORDINGS } from './slone.js?v=12091655';
+import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12092250';
+import { RECORDINGS } from './slone.js?v=12092250';
 
 let AC = null, master = null, bus = {};
 const buf = {};            // file name -> decoded sound
@@ -58,6 +58,11 @@ export function cycleSound() {
   return ['SOUND ON', 'MUSIC OFF', 'SOUND OFF'][soundMode];
 }
 
+// Three notes on the bell. Falling: something just went wrong for good. Rising: it went back.
+export function chime(down) { for (let i = 0; i < 3; i++) play('bell', { delay: i * 0.42, rate: down ? 1 - i * 0.16 : 0.68 + i * 0.16, vol: 0.8 }); }
+// The crowd can be told to say nothing at all.
+let hush = false;
+export function setHush(b) { hush = !!b; }
 export const soundLabel = () => ['ALL ON', 'NO MUSIC', 'OFF'][soundMode];
 export function setSound(i) { soundMode = (((i - 1) % 3) + 3) % 3; return cycleSound(); }
 // Fetch a track's bytes ahead of time, so it starts on the beat it was cued for. Needs no sound to be on yet.
@@ -101,7 +106,7 @@ function drumRoll() { // a roll that speeds up, then a bell
 
 // ---------------------------------------------------------------- crowd
 export function crowd(kind) {
-  if (!AC) return;
+  if (!AC || hush) return;
   const real = OWN.crowd[kind] && ownBuf(OWN.crowd[kind]); // a real room of people, if Slone has recorded one
   if (real) return fireBuf(real, { vol: 1, to: 'crowd' });
   if (kind === 'clap' || kind === 'cheer') {
