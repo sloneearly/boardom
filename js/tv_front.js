@@ -5,14 +5,14 @@
 //   menu     Hosto's lot at night. Four places, each with its own host, like Mario Party 4's rooms and 8's tents:
 //            the Main Stage (a show), the Rehearsal Hall (free play), the Booth (options), the Back Alley (extras)
 // The room and its code exist the whole time (game.js opens it as the page loads). The menu decides what it is for.
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12092250';
-import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12092250';
-import * as A from './audio.js?v=12092250';
-import * as Game from './game.js?v=12092250';
-import { hand, livingRoom, couch, lighting, tvSet, staticNoise, bars, news, hostoShow, SEAT_Y, SEATS, TVX, TVY, TVW, TVH } from './room.js?v=12092250';
-import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12092250';
-import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12092250';
-import { drawGhost } from './tv_board.js?v=12092250';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12101644';
+import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12101644';
+import * as A from './audio.js?v=12101644';
+import * as Game from './game.js?v=12101644';
+import { hand, livingRoom, couch, lighting, tvSet, staticNoise, bars, news, hostoShow, SEAT_Y, SEATS, TVX, TVY, TVW, TVH } from './room.js?v=12101644';
+import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12101644';
+import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12101644';
+import { drawGhost } from './tv_board.js?v=12101644';
 
 const FRONT_KEY = 'boardom_front';
 export const prefs = { opening: true };

@@ -62,6 +62,34 @@ Things learned from measuring the exports, since the AI cannot hear them:
 
 Not checked, same as before: how any of it sounds. The numbers say the notes, timing, levels and loop seams are right. Whether the cha-cha is charming or cheesy, and whether the waltz is sweet or thin, needs ears.
 
+## The third batch: five minigame songs
+
+Slone asked for the rest of the Kenney music to go, with a few songs shared by the feel of the game rather than one per
+minigame. Fifteen Kenney loops became five songs. Each minigame's `tune` in `js/scenes.js` picks one.
+
+Written out by `build_batch3.py` as Bosca Ceoil song files, then opened, saved and exported in Bosca Ceoil Blue on Slone's
+desktop. Bosca Ceoil saved all five back byte for byte. This time every part is written in the builder at the pitch it
+should sound, and the builder moves the parts for presets that play off pitch (see `instrument_test/`).
+
+| Song | File | Games | Key, tempo, length | The one odd thing |
+| --- | --- | --- | --- | --- |
+| Showtime | `boardom_showtime.ceol` | 13 quick party games | D major, 152 BPM, 37.9 s | A galop: tuba on the beat, honky-tonk piano off it. The middle drops into B flat and climbs home on a whole-tone run, then a drum break and a vibraslap |
+| Under the Table | `boardom_undertable.ceol` | 12 bluffing, greed, heist and duel games | D minor, 100 BPM, triplet swing, 57.4 s | Spy lounge: clean guitar riff, clarinet, walking bass, brushes. Twice the whole band freezes for two beats and only the tune carries on, like someone looked up |
+| Lights, Camera, Mayhem | `boardom_mayhem.ceol` | 11 brawls and shooters | D minor, 160 BPM, 48.0 s | Gallop rock: overdriven guitar, saw lead, brass, orchestra hits. The middle bursts into D Lydian (D to E major), then a half-time breakdown |
+| Joyride | `boardom_joyride.ceol` | Inebriated Steering, Blob Derby | D Mixolydian, 138 BPM, 48.7 s | Road rock on a harmonica over organ and steel guitar. Four bars swerve up a half step to E flat, then a bridge brings it back |
+| The Basement | `boardom_basement.ceol` | 4 dungeon games | D minor, 6/8, 41.7 s | A skeleton jig: the theme played backwards on a xylophone, church organ, tubular bells, castanets. In the middle the organ plays the tune forwards, very slowly |
+
+Things learned from measuring, since the AI cannot hear:
+
+- The new presets were tested first (`instrument_test/`). Pulse Wave and Orchestra Hit sound two octaves up. Xylophone and Pizzicato Strings are about 20 dB quieter than the rest, so they play at full volume and are doubled.
+- After the first export, Joyride's harmonica added almost nothing at its own notes: the organ and steel guitar filled the same range. The organ and guitar were darkened with the filter and turned down, and a soft chip square now doubles the tune. After that the tune stood 6 to 15 dB above the chords at most notes.
+- A checker in the builder lists half-step rubs between parts. The ones left are on purpose: the spy chords (major seventh, flat nine), Mayhem's Lydian major seventh, and The Basement's D over E flat.
+- Swing makes Bosca Ceoil play a little fast: Under the Table runs at about 100.42 BPM instead of 100. The loop was cut to the measured length.
+- Bosca Ceoil writes each instrument's colour into the song file. The first files had some of those numbers wrong, which changes nothing in the sound; they now come from Bosca Ceoil's own preset list, so its saves match byte for byte.
+
+Not checked, same as before: how any of it sounds. Whether Showtime is fun or grating after the fifth party game,
+whether the spy freeze lands, and whether The Basement is creepy or silly needs ears.
+
 ## How the files in the game were made
 
 1. Each song was exported from Bosca Ceoil Blue as WAV (`FILE`, `EXPORT`).

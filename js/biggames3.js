@@ -2,9 +2,9 @@
 //   LAVA LAMP FLOOR   three floors of tiles that drop a moment after you step on them
 //   PYROTECHNICS      fireworks in a grid of crates. Blow up the crates, do not stand in the blast
 //   STANDOFF          a duel. Thumb on the holster until the host says DRAW
-import { tick, sleep, sfx, say, setView, onInput, ask, gnow, pick, shuffle, rand } from './game.js?v=12092250';
-import { HOUSE_FAKE_DRAWS } from './slone.js?v=12092250';
-import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12092250';
+import { tick, sleep, sfx, say, setView, onInput, ask, gnow, pick, shuffle, rand } from './game.js?v=12101644';
+import { HOUSE_FAKE_DRAWS } from './slone.js?v=12101644';
+import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12101644';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 

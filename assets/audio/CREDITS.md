@@ -11,6 +11,11 @@
 | `sfx/boardom_sting.mp3` | minigame winners | the first phrase of the tune in D major, about four seconds |
 | `music/boardom_results.mp3` | the tally after a minigame, the awards | D major cha-cha at 116 BPM on a vibraphone, with one borrowed G sharp and one borrowed G minor |
 | `music/boardom_end.mp3` | the final scores | a music-box waltz in D at 100 BPM that goes home through B flat and C |
+| `music/boardom_showtime.mp3` | the quick party games (Mashterpiece, Musical Stools, Hot Pot, Color Panic and nine more) | a galop in D at 152 BPM: chip lead and trumpet over tuba and honky-tonk piano, a middle in B flat, a whole-tone run home |
+| `music/boardom_undertable.mp3` | bluffing, greed, heists and duels (Pick a Box, Greed Machine, Vault Heist, Quick Draw, Standoff and seven more) | spy lounge in D minor at 100 BPM, swung: clarinet, clean guitar riff, walking bass, brushes, and a band that freezes for two beats |
+| `music/boardom_mayhem.mp3` | the brawls and shooters (Blob Ops, Capture the Soup, Prop Tanks, Meatbrawl and seven more) | gallop rock in D minor at 160 BPM: overdriven guitar, saw lead, brass, orchestra hits, a middle in D Lydian |
+| `music/boardom_joyride.mp3` | the driving games (Inebriated Steering, Blob Derby) | road rock in D at 138 BPM: harmonica over organ and steel guitar, and four bars that swerve up to E flat |
+| `music/boardom_basement.mp3` | the dungeon games (Ghost in the Machine Room, Trapdoor Tango, Night of the Living Extras, Lava Lamp Floor) | a skeleton jig in 6/8: the theme played backwards on a xylophone over church organ, tubular bells and castanets |
 | `sfx/boardom_turn.mp3`, `boardom_round.mp3`, `boardom_mgstart.mp3`, `boardom_soup.mp3`, `boardom_win.mp3`, `boardom_fanfare.mp3`, `boardom_event.mp3`, `boardom_frenzy.mp3`, `boardom_bad.mp3`, `boardom_sad.mp3`, `boardom_turn_phone.mp3` | the short jingles: a turn starting, a new turn banner, MINIGAME!, a Golden Soup, small wins, events, the last-turns alarm, bad news | each is one piece of the tune, one to three seconds |
 
 Written by an AI (Claude) at Slone's direction in December 2026 and made in Bosca Ceoil Blue 3.1.2 on his desktop. The first
@@ -20,7 +25,7 @@ a music generator. The song files (`.ceol`), how each tune was built and what it
 
 ## Everything else
 
-Every other sound effect, voice line and music loop in BOARDOM comes from **Kenney** (https://kenney.nl), released under
+Every other sound effect and voice line in BOARDOM comes from **Kenney** (https://kenney.nl), released under
 **Creative Commons Zero (CC0 1.0)**: public domain, free for any use, no credit required. Credit given anyway. Thanks, Kenney.
 
 | Pack | Used for |
@@ -34,7 +39,7 @@ Every other sound effect, voice line and music loop in BOARDOM comes from **Kenn
 | RPG Audio | coins, the curtain |
 | Sci-fi Sounds | explosions, the Blob Ops blaster |
 | Music Jingles | short stings (your turn, minigame, winner) |
-| Music Loops | the minigame music, the results and the end screen |
+| Music Loops | nothing any more: the last of it was replaced by BOARDOM's own minigame songs in December 2026. The files are still in `music/` |
 | Voiceover Pack, Voiceover Pack: Fighter | "3, 2, 1, go", "time", "winner" and friends |
 
 The license text that ships with each pack is in `licenses/`. Which file plays for which game event is listed in `js/sounds.js`.

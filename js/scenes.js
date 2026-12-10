@@ -2,28 +2,28 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12092250';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12092250';
-import { play, crowd } from './audio.js?v=12092250';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12101644';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12101644';
+import { play, crowd } from './audio.js?v=12101644';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
-// set = backdrop, ctl = which phone picture to show, tune = music
+// set = backdrop, ctl = which phone picture to show, tune = music (show, sly, action, drive or spooky: see MUSIC in sounds.js)
 export const META = {
-  mash: { set: 'gym', ctl: 'mash', tune: 'mgA' }, waiting: { set: 'class', ctl: 'tap', tune: 'mgB' }, quickdraw: { set: 'western', ctl: 'tap', tune: 'mgF' },
-  boxes: { set: 'vault', ctl: 'pick', tune: 'mgD' }, greed: { set: 'vault', ctl: 'pick', tune: 'mgB' }, quip: { set: 'club', ctl: 'type', tune: 'mgD' },
-  janken: { set: 'throne', ctl: 'pick', tune: 'mgC' }, math: { set: 'class', ctl: 'pick', tune: 'mgA' }, swat: { set: 'yard', ctl: 'mash', tune: 'silly' },
-  stools: { set: 'club', ctl: 'tap', tune: 'mgA' }, tug: { set: 'gym', ctl: 'mash', tune: 'mgE' }, copy: { set: 'club', ctl: 'pads', tune: 'mgF' },
-  colors: { set: 'class', ctl: 'pick', tune: 'mgC' }, stack: { set: 'site', ctl: 'tap', tune: 'mgE' }, hotsoup: { set: 'kitchen', ctl: 'pick', tune: 'mgA' },
-  favorite: { set: 'throne', ctl: 'pick', tune: 'mgD' }, trapdoor: { set: 'dungeon', ctl: 'pick', tune: 'creep' }, rigged: { set: 'vault', ctl: 'pick', tune: 'mgD' },
-  landing: { set: 'sky', ctl: 'tap', tune: 'mgF' }, orderup: { set: 'kitchen', ctl: 'pick', tune: 'mgC' }, steer: { set: 'road', ctl: 'steer', tune: 'drive' }, ops: { set: 'arena', ctl: 'twin', tune: 'ops' },
-  bumper: { set: 'kitchen', ctl: 'twin', tune: 'mgE' }, paint: { set: 'club', ctl: 'twin', tune: 'mgF' }, derby: { set: 'road', ctl: 'twin', tune: 'drive' }, ball: { set: 'kitchen', ctl: 'twin', tune: 'mgA' }, cycles: { set: 'club', ctl: 'twin', tune: 'club' }, putt: { set: 'yard', ctl: 'twin', tune: 'mgC' }, heist: { set: 'vault', ctl: 'twin', tune: 'sneak' },
-  flood: { set: 'kitchen', ctl: 'twin', tune: 'silly' },
-  ctf: { set: 'arena', ctl: 'twin', tune: 'ops' }, props: { set: 'arena', ctl: 'twin', tune: 'sneak' }, intern: { set: 'yard', ctl: 'twin', tune: 'sneak' },
-  ghost: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, charts: { set: 'club', ctl: 'twin', tune: 'club' }, cops: { set: 'vault', ctl: 'twin', tune: 'mgB' }, tanks: { set: 'site', ctl: 'twin', tune: 'march' }, extras: { set: 'dungeon', ctl: 'twin', tune: 'creep' }, balloons: { set: 'sky', ctl: 'twin', tune: 'silly' },
-  lava: { set: 'dungeon', ctl: 'twin', tune: 'lava' }, pyro: { set: 'site', ctl: 'twin', tune: 'march' }, standoff: { set: 'western', ctl: 'tap', tune: 'mgF' },
+  mash: { set: 'gym', ctl: 'mash', tune: 'show' }, waiting: { set: 'class', ctl: 'tap', tune: 'sly' }, quickdraw: { set: 'western', ctl: 'tap', tune: 'sly' },
+  boxes: { set: 'vault', ctl: 'pick', tune: 'sly' }, greed: { set: 'vault', ctl: 'pick', tune: 'sly' }, quip: { set: 'club', ctl: 'type', tune: 'sly' },
+  janken: { set: 'throne', ctl: 'pick', tune: 'show' }, math: { set: 'class', ctl: 'pick', tune: 'show' }, swat: { set: 'yard', ctl: 'mash', tune: 'show' },
+  stools: { set: 'club', ctl: 'tap', tune: 'show' }, tug: { set: 'gym', ctl: 'mash', tune: 'show' }, copy: { set: 'club', ctl: 'pads', tune: 'show' },
+  colors: { set: 'class', ctl: 'pick', tune: 'show' }, stack: { set: 'site', ctl: 'tap', tune: 'show' }, hotsoup: { set: 'kitchen', ctl: 'pick', tune: 'show' },
+  favorite: { set: 'throne', ctl: 'pick', tune: 'sly' }, trapdoor: { set: 'dungeon', ctl: 'pick', tune: 'spooky' }, rigged: { set: 'vault', ctl: 'pick', tune: 'sly' },
+  landing: { set: 'sky', ctl: 'tap', tune: 'show' }, orderup: { set: 'kitchen', ctl: 'pick', tune: 'show' }, steer: { set: 'road', ctl: 'steer', tune: 'drive' }, ops: { set: 'arena', ctl: 'twin', tune: 'action' },
+  bumper: { set: 'kitchen', ctl: 'twin', tune: 'action' }, paint: { set: 'club', ctl: 'twin', tune: 'action' }, derby: { set: 'road', ctl: 'twin', tune: 'drive' }, ball: { set: 'kitchen', ctl: 'twin', tune: 'action' }, cycles: { set: 'club', ctl: 'twin', tune: 'action' }, putt: { set: 'yard', ctl: 'twin', tune: 'show' }, heist: { set: 'vault', ctl: 'twin', tune: 'sly' },
+  flood: { set: 'kitchen', ctl: 'twin', tune: 'action' },
+  ctf: { set: 'arena', ctl: 'twin', tune: 'action' }, props: { set: 'arena', ctl: 'twin', tune: 'sly' }, intern: { set: 'yard', ctl: 'twin', tune: 'sly' },
+  ghost: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, charts: { set: 'club', ctl: 'twin', tune: 'action' }, cops: { set: 'vault', ctl: 'twin', tune: 'sly' }, tanks: { set: 'site', ctl: 'twin', tune: 'action' }, extras: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, balloons: { set: 'sky', ctl: 'twin', tune: 'action' },
+  lava: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, pyro: { set: 'site', ctl: 'twin', tune: 'action' }, standoff: { set: 'western', ctl: 'tap', tune: 'sly' },
 };
-const metaOf = (id) => META[id] || { set: 'club', ctl: 'tap', tune: 'mgA' };
+const metaOf = (id) => META[id] || { set: 'club', ctl: 'tap', tune: 'show' };
 
 // ---------------------------------------------------------------- backdrop kit
 const GY = 462; // where the floor starts
