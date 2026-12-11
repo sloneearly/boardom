@@ -1,12 +1,13 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12101644';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12101644';
-import * as OPS from './ops.js?v=12101644';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12101644';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12101644';
-import { CREDIT_ROWS } from './credits.js?v=12101644';
-import { CHARACTERS } from './content.js?v=12101644';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12101644';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12101907';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12101907';
+import * as OPS from './ops.js?v=12101907';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12101907';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12101907';
+import { CREDIT_ROWS } from './credits.js?v=12101907';
+import { CHARACTERS } from './content.js?v=12101907';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12101907';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12101907';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -127,6 +128,7 @@ function drawHeader() {
   if (!me) return;
   $('hdr').style.display = 'flex';
   $('dot').style.background = me.color; document.documentElement.style.setProperty('--me', me.color);
+  document.body.classList.toggle('gold', !!me.gold); // a gold phone for the night (fun.js)
   if (me.char) { myBlob(); if (blobPic && blobUrlOf !== blobOf) { blobUrl = blobPic.toDataURL(); blobUrlOf = blobOf; } if (blobUrl) { $('dot').style.background = `center 20% / 150% no-repeat url(${blobUrl}) ${me.color}22`; $('dot').classList.add('pic'); } }
   $('nm').textContent = me.name + (me.vip && !me.inGame ? ' (VIP)' : ''); // in a game the pause button marks the VIP, and the name needs the room
   $('st').textContent = `SOUP ${me.soups}  $${me.coins}`;
@@ -340,10 +342,10 @@ function crowdTools(v) {
 let blobPic = null, blobOf = '', blobUrl = '', blobUrlOf = '', zimPic = '';
 function myBlob() {
   if (!me || !me.char) return null;
-  if (blobOf !== me.char + '/' + me.hat) {
-    blobPic = document.createElement('canvas'); blobPic.width = 220; blobPic.height = 250; blobOf = me.char + '/' + me.hat;
+  if (blobOf !== me.char + '/' + me.hat + '/' + !!me.shiny) {
+    blobPic = document.createElement('canvas'); blobPic.width = 220; blobPic.height = 250; blobOf = me.char + '/' + me.hat + '/' + !!me.shiny;
     setFrame(0, { characters: CHARACTERS, players: [] });
-    const old = useCtx(blobPic.getContext('2d')); try { drawBlob(110, 232, 150, me.char, {}); } catch (e) { blobOf = ''; } useCtx(old);
+    const old = useCtx(blobPic.getContext('2d')); try { drawBlob(110, 232, 150, me.char, { shiny: !!me.shiny }); } catch (e) { blobOf = ''; } useCtx(old);
   }
   const c = el('canvas', { width: 220, height: 250, class: 'myblob', 'aria-hidden': 'true' });
   c.getContext('2d').drawImage(blobPic, 0, 0);
@@ -352,10 +354,11 @@ function myBlob() {
 const SCREENS = {
   wait(v) {
     if (v.final) main.append(el('h2', { text: `You placed #${v.final}` }));
-    const mb = myBlob(); if (mb) main.append(mb);
+    if (v.photo) main.append(photoBox(v.photo)); else { const mb = myBlob(); if (mb) main.append(mb); }
     main.append(el('p', { text: v.msg || 'Look at the TV.' }));
     if (v.canRepick) main.append(el('div', { class: 'row' }, [tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Change outfit', () => send({ type: 'pickhat', hat: null }), 'btn small')]));
     crowdTools(v);
+    if (!v.final) main.append(awardBox());
     if (v.canRepick || v.final) main.append(whoBtn());
   },
   // one big word, plus the heckle buttons so there is always something to press
@@ -378,8 +381,9 @@ const SCREENS = {
     for (const hat of v.hats) {
       const cv = el('canvas', { width: 150, height: 176, 'aria-hidden': 'true' });
       const old = useCtx(cv.getContext('2d')); try { drawBlob(75, 164, 104, v.char, { hat }); } catch (e) {} useCtx(old);
-      const b = tapBtn('', () => send({ type: 'pickhat', hat }), 'btn' + (hat === v.own ? ' picked' : ''));
-      b.setAttribute('aria-label', hat === 'none' ? 'No accessory' : hat);
+      const b = tapBtn('', () => send({ type: 'pickhat', hat }), 'btn' + (hat === v.own ? ' picked' : '') + (hat === v.rare ? ' rare' : ''));
+      b.setAttribute('aria-label', hat === 'none' ? 'No accessory' : hat === v.rare ? 'A rare hat, tonight only' : hat);
+      if (hat === v.rare) b.append(el('small', { text: 'RARE' }));
       b.append(cv); grid.append(b);
     }
     main.append(el('h2', { text: 'Dress your blob' }), grid, tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'));
@@ -419,7 +423,7 @@ const SCREENS = {
       // the shadow is on the table, not on the die: same offset, straight down and right, however the die spins
       g.save(); g.translate(x + s * 0.07, y + s * 0.12); g.rotate(rot); g.fillStyle = 'rgba(20,8,30,.35)'; g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, s * 0.15) : g.rect(-s / 2, -s / 2, s, s); g.fill(); g.restore();
       g.save(); g.translate(x, y); g.rotate(rot);
-      g.fillStyle = '#fffaf0'; g.strokeStyle = '#2a160c'; g.lineWidth = Math.max(5, s * 0.055); g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, s * 0.15) : g.rect(-s / 2, -s / 2, s, s); g.fill(); g.stroke();
+      g.fillStyle = v.gold ? '#f0c22a' : '#fffaf0'; g.strokeStyle = '#2a160c'; g.lineWidth = Math.max(5, s * 0.055); g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, s * 0.15) : g.rect(-s / 2, -s / 2, s, s); g.fill(); g.stroke();
       const d = s * 0.27, rr = s * 0.095, P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[f];
       g.fillStyle = f === 1 ? '#d9463b' : '#2a160c';
       for (const [px, py] of P) { g.beginPath(); g.arc(px * d, py * d, f === 1 ? rr * 1.5 : rr, 0, 7); g.fill(); }
@@ -815,6 +819,7 @@ const SCREENS = {
         }
       }
       for (const o of obs) { const dz = o.z - z; if (!o.hit && dz > 1.2 && dz < 115) things.push([dz, () => obstacle(o, dz, tt)]); }
+      if (v.skin) { const dz = LEN * 0.42 - z; if (dz > 1.5 && dz < 115) things.push([dz, () => { const xo = -1.5 + ((tt * 0.16) % 3), [sx, sy, u] = P(dz, xo), old = useCtx(g); try { drawCow(sx, sy, u * 0.9); } finally { useCtx(old); } }]); } // a rare night: a cow is crossing. It is in no hurry and it is not in the way
       const fz = LEN - z;
       if (fz > 1 && fz < 115) things.push([fz, () => { // home: a checkered line and a banner over the street
         const a = P(fz, -1), b = P(fz, 1), u = a[2], h = Math.max(4, 0.22 * u);
@@ -1081,9 +1086,44 @@ const SCREENS = {
     main.append(cvs);
   },
   again(v) {
-    main.append(el('h1', { text: `#${v.place}` }), el('p', { text: 'Game over! Same crew, one more round?' }), tapBtn('PLAY AGAIN', () => send({ type: 'again' })), whoBtn());
+    main.append(el('h1', { text: `#${v.place}` }));
+    if (v.photo) main.append(photoBox(v.photo));
+    main.append(el('p', { text: 'Game over! Same crew, one more round?' }), tapBtn('PLAY AGAIN', () => send({ type: 'again' })), whoBtn());
+  },
+  // The VIP's remote during an instant replay or a commercial break
+  skip(v) {
+    main.append(el('h1', { class: 'mid', text: v.text }), el('p', { text: 'Watch the TV' }));
+    const b = tapBtn(v.btn || 'SKIP', (btn) => { btn.disabled = true; send({ type: 'skip' }); snd('ok'); }, 'btn big half'); colorBig(b); main.append(b);
+  },
+  // An award a player wrote, put to a vote at the end of the show. Anyone but yourself.
+  vote(v) {
+    main.append(el('h2', { text: `"${v.title}"` }), el('p', { class: 'small', text: `Written by ${v.by}. Who gets it?` }));
+    const g = el('div', { class: 'grid' + (v.options.length > 6 ? ' tight' : '') });
+    for (const o of v.options) g.append(tapBtn(o.label, (btn) => { g.querySelectorAll('button').forEach((x) => { x.disabled = true; }); btn.classList.add('picked'); send({ type: 'vote', pid: o.id }); snd('ok'); }));
+    main.append(g);
   },
 };
+// Your own silly award, handed out at the end of the show if the room votes for someone. One per player.
+function awardBox() {
+  const box = el('div', { class: 'award' });
+  const inp = el('input', { type: 'text', maxlength: 24, placeholder: me && me.award ? me.award : 'WRITE AN AWARD', class: 'shout', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Write an award, up to 24 letters' });
+  const go = () => { const s = inp.value.trim(); if (!s) return inp.focus(); send({ type: 'award', text: s }); snd('ok'); inp.value = ''; inp.blur(); };
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  box.append(el('p', { class: 'small', text: me && me.award ? `Your award: ${me.award}` : 'Make up an award. The room votes on it at the end.' }), el('div', { class: 'shoutrow' }, [inp, tapBtn('SAVE', go, 'btn small')]));
+  return box;
+}
+// The group photo from the end of the show, drawn here from the same list the TV used. Tap to save it.
+function photoBox(photo) {
+  const cv = el('canvas', { width: 640, height: 400, class: 'photo', 'aria-label': 'The group photo' });
+  setFrame(0, { characters: CHARACTERS, players: [] });
+  const g = cv.getContext('2d'); g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 640, 400);
+  try { drawPhoto(g, 16, 16, 608, 342, photo, {}); } catch (e) { /* the photo will not draw: skip it */ }
+  g.fillStyle = '#2a160c'; g.font = '20px VCR, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`BOARDOM  ${photo.when || ''}`, 320, 380);
+  const a = el('a', { class: 'btn small', text: 'SAVE PHOTO', download: 'boardom-photo.png' });
+  a.addEventListener('pointerdown', () => { try { a.href = cv.toDataURL('image/png'); } catch (e) { /* no saving here */ } });
+  a.addEventListener('click', () => { try { a.href = cv.toDataURL('image/png'); } catch (e) { /* no saving here */ } });
+  return el('div', { class: 'photobox' }, [cv, a]);
+}
 
 // ---------------------------------------------------------------- start
 (function start() {

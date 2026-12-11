@@ -1,7 +1,7 @@
 // Who made what. One list, shown on the TV (press I) and on every phone (WHO MADE THIS).
 // Keep every line exactly true. If something changes (a new recording, a hand-drawn picture), change the line.
 // Slone's own rows come from slone.js and only show once he has filled them in.
-import { CREDITS } from './slone.js?v=12101644';
+import { CREDITS } from './slone.js?v=12101907';
 
 const mine = [
   [CREDITS.voices, 'VOICES'], [CREDITS.crowd, 'THE CROWD'], [CREDITS.theme, 'THEME'], [CREDITS.prompts, 'HOUSE PROMPTS'], [CREDITS.playtesters, 'PLAYTESTERS'],

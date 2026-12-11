@@ -13,7 +13,31 @@ export let t = 0, S = null, scale = 1, offX = 0, offY = 0;
 // What each blob is wearing, by character id. Players pick an accessory in the lobby; without one, a blob wears its own.
 let HATS = {};
 export function setHats(map) { HATS = map || {}; }
-export function setFrame(time, state) { t = time; S = state; if (state && state.players && state.players.length) { HATS = {}; for (const p of state.players) if (p.char && p.hat) HATS[p.char] = p.hat; } }
+// Fun events that change how things are drawn (fun.js): shiny blobs, wind on the lot, Hosto without his hat, the sandwich.
+export const FUNV = { wind: false, hatless: false, sandwich: false };
+let SHINY = {};
+export function setFrame(time, state) {
+  t = time; S = state;
+  if (state && state.players && state.players.length) { HATS = {}; SHINY = {}; for (const p of state.players) { if (p.char && p.hat) HATS[p.char] = p.hat; if (p.char && p.shiny) SHINY[p.char] = true; } }
+  const f = state && state.fun;
+  FUNV.wind = !!f && f.weather === 'wind' && ['board', 'roll', 'intro', 'ad'].includes(state.phase);
+  FUNV.hatless = !!f && !!f.sneezed;
+  FUNV.sandwich = !!f && !!f.sandwich;
+}
+// A shiny blob keeps its shape and eyes but comes in another colour, like a shiny Pokemon.
+const shinyCache = {};
+export function shinyOf(hex) {
+  if (shinyCache[hex]) return shinyCache[hex];
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0; const sat = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 150 + 360) % 360; const L = Math.min(0.72, l + 0.1), Sx = Math.min(1, sat + 0.15);
+  const c = (1 - Math.abs(2 * L - 1)) * Sx, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = L - c / 2;
+  const [a, bb, cc] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return (shinyCache[hex] = '#' + [a, bb, cc].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join(''));
+}
+function sparkle(x, y, r) { ctx.beginPath(); for (let q = 0; q < 8; q++) { const rr = q % 2 ? r * 0.3 : r, a = q * Math.PI / 4; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = '#fffbe0'; ctx.fill(); }
 export function setScale(s, x, y) { scale = s; offX = x; offY = y; }
 
 
@@ -124,7 +148,7 @@ export const playerById = (id) => S && S.players.find((p) => p.id === id);
 // The player characters: wobbly blobs with eyes, a tongue and a hat.
 // o.walk plays the 2-frame walk: the blob rocks back and forth.
 export function drawBlob(x, y, s, cid, o = {}) {
-  const c = charById(cid);
+  const c0 = charById(cid), shiny = o.shiny != null ? o.shiny : !!SHINY[cid], c = shiny ? { ...c0, color: shinyOf(c0.color) } : c0;
   const seed = cid ? cid.charCodeAt(0) + cid.length * 7 : 1;
   let hop = o.hop ? Math.abs(Math.sin(t * 7 + seed)) * s * 0.3 : 0;
   const sq = 1 + Math.sin(t * 4 + seed) * 0.04;
@@ -193,7 +217,11 @@ export function drawBlob(x, y, s, cid, o = {}) {
     openMouth(mw, mh); ctx.stroke();
   }
   ctx.lineCap = 'butt';
-  drawHat(o.hat || HATS[cid] || c.hat, x, cy - ry * (fn ? fn(-Math.PI / 2) : 1) + s * 0.015, s, seed); // pear, bean and square bodies are lower at the top than a round one
+  const hy = cy - ry * (fn ? fn(-Math.PI / 2) : 1) + s * 0.015; // pear, bean and square bodies are lower at the top than a round one
+  if (FUNV.wind) { ctx.save(); ctx.translate(x, hy); ctx.rotate(0.12 + Math.sin(t * 5 + seed) * 0.16); ctx.translate(-x, -hy); }
+  drawHat(o.hat || HATS[cid] || c.hat, x, hy, s, seed);
+  if (FUNV.wind) ctx.restore();
+  if (shiny) for (let i = 0; i < 3; i++) { const k = (t * 0.7 + i / 3) % 1, a = seed + i * 2.1 + t * 0.4; sparkle(x + Math.cos(a) * rx * 1.15, cy + Math.sin(a) * ry * 1.1, s * 0.09 * Math.sin(k * Math.PI)); }
   ctx.restore();
   boxSkip--;
 }
@@ -205,6 +233,11 @@ export function drawHat(h, x, y, s, seed) {
   if (h === 'leaf') { ctx.beginPath(); ctx.moveTo(x, y + s * 0.03); ctx.lineTo(x, y - s * 0.15); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x + s * 0.12, y - s * 0.2, s * 0.15, s * 0.07, -0.5, 0, 7); fillStroke('#8fd14a'); }
   if (h === 'antenna') { ctx.beginPath(); ctx.moveTo(x, y + s * 0.03); ctx.quadraticCurveTo(x + s * 0.1, y - s * 0.2, x - s * 0.02, y - s * 0.35); ctx.stroke(); ctx.beginPath(); ctx.arc(x - s * 0.02, y - s * 0.38, s * 0.08, 0, 7); fillStroke(Math.sin(t * 6) > 0 ? '#ffe08a' : '#ff8a4a'); }
   if (h === 'crown') { ctx.beginPath(); ctx.moveTo(x - s * 0.25, y + s * 0.04); ctx.lineTo(x - s * 0.25, y - s * 0.22); ctx.lineTo(x - s * 0.12, y - s * 0.08); ctx.lineTo(x, y - s * 0.28); ctx.lineTo(x + s * 0.12, y - s * 0.08); ctx.lineTo(x + s * 0.25, y - s * 0.22); ctx.lineTo(x + s * 0.25, y + s * 0.04); ctx.closePath(); fillStroke('#f0c22a'); }
+  if (h === 'party') { ctx.beginPath(); ctx.moveTo(x - s * 0.17, y + s * 0.03); ctx.lineTo(x, y - s * 0.46); ctx.lineTo(x + s * 0.17, y + s * 0.03); ctx.closePath(); fillStroke('#7fd1ff'); ctx.save(); ctx.clip(); ctx.fillStyle = '#ff5ab4'; for (let i = 0; i < 4; i++) ctx.fillRect(x - s * 0.2, y - s * 0.42 + i * s * 0.13, s * 0.4, s * 0.05); ctx.restore(); ctx.beginPath(); ctx.moveTo(x - s * 0.17, y + s * 0.03); ctx.lineTo(x, y - s * 0.46); ctx.lineTo(x + s * 0.17, y + s * 0.03); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - s * 0.48, s * 0.06, 0, 7); fillStroke('#ffe08a'); }
+  if (h === 'hosto') { ctx.save(); ctx.translate(x, y + s * 0.02); ctx.rotate(0.2); ctx.beginPath(); ctx.moveTo(-s * 0.3, 0); ctx.lineTo(-s * 0.38, -s * 0.78); ctx.lineTo(s * 0.38, -s * 0.8); ctx.lineTo(s * 0.3, 0); ctx.closePath(); fillStroke('#2b2140'); ctx.beginPath(); ctx.moveTo(-s * 0.31, -s * 0.07); ctx.lineTo(-s * 0.33, -s * 0.2); ctx.lineTo(s * 0.33, -s * 0.2); ctx.lineTo(s * 0.31, -s * 0.07); ctx.closePath(); fillStroke('#f0c22a'); wobRect(-s * 0.5, -s * 0.06, s * 1.0, s * 0.11, seed, 1); fillStroke('#2b2140'); ctx.restore(); }
+  if (h === 'soupcan') { wobRect(x - s * 0.2, y - s * 0.4, s * 0.4, s * 0.42, seed, 1); fillStroke('#f0c22a'); wobRect(x - s * 0.2, y - s * 0.26, s * 0.4, s * 0.15, seed + 2, 1); fillStroke('#fff4d6'); ctx.beginPath(); ctx.ellipse(x, y - s * 0.4, s * 0.2, s * 0.05, 0, 0, 7); fillStroke('#ffe07a'); for (const d of [-0.14, 0, 0.14]) { ctx.beginPath(); ctx.moveTo(x + d * s, y - s * 0.42); ctx.lineTo(x + d * s + s * 0.03, y - s * 0.55); ctx.lineTo(x + d * s + s * 0.06, y - s * 0.42); fillStroke('#f0c22a'); } }
+  if (h === 'traffic') { ctx.beginPath(); ctx.moveTo(x - s * 0.3, y + s * 0.03); ctx.lineTo(x - s * 0.06, y - s * 0.6); ctx.lineTo(x + s * 0.06, y - s * 0.6); ctx.lineTo(x + s * 0.3, y + s * 0.03); ctx.closePath(); fillStroke('#ff7a2a'); ctx.save(); ctx.clip(); ctx.fillStyle = '#fff'; ctx.fillRect(x - s * 0.4, y - s * 0.34, s * 0.8, s * 0.1); ctx.fillRect(x - s * 0.4, y - s * 0.12, s * 0.8, s * 0.08); ctx.restore(); ctx.beginPath(); ctx.moveTo(x - s * 0.3, y + s * 0.03); ctx.lineTo(x - s * 0.06, y - s * 0.6); ctx.lineTo(x + s * 0.06, y - s * 0.6); ctx.lineTo(x + s * 0.3, y + s * 0.03); ctx.closePath(); ctx.stroke(); wobRect(x - s * 0.36, y - s * 0.02, s * 0.72, s * 0.07, seed, 1); fillStroke('#ff7a2a'); }
+  if (h === 'minihosto') { ctx.save(); ctx.translate(x + s * 0.05, y); ctx.rotate(0.25); wobRect(-s * 0.09, -s * 0.24, s * 0.18, s * 0.22, seed, 0.5); fillStroke('#2b2140'); wobRect(-s * 0.09, -s * 0.07, s * 0.18, s * 0.04, seed + 1, 0.5); fillStroke('#f0c22a', ctx.lineWidth * 0.6); wobRect(-s * 0.15, -s * 0.03, s * 0.3, s * 0.05, seed + 2, 0.5); fillStroke('#2b2140'); ctx.restore(); }
   if (h === 'propeller') { wobRect(x - s * 0.2, y - s * 0.12, s * 0.4, s * 0.14, seed, 1); fillStroke('#e8553a', ctx.lineWidth); const a = t * 15; ctx.beginPath(); ctx.ellipse(x, y - s * 0.17, Math.abs(Math.cos(a)) * s * 0.3 + 2, s * 0.04, 0, 0, 7); fillStroke('#f0b429', ctx.lineWidth); }
 }
 
@@ -249,12 +282,14 @@ export function drawHosto(x, y, s, talking) {
     ctx.stroke();
   }
   ctx.lineCap = 'butt';
-  // comically large top hat, tilted
+  // comically large top hat, tilted. Gone while it sits on a player's head after a sneeze
+  if (!FUNV.hatless) {
   ctx.save(); ctx.translate(s * 0.04, -s * 0.67); ctx.rotate(0.2 + Math.sin(t * 2.2) * 0.02);
   ctx.beginPath(); ctx.moveTo(-s * 0.26, 0); ctx.lineTo(-s * 0.36, -s * 1.0); ctx.lineTo(s * 0.36, -s * 1.02); ctx.lineTo(s * 0.26, 0); ctx.closePath(); fillStroke('#2b2140', lw);
   ctx.beginPath(); ctx.moveTo(-s * 0.268, -s * 0.07); ctx.lineTo(-s * 0.285, -s * 0.21); ctx.lineTo(s * 0.285, -s * 0.21); ctx.lineTo(s * 0.268, -s * 0.07); ctx.closePath(); fillStroke('#f0c22a', lw * 0.6);
   wobRect(-s * 0.46, -s * 0.06, s * 0.92, s * 0.11, 43, s * 0.012); fillStroke('#2b2140', lw);
   ctx.restore();
+  }
   // floating hands. The left one holds the mic.
   const h1 = Math.sin(t * 3) * s * 0.05, h2 = Math.sin(t * 3 + 2) * s * (talking ? 0.12 : 0.06);
   ctx.save(); ctx.translate(-s * 0.7, s * 0.02 + h1); ctx.rotate(-0.25);
@@ -271,6 +306,7 @@ export function drawHosto(x, y, s, talking) {
 }
 
 export function drawSoup(x, y, s, glow = true) {
+  if (FUNV.sandwich) return drawSandwich(x, y, s, glow);
   const bob = Math.sin(t * 3) * s * 0.08;
   y += bob;
   if (glow) { const g = ctx.createRadialGradient(x, y, 2, x, y, s * 1.3); g.addColorStop(0, 'rgba(255,230,120,.8)'); g.addColorStop(1, 'rgba(255,230,120,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s * 1.3, 0, 7); ctx.fill(); }
@@ -279,6 +315,19 @@ export function drawSoup(x, y, s, glow = true) {
   wobRect(x - s * 0.4, y - s * 0.15, s * 0.8, s * 0.4, 78, 1); fillStroke('#fff4d6', 2);
   txt('SOUP', x, y + s * 0.05, s * 0.28, '#d9463b', 'center');
   ctx.beginPath(); ctx.ellipse(x, y - s * 0.55, s * 0.4, s * 0.1, 0, 0, 7); fillStroke('#ffe07a', 3);
+  boxSkip--;
+}
+// Hosto's Birthday's cousin: the night Catering ran out of soup. Same prize, two slices of bread.
+export function drawSandwich(x, y, s, glow = true) {
+  const bob = Math.sin(t * 3) * s * 0.08; y += bob;
+  if (glow) { const g = ctx.createRadialGradient(x, y, 2, x, y, s * 1.3); g.addColorStop(0, 'rgba(255,230,120,.8)'); g.addColorStop(1, 'rgba(255,230,120,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s * 1.3, 0, 7); ctx.fill(); }
+  boxSkip++;
+  const lw = Math.max(2, s * 0.05), slice = (dy, seed) => { ctx.beginPath(); ctx.moveTo(x - s * 0.55, y + dy + s * 0.12); ctx.quadraticCurveTo(x - s * 0.6, y + dy - s * 0.14, x - s * 0.3, y + dy - s * 0.16); ctx.quadraticCurveTo(x, y + dy - s * 0.3, x + s * 0.3, y + dy - s * 0.16); ctx.quadraticCurveTo(x + s * 0.6, y + dy - s * 0.14, x + s * 0.55, y + dy + s * 0.12); ctx.closePath(); fillStroke('#f0c22a', lw); void seed; };
+  slice(s * 0.22, 1);
+  ctx.beginPath(); for (let i = 0; i <= 8; i++) ctx.lineTo(x - s * 0.55 + i * s * 0.1375, y + s * 0.1 + (i % 2 ? s * 0.08 : 0)); ctx.lineTo(x + s * 0.55, y + s * 0.02); ctx.lineTo(x - s * 0.55, y + s * 0.02); ctx.closePath(); fillStroke('#5bd14a', lw * 0.7);
+  wobRect(x - s * 0.52, y - s * 0.08, s * 1.04, s * 0.12, 79, 1); fillStroke('#e8553a', lw * 0.7);
+  wobRect(x - s * 0.5, y - s * 0.16, s * 1.0, s * 0.09, 80, 1); fillStroke('#ffe07a', lw * 0.7);
+  slice(-s * 0.12, 2);
   boxSkip--;
 }
 // Zimblort is a side character now: he hangs out in the middle of the board selling deals.

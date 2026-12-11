@@ -1,9 +1,9 @@
 // Minigame free play on the TV: the list on the left, the picked game on the right, painted on its own set.
 // The VIP's phone is the remote (game.js, freeCmd). The TV's keys and mouse work too.
-import { ctx, W, H, t, S, INK, PAPER, wobRect, fillStroke, txt, txtFit, txtWrap, wobText, quiet, panel, drawBlob, drawHosto } from './draw.js?v=12101644';
-import { drawSet, setOf, phonePic, ctlOf } from './scenes.js?v=12101644';
-import { HOW } from './content.js?v=12101644';
-import * as Game from './game.js?v=12101644';
+import { ctx, W, H, t, S, INK, PAPER, wobRect, fillStroke, txt, txtFit, txtWrap, wobText, quiet, panel, drawBlob, drawHosto } from './draw.js?v=12101907';
+import { drawSet, setOf, phonePic, ctlOf } from './scenes.js?v=12101907';
+import { HOW } from './content.js?v=12101907';
+import * as Game from './game.js?v=12101907';
 
 const LX = 30, LW = 380, ROW0 = 150, RH = 44, SHOWN = 10;
 const SIZE = { big: 'BIG GAME', mid: 'MINIGAME', small: 'QUICK GAME' };

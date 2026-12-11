@@ -2,9 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12101644';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12101644';
-import { play, crowd } from './audio.js?v=12101644';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12101907';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12101907';
+import { play, crowd } from './audio.js?v=12101907';
+import { drawIntern } from './fun_draw.js?v=12101907';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -520,9 +521,15 @@ export function drawCut(age) {
       if (was < arrive && age >= arrive) { burst('dust', tx, 558, 5, { w: 30 }); if (i % 2 === 0) play('step'); }
       drawBlob(x, 560, 62, p.char, { walk: k < 1, hop: age > 3.9 });
     });
-    // title slam
-    const tk = seg(age, 0.12, 0.34);
-    if (tk > 0) { const s = 3.2 - 2.2 * ease.outCubic(tk); ctx.save(); ctx.translate(W / 2, 112); ctx.scale(s, s); ctx.globalAlpha = Math.min(1, tk * 2); wobText(m.name, 0, 0, 78, m.color, 11, 4, 900); ctx.restore(); ctx.globalAlpha = 1; }
+    // title slam. Now and then it goes up upside down and the Intern climbs up to turn it round (fun.js)
+    const tk = seg(age, 0.12, 0.34), up = m.fun && m.fun.upside, flip = up ? Math.PI * (1 - ease.outBack(seg(age, 1.45, 1.8))) : 0;
+    if (tk > 0) { const s = 3.2 - 2.2 * ease.outCubic(tk); ctx.save(); ctx.translate(W / 2, 112); ctx.scale(s, s); ctx.rotate(flip); ctx.globalAlpha = Math.min(1, tk * 2); wobText(m.name, 0, 0, 78, m.color, 11, 4, 900); ctx.restore(); ctx.globalAlpha = 1; }
+    if (up && age > 0.4 && age < 2.4) {
+      const climb = ease.outCubic(seg(age, 0.45, 1.35)), down = ease.inCubic(seg(age, 1.85, 2.3)), x = W / 2 + 470 - climb * 60, y = 600 - climb * 420 + down * 420;
+      ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); for (const d of [-26, 26]) { ctx.moveTo(W / 2 + 410 + d, 600); ctx.lineTo(W / 2 + 410 + d * 0.6, 150); } for (let r = 190; r < 600; r += 50) { ctx.moveTo(W / 2 + 386 + (600 - r) * 0.025, r); ctx.lineTo(W / 2 + 434 - (600 - r) * 0.025, r); } ctx.stroke();
+      if (age > 1.45 && age < 1.5) play('swish');
+      drawIntern(x, y, 110, { flip: true, walk: climb < 1 || down > 0, wave: age > 1.45 && age < 1.85 });
+    }
     if (m.duel && age > 0.8) txtFit(`DUEL  ${m.duel.pot} COINS`, W / 2, 176, 500, 30, '#d9463b', 'center', 6);
     else if (m.teams && age > 0.8) txt('TEAM GAME', W / 2, 176, 30, '#4a6fd1', 'center', 6);
     else if (m.solo && age > 0.8) { const one = S.players.find((p) => p.id === m.solo); if (one) txtFit(one.name + ' vs EVERYONE', W / 2, 176, 700, 30, '#8a5bd1', 'center', 6); }
