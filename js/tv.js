@@ -3,21 +3,21 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12101821';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12101821';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12101821';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12101821';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12101821';
-import * as A from './audio.js?v=12101821';
-import * as FX from './fx.js?v=12101821';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12101821';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12101821';
-import { SKETCHES } from './slone.js?v=12101821';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12101821';
-import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12101821';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12101821';
-import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12101821';
-import { star } from './fun_draw.js?v=12101821';
+import * as Game from './game.js?v=12101907';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12101907';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12101907';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12101907';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12101907';
+import * as A from './audio.js?v=12101907';
+import * as FX from './fx.js?v=12101907';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12101907';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12101907';
+import { SKETCHES } from './slone.js?v=12101907';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12101907';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12101907';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12101907';
+import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12101907';
+import { star } from './fun_draw.js?v=12101907';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 

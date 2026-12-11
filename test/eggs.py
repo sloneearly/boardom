@@ -198,7 +198,7 @@ async def main():
         check('the options are all on their rarest setting', await st(tv, "s.opts.calm && s.opts.slow && s.opts.hide && s.opts.talk === 'off'"))
         await tv.keyboard.press('Escape'); await tv.keyboard.press('ArrowRight'); await tv.keyboard.press('Enter'); await tv.wait_for_timeout(400)
         await tv.screenshot(path=f'{OUT}/19_extras_tape.png')
-        for _ in range(3): await tv.keyboard.press('ArrowDown')
+        for _ in range(4): await tv.keyboard.press('ArrowDown') # past WHO MADE THIS, THE OPENING, KEYS, SCRAPBOOK
         await tv.keyboard.press('Enter'); await tv.wait_for_timeout(300)
         check('TAPE 0 shows up in EXTRAS and plays', await tv.evaluate('window.__front()') == 'tape')
         await tv.wait_for_timeout(8000); await tv.screenshot(path=f'{OUT}/20_tape.png')

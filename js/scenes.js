@@ -2,10 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12101821';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12101821';
-import { play, crowd } from './audio.js?v=12101821';
-import { drawIntern } from './fun_draw.js?v=12101821';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12101907';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12101907';
+import { play, crowd } from './audio.js?v=12101907';
+import { drawIntern } from './fun_draw.js?v=12101907';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 

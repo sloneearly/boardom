@@ -1,16 +1,16 @@
 // The TV side of the fun events (fun.js, game.js): the instant replay and the blooper reel, the commercial break,
 // the weather, the live audience and the fans, the cameo runs, the commentary booth, Hosto in the warm-up,
 // and the end of every show (silly awards, the players' own awards, the group photo).
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, fillStroke, txt, txtFit, wobText, wrap, quiet, panel, setFrame, drawBlob, drawHosto, drawZimblort, playerById, charById } from './draw.js?v=12101821';
-import { ease, seg } from './fx.js?v=12101821';
-import * as A from './audio.js?v=12101821';
-import * as Game from './game.js?v=12101821';
-import { drawMg } from './tv_mg.js?v=12101821';
-import { drawSet, setOf, OX } from './scenes.js?v=12101821';
-import { drawGhost } from './tv_board.js?v=12101821';
-import { drawCarl, drawIntern, drawZamblort, drawBooth, fanBlob, drawPhoto, star } from './fun_draw.js?v=12101821';
-import { ADS, BOOTH } from './content.js?v=12101821';
-import { CREDIT_ROWS } from './credits.js?v=12101821';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, fillStroke, txt, txtFit, wobText, wrap, quiet, panel, setFrame, drawBlob, drawHosto, drawZimblort, playerById, charById } from './draw.js?v=12101907';
+import { ease, seg } from './fx.js?v=12101907';
+import * as A from './audio.js?v=12101907';
+import * as Game from './game.js?v=12101907';
+import { drawMg } from './tv_mg.js?v=12101907';
+import { drawSet, setOf, OX } from './scenes.js?v=12101907';
+import { drawGhost } from './tv_board.js?v=12101907';
+import { drawCarl, drawIntern, drawZamblort, drawBooth, fanBlob, drawPhoto, star } from './fun_draw.js?v=12101907';
+import { ADS, BOOTH } from './content.js?v=12101907';
+import { CREDIT_ROWS } from './credits.js?v=12101907';
 
 const F = () => (S && S.fun) || {};
 const gsec = (at) => (Game.gnow() - at) / Game.SPEED / 1000; // seconds of game time since `at`

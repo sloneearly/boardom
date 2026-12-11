@@ -1,7 +1,7 @@
 // The living room from the opening: the couch, the old TV and what is on it. Shared by the TV (the opening, the
 // power button) and the phones (one of the things that should not be there). Needs nothing but draw.js.
-import { drawIntern } from './fun_draw.js?v=12101821';
-import { ctx, W, H, t, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, drawBlob, drawHosto, drawSoup } from './draw.js?v=12101821';
+import { drawIntern } from './fun_draw.js?v=12101907';
+import { ctx, W, H, t, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, drawBlob, drawHosto, drawSoup } from './draw.js?v=12101907';
 
 const seg = (k, a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
 const outCubic = (k) => 1 - Math.pow(1 - k, 3);
