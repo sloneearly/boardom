@@ -1,6 +1,7 @@
 // The living room from the opening: the couch, the old TV and what is on it. Shared by the TV (the opening, the
 // power button) and the phones (one of the things that should not be there). Needs nothing but draw.js.
-import { ctx, W, H, t, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, drawBlob, drawHosto, drawSoup } from './draw.js?v=12101644';
+import { drawIntern } from './fun_draw.js?v=12101821';
+import { ctx, W, H, t, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, drawBlob, drawHosto, drawSoup } from './draw.js?v=12101821';
 
 const seg = (k, a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
 const outCubic = (k) => 1 - Math.pow(1 - k, 3);
@@ -110,11 +111,12 @@ export function news(x, y, w, h) {
   ctx.fillStyle = '#d9463b'; ctx.fillRect(x, y + h * 0.8, w, h * 0.2);
   txtFit('NOTHING HAPPENED TODAY', x + w / 2, y + h * 0.9, w * 0.9, Math.round(h * 0.08), '#fff4d6', 'center');
 }
-export function hostoShow(x, y, w, h, rise, talking) {
+export function hostoShow(x, y, w, h, rise, talking, intern = false) {
   const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#a81f2c'); g.addColorStop(1, '#5c0f18');
   ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = 'rgba(30,0,8,.4)'; ctx.lineWidth = w * 0.03; for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.moveTo(x + i * w / 7, y); ctx.quadraticCurveTo(x + i * w / 7 - w * 0.03, y + h / 2, x + i * w / 7, y + h); ctx.stroke(); }
   for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(x + (i + 0.5) * w / 9, y + h * 0.06, h * 0.025, 0, 7); ctx.fillStyle = (i + Math.floor(t * 4)) % 2 ? '#ffe08a' : '#8a6a3a'; ctx.fill(); }
-  drawHosto(x + w * 0.5, y + h * (1.35 - 0.7 * rise), h * 0.5, talking);
+  if (intern) drawIntern(x + w * 0.5, y + h * (1.95 - 0.7 * rise), h * 0.9, { hat: 'tiny', wave: talking }); // Hosto is late. The Intern is filling in
+  else drawHosto(x + w * 0.5, y + h * (1.35 - 0.7 * rise), h * 0.5, talking);
 }
 

@@ -3,9 +3,9 @@
 //   mapScreen  the room from above with a thumb stick, for the one player who gets to see everything.
 // Each phone moves its own body and tells the TV where it is. The TV is the referee.
 // A laptop can play too: WASD moves, the arrow keys (or Q and E) turn, SPACE is the red button, F the blue one.
-import * as OPS from './ops.js?v=12101644';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12101644';
-import { CHARACTERS } from './content.js?v=12101644';
+import * as OPS from './ops.js?v=12101821';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12101821';
+import { CHARACTERS } from './content.js?v=12101821';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'], 5: ['#ff8f7a', '#e8735e'], 6: ['#7fa2f0', '#6587d6'], 7: ['#5aa84f', '#478f3f'], 9: ['#f0b429', '#cf9a1e'] };
@@ -142,7 +142,7 @@ export function fpScreen(v, env) {
         if (v.aim === 'props') things.forEach((th, i) => { if (th.gone) return; const d = OPS.aimedAt(st, th); if (d && d < bd) { bd = d; bestThing = i; best = -1; } });
       }
       onTarget = best >= 0 || bestThing >= 0;
-      if (gun && !st.carry && !frozen && (touch.fire || held[' '] || wantFire) && now - lastFire > COOL && now > jamUntil) { lastFire = now; flashT = 1; shots++; hit = best; hitThing = bestThing; snd('shoot', 0.95 + Math.random() * 0.1, 0.7); buzz(onTarget ? 25 : 10); if (onTarget) hitT = 1; wantFire = false; report(); }
+      if (gun && !st.carry && !frozen && (touch.fire || held[' '] || wantFire) && now - lastFire > COOL && now > jamUntil) { lastFire = now; flashT = 1; shots++; hit = best; hitThing = bestThing; snd(v.skin ? 'squeak' : 'shoot', 0.95 + Math.random() * 0.1, 0.7); buzz(onTarget ? 25 : 10); if (onTarget) hitT = 1; wantFire = false; report(); }
       if (!gun || st.carry || now < jamUntil) wantFire = false;
     }
     if (st.dead) { deadFor += dt; wantFire = false; scoped = false; }
@@ -198,9 +198,19 @@ export function fpScreen(v, env) {
       g.save(); g.beginPath(); g.rect(0, 0, cw, VH); g.clip();
       g.translate(gx, gy); g.rotate(Math.atan2(ty - gy, tx - gx) + Math.PI / 2);
       if (flashT > 0.3) { g.strokeStyle = '#ffe08a'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -L - 10); g.lineTo(0, -far); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -L - 14, 16 * flashT, 0, 7); g.fill(); }
-      g.fillStyle = now < jamUntil ? '#8a8a96' : myColor(); g.strokeStyle = INK; g.lineWidth = 5; g.lineJoin = 'round';
+      g.strokeStyle = INK; g.lineWidth = 5; g.lineJoin = 'round';
+      if (v.skin) { // a rare night: a rubber chicken. It shoots exactly the same
+        const sq = flashT > 0.3 ? 0.85 : 1;
+        g.fillStyle = '#ffd83a'; g.beginPath(); g.ellipse(0, -L * 0.45, 26, L * 0.55 * sq, 0, 0, 7); g.fill(); g.stroke();
+        g.beginPath(); g.ellipse(0, -L * 0.98, 15, 18, 0, 0, 7); g.fill(); g.stroke();
+        g.fillStyle = '#e8553a'; g.beginPath(); g.moveTo(-6, -L * 0.98 - 16); g.lineTo(0, -L * 0.98 - 30); g.lineTo(6, -L * 0.98 - 16); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#ff9a2a'; g.beginPath(); g.moveTo(-6, -L - 12); g.lineTo(0, -L - 26 - (flashT > 0.3 ? 8 : 0)); g.lineTo(6, -L - 12); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = INK; g.beginPath(); g.arc(-6, -L * 0.98 - 3, 3, 0, 7); g.arc(6, -L * 0.98 - 3, 3, 0, 7); g.fill();
+      } else {
+      g.fillStyle = now < jamUntil ? '#8a8a96' : myColor();
       g.beginPath(); g.moveTo(-36, 16); g.lineTo(-13, -L); g.lineTo(13, -L); g.lineTo(36, 16); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = CREAM; g.fillRect(-9, -L - 14, 18, 16); g.strokeRect(-9, -L - 14, 18, 16);
+      }
       g.restore();
       if (zk > 0.02) {
         const R = Math.min(cw, VH) * 0.46;

@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12101644';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12101821';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -217,3 +217,38 @@ export const ZIM = {
 };
 // What a drunk driver can hit in Inebriated Steering. Slone's local landmarks (slone.js) are mixed in.
 export const CRASHES = [...HOUSE_CRASHES, 'a mailbox', 'a hydrant', 'a hot dog cart', 'a parked hearse', 'a mime', 'a very slow pigeon', 'the same cone twice', 'a wedding'];
+
+// ---------------------------------------------------------------- fun events (fun.js)
+// The roast replay: the first player out of a minigame, slowed down while the host takes them apart. {name}
+export const ROASTS = [
+  'Slow it down. Slower. There. That is {name} giving up.',
+  '{name} went out first. Folks, they had a phone. It was in their hand.',
+  'Look at {name}. Look at that form. Straight into the floor.',
+  'The practice round was right there, {name}. It was free.',
+  'We paused the tape so {name} could see it too. That is a gift.',
+  'Every great team needs someone to lose first. Thank you, {name}.',
+  '{name} has played this game before. You would never know.',
+  'Run it back. {name} still loses. Run it back again. Still losing.',
+];
+// The winning moment, slowed down, called like a sports replay. {name}
+export const REPLAY_WIN = ['Watch the feet. Watch the hands. {name} takes it.', 'Slow motion. Every frame. {name}, that was art.', 'Run it back. There. That is {name} winning it.'];
+// Zimblort's commentary from the booth. {name} is anyone in the game
+export const BOOTH = ['I have money on this.', 'Look at {name}. Big moves.', 'I would not have done that.', 'That is going in my book.', '{name}! Do the thing!', 'Nobody tell the Tax Ghost about this.', 'I am not allowed in the building. Watching anyway.'];
+// Hosto, playing the warm-up himself and losing it
+export const PRACTICE = ['Hold on. I am playing too.', 'Which one is the jump button?', 'This phone is broken.', 'I was letting you win.'];
+// The silly awards at the end of every show. No soups, just glory. stat: which number in p.stats decides it
+export const SILLY = [
+  { title: 'MOST STEPS', desc: 'Walked the furthest and still lost?', stat: 'walked' },
+  { title: 'CLOSEST TO THE GHOST', desc: 'The Tax Ghost knows your address.', stat: 'ghost' },
+  { title: 'MOST TIME IN LAST', desc: 'Kept the bottom warm for everyone.', stat: 'lastTotal' },
+  { title: 'BIGGEST BET LOST', desc: 'Gave the Bank the most.', stat: 'betLost' },
+  { title: 'DUEL ADDICT', desc: 'Picked the most fights.', stat: 'duels' },
+];
+// The fake ads in a commercial break: who, the big line, the small print
+export const ADS = [
+  { id: 'lawyer', who: 'ZIMBLORT', head: 'HURT ON A BOARD?', sub: 'Call Zimblort. He is not a lawyer.', tag: '555-BLORT' },
+  { id: 'catering', who: 'CARL', head: "CARL'S CATERING", sub: 'It is soup. It is always soup.', tag: 'NOW WITH SPOONS' },
+  { id: 'laundry', who: 'LAUNDRY', head: 'MONEY LAUNDRY', sub: 'We wash it. No questions.', tag: 'OPEN LATE' },
+  { id: 'tax', who: 'TAX', head: 'TAX GHOST TAX PREP', sub: 'We find you. We file you.', tag: 'NO REFUNDS' },
+];
+export const FAMOUS_NAME = 'BLOBBY STARR';

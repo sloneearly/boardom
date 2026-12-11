@@ -126,7 +126,8 @@ async def main():
         for _ in range(1200):
             if await st(tv, "s.phase === 'end'"): break
             if await ph.locator('text=No thanks').count():
-                await ph.click('text=No thanks'); declined += 1
+                soup = await ph.locator('text=GOLDEN SOUP').count() > 0 # the shop and the cannon say No thanks too
+                await ph.click('text=No thanks'); declined += 1 if soup else 0
             await asyncio.sleep(0.25)
         r = (await odd_store(tv)).get('route')
         check('step two: a show where the VIP could buy soup and never did', (r == 2) if declined else True, f'route {r}, said no {declined} times')

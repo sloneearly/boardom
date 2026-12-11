@@ -1,7 +1,8 @@
 // How the second batch of big minigames looks on the TV. The rules are in biggames2.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12101644';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12101644';
+import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12101821';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12101821';
+import { googly } from './fun_draw.js?v=12101821';
 
 const { X0, Y0, W, H } = FIELD;
 const colorOf = (p) => charById(p.char).color;
@@ -50,6 +51,7 @@ function drawBrawl(d, ps) {
           ctx.beginPath(); ctx.arc(x, y, BALL, 0, 7); fillStroke('#8e4a24', 5);
           ctx.fillStyle = '#6b3418'; for (let i = 0; i < 6; i++) { const a = b.spin + i * 1.05, r = BALL * (0.3 + 0.35 * hash(i, 9)); ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.9, 3.5 + hash(i, 3) * 3, 0, 7); ctx.fill(); }
           ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.ellipse(x - BALL * 0.35, y - BALL * 0.4, BALL * 0.28, BALL * 0.16, -0.6, 0, 7); ctx.fill();
+          if (S && S.mg && S.mg.fun && S.mg.fun.skin) googly(x, y - BALL * 0.15, BALL * 0.36, 3); // a rare night: the meatball has googly eyes
           continue;
         }
         // team ring under the blob: solid for red, dashed for blue, so the team is never only a color

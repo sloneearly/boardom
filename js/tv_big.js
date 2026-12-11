@@ -1,7 +1,8 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12101644';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12101644';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12101821';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12101821';
+import { drawDuck } from './fun_draw.js?v=12101821';
 
 const colorOf = (p) => charById(p.char).color;
 
@@ -125,6 +126,10 @@ function drawDerby(d, ps) {
       ctx.restore();
       drawBlob(s.x, s.y + 6, 27, p.char, { mood: s.spin > 0 ? 'sad' : '' });
     }
+    if (S && S.mg && S.mg.fun && S.mg.fun.skin) { // a rare night: a rubber duck has entered the race. It is not in the results
+      const u = (t * 5.2) % N, i = Math.floor(u), f = u - i, [x1, y1] = at(i), [x2, y2] = at(i + 1);
+      drawDuck(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, 30, Math.atan2(y2 - y1, x2 - x1));
+    }
     ctx.restore();
   });
   // the running order sits on the infield
@@ -176,10 +181,10 @@ function drawFlood(d, ps) {
   txt(d.lobby ? 'WARM UP' : `DRY: ${dry}   UP: ${Math.round(lead / ROW)}`, X0 + 117, Y0 + 30, 17, INK, 'center');
 }
 
-import { BIGDRAW2 } from './tv_big2.js?v=12101644';
-import { FPDRAW } from './tv_fp.js?v=12101644';
-import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12101644';
-import { BIGDRAW4 } from './tv_big4.js?v=12101644';
+import { BIGDRAW2 } from './tv_big2.js?v=12101821';
+import { FPDRAW } from './tv_fp.js?v=12101821';
+import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12101821';
+import { BIGDRAW4 } from './tv_big4.js?v=12101821';
 export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2, ...FPDRAW, ...BIGDRAW3, ...BIGDRAW4 };
 // games that are drawn here but are not big ones with a clock (no time bar)
 export const MGDRAW = { ...MGDRAW3 };

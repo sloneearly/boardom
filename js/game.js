@@ -5,13 +5,14 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12101644';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12101644';
-import * as B from './board.js?v=12101644';
-import { MINIGAMES } from './minigames.js?v=12101644';
-import { blocked } from './words.js?v=12101644';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12101644';
-import { HOSTO } from './slone.js?v=12101644';
+import * as C from './content.js?v=12101821';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12101821';
+import * as B from './board.js?v=12101821';
+import { MINIGAMES } from './minigames.js?v=12101821';
+import { blocked } from './words.js?v=12101821';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12101821';
+import * as FUN from './fun.js?v=12101821';
+import { HOSTO } from './slone.js?v=12101821';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -54,6 +55,9 @@ const G = {
   freeSel: 0,     // free play: which minigame the list is on
   odd: null,      // what is wrong with this show, if anything (see odd.js). Rolled in startGame
   menuFun: 0,     // the hidden number from the last time the main menu came up
+  fun: null,      // the friendly events of this show (fun.js). Rolled in startGame
+  bloops: [],     // the dumb moments of the night, for the blooper reel
+  ad: null, cameo: null, silly: null, vote: null, photo: null,
   players: [],
   turn: 0, maxTurns: 10, cur: -1,
   step: null,           // where the game loop is: {kind:'intro'|'roll'|'turn'|'mg'|'awards'|'end', turn, i}
@@ -74,7 +78,10 @@ const pendings = new Set();
 
 // Game clock that stops while paused, so pausing freezes every timer in the game.
 let pausedAt = 0, pausedTotal = 0;
-export const gnow = () => (G.paused ? pausedAt : Date.now()) - pausedTotal;
+// The TV draws an instant replay with the clock set back to when the frame was taken (setClock), then puts it back.
+let clockAt = null;
+export function setClock(ms) { clockAt = ms; }
+export const gnow = () => (clockAt != null ? clockAt : (G.paused ? pausedAt : Date.now()) - pausedTotal);
 
 // Host lines need time to be typed out and read. A sleep that follows a line never ends before that.
 // Pass exact = true for timing that must not stretch (animations, minigame clocks).
@@ -136,9 +143,9 @@ export function tick(ms, fn, every = 40) {
 const charOf = (p) => C.CHARACTERS.find((c) => c.id === p.char) || null;
 const hatOf = (p) => p.hat || (charOf(p) || {}).hat || 'none';
 // winRun / loseRun: minigame wins and last places in a row. redRun: red spaces in a row. lastTurns: turns spent in last place.
-const freshStats = () => ({ mgCoins: 0, reds: 0, walked: 0, events: 0, mgWins: 0, winRun: 0, loseRun: 0, redRun: 0, lastTurns: 0, ghost: 0, busted: 0, betLost: 0, betWon: 0, duels: 0 });
+const freshStats = () => ({ mgCoins: 0, reds: 0, walked: 0, events: 0, mgWins: 0, winRun: 0, loseRun: 0, redRun: 0, lastTurns: 0, lastTotal: 0, ghost: 0, busted: 0, betLost: 0, betWon: 0, duels: 0 });
 function makePlayer(name, extra) {
-  return { id: newId(), name, char: null, coins: 10, soups: 0, pos: B.START, items: [], dirty: 0, hat: null, bot: false, conn: null, connected: false, via: '', dcAt: 0, view: null, pending: null, ready: false, lastHeckle: 0, stats: freshStats(), ...extra };
+  return { id: newId(), name, char: null, coins: 10, soups: 0, pos: B.START, items: [], dirty: 0, hat: null, bot: false, conn: null, connected: false, via: '', dcAt: 0, view: null, pending: null, ready: false, lastHeckle: 0, stats: freshStats(), fun: rollPlayerFun(), award: '', ...extra };
 }
 function placeOf(p) {
   return 1 + G.players.filter((q) => q.soups > p.soups || (q.soups === p.soups && q.coins > p.coins)).length;
@@ -166,15 +173,16 @@ export function passVip() {
 function publicPlayer(p) {
   const plan = G.b.plan[p.id];
   return {
-    id: p.id, name: p.name, char: p.char, hat: hatOf(p), coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, bot: p.bot,
+    id: p.id, name: p.name, char: p.char, hat: funHat(p), coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, bot: p.bot,
     connected: p.connected || p.bot, place: placeOf(p), ready: !!p.ready, asking: !!p.pending && !p.pending.soft, vip: isVip(p), egg: !!p.egg,
+    shiny: !!(p.fun && p.fun.shiny), fan: !!(p.fun && p.fun.fan), sidekick: !!(p.fun && p.fun.sidekick), auto: !!p.autograph, soop: p.soop || 0, fav: !!G.fun && G.fun.fav === p.id,
     roll: plan && !plan.done ? plan.roll : null,
   };
 }
 function me(p) {
   const c = charOf(p);
   // dirty: coins from deals and illegal bets. Only the player's own phone is told, so they know what Security could take.
-  return { id: p.id, name: p.name, char: p.char, hat: hatOf(p), color: c ? c.color : '#888', coins: p.coins, soups: p.soups, dirty: Math.min(p.dirty || 0, p.coins), place: placeOf(p), vip: isVip(p), pin: isVip(p) ? G.pin : undefined, inGame: !lobbyish(), items: p.items.map((i) => C.ITEMS[i].name) };
+  return { id: p.id, name: p.name, char: p.char, hat: funHat(p), shiny: !!(p.fun && p.fun.shiny), gold: !!(p.fun && p.fun.gold), award: p.award || '', color: c ? c.color : '#888', coins: p.coins, soups: p.soups, dirty: Math.min(p.dirty || 0, p.coins), place: placeOf(p), vip: isVip(p), pin: isVip(p) ? G.pin : undefined, inGame: !lobbyish(), items: p.items.map((i) => C.ITEMS[i].name) };
 }
 
 // What the TV renderer reads every frame.
@@ -185,13 +193,15 @@ export function state() {
     cur: G.cur, dice: G.dice, junction: G.junction, wheel: G.wheel, show: G.show, b: G.b,
     say: G.sayText, sayId: G.sayId, sayAt: G.sayAt, sayWho: G.sayWho, frenzy: G.frenzy,
     mg: G.mg, awards: G.awards, tapes: G.tapes || [], characters: C.CHARACTERS, soupCost: SOUP_COST, paused: G.paused, resumeLeft: G.resumeLeft,
-    maxPlayers: MAX_PLAYERS, opts, mode: G.mode, freeSel: G.freeSel, arcade: !!arcade, odd: oddPublic(), voidAt: G.voidAt || 0,
+    maxPlayers: MAX_PLAYERS, opts, mode: G.mode, freeSel: G.freeSel, arcade: !!arcade, odd: oddPublic(), voidAt: G.voidAt || 0, fun: funPublic(),
   };
 }
 
 export function sfx(name) { H.onEvent({ kind: 'sfx', name }); }
-function pop(p, text, color) { H.onEvent({ kind: 'pop', pid: p.id, text, color }); }
+function pop(p, text, color) { H.onEvent({ kind: 'pop', pid: p.id, text: G.fun && G.fun.sandwich ? text.replace(/SOUPS?\b/, 'SANDWICH') : text, color }); }
 export function say(text, who) {
+  if (G.fun && text) ({ text, who } = funSay(text, who));
+  if (who === 'hosto!') who = 'hosto';
   if (G.odd && G.odd.last && text && (who || 'hosto') === 'hosto') text = fading(text);
   G.sayText = text; G.sayWho = who || 'hosto'; G.sayId++; G.sayAt = gnow();
   sayNeed = text ? gnow() + Math.min(6500, 650 + text.length * 62) * SPEED : 0;
@@ -202,7 +212,10 @@ export function fx(name, data) { H.onEvent({ kind: 'fx', name, ...(data || {}) }
 
 function sendView(p) {
   if (!p.conn || !p.view) return;
-  const v = p.pending && p.view.token === p.pending.token ? { ...p.view, duration: p.pending.left() } : p.view;
+  let v = p.pending && p.view.token === p.pending.token ? { ...p.view, duration: p.pending.left() } : p.view;
+  if (v.hk) v = { ...v, hk: hecklesOf(p) }; // a secret heckle, or the party horn, is one more button for this phone only
+  if (G.mg && G.mg.fun && G.mg.fun.skin && (v.screen === 'fp' || v.screen === 'steer')) v = { ...v, skin: true };
+  if (G.fun && G.fun.sandwich && typeof v.prompt === 'string') v = { ...v, prompt: v.prompt.replace(/GOLDEN SOUP/g, 'GOLDEN SANDWICH') };
   p.conn.send({ type: 'view', view: v, me: me(p), paused: G.paused, calm: opts.calm, warm: warmOf(p), deals: dealsFor(p) });
 }
 // 1 while a warm-up is running and this player has not tapped READY, 2 once they have, 0 otherwise.
@@ -290,8 +303,8 @@ function snapshot() {
   return JSON.stringify({
     v: 3, t: Date.now(), code: G.code, pin: G.pin,
     phase: lobbyish() ? 'lobby' : 'game', mode: G.mode,
-    players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, hat: p.hat || null, coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, dirty: p.dirty || 0, bot: p.bot, stats: p.stats, egg: !!p.egg })),
-    turn: G.turn, maxTurns: G.maxTurns, step: G.step, b: G.b, frenzy: G.frenzy, bag: G.bag, forcedMg: G.forcedMg, odd: G.odd,
+    players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, hat: p.hat || null, coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, dirty: p.dirty || 0, bot: p.bot, stats: p.stats, egg: !!p.egg, fun: p.fun, award: p.award || '', autograph: !!p.autograph, soop: p.soop || 0, golddie: !!p.golddie })),
+    turn: G.turn, maxTurns: G.maxTurns, step: G.step, b: G.b, frenzy: G.frenzy, bag: G.bag, forcedMg: G.forcedMg, odd: G.odd, fun: G.fun, bloops: G.bloops,
   });
 }
 function persist(s) { try { localStorage.setItem(SAVE_KEY, s); } catch (e) {} }
@@ -330,6 +343,7 @@ function applySnapshot(s) {
   });
   G.turn = s.turn; G.maxTurns = s.maxTurns; G.step = s.step; G.frenzy = s.frenzy; G.bag = s.bag || []; G.forcedMg = s.forcedMg || null;
   G.odd = s.odd ? { ...s.odd, gone: null } : null;
+  G.fun = s.fun || null; G.bloops = s.bloops || []; G.ad = null; G.cameo = null; G.silly = null; G.vote = null; G.photo = null;
   G.b = { ...freshBoard(), ...JSON.parse(JSON.stringify(s.b || {})) };
   G.b.deals = { ...freshDeals(), ...(G.b.deals || {}) };
   for (const o of G.b.deals.offers) { const f = G.players.find((p) => p.id === o.from); if (f) f.coins += o.amount; } // offers in flight are refunded: their timers died with the old run
@@ -450,6 +464,7 @@ function onConn(conn) {
       G.players.push(p);
       sfx('join');
       attach(p);
+      if (p.fun.shiny) { toast(p, 'You are shiny.', true); fx('shiny', { pid: p.id }); }
       return;
     }
     if (conn.player) handlePhone(conn.player, m);
@@ -467,7 +482,8 @@ function onConn(conn) {
 function handlePhone(p, m) {
   if (m.type === 'heckle') {
     const now = Date.now();
-    if (G.phase !== 'lobby' && now - p.lastHeckle > 1200 && C.HECKLES[m.i]) { p.lastHeckle = now; H.onEvent({ kind: 'heckle', pid: p.id, text: C.HECKLES[m.i] }); }
+    const hk = hecklesOf(p);
+    if (G.phase !== 'lobby' && now - p.lastHeckle > 1200 && hk[m.i]) { p.lastHeckle = now; H.onEvent({ kind: 'heckle', pid: p.id, text: hk[m.i], special: m.i >= C.HECKLES.length }); }
     return;
   }
   if (m.type === 'shout') { // free text, up to 10 characters
@@ -482,6 +498,9 @@ function handlePhone(p, m) {
   if (m.type === 'deal') { try { handleDeal(p, m); } catch (e) { console.error('deal failed', e); } return; }
   if (m.type === 'input') { if (p.pending && m.token === p.pending.token) p.pending.fin(m.value); return; }
   if (m.type === 'tap' || m.type === 'score' || m.type === 'stick' || m.type === 'pad' || m.type === 'ops' || m.type === 'joy') { if (G.mgInput) G.mgInput(p, m); return; }
+  if (m.type === 'award') { if (G.phase !== 'end' && G.phase !== 'silly') { p.award = safeText(clean(m.text, 24).toUpperCase(), ''); sendView(p); toast(p, p.award ? `Award saved: ${p.award}` : 'Award cleared.', true); } return; }
+  if (m.type === 'vote') { if (G.vote && G.vote.open && G.vote.opts.includes(m.pid) && m.pid !== p.id && !G.vote.votes[p.id]) { G.vote.votes[p.id] = m.pid; sfx('pick'); setView(p, waitView('Vote in. Look at the TV.')); touch(); } return; }
+  if (m.type === 'skip' && isVip(p)) { if (G.mg && G.mg.replay) G.mg.replay.skip = true; if (G.ad) G.ad.skip = true; return; }
   if (m.type === 'stay') { if (G.odd && G.odd.gone === p.id && stayMore) stayMore(); return; }
   if (G.phase === 'void' && isVip(p) && m.type === 'void') { leaveVoid(); return; }
   if (G.phase === 'free' && isVip(p) && m.type === 'free') { freeCmd(m.act, m.i); return; }
@@ -495,7 +514,7 @@ function handlePhone(p, m) {
       refreshLobbyViews();
     }
     if (m.type === 'pickhat') { // null = back to the wardrobe
-      if (m.hat === null) p.hat = null; else if (C.HATS.includes(m.hat) && p.char) { p.hat = m.hat; sfx('pick'); }
+      if (m.hat === null) p.hat = null; else if ((C.HATS.includes(m.hat) || (p.fun && m.hat === p.fun.hat)) && p.char) { p.hat = m.hat; sfx('pick'); }
       refreshLobbyViews();
     }
     if (isVip(p)) {
@@ -515,7 +534,7 @@ function refreshLobbyViews() {
   for (const p of G.players) {
     if (p.bot) continue;
     if (!p.char) p.view = { screen: 'pickchar', chars: C.CHARACTERS.map((c) => ({ id: c.id, name: c.name, color: c.color, taken: G.players.some((q) => q !== p && q.char === c.id) })) };
-    else if (!p.hat) p.view = { screen: 'outfit', char: p.char, hats: C.HATS, own: (charOf(p) || {}).hat || 'none' };
+    else if (!p.hat) p.view = { screen: 'outfit', char: p.char, hats: p.fun && p.fun.hat ? [p.fun.hat, ...C.HATS] : C.HATS, rare: (p.fun && p.fun.hat) || null, own: (charOf(p) || {}).hat || 'none' };
     else if (G.phase === 'free') p.view = isVip(p) ? freeRemote() : { ...waitView('The VIP is picking a minigame.'), canRepick: true };
     else if (isVip(p)) p.view = { screen: 'vip', mode: G.mode, count: G.players.length, bots: G.players.filter((q) => q.bot).length, allPicked, max: MAX_PLAYERS, calm: opts.calm, slow: opts.slow };
     else p.view = { ...waitView(G.mode === 'free' ? 'You are in! The VIP picks the minigames.' : 'You are in! The VIP starts the game when everyone is here.'), canRepick: true };
@@ -541,6 +560,7 @@ function removeBot() {
 
 // Keyboard shortcuts on the TV.
 export function key(k) {
+  if (G.ad && !G.ad.skip) { G.ad.skip = true; return; } // a commercial break: any button gets back to the show
   if (G.phase === 'resume') { if (k === 'enter') { G.resumeLeft = 0; resumeGame(); } if (k === 'n') { localStorage.removeItem(SAVE_KEY); newRoom(); openRoom(); } return; }
   if ((k === 'space' || k === 'p') && !lobbyish()) setPaused(!G.paused);
   if (G.phase === 'lobby') { if (k === 'enter') { if (G.mode === 'free') enterFree(); else startGame(10); } if (k === 'b') addBot(); if (k === 'x') removeBot(); }
@@ -572,6 +592,8 @@ function startGame(turns) {
   for (const p of G.players) if (!p.hat) p.hat = (charOf(p) || {}).hat || 'none';
   G.bag = []; G.turn = 0; G.frenzy = false; G.history = []; G.awards = [];
   G.odd = rollShow();
+  G.fun = rollShowFun(); G.bloops = []; G.ad = null; G.cameo = null; G.silly = null; G.vote = null; G.photo = null;
+  for (const p of G.players) { p.autograph = false; p.soop = 0; p.golddie = !G.odd.last && FUN.hit('golddie'); if (p.golddie) FUN.markSeen('golddie'); }
   G.step = { kind: 'intro' };
   G.phase = 'intro';
   for (const p of G.players) setView(p, bigView('SHOWTIME', 'Eyes on the TV'));
@@ -583,7 +605,8 @@ function nextStep(st) {
   if (st.kind === 'roll') return { kind: 'turn', turn: st.turn, i: 0 };
   if (st.kind === 'turn') return st.i + 1 < G.b.order.length ? { kind: 'turn', turn: st.turn, i: st.i + 1 } : { kind: 'mg', turn: st.turn };
   if (st.kind === 'mg') return st.turn < G.maxTurns ? { kind: 'roll', turn: st.turn + 1 } : { kind: 'awards' };
-  if (st.kind === 'awards') return { kind: 'end' };
+  if (st.kind === 'awards') return { kind: 'silly' };
+  if (st.kind === 'silly') return { kind: 'end' };
   return st;
 }
 
@@ -620,6 +643,9 @@ async function runLoop() {
       } else if (st.kind === 'awards') {
         G.turn = G.maxTurns;
         await runAwards();
+      } else if (st.kind === 'silly') {
+        G.turn = G.maxTurns;
+        await runSilly();
       } else if (st.kind === 'end') {
         showEnd();
         return;
@@ -673,9 +699,12 @@ async function rollPhase(turn) {
   expireJobs(turn);
   if (G.players.length > 1 && turn > 1) { const worst = Math.max(...G.players.map(placeOf)); for (const p of G.players) p.stats.lastTurns = placeOf(p) === worst && worst > 1 ? (p.stats.lastTurns || 0) + 1 : 0; }
   if (turn === Math.ceil(G.maxTurns / 2) + 1) G.b.half = Object.fromEntries(G.players.map((p) => [p.id, placeOf(p)]));
+  if (G.players.length > 1 && turn > 1) { const worst = Math.max(...G.players.map(placeOf)); for (const p of G.players) if (placeOf(p) === worst && worst > 1) p.stats.lastTotal = (p.stats.lastTotal || 0) + 1; }
+  await funRound(turn);
   say('');
   fx('banner', { text: turn === G.maxTurns ? 'FINAL TURN' : `TURN ${turn}`, sub: turn === G.maxTurns ? '' : `of ${G.maxTurns}`, bg: '#4a6fd1', sfx: 'round', shake: 0.15 });
   await sleep(2000, true);
+  await funAfterBanner(turn);
 }
 // The player's own moment: maybe an item, then the dice. The phone rolls, the TV shows it land.
 async function rollFor(p) {
@@ -701,15 +730,20 @@ async function rollFor(p) {
     vals = [Math.max(1, Math.min(3, Number(v) || 2))];
   } else {
     const n = plan.item === 'double' ? 2 : 1;
-    await ask(p, { screen: 'dice', n, vibrate: true, keep: true }, 20000, 'auto', () => ({ delay: 300 + rand(300), value: true }));
+    await ask(p, { screen: 'dice', n, vibrate: true, keep: true, gold: !!p.golddie }, 20000, 'auto', () => ({ delay: 300 + rand(300), value: true }));
     vals = Array.from({ length: n }, () => 1 + rand(6));
   }
   plan.vals = vals; plan.roll = vals.reduce((a, b) => a + b, 0);
   // The phone rolls first (about 1.9 s of bouncing). The TV dice land just after it.
-  const wild = !p.bot;
-  fx('dice', { pid: p.id, vals, fast: !!p.bot, wild });
-  setView(p, { screen: 'dice', n: vals.length, vals });
+  const wild = !p.bot, edge = vals.length === 1 && !(G.odd && G.odd.last) && FUN.hit('edge');
+  fx('dice', { pid: p.id, vals, fast: !!p.bot && !edge, wild: wild || edge, gold: !!p.golddie, edge });
+  setView(p, { screen: 'dice', n: vals.length, vals, gold: !!p.golddie });
   touch();
+  if (edge) { // the die lands on its corner and stays there. Hosto stares. Somebody from the front row pokes it over
+    FUN.markSeen('edge'); bloop(p, `${p.name}'s die landed on its edge.`);
+    await sleep(2600, true); say('...'); await sleep(2300, true); say('Thank you, sir.'); await sleep(2500, true);
+    return plan;
+  }
   await sleep(p.bot ? 1700 : wild ? 4000 : 2750, true);
   return plan;
 }
@@ -749,7 +783,7 @@ function settleBets(store, tops) {
   for (const [pid, b] of Object.entries(store)) {
     const w = byId(pid); if (!w || !b.stake) continue;
     if (tops.includes(b.on)) { const self = b.on === pid, profit = b.stake * (self ? SELF_X : BET_X); addCoins(w, b.stake + profit); w.stats.betWon = (w.stats.betWon || 0) + profit; if (self) w.dirty = (w.dirty || 0) + profit; won.push(`${w.name} +${profit}`); toast(w, self ? `Your bet on yourself won ${profit}. That money is dirty: Security can take it.` : `Your bet won ${profit} coins.`, true); sendView(w); }
-    else { G.b.bank += b.stake; w.stats.betLost = (w.stats.betLost || 0) + b.stake; lost.push(`${w.name} -${b.stake}`); toast(w, `Your bet lost. ${b.stake} coins to the Bank.`, false); }
+    else { G.b.bank += b.stake; w.stats.betLost = (w.stats.betLost || 0) + b.stake; lost.push(`${w.name} -${b.stake}`); if (b.stake >= 5) bloop(w, `${w.name} lost ${b.stake} coins on a bet.`); toast(w, `Your bet lost. ${b.stake} coins to the Bank.`, false); }
   }
   return { won, lost };
 }
@@ -760,6 +794,7 @@ let foughtThisTurn = false;
 // something to say (stuck in last, in the lead, broke, loaded, carrying dirty money), and stays quiet most other times.
 function turnLine(p) {
   const st = p.stats, n = G.players.length, o = { name: p.name, n: st.lastTurns, coins: p.coins };
+  if (G.fun && G.fun.fav === p.id && Math.random() < 0.45) { fx('wave', { pid: p.id }); return vary(['There they are. My favorite, {name}.', '{name}! I saved you a seat.', 'Hi {name}. Hi. Hello.']).replace('{name}', p.name); }
   let line = '';
   if (n > 1 && st.lastTurns >= 3 && Math.random() < 0.7) line = own(HOSTO.lastPlace, vary(C.TURN_STATE.last));
   else if (Math.min(p.dirty || 0, p.coins) >= 8 && Math.random() < 0.5) line = vary(C.TURN_STATE.dirty);
@@ -780,6 +815,7 @@ async function playerTurn(p) {
   if (!plan || !plan.roll) plan = await rollFor(p);
   G.dice = plan.roll; G.lastRoll = plan.roll; touch();
   await move(p, plan.roll);
+  await zamblort(p);
   plan.done = true; G.dice = null;
   if (!p.pending) setView(p, waitView('Your turn is over.'));
   await sleep(p.bot ? 650 : 1200);
@@ -895,6 +931,7 @@ async function soupStop(p, id) {
     const k = v === '2' && canTwo ? 2 : 1;
     addCoins(p, -SOUP_COST * k); p.soups += k; sfx('soup'); pop(p, `+${k} SOUP`, '#ffe08a');
     if (isVip(p)) vipBoughtSoup();
+    if (G.fun && G.fun.birthday) fx('party');
     say(k === 2 ? `TWO Golden Soups for ${p.name}! That makes ${p.soups}.` : fmt(vary(p.soups > 1 ? C.SOUP_GET_MORE : C.SOUP_GET), { name: p.name, soups: p.soups })); await sleep(2300);
     // The soup moves to another spot, and the Tax Ghost takes the place where it was.
     G.b.soups = G.b.soups.filter((s) => s !== id);
@@ -937,6 +974,7 @@ async function lightSwitch(p) {
 }
 
 async function landOn(p) {
+  await famousCheck(p);
   if (zeroHere(p)) return spaceZero(p);
   const node = B.NODES[p.pos], t = node.type;
   fx('land', { pid: p.id, type: t, label: (B.TYPES[t] || {}).name || '' }); sfx('land');
@@ -1436,7 +1474,7 @@ async function runMinigame(o = {}) {
   fx('banner', { text: o.duel ? 'DUEL!' : 'MINIGAME!', bg: o.duel ? '#d9463b' : '#8a5bd1', sfx: 'mgstart', hold: 1.0 });
   await sleep(1500, true);
   fx('curtain', { close: true }); await sleep(800, true);
-  G.mg = { id: mg.id, name: mg.name, tag: mg.tag, color: mg.color, desc: mg.desc, pids: ps.map((p) => p.id), teams, solo, free: !!o.arcade && !o.pay, data: {}, results: null, countdown: null, practice: false, duel: o.duel || null, bets: {}, betWinners: null, betLosers: null, cutAt: gnow(), resultsAt: null, finished: false };
+  G.mg = { id: mg.id, name: mg.name, tag: mg.tag, color: mg.color, desc: mg.desc, pids: ps.map((p) => p.id), teams, solo, free: !!o.arcade && !o.pay, data: {}, results: null, countdown: null, practice: false, duel: o.duel || null, bets: {}, betWinners: null, betLosers: null, cutAt: gnow(), resultsAt: null, finished: false, fun: mgFun(mg, o), firstOut: null, replay: null };
   G.phase = 'mg_cut';
   for (const p of G.players) setView(p, ps.includes(p) ? bigView(mg.name, 'Watch the TV') : waitView('You are in the audience.'));
   fx('curtain', { close: false });
@@ -1460,6 +1498,7 @@ async function runMinigame(o = {}) {
   {
     const lobbyMs = firstTime ? LOBBY_MS : 20000, lob = G.mg.lobby = { t0: gnow(), dur: lobbyMs, skip: false }, gen = G.gen;
     G.phase = 'mg_intro'; G.mg.practice = true;
+    if (G.mg.fun.practice) hostoPractices(G.mg);
     const rdy = new Set(), people = ps.filter((p) => !p.bot); let stop = false, rushed = false;
     const ready = (p) => {
       if (stop || rdy.has(p.id) || !G.mg || !G.mg.lobby || !ps.includes(p)) return;
@@ -1493,12 +1532,15 @@ async function runMinigame(o = {}) {
     if (!G.b.seen.includes(mg.id)) G.b.seen.push(mg.id);
     G.mg.lobby = null; G.mg.data = {}; G.mg.practice = false;
     if (o.duel) closeBets();
+    if (G.mg.fun.practice) { say('Hosto came last in practice. It does not count.'); }
     for (const p of ps) { p.ready = true; setView(p, bigView('NOW IT COUNTS')); }
     fx('banner', { text: 'NOW IT COUNTS', full: true, sfx: 'whistle', bg: '#2a1b52', hold: 0.8 });
     await sleep(1700, true);
   }
   await countdown();
-  const res = await mg.run(G.mg.data, ps, { practice: false, teams, solo });
+  const watchOut = setInterval(() => { const m = G.mg; if (!m || m.firstOut || m.finished || m.practice) return; const id = outOf(m.data, m.pids); if (id) { m.firstOut = { pid: id, at: gnow() }; touch(); } }, 120);
+  let res;
+  try { res = await mg.run(G.mg.data, ps, { practice: false, teams, solo }); } finally { clearInterval(watchOut); }
   await finish('FINISH!');
   // Work out the payout. Games return either coin deltas directly, or scores to rank.
   let deltas = res.deltas || payByRank(res.scores, res.higher !== false);
@@ -1512,10 +1554,12 @@ async function runMinigame(o = {}) {
   const best = Math.max(...G.mg.results.map((r) => r.delta));
   const tops = G.mg.results.filter((r) => r.delta === best && best > 0).map((r) => r.pid);
   G.mg.tops = tops;
+  if (G.mg.fun.replay && !o.arcade) await instantReplay(ps, tops);
   G.phase = 'mg_results'; G.mg.resultsAt = gnow(); G.mg.paid = false;
   // The winners get their moment first. The coins come after.
   fx('win', { none: !tops.length }); sfx(tops.length ? 'sting' : 'sad');
   // The host talks about the people in the room, by name: the winner, or whoever came last.
+  if (G.mg.firstOut && !G.mg.free) { const fo = byId(G.mg.firstOut.pid); if (fo) bloop(fo, `${fo.name} went out first in ${mg.name}.`, { clip: 'roast' }); }
   const winner = tops.length === 1 ? byId(tops[0]) : null, lastR = G.mg.results[G.mg.results.length - 1], loser = lastR && !tops.includes(lastR.pid) && ps.length > 2 ? byId(lastR.pid) : null;
   say(o.duel || G.mg.free ? '' : resultLine(ps, tops, winner, loser));
   for (const p of ps) setView(p, bigView(tops.includes(p.id) ? 'YOU WIN!' : tops.length ? 'Not this time.' : 'Oof.'));
@@ -1596,6 +1640,9 @@ function showTapes(ranked) {
   const nm = (id) => (byId(id) || {}).name, log = (G.b.deals && G.b.deals.log) || [], w = ranked[0];
   const out = [`${w.name} won with ${w.soups} Golden Soup${w.soups === 1 ? '' : 's'} and ${w.coins} coins.`];
   for (const p of G.players) if (p.egg) out.push(`${p.name} carried an egg the whole show.`);
+  for (const p of G.players) if (p.autograph) out.push(`${p.name} got ${C.FAMOUS_NAME}'s autograph.`);
+  { const fools = G.players.filter((p) => p.soop); if (fools.length) out.push(`${fools.map((p) => p.name).join(' and ')} bought a Golden Soop. It was nothing.`); }
+  for (const p of G.players) if (p.fun && p.fun.shiny) out.push(`${p.name} was shiny all night.`);
   const most = (k, min) => { const p = G.players.slice().sort((a, b) => (b.stats[k] || 0) - (a.stats[k] || 0))[0]; return p && (p.stats[k] || 0) >= min ? p : null; };
   // the Back Room first: it was private until now
   const bribes = {}; for (const e of log.filter((x) => x.k === 'bribe')) { const key = e.a + '>' + e.b; bribes[key] = (bribes[key] || 0) + e.n; }
@@ -1614,19 +1661,20 @@ function showTapes(ranked) {
   p = most('mgWins', 2); if (p) out.push(`${p.name} won ${p.stats.mgWins} minigames.`);
   p = most('reds', 3); if (p) out.push(`${p.name} landed on red ${p.stats.reds} times.`);
   const lastP = ranked[ranked.length - 1]; if (ranked.length > 2 && lastP.stats.walked) out.push(`${lastP.name} walked ${lastP.stats.walked} spaces to finish last.`);
-  return out.slice(0, 6);
+  return out.slice(0, 7);
 }
 function showEnd() {
   G.phase = 'end'; G.cur = -1; G.mg = null;
   const ranked = G.players.slice().sort((a, b) => placeOf(a) - placeOf(b));
   G.tapes = showTapes(ranked);
+  if (G.fun && G.fun.sandwich) G.tapes = G.tapes.map((l) => funSay(l, 'tape').text);
   oddShowEnd();
   const w = ranked[0], was = (G.b.half || {})[w.id], n = G.players.length;
   const how = was && was > 1 && n > 2 ? ` ${w.name} was in ${ORD[was] || was + 'th'} place at half time.` : '';
   say(own(HOSTO.podium, null) ? fmt(vary(HOSTO.podium), { win: w.name }) : `${w.name} WINS BOARDOM!${how}`);
   if (HOSTO.signoff) setTimeout(() => { if (G.phase === 'end') say(String(HOSTO.signoff)); }, 9000);
   sfx('win'); fx('win', { big: true });
-  for (const p of G.players) setView(p, isVip(p) ? { screen: 'again', place: placeOf(p) } : { ...waitView('The VIP can start another round.'), final: placeOf(p) });
+  for (const p of G.players) setView(p, isVip(p) ? { screen: 'again', place: placeOf(p), photo: G.photo } : { ...waitView('The VIP can start another round.'), final: placeOf(p), photo: G.photo });
   touch();
 }
 
@@ -1635,7 +1683,8 @@ function backToLobby() {
   G.phase = 'lobby'; G.step = null; G.mg = null; G.mgInput = null; G.awards = []; G.tapes = []; G.turn = 0; G.cur = -1; G.dice = null; G.junction = null; G.wheel = null; G.frenzy = false; G.history = []; G.b = freshBoard();
   if (G.paused) setPaused(false);
   G.players = G.players.filter((p) => p.connected || p.bot);
-  for (const p of G.players) { p.coins = 10; p.soups = 0; p.pos = B.START; p.items = []; p.dirty = 0; p.stats = freshStats(); p.pending = null; p.ready = false; }
+  for (const p of G.players) { p.coins = 10; p.soups = 0; p.pos = B.START; p.items = []; p.dirty = 0; p.stats = freshStats(); p.pending = null; p.ready = false; p.award = ''; p.autograph = false; p.soop = 0; p.golddie = false; }
+  G.fun = null; G.bloops = []; G.ad = null; G.cameo = null; G.silly = null; G.vote = null; G.photo = null;
   warmReady = null; scope = 0;
   say('Back in the lobby. Same crew? Pick your blobs and go again.');
   refreshLobbyViews();
@@ -1922,4 +1971,224 @@ function adminCmd(m) {
       break;
     }
   }
+}
+
+// ---------------------------------------------------------------- the friendly events (fun.js)
+// Small surprises, rolled apart from the hidden number in odd.js. None of them change the rules,
+// apart from the Golden Soop, which costs 1 coin and does nothing.
+function rollPlayerFun() {
+  const f = { shiny: FUN.hit('shiny'), fan: FUN.hit('fan'), sidekick: FUN.hit('sidekick'), hat: FUN.hit('hat') ? pick(FUN.RARE_HATS) : null, gold: FUN.hit('gold'), heckle: FUN.hit('heckle') ? pick(FUN.SECRET_HECKLES) : null };
+  for (const k of ['shiny', 'fan', 'sidekick', 'hat', 'gold', 'heckle']) if (f[k]) FUN.markSeen(k);
+  return f;
+}
+// What a player wears tonight: Hosto's hat for a round after his sneeze, a party hat on his birthday, else their own.
+function funHat(p) {
+  if (G.fun && G.fun.sneeze && G.fun.sneeze.on === p.id) return 'hosto';
+  if (G.fun && G.fun.birthday && !lobbyish()) return 'party';
+  return hatOf(p);
+}
+function hecklesOf(p) {
+  const hk = C.HECKLES.slice();
+  if (p.fun && p.fun.heckle) hk.push(p.fun.heckle);
+  if (G.fun && G.fun.birthday && !lobbyish()) hk.push(FUN.PARTY_HORN);
+  return hk;
+}
+function funPublic() {
+  const f = G.fun || {}, v = G.vote;
+  return {
+    audience: !!f.audience, birthday: !!f.birthday, sandwich: !!f.sandwich, weather: f.weather || null, laugh: !!f.laugh, guest: !!f.guest,
+    famous: f.famous || null, sneezed: !!f.sneeze, ad: G.ad ? { id: G.ad.id, t0: G.ad.t0 } : null, cameo: G.cameo, zam: !!f.zamOn, zamDone: !!f.zamDone,
+    silly: G.silly, photo: G.photo, mg: G.mg ? G.mg.fun || null : null, bloops: G.phase === 'end' ? G.bloops : null,
+    vote: v ? { title: v.title, by: v.by, open: v.open, t0: v.t0, dur: v.dur, n: Object.keys(v.votes).length, of: v.of, counts: v.open ? null : v.counts, winners: v.winners } : null,
+  };
+}
+const VOWELS = 'AEIOU';
+// Hosto's favorite gets their name right. Everybody else gets one letter wrong, the same wrong letter all night.
+function mangle(n) {
+  const i = [...n].findIndex((ch) => VOWELS.includes(ch));
+  if (i < 0) return n + 'O';
+  return n.slice(0, i) + VOWELS[(VOWELS.indexOf(n[i]) + 1 + (n.length % 3)) % 5] + n.slice(i + 1);
+}
+function funSay(text, who) {
+  const f = G.fun, w = who || 'hosto';
+  if (f.sandwich) text = text.replace(/Golden Soups/g, 'Golden Sandwiches').replace(/Golden Soup/g, 'Golden Sandwich').replace(/\bsoups\b/g, 'sandwiches').replace(/\bsoup\b/g, 'sandwich');
+  if (f.fav && w === 'hosto') for (const q of G.players) if (q.id !== f.fav && q.name.length > 1) text = text.split(q.name).join(mangle(q.name));
+  if (f.guest && w === 'hosto') who = 'carl'; // Carl has the microphone tonight
+  return { text, who };
+}
+function rollShowFun() {
+  if (G.odd && G.odd.last) return { set: [] }; // the last show is not a party
+  const s = FUN.rollAt('show'); s.delete('golddie');
+  const span = Math.max(1, G.maxTurns - 2), mid = () => 2 + rand(span), people = G.players.filter((p) => !p.bot);
+  const f = {
+    set: [...s], guest: s.has('guest'), audience: s.has('audience'), birthday: s.has('birthday'), sandwich: s.has('sandwich'), laugh: s.has('laugh'),
+    weather: s.has('weather') ? pick(['rain', 'snow', 'wind']) : null,
+    famous: s.has('famous') ? pick(['c1', 'c2', 'c3', 'c4']) : null,
+    adTurn: s.has('ad') && G.maxTurns >= 3 ? mid() : 0,
+    sneezeTurn: s.has('sneeze') && !s.has('guest') ? mid() : 0, sneeze: null,
+    zamTurn: s.has('zam') ? mid() : 0, zamDone: false, zamOn: false,
+    fav: s.has('fav') && !s.has('guest') && G.players.length > 1 ? pick(people.length ? people : G.players).id : null,
+    hostoBack: false,
+  };
+  for (const id of ['guest', 'audience', 'birthday', 'sandwich', 'laugh', 'weather', 'famous']) if (s.has(id)) FUN.markSeen(id);
+  if (f.fav) FUN.markSeen('fav');
+  return f;
+}
+// Before a round's banner: Hosto's hat goes home, a commercial break, Hosto wants his show back, the laugh track gets a thank you.
+async function funRound(turn) {
+  const f = G.fun; if (!f) return;
+  if (f.sneeze && f.sneeze.turn < turn) { const p = byId(f.sneeze.on); f.sneeze = null; touch(); say(p ? `${p.name}. My hat, please.` : 'My hat, please.', 'hosto!'); sfx('swish'); await sleep(1600); }
+  if (f.adTurn && turn === f.adTurn) await commercial();
+  if (f.guest && !f.hostoBack && turn === Math.max(2, Math.ceil(G.maxTurns / 2))) { f.hostoBack = true; fx('hostoBack'); say('Carl. That is my microphone.', 'hosto!'); await sleep(2000); say('Finders keepers.', 'carl'); await sleep(1800); }
+  if (f.laugh && turn > 1 && Math.random() < 0.4) { say(vary(['Thank you. You are too kind.', 'Please. Save some for the finale.', 'I do not deserve you.'])); await sleep(1500); }
+}
+// After the banner: somebody runs across the board, or Hosto sneezes.
+async function funAfterBanner(turn) {
+  const f = G.fun; if (!f || (G.odd && G.odd.last)) return;
+  if (FUN.hit('cameo')) { G.cameo = { kind: pick(['intern', 'truck']), t0: gnow(), id: (G.cameo ? G.cameo.id : 0) + 1 }; FUN.markSeen('cameo'); touch(); }
+  if (f.sneezeTurn && turn === f.sneezeTurn && !f.sneeze) await sneeze(turn);
+}
+async function sneeze(turn) {
+  const last = G.players.slice().sort((a, b) => placeOf(b) - placeOf(a))[0]; if (!last) return;
+  FUN.markSeen('sneeze');
+  say('Ah... ah...', 'hosto!'); await sleep(1300, true);
+  G.fun.sneeze = { on: last.id, turn }; fx('sneeze', { pid: last.id }); sfx('whoosh'); say('ACHOO!', 'hosto!'); touch();
+  await sleep(1500, true);
+  say(`It suits you, ${last.name}. Keep it for a round.`, 'hosto!'); await sleep(1800);
+}
+async function commercial() {
+  const ad = pick(C.ADS); FUN.markSeen('ad');
+  G.ad = { id: ad.id, t0: gnow(), skip: false }; say(''); fx('ad'); touch();
+  const vip = vipOf();
+  for (const p of G.players) if (!p.pending) setView(p, p === vip ? { screen: 'skip', text: 'COMMERCIAL BREAK', btn: 'SKIP THE AD' } : bigView('COMMERCIAL BREAK', 'We will be right back'));
+  const end = gnow() + 10000 * HOLD;
+  while (gnow() < end && !G.ad.skip) await sleep(100, true);
+  G.ad = null; touch();
+  for (const p of G.players) if (!p.pending) setView(p, waitView('Back to the show.'));
+  say('And we are back.'); await sleep(1400);
+}
+// Zimblort's cousin, once a show, right after somebody's move. A Golden Soop: 1 coin, worth nothing.
+async function zamblort(p) {
+  const f = G.fun; if (!f || !f.zamTurn || f.zamDone || G.turn !== f.zamTurn) return;
+  f.zamDone = true; f.zamOn = true; FUN.markSeen('zam'); touch();
+  say(`Psst. ${p.name}. Golden Soop. One coin.`, 'zam'); await sleep(1800);
+  let v = 'no';
+  if (p.coins >= 1) v = await ask(p, { screen: 'choice', prompt: 'A GOLDEN SOOP? 1 COIN', options: [{ id: 'yes', label: 'BUY IT (1)' }, { id: 'no', label: 'No thanks' }], vibrate: true }, 12000, 'no', () => ({ value: Math.random() < 0.5 ? 'yes' : 'no' }));
+  if (v === 'yes' && p.coins >= 1) { addCoins(p, -1); p.soop = (p.soop || 0) + 1; pop(p, 'SOOP?', '#ffe08a'); say('Pleasure doing business. No refunds.', 'zam'); bloop(p, `${p.name} paid a coin for a Golden Soop.`); }
+  else say('Your loss. It was literally nothing.', 'zam');
+  await sleep(1900); f.zamOn = false; say(''); touch();
+}
+async function famousCheck(p) {
+  const f = G.fun; if (!f || !f.famous || p.autograph) return;
+  if (p.pos !== f.famous && B.stepsBetween(p.pos, f.famous) > 1 && B.stepsBetween(f.famous, p.pos) > 1) return;
+  p.autograph = true; pop(p, 'AUTOGRAPH', '#ffe08a'); sfx('sparkle'); fx('famous', { pid: p.id }); touch();
+  say(`${p.name} got ${C.FAMOUS_NAME}'s autograph. Worth nothing. Priceless.`); await sleep(2200);
+}
+// The night's dumb moments, for the blooper reel.
+function bloop(p, text, o = {}) { if (!G.fun) return; G.bloops.push({ pid: p.id, text, turn: G.turn, clip: o.clip || null }); if (G.bloops.length > 30) G.bloops.shift(); }
+
+const SKINS = ['ops', 'steer', 'derby', 'ball'];
+function mgFun(mg, o) {
+  if ((G.odd && G.odd.last) || o.arcade) return {};
+  const out = {};
+  for (const id of FUN.rollAt('mg')) {
+    if (id === 'skin' && !SKINS.includes(mg.id)) continue;
+    if (id === 'practice' && o.duel) continue;
+    out[id] = true;
+    if (id !== 'replay') FUN.markSeen(id); // the replay is marked when there is something to replay
+  }
+  return out;
+}
+async function hostoPractices(m) {
+  try {
+    for (const line of C.PRACTICE) { await sleep(2600, true); if (G.mg !== m || !m.lobby) return; say(line); }
+  } catch (e) { /* the warm-up ended */ }
+}
+// Who went out first? Minigames keep this in different shapes. Read the common ones: an out list, an alive list
+// that shrinks, or a table of players where one is marked out, dead, wet or fallen.
+function outOf(d, pids) {
+  if (!d || typeof d !== 'object') return null;
+  if (d.out && typeof d.out === 'object' && !Array.isArray(d.out)) { const k = Object.keys(d.out).find((id) => pids.includes(id) && d.out[id]); if (k) return k; }
+  if (Array.isArray(d.alive) && d.alive.length && d.alive.length < pids.length) { const k = pids.find((id) => !d.alive.includes(id)); if (k) return k; }
+  for (const v of Object.values(d)) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
+    const k = Object.keys(v).find((id) => pids.includes(id) && v[id] && typeof v[id] === 'object' && (v[id].out || v[id].dead || v[id].wet || v[id].fell));
+    if (k) return k;
+  }
+  return null;
+}
+const FORCE_ROAST = params.get('roast') === '1'; // testing: always the roast version when there is someone to roast
+const HOLD = params.has('hold') ? 1 : SPEED; // testing: the replay and the ads last their real length on a sped-up test bench
+const hold = (ms) => sleep(ms * HOLD / SPEED, true); // a wait that keeps its real length with ?hold=1
+// The winning moment again, slowed down. Or, when somebody went out first, that moment, while the host takes them apart.
+// The TV keeps the last few seconds of every minigame. The VIP can skip it from their phone.
+async function instantReplay(ps, tops) {
+  const m = G.mg, has = (k) => !!(H.hasClip && H.hasClip(k)), fo = m.firstOut && byId(m.firstOut.pid), w = tops.length ? byId(tops[0]) : null;
+  const roast = !!fo && ps.length >= 2 && has('roast'), win = !!w && has('win');
+  const kind = roast && (FORCE_ROAST || !win || Math.random() < 0.5) ? 'roast' : win ? 'win' : null;
+  if (!kind) return;
+  FUN.markSeen('replay');
+  const who = kind === 'roast' ? fo : w;
+  m.replay = { kind, pid: who.id, t0: gnow(), skip: false }; G.phase = 'mg_replay'; fx('replay', { kind }); touch();
+  const vip = vipOf();
+  for (const p of G.players) setView(p, p === vip ? { screen: 'skip', text: 'INSTANT REPLAY', btn: 'SKIP REPLAY' } : bigView('INSTANT REPLAY', 'Watch the TV'));
+  await sleep(600, true);
+  say(kind === 'roast' ? fmt(own(HOSTO.roast, vary(C.ROASTS)), { name: who.name }) : fmt(vary(C.REPLAY_WIN), { name: who.name }));
+  const end = gnow() + 7600 * HOLD;
+  while (gnow() < end && !m.replay.skip && G.mg === m) await sleep(80, true);
+  m.replay = null; G.phase = 'mg'; say(''); touch();
+}
+
+// ---------------------------------------------------------------- the end of every show: silly awards, the players' own awards, a photo
+const names = (ids) => ids.map((id) => (byId(id) || {}).name).filter(Boolean).join(' and ');
+async function runSilly() {
+  G.phase = 'silly'; G.mg = null; G.cur = -1; G.awards = [];
+  if (G.odd && G.odd.last) return; // nobody is in the mood
+  G.silly = { stage: 'silly', list: [] };
+  const n = G.players.length;
+  const pool = shuffle(C.SILLY).map((a) => {
+    const max = Math.max(0, ...G.players.map((p) => p.stats[a.stat] || 0));
+    return { title: a.title, desc: a.desc, winners: max > 0 ? G.players.filter((p) => (p.stats[a.stat] || 0) === max).map((p) => p.id) : [], value: max };
+  }).filter((a) => a.winners.length && (n === 1 || a.winners.length < n));
+  const picks = pool.slice(0, 2);
+  if (picks.length) {
+    for (const p of G.players) setView(p, bigView('SILLY AWARDS', 'No soup. Just glory.'));
+    say('Before the results. Some awards nobody asked for.'); await sleep(1800);
+    for (const a of picks) {
+      G.silly.list.push(a); sfx('drum'); touch(); await sleep(1900, true);
+      sfx('jhit'); fx('silly'); say(`${a.title}: ${names(a.winners)}.`); await hold(2600);
+    }
+  }
+  // the awards the players wrote themselves, one vote each
+  if (n >= 2) for (const author of shuffle(G.players.filter((p) => p.award && !p.bot)).slice(0, 4)) await voteAward(author);
+  await groupPhoto();
+  G.silly = null; touch();
+}
+async function voteAward(author) {
+  G.silly.stage = 'vote';
+  const v = G.vote = { title: author.award, by: author.name, opts: G.players.map((p) => p.id), votes: {}, open: true, t0: gnow(), dur: 15000, of: G.players.length, counts: null, winners: null };
+  say(`${author.name} wrote this one. Vote on your phone.`); sfx('event'); touch();
+  for (const p of G.players) {
+    if (p.bot) { sleep(1200 + rand(4000), true).then(() => { if (G.vote === v && v.open && !v.votes[p.id]) { v.votes[p.id] = pick(G.players.filter((q) => q !== p)).id; touch(); } }).catch(() => {}); continue; }
+    setView(p, { screen: 'vote', title: author.award, by: author.name, options: G.players.filter((q) => q !== p).map((q) => ({ id: q.id, label: q.name })) });
+  }
+  while (gnow() - v.t0 < v.dur * HOLD && Object.keys(v.votes).length < G.players.length) await sleep(100, true);
+  v.open = false;
+  const counts = {}; for (const to of Object.values(v.votes)) counts[to] = (counts[to] || 0) + 1;
+  const top = Math.max(0, ...Object.values(counts));
+  v.counts = counts; v.winners = top ? Object.keys(counts).filter((id) => counts[id] === top) : [];
+  sfx(v.winners.length ? 'fanfare' : 'sad'); if (v.winners.length) fx('silly');
+  say(v.winners.length ? `${v.title}: ${names(v.winners)}!` : 'Nobody voted. That award goes in the bin.');
+  for (const p of G.players) setView(p, bigView(v.winners.includes(p.id) ? 'YOU WON IT!' : 'VOTES ARE IN'));
+  touch(); await hold(3200);
+  G.vote = null;
+}
+async function groupPhoto() {
+  G.silly.stage = 'photo';
+  const ranked = G.players.slice().sort((a, b) => placeOf(a) - placeOf(b));
+  G.photo = { people: ranked.map((p) => ({ name: p.name, char: p.char, hat: funHat(p), shiny: !!(p.fun && p.fun.shiny), egg: !!p.egg })), seed: rand(100000), t0: gnow(), when: new Date().toLocaleDateString() };
+  for (const p of G.players) setView(p, bigView('SAY SOUP!', 'Group photo on the TV'));
+  say('Everybody squeeze in. Group photo.'); touch();
+  await hold(3300); sfx('draw'); // the click
+  await hold(2600);
 }
