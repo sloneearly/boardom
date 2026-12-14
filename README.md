@@ -196,6 +196,8 @@ Open **/debug/** (works from the live site or a local server). It puts the TV, t
 
 Local server for development: `python -m http.server 8080` in this folder, then open `http://localhost:8080/debug/`.
 
+To watch eight AI players play a whole show and report back: `python bench/playtest.py` (setup in [`bench/README.md`](bench/README.md)). They are an AI checking an AI's work, not a playtest.
+
 ## How it works
 
 - Static site on GitHub Pages. No server of ours.
@@ -234,6 +236,7 @@ Local server for development: `python -m http.server 8080` in this folder, then 
 | `js/content.js` | Characters, jokes, host lines, prompts. Edit freely |
 | `admin/`, `js/admin.js` | Admin page |
 | `debug/` | One-window test page |
+| `bench/` | The AI playtest bench: eight AI players play a whole show on real phone pages while you watch on a dashboard. See [`bench/README.md`](bench/README.md). The players are in `.claude/agents/` and [`dev/PLAYTESTERS.md`](dev/PLAYTESTERS.md) |
 | `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback, every minigame at 1 to 8 players (`sweep.py`), game-night failures like a TV refresh or a phone dropping out (`robust.py`), the opening, the main menu and free play (`front.py`), the hidden things (`eggs.py`, spoilers), and how hard the TV and phones work (`prof.py`, `phoneprof.py`) |
 | `DESIGN.md` | Design notes and the plan for the next milestones |
 | `SLONE_TODO.md` | The parts only Slone can do (his lines, prompts, recordings, sketches, playtests) and where each goes |

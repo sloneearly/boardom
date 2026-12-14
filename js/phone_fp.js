@@ -373,6 +373,7 @@ export function standoffScreen(v, env) {
   { const old = useCtx(spr.getContext('2d')); try { drawBlob(70, 160, 104, v.rival, {}); } catch (e) {} useCtx(old); }
   const hz = ch * 0.4, hx = cw / 2, hy = ch - 78, HR = Math.min(58, cw * 0.16), TS = Math.min(120, cw * 0.3), ty = hz + TS * 0.1;
   let state = 'hold', ptr = null, holding = false, armed = false, t0 = 0, word = 'HOLD THE HOLSTER', wordAt = 0, result = '', sub = '', raf = 0, missAt = -9999;
+  if (new URLSearchParams(location.search).has('bench')) window.__probe = () => { const now = performance.now(); return { kind: 'standoff', state, holding, armed, word, cw, ch, hx, hy, HR, tx: tx(now), ty: ty + TS * 0.45 }; }; // AI playtest bench only
   const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
   const tx = (now) => cw / 2 + Math.sin(now / 520) * cw * 0.26 * (v.sway || 0);
   const foul = () => { if (state !== 'hold' || !armed) return; state = 'foul'; result = 'TOO EARLY'; sub = 'You lose this round.'; snd('no'); buzz([60, 40, 60]); flash('#d9463b'); send({ type: 'score', foul: 1 }); };

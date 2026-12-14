@@ -13,6 +13,9 @@ const main = $('main');
 const params = new URLSearchParams(location.search);
 const SLOT = params.get('slot') || '';             // debug page: keeps fake phones apart
 const AUTO = params.get('auto');                   // debug page: join with this name right away
+// AI playtest bench (bench/): lets the bench read what a canvas screen is doing. Nothing changes without ?bench=1.
+const BENCH = params.has('bench');
+const probe = (fn) => { if (BENCH) window.__probe = fn; };
 const K = (k) => 'boardom_' + SLOT + k;
 const store = {
   get: (k) => { try { return localStorage.getItem(K(k)); } catch (e) { return null; } },
@@ -161,6 +164,7 @@ function tapBtn(label, fn, cls = 'btn') {
 function answer(v) { send({ type: 'input', token: view.token, value: v }); snd('ok'); flash(me ? me.color : '#fff'); }
 function clearScreen() {
   main.innerHTML = '';
+  if (BENCH) window.__probe = null;
   localTimers.forEach(clearInterval); localTimers = [];
   cleanups.forEach((f) => f()); cleanups = []; mgHandler = null;
   if (timerRAF) { cancelAnimationFrame(timerRAF); timerRAF = null; }
@@ -468,6 +472,7 @@ const SCREENS = {
     const t0 = performance.now(), zone = v.zone || [0.94, 1]; let stopped = null, raf = 0;
     send({ type: 'sync' }); // the TV starts its copy of this bar now, so both screens move together
     const pos = () => { const u = ((performance.now() - t0) / (v.period || 900)) % 2; return 1 - Math.abs(u - 1); };
+    probe(() => ({ kind: 'timing', pos: pos(), zone, stopped, period: v.period || 900 }));
     const btn = tapBtn(v.mode === 'needle' ? 'STOP!' : 'HIT!', (b) => { if (stopped != null) return; stopped = pos(); b.disabled = true; const good = stopped >= zone[0] && stopped <= zone[1]; snd(good ? 'ok' : 'land'); buzz(good ? [40, 30, 90] : 40); if (good) flash('#ffe08a'); answer(Math.round(stopped * 1000) / 1000); }, 'btn big half');
     colorBig(btn);
     const loop = () => {
@@ -664,6 +669,7 @@ const SCREENS = {
       speed *= 1.07; cur = { x: score % 2 ? cw - (x1 - x0) : 0, w: x1 - x0, dir: score % 2 ? -1 : 1 };
     };
     cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); drop(); });
+    probe(() => ({ kind: 'stack', cur: { ...cur }, top: { ...tower[tower.length - 1] }, dead, speed }));
     const loop = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       const over = dead || now - start > dur;
@@ -700,6 +706,7 @@ const SCREENS = {
     let z = 0, x = 0, speed = 0, lives = 3, input = 0, spin = 0, over = '', last = performance.now(), sent = 0, raf = 0, rumble = 0;
     const start = last, hist = [];
     const setIn = (e) => { const r = cvs.getBoundingClientRect(); input = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.6)); };
+    probe(() => ({ kind: 'steer', x, z, input, lives, over, ahead: obs.filter((o) => !o.hit && o.z - z > -0.5 && o.z - z < 40).slice(0, 4).map((o) => ({ dz: o.z - z, x: o.x })) }));
     cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); try { cvs.setPointerCapture(e.pointerId); } catch (err) {} setIn(e); });
     cvs.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setIn(e); });
     const report = (crash) => send({ type: 'score', d: Math.round(z), l: lives, crash: !!crash });
@@ -863,6 +870,7 @@ const SCREENS = {
     const scX = land ? fireX - 104 : cw * 0.5, scY = land ? py + 10 : py - Math.min(62, (ch - VH) / 2 - 34), SC_R = 30, ZOOM = 2.3;
     let wantFire = false, scoped = false, zk = 0; // zk eases 0..1 as the scope comes up
     const rb = v.ready ? { x: cw / 2 - 84, y: 34, w: 168, h: 40 } : null; let rdy = false; // warm-up: tap READY when set
+    probe(() => ({ kind: 'ops', cw, ch, py, fireX, FIRE_R, scX, scY, SC_R, rb, rdy, onTarget, st: { x: st.x, y: st.y, a: st.a, dead: st.dead }, turnPerPx: 0.0085 / (1 + (ZOOM - 1) * zk) }));
     const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
     cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); const [x, y] = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {} if (rb && !rdy && x > rb.x && x < rb.x + rb.w && y > rb.y - 6 && y < rb.y + rb.h + 6) { rdy = true; snd('ok'); buzz(30); send({ type: 'ops', rdy: 1, x: st.x, y: st.y, a: st.a, sp: st.sp, sh: shots }); return; } if (Math.hypot(x - scX, y - scY) < SC_R + 8) { scoped = !scoped; snd('tap'); buzz(15); return; } let side = x < cw / 2 ? 'move' : 'look'; if (side === 'look' && Math.hypot(x - fireX, y - py) < FIRE_R + 12) { side = 'fire'; wantFire = true; } if (!touch[side]) touch[side] = { id: e.pointerId, x0: x, y0: y, x, y, px: x }; });
     cvs.addEventListener('pointermove', (e) => { const [x, y] = pos(e); for (const k of KEYS) if (touch[k] && touch[k].id === e.pointerId) { touch[k].x = x; touch[k].y = y; } });
@@ -1021,6 +1029,7 @@ const SCREENS = {
     if (me && me.char) { const old = useCtx(spr.getContext('2d')); try { drawBlob(70, 160, 104, me.char, {}); } catch (e) {} useCtx(old); }
     let stick = null, btnId = null, status = v.ready ? 'Try the controls. Tap READY when set.' : 'Watch the TV', ready = false, cdEnd = 0, cdLen = 1, lastSent = 0, lx = 0, ly = 0, la = 0, raf = 0, dirty = false, off = false;
     const rb = v.ready ? { x: cw / 2 - 116, y: land ? 10 : top - 76, w: 232, h: 60 } : null;
+    probe(() => ({ kind: 'gp', cw, ch, sx, py, bx, SR, BR, rb, ready, off, cool: Math.max(0, cdEnd - performance.now()) }));
     const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
     // A laptop works too: WASD or the arrow keys are the stick, SPACE is the button, ENTER is READY.
     const held = padKeys(cleanups, (k) => { if (k === ' ' && btnId == null) { btnId = -2; buzz(15); snd('tap'); push(true); } if (k === 'Enter' && rb && !ready) { ready = true; status = 'Ready! Keep practicing.'; send({ type: 'joy', x: lx, y: ly, a: la, rdy: 1 }); snd('ok'); } });

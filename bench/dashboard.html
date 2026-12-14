@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BOARDOM playtest bench</title>
+<style>
+@font-face { font-family: 'VCR'; src: url('/assets/vcr.ttf'); }
+:root { --bg: #120824; --panel: #1d1036; --panel2: #261646; --line: #3a2766; --cream: #fff4d6; --dim: #b7a6d8; --mute: #7d6aa3; --gold: #ffe08a; --red: #e8553a; --green: #5bb04a; --ink: #2a160c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: radial-gradient(1200px 600px at 50% -10%, #2c1556 0%, var(--bg) 60%) fixed; color: var(--cream); font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+.vcr { font-family: VCR, monospace; letter-spacing: .04em; }
+header { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: linear-gradient(#24123f, #1a0d31); border-bottom: 3px solid var(--ink); box-shadow: 0 2px 0 var(--line); position: sticky; top: 0; z-index: 5; }
+header .logo { font-family: VCR, monospace; font-size: 22px; color: var(--gold); text-shadow: 2px 2px 0 var(--ink); white-space: nowrap; }
+header .logo small { color: var(--dim); font-size: 13px; margin-left: 6px; text-shadow: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--panel2); border: 2px solid var(--line); white-space: nowrap; }
+.chip b { color: var(--gold); font-weight: 600; }
+.live { background: #173a22; border-color: #2c7a43; }
+.live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #6cf08a; box-shadow: 0 0 8px #6cf08a; animation: pulse 1.2s infinite; }
+.frozen { background: #13304a; border-color: #3a85c9; color: #cfe8ff; }
+.frozen::before { content: '❄'; }
+@keyframes pulse { 50% { opacity: .35; } }
+.spacer { flex: 1; }
+.btn { padding: 6px 12px; border-radius: 10px; border: 2px solid var(--ink); background: var(--cream); color: var(--ink); font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.btn.red { background: var(--red); color: #fff; }
+.btn.blue { background: #4a8fd8; color: #fff; }
+.btn.gold { background: var(--gold); }
+.btn.ghost { background: transparent; color: var(--cream); border-color: var(--line); box-shadow: none; }
+.btn.small { padding: 3px 8px; font-size: 12px; border-radius: 8px; }
+.btn:disabled { opacity: .4; cursor: default; }
+main { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(560px, 2.3fr) minmax(250px, 1fr); gap: 12px; padding: 12px; height: calc(100vh - 54px); }
+.col { display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 10px; min-height: 0; }
+.center { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-height: 0; }
+.tvwrap { position: relative; border: 4px solid var(--ink); border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 16/9; box-shadow: 0 0 0 3px var(--line), 0 12px 40px #0008; }
+img:not([src]) { visibility: hidden; }
+.tvwrap img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.tvwrap .stamp { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(18, 40, 70, .35); }
+.tvwrap.isfrozen .stamp { display: flex; }
+.stamp div { font-family: VCR, monospace; font-size: 28px; color: #e6f3ff; background: #1b3d63cc; border: 3px solid #8cc4ff; padding: 8px 18px; border-radius: 12px; text-align: center; }
+.stamp div small { display: block; font-size: 14px; color: #b9dbff; margin-top: 4px; }
+.panel { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; min-height: 0; display: flex; flex-direction: column; }
+.tabs { display: flex; gap: 4px; padding: 6px 6px 0; border-bottom: 2px solid var(--line); }
+.tab { padding: 6px 12px; border-radius: 10px 10px 0 0; cursor: pointer; color: var(--dim); font-family: VCR, monospace; }
+.tab.on { background: var(--panel2); color: var(--gold); }
+.tab .n { background: var(--red); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; font-family: system-ui; }
+.pane { flex: 1; overflow: auto; padding: 8px 10px; min-height: 0; display: none; }
+.pane.on { display: block; }
+.talk { display: flex; gap: 8px; margin: 5px 0; align-items: flex-start; animation: pop .25s ease-out; }
+@keyframes pop { from { transform: translateY(6px); opacity: 0; } }
+.talk .who { flex: 0 0 92px; text-align: right; font-weight: 700; padding-top: 4px; }
+.talk .bub { background: var(--panel2); border: 2px solid var(--line); border-radius: 12px; padding: 4px 10px; max-width: 100%; }
+.talk .clk { color: var(--mute); font-size: 11px; padding-top: 6px; flex: 0 0 34px; }
+.talk.host .bub { background: #2d1a52; border-color: #6a4aa8; font-family: VCR, monospace; color: #e9dcff; }
+.talk.slone .bub { background: #3b3214; border-color: #a8892d; color: var(--gold); }
+.talk.event .bub, .talk.phase .bub { background: transparent; border: 0; color: var(--mute); font-style: italic; padding: 2px 0; }
+.talk.shout .bub { background: #133a38; border-color: #2f8f88; font-family: VCR, monospace; }
+.talk .to { color: var(--mute); font-size: 11px; }
+.say { display: flex; gap: 6px; padding: 8px; border-top: 2px solid var(--line); }
+.say input { flex: 1; background: var(--bg); border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.say select { background: var(--bg); border: 2px solid var(--line); border-radius: 10px; padding: 4px; }
+.card { position: relative; overflow: hidden; background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 2px solid var(--line); border-radius: 14px; padding: 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; min-height: 0; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+.card:hover { border-color: #5c45a0; }
+.card.thinking { border-color: var(--gold); box-shadow: 0 0 0 2px #ffe08a33, 0 0 18px #ffe08a22; }
+.card.off { opacity: .35; }
+.phone { height: 100%; aspect-ratio: 390/844; max-height: 100%; border: 3px solid #0b0614; border-radius: 12px; background: #0b0614; overflow: hidden; position: relative; }
+.phone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.info { min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.name { display: flex; align-items: center; gap: 6px; }
+.name .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px var(--ink); }
+.name b { font-family: VCR, monospace; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gname { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.pill { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: #0006; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+.pill.st-thinking { color: var(--gold); border-color: #8a7330; }
+.pill.st-thinking::after { content: ' ...'; animation: pulse 1s infinite; }
+.pill.st-deciding { color: #ffd0a0; border-color: #8a5a30; }
+.pill.st-acting { color: #a8f0b8; border-color: #2c7a43; }
+.pill.warn { color: #ffb0a0; border-color: #8a3a30; }
+.bubble { background: var(--cream); color: var(--ink); border-radius: 12px; padding: 4px 8px; font-weight: 600; position: relative; font-size: 12px; max-height: 4.2em; overflow: hidden; }
+.bubble::before { content: ''; position: absolute; left: -6px; top: 8px; border: 6px solid transparent; border-right-color: var(--cream); border-left: 0; }
+.bubble.empty { display: none; }
+.thought { color: var(--dim); font-style: italic; font-size: 12px; max-height: 3.9em; overflow: hidden; }
+.thought::before { content: '◦ '; }
+.intent { color: #a8e0ff; font-size: 12px; }
+.spark { height: 22px; width: 100%; }
+.flagn { position: absolute; right: 8px; top: 8px; background: var(--red); color: #fff; font-weight: 700; border-radius: 999px; padding: 0 7px; font-size: 11px; box-shadow: 0 0 0 2px var(--ink); }
+.flag { border-left: 4px solid var(--red); background: var(--panel2); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+.flag .k { display: inline-block; font-family: VCR, monospace; font-size: 11px; padding: 0 6px; border-radius: 6px; background: #0007; margin-right: 6px; }
+.flag a { color: var(--gold); }
+.k-bug, .k-broke-it { background: #7a1f18 !important; } .k-exploit { background: #6a1f7a !important; } .k-confusing { background: #6a5518 !important; } .k-fun { background: #1f6a2c !important; } .k-slow, .k-boring { background: #34386a !important; } .k-unfair { background: #7a4a18 !important; } .k-ugly, .k-unreadable { background: #18566a !important; }
+.drawer { position: fixed; right: 0; top: 0; bottom: 0; width: min(560px, 96vw); background: #170b2d; border-left: 3px solid var(--ink); box-shadow: -10px 0 40px #000a; transform: translateX(105%); transition: transform .25s; z-index: 20; display: flex; flex-direction: column; }
+.drawer.on { transform: none; }
+.drawer h2 { font-family: VCR, monospace; color: var(--gold); margin: 0; font-size: 20px; }
+.drawer .hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 2px solid var(--line); }
+.drawer .bd { overflow: auto; padding: 12px 14px; flex: 1; }
+.drawer h3 { font-family: VCR, monospace; color: var(--dim); font-size: 13px; margin: 16px 0 6px; text-transform: uppercase; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.knob { display: grid; grid-template-columns: 120px 1fr 54px; gap: 8px; align-items: center; margin: 5px 0; }
+.knob label { color: var(--dim); }
+.knob input[type=range] { width: 100%; accent-color: var(--gold); }
+.knob .v { text-align: right; font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { background: transparent; border: 0; padding: 5px 10px; cursor: pointer; color: var(--dim); }
+.seg button.on { background: var(--gold); color: var(--ink); font-weight: 700; }
+.help { color: var(--mute); font-size: 12px; margin: 2px 0 8px; }
+.story { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--dim); background: #0005; padding: 8px; border-radius: 8px; white-space: pre-wrap; }
+.setup { position: fixed; left: 0; right: 0; top: 54px; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 30%, #2a1650ee, #0c0518f4); overflow: auto; padding: 20px; }
+.setup .box { width: min(92%, 760px); background: var(--panel); border: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--line); border-radius: 18px; padding: 18px 20px; }
+.setup h1 { font-family: VCR, monospace; color: var(--gold); margin: 0 0 4px; text-shadow: 2px 2px 0 var(--ink); }
+.seatpick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.seatpick button { text-align: left; padding: 6px 8px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel2); cursor: pointer; }
+.seatpick button.on { border-color: var(--gold); background: #3a2a10; }
+.seatpick button .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.report { font-size: 14px; line-height: 1.5; }
+.report h1, .report h2, .report h3 { font-family: VCR, monospace; color: var(--gold); }
+.report table { border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+.report td, .report th { border: 1px solid var(--line); padding: 3px 6px; vertical-align: top; }
+.report th { background: var(--panel2); }
+.report code { background: #0006; padding: 0 4px; border-radius: 4px; }
+.reports { position: absolute; inset: 0; background: #0f0620f2; display: none; flex-direction: column; border-radius: 10px; }
+.reports.on { display: flex; }
+.reports .tabs { flex-wrap: wrap; }
+.mini { font-size: 11px; color: var(--mute); }
+.mood svg { width: 100%; height: 220px; }
+.note { color: var(--dim); font-family: ui-monospace, Consolas, monospace; font-size: 12px; margin: 3px 0; }
+.lightbox { position: fixed; inset: 0; background: #000c; display: none; align-items: center; justify-content: center; z-index: 30; gap: 10px; }
+.lightbox.on { display: flex; }
+.lightbox img { max-height: 90vh; max-width: 60vw; border: 3px solid var(--line); border-radius: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">BOARDOM <small>AI playtest bench</small></div>
+  <span id="state" class="chip">setup</span>
+  <span class="chip">clock <b id="clock">0:00</b></span>
+  <span class="chip">round <b id="round">-</b></span>
+  <span class="chip" id="phase">lobby</span>
+  <span class="chip" id="backend"></span>
+  <div class="spacer"></div>
+  <button class="btn blue" id="freezeBtn" title="Stop the game clock on the TV and every phone. Nobody acts until you let go.">FREEZE</button>
+  <button class="btn gold" id="startBtn">START SHOW</button>
+  <button class="btn red" id="stopBtn" title="End now and collect everyone's report">END + REPORTS</button>
+  <button class="btn ghost" id="reportsBtn">REPORTS</button>
+  <button class="btn ghost" id="settingsBtn">SETTINGS</button>
+</header>
+<main>
+  <div class="col" id="left"></div>
+  <div class="center">
+    <div class="tvwrap" id="tvwrap">
+      <img id="tv" alt="The TV">
+      <div class="stamp"><div>FROZEN<small id="why"></small></div></div>
+    </div>
+    <div class="panel" style="position:relative">
+      <div class="tabs">
+        <div class="tab on" data-p="talkp">TABLE TALK</div>
+        <div class="tab" data-p="flagp">FLAGS <span class="n" id="flagn">0</span></div>
+        <div class="tab" data-p="moodp">MOOD</div>
+        <div class="tab" data-p="notep">BENCH</div>
+        <div class="tab" data-p="gamep">GAME</div>
+      </div>
+      <div class="pane on" id="talkp"></div>
+      <div class="pane" id="flagp"></div>
+      <div class="pane mood" id="moodp"></div>
+      <div class="pane" id="notep"></div>
+      <div class="pane" id="gamep"></div>
+      <div class="say">
+        <select id="sayTo"><option value="">to everyone</option></select>
+        <input id="sayIn" placeholder="Say something to the table as the party host (they hear it)..." maxlength="300">
+        <button class="btn small gold" id="sayBtn">SAY</button>
+      </div>
+      <div class="reports" id="reports"><div class="tabs" id="rtabs"></div><div class="pane on report" id="rbody"></div></div>
+    </div>
+  </div>
+  <div class="col" id="right"></div>
+</main>
+<div class="setup" id="setup"></div>
+<div class="drawer" id="drawer"><div class="hd"><h2 id="dtitle">Settings</h2><div class="spacer"></div><button class="btn small ghost" id="dclose">CLOSE</button></div><div class="bd" id="dbody"></div></div>
+<div class="lightbox" id="lightbox"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, kids = []) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'text') e.textContent = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for (const c of [].concat(kids)) if (c != null) e.append(c); return e; };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const api = (name, body) => fetch('/api/' + name, { method: 'POST', body: JSON.stringify(body || {}) }).then((r) => r.json());
+let ST = { seats: [], timeline: [], flags: [], notes: [], settings: {}, mode: 'setup' };
+let drawerFor = null;
+const KNOB = {
+  react: ['Reaction', 0.1, 1.5, 0.01, 's'], react_var: ['Reaction wobble', 0, 0.5, 0.01, 's'], mash: ['Mash speed', 1, 15, 0.5, '/s'],
+  wrong: ['Wrong taps', 0, 0.4, 0.005, ''], wrong_ramp: ['Worse each round', 0, 0.06, 0.005, ''], aim: ['Aim wobble', 0, 40, 1, 'deg'],
+  look_away: ['Looks away', 0, 1, 0.05, ''], chatty: ['Chattiness', 0, 1, 0.05, ''], type_cps: ['Typing speed', 0.5, 10, 0.5, '/s'], effort: ['Effort', 0, 1, 0.05, ''],
+  think_min: ['Thinks at least', 0, 10, 0.5, 's'], think_max: ['Thinks at most', 0, 15, 0.5, 's'],
+};
+const fmtK = (k, v) => k === 'wrong' ? (v > 0 ? '1 in ' + Math.round(1 / v) : 'never') : (Math.round(v * 100) / 100) + (KNOB[k] ? KNOB[k][4] : '');
+
+// ---------------------------------------------------------------- seats
+function cardFor(s) {
+  let c = $('card-' + s.key);
+  if (!c) {
+    c = el('div', { class: 'card', id: 'card-' + s.key, onclick: () => openSeat(s.key) }, [
+      el('div', { class: 'phone' }, [el('img', { id: 'ph-' + s.key, alt: s.name + "'s phone" })]),
+      el('div', { class: 'info' }, [
+        el('div', { class: 'name' }, [el('span', { class: 'dot', style: 'background:' + s.color }), el('b', { text: s.full })]),
+        el('div', { class: 'gname', id: 'gn-' + s.key }),
+        el('div', { class: 'pills', id: 'pl-' + s.key }),
+        el('div', { class: 'bubble empty', id: 'sy-' + s.key }),
+        el('div', { class: 'thought', id: 'th-' + s.key }),
+        el('div', { class: 'intent', id: 'in-' + s.key }),
+        el('svg', { class: 'spark', id: 'sp-' + s.key, viewBox: '0 0 100 22', preserveAspectRatio: 'none' }),
+      ]),
+      el('div', { class: 'flagn', id: 'fn-' + s.key, style: 'display:none' }),
+    ]);
+    (s.idx < 4 ? $('left') : $('right')).append(c);
+    loopPhone(s.key);
+  }
+  return c;
+}
+function renderSeat(s) {
+  const c = cardFor(s);
+  c.classList.toggle('thinking', s.status === 'thinking');
+  $('gn-' + s.key).textContent = s.game_name ? 'in the game as ' + s.game_name : 'not in yet';
+  const pills = [el('span', { class: 'pill st-' + s.status, text: s.status })];
+  pills.push(el('span', { class: 'pill', text: 'eyes: ' + s.look }));
+  if (s.screen) pills.push(el('span', { class: 'pill', text: s.screen }));
+  if (s.overlay) pills.push(el('span', { class: 'pill warn', text: s.overlay === 'dark' ? 'phone locked' : 'other app' }));
+  if (s.notice) pills.push(el('span', { class: 'pill warn', text: 'notification' }));
+  $('pl-' + s.key).replaceChildren(...pills);
+  const sy = $('sy-' + s.key); sy.textContent = s.say || ''; sy.classList.toggle('empty', !s.say);
+  $('th-' + s.key).textContent = s.think || '';
+  $('in-' + s.key).textContent = s.intent ? 'plan: ' + s.intent : '';
+  const fn = $('fn-' + s.key); fn.textContent = s.flags; fn.style.display = s.flags ? '' : 'none';
+  spark($('sp-' + s.key), s.moods || [], s.color);
+  if (drawerFor === s.key) fillSeatDrawer(s, true);
+}
+function spark(svg, moods, color) {
+  if (!moods.length) { svg.innerHTML = '<text x="0" y="15" fill="#7d6aa3" font-size="9">no round checks yet</text>'; return; }
+  const n = moods.length, pts = moods.map((m, i) => [n === 1 ? 50 : (i / (n - 1)) * 96 + 2, 20 - (m.fun - 1) / 9 * 18]);
+  svg.innerHTML = `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/>` + pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="1.8" fill="${color}"><title>${esc(moods[i].fun + ' ' + moods[i].word + ': ' + (moods[i].why || ''))}</title></circle>`).join('');
+}
+function loopPhone(key) {
+  const img = $('ph-' + key); let busy = false;
+  const tick = () => { if (busy || document.hidden || ST.mode === 'setup') return; busy = true; const i = new Image(); i.onload = () => { img.src = i.src; busy = false; }; i.onerror = () => { busy = false; }; i.src = '/frame/' + key + '.jpg?' + Date.now(); };
+  setInterval(tick, 650); tick();
+}
+(function loopTV() {
+  const img = $('tv'); let busy = false;
+  setInterval(() => { if (busy || document.hidden || ST.mode === 'setup') return; busy = true; const i = new Image(); i.onload = () => { img.src = i.src; busy = false; }; i.onerror = () => { busy = false; }; i.src = '/frame/tv.jpg?' + Date.now(); }, 160);
+})();
+
+// ---------------------------------------------------------------- table talk, flags, moods, notes
+function addTalk(t, scroll = true) {
+  const p = $('talkp');
+  const cls = t.who === 'Slone' ? 'slone' : t.kind;
+  const who = t.kind === 'shout' ? t.who.replace('(TV) ', '') : t.kind === 'event' || t.kind === 'phase' ? '' : t.who;
+  const row = el('div', { class: 'talk ' + cls }, [
+    el('div', { class: 'clk', text: t.clock }),
+    el('div', { class: 'who', style: 'color:' + t.color, text: who }),
+    el('div', { class: 'bub' }, [t.to ? el('span', { class: 'to', text: '(to ' + t.to + ') ' }) : null, document.createTextNode(t.kind === 'shout' ? 'shouts on the TV: ' + t.text : t.kind === 'phase' ? 'TV: ' + t.text : t.text)]),
+  ]);
+  const atBottom = p.scrollHeight - p.scrollTop - p.clientHeight < 60;
+  p.append(row);
+  while (p.children.length > 400) p.firstChild.remove();
+  if (scroll && atBottom) p.scrollTop = p.scrollHeight;
+}
+function addFlag(f) {
+  const p = $('flagp');
+  p.prepend(el('div', { class: 'flag', style: 'border-left-color:' + f.color }, [
+    el('div', {}, [el('span', { class: 'k k-' + esc(f.kind), text: f.kind || 'note' }), el('b', { style: 'color:' + f.color, text: f.seat }), el('span', { class: 'mini', text: '  ' + f.clock + '  beat ' + f.beat + (f.screen ? '  on ' + f.screen : '') + '  ' })
+      , f.image && ST.run ? el('a', { href: '#', text: 'see the screens', onclick: (e) => { e.preventDefault(); showBeat(f); } }) : null]),
+    el('div', { text: f.what }),
+  ]));
+  $('flagn').textContent = p.children.length;
+}
+function showBeat(f) {
+  const lb = $('lightbox'); lb.replaceChildren();
+  for (const i of [0, 1, 2]) { const im = el('img', { src: '/runs/' + ST.run + '/' + f.image.replace(/-0\.jpg$/, '-' + i + '.jpg') }); im.onerror = () => im.remove(); lb.append(im); }
+  lb.classList.add('on'); lb.onclick = () => lb.classList.remove('on');
+}
+function drawMoods() {
+  const seats = ST.seats.filter((s) => s.moods && s.moods.length);
+  const W = 600, H = 220, maxR = Math.max(2, ...seats.map((s) => s.moods.length));
+  let svg = `<svg viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="none"/>`;
+  for (let f = 1; f <= 10; f += 3) { const y = 10 + (10 - f) / 9 * (H - 40); svg += `<line x1="30" x2="${W - 10}" y1="${y}" y2="${y}" stroke="#3a2766"/><text x="4" y="${y + 4}" fill="#7d6aa3" font-size="11">${f}</text>`; }
+  seats.forEach((s) => { const pts = s.moods.map((m, i) => [30 + i / (maxR - 1) * (W - 50), 10 + (10 - m.fun) / 9 * (H - 40)]); svg += `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="${s.color}" stroke-width="3"/>` + pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${s.color}"><title>${esc(s.name + ': ' + s.moods[i].fun + ' ' + s.moods[i].word + '. ' + (s.moods[i].why || ''))}</title></circle>`).join(''); });
+  svg += '</svg>';
+  $('moodp').innerHTML = svg + '<div class="row">' + ST.seats.map((s) => `<span class="pill" style="color:${s.color}">${esc(s.name)}: ${(s.moods || []).map((m) => m.fun).join(' ') || '-'}</span>`).join('') + '</div><p class="mini">Fun from 1 to 10 at the end of every round, in character. A sign of where the dull stretches are, not a rating.</p>';
+}
+function addNote(n) { $('notep').append(el('div', { class: 'note', text: n.clock + '  ' + n.text })); }
+
+// ---------------------------------------------------------------- the header and the game tab
+function renderSnap(snap, mode) {
+  ST.mode = mode || ST.mode;
+  const live = ST.mode === 'running';
+  $('state').className = 'chip ' + (live ? (snap.frozen ? 'frozen' : 'live') : '');
+  $('state').textContent = live ? (snap.frozen ? 'FROZEN' : 'LIVE') : ST.mode.toUpperCase();
+  $('clock').textContent = snap.clock || '0:00';
+  $('round').textContent = snap.turn ? snap.turn + ' / ' + snap.maxTurns : '-';
+  const PH = { lobby: 'lobby', intro: 'intro', board: 'the board', mg: 'minigame', mg_intro: 'minigame intro', mg_cut: 'minigame cutscene', mg_results: 'results', end: 'end screen', awards: 'awards', resume: 'resume?' };
+  $('phase').textContent = (PH[snap.phase] || snap.phase || 'lobby') + (snap.mg && /mg/.test(snap.phase || '') ? ': ' + (snap.mg.name || snap.mg.id) + (snap.mg.lobby ? ' (warm-up)' : '') : '');
+  $('tvwrap').classList.toggle('isfrozen', !!snap.frozen && live);
+  $('why').textContent = snap.manual ? 'by you' : (snap.why || []).length ? 'thinking: ' + snap.why.join(', ') : '';
+  $('freezeBtn').textContent = snap.manual ? 'UNFREEZE' : 'FREEZE';
+  $('freezeBtn').disabled = !live; $('stopBtn').disabled = !live; $('startBtn').style.display = live || ST.mode === 'writing' ? 'none' : '';
+  $('setup').style.display = ST.mode === 'setup' ? 'flex' : 'none';
+  const ps = (snap.players || []).slice().sort((a, b) => (a.place || 9) - (b.place || 9));
+  $('gamep').innerHTML = ps.length ? '<table class="report" style="font-size:13px"><tr><th>#</th><th>Name</th><th>Soups</th><th>Coins</th><th>Items</th><th>Who</th></tr>' + ps.map((p) => { const s = ST.seats.find((x) => x.pid === p.id); return `<tr><td>${p.place || ''}</td><td style="color:${p.color}">${esc(p.name)}${p.vip ? ' (VIP)' : ''}</td><td>${p.soups}</td><td>${p.coins}</td><td>${esc((p.items || []).join(', '))}</td><td>${s ? esc(s.full) : 'bot'}</td></tr>`; }).join('') + '</table>' + (snap.say ? `<p class="mini">Host: ${esc(snap.say)}</p>` : '') : '<p class="mini">Nobody in the room yet.</p>';
+  adminRow();
+}
+let adminDone = false;
+function adminRow() {
+  if (adminDone || !ST.minigames || !ST.minigames.length) return; adminDone = true;
+  const sel = el('select', {}, ST.minigames.map((g) => el('option', { value: g.id, text: g.name || g.id })));
+  const box = el('div', { class: 'row', style: 'padding:0 10px 8px' }, [
+    el('span', { class: 'mini', text: 'Game controls:' }), sel,
+    el('button', { class: 'btn small', text: 'PLAY THIS MINIGAME NEXT', onclick: () => api('admin', { cmd: 'mgnow', id: sel.value }) }),
+    el('button', { class: 'btn small', text: 'SKIP A STUCK WAIT', onclick: () => api('admin', { cmd: 'skipwait' }) }),
+    el('button', { class: 'btn small', text: 'HOST SAYS...', onclick: () => { const t = prompt('Hosto Mosto says:'); if (t) api('admin', { cmd: 'say', text: t }); } }),
+    el('button', { class: 'btn small red', text: 'END THE SHOW (game)', onclick: () => confirm('Jump the game to its end screen?') && api('admin', { cmd: 'endgame' }) }),
+  ]);
+  $('gamep').before(box); box.style.display = 'none';
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { box.style.display = t.dataset.p === 'gamep' ? 'flex' : 'none'; }));
+}
+
+// ---------------------------------------------------------------- setup screen and settings
+const BACKENDS = [['scripted', 'Scripted (no AI, free dry run)'], ['api', 'Anthropic API'], ['cli', 'Claude Code (claude -p)']];
+const ACC = [['accurate', 'Accurate', 'The whole game freezes while anyone is thinking, so AI slowness never costs a player time. Slower to watch, closest to people.'], ['hybrid', 'Hybrid', 'Freezes for decisions and the start of each minigame only. Intent updates in fast games arrive late, like a distracted player.'], ['smooth', 'Smooth', 'Never freezes. Timers run out on slow AI. Good for watching pace, bad for judging difficulty.']];
+function seg(opts, val, on) { const s = el('div', { class: 'seg' }); for (const [v, label] of opts) s.append(el('button', { class: String(v) === String(val) ? 'on' : '', text: label, onclick: (e) => { e.stopPropagation(); on(v); } })); return s; }
+function lineupKeys() { const l = ST.settings.lineup; return Array.isArray(l) ? l : ST.lineups[l] || []; }
+function renderSetup() {
+  const S = ST.settings; if (!S.personas) return;
+  const keys = lineupKeys();
+  const box = el('div', { class: 'box' }, [
+    el('h1', { text: 'TONIGHT\'S TABLE' }),
+    el('div', { class: 'help', text: 'Pick who plays, how they think, and how long. You can change how each one plays at any time, even mid-show.' }),
+    el('h3', { class: 'mini', text: 'LINEUP' }),
+    el('div', { class: 'row' }, Object.keys(ST.lineups).map((k) => el('button', { class: 'btn small ' + (S.lineup === k ? 'gold' : 'ghost'), text: k, title: ST.lineup_notes[k] || '', onclick: () => setS({ lineup: k }) }))),
+    el('div', { class: 'seatpick' }, Object.entries(ST.personas).map(([k, p]) => el('button', { class: keys.includes(k) ? 'on' : '', onclick: () => { const cur = lineupKeys().slice(); const i = cur.indexOf(k); if (i >= 0) cur.splice(i, 1); else cur.push(k); const order = Object.keys(ST.personas).filter((x) => cur.includes(x)); setS({ lineup: order }); } }, [el('span', { class: 'dot', style: 'background:' + p.color }), document.createTextNode(p.name)]))),
+    el('div', { class: 'help', text: 'The first one in becomes the VIP. Empty seats are filled with the game\'s own bots.' }),
+    el('h3', { class: 'mini', text: 'WHO THINKS FOR THEM' }),
+    el('div', { class: 'row' }, [seg(BACKENDS, S.backend, (v) => setS({ backend: v })), S.backend !== 'scripted' ? el('input', { value: S.model, style: 'background:#120824;border:2px solid #3a2766;border-radius:8px;padding:4px 8px;width:200px', onchange: (e) => setS({ model: e.target.value }) }) : null]),
+    el('div', { class: 'help', text: S.backend === 'api' ? 'Needs ANTHROPIC_API_KEY set before you start the bench. Pictures go straight to the model.' : S.backend === 'cli' ? 'Uses Claude Code on this computer. Slower: every beat starts a new process. Model takes an alias like sonnet or haiku.' : 'Simple rules, no AI. Checks the bench works and costs nothing. Its reports are not opinions.' }),
+    el('h3', { class: 'mini', text: 'SHOW LENGTH' }),
+    seg([[5, 'QUICK 5'], [10, 'NORMAL 10'], [15, 'LONG 15']], S.turns, (v) => setS({ turns: v })),
+    el('h3', { class: 'mini', text: 'ACCURACY' }),
+    seg(ACC.map((a) => [a[0], a[1]]), S.accuracy, (v) => setS({ accuracy: v })),
+    el('div', { class: 'help', text: (ACC.find((a) => a[0] === S.accuracy) || ACC[0])[2] }),
+    el('h3', { class: 'mini', text: 'FIRST NIGHT OR COMING BACK' }),
+    seg([[false, 'First night'], [true, 'Coming back']], !!S.coming_back, (v) => setS({ coming_back: v })),
+    el('div', { class: 'help', text: S.coming_back ? 'Each player gets their own report from the last show and plays as someone on their second night. Doris only remembers what she figured out.' : 'Nobody has seen the game before.' }),
+    el('div', { class: 'row', style: 'margin-top:14px' }, [el('button', { class: 'btn gold', text: 'START SHOW', onclick: start }), el('button', { class: 'btn ghost small', text: 'MORE SETTINGS', onclick: openSettings })]),
+  ]);
+  $('setup').replaceChildren(box);
+  $('backend').textContent = S.backend === 'scripted' ? 'scripted' : S.backend + ': ' + S.model;
+}
+function setS(patch) { Object.assign(ST.settings, patch); api('settings', patch).then((r) => { if (r.settings) ST.settings = r.settings; renderSetup(); if (drawerFor === '_settings') openSettings(); }); renderSetup(); }
+function start() { api('start', {}).then((r) => { if (r.error) alert(r.error); }); }
+function knob(k, v, on) {
+  const [label, lo, hi, step] = KNOB[k];
+  const out = el('span', { class: 'v', text: fmtK(k, v) });
+  const r = el('input', { type: 'range', min: lo, max: hi, step, value: v, oninput: (e) => { out.textContent = fmtK(k, +e.target.value); }, onchange: (e) => on(+e.target.value) });
+  return el('div', { class: 'knob' }, [el('label', { text: label }), r, out]);
+}
+function openSettings() {
+  drawerFor = '_settings'; const S = ST.settings;
+  $('dtitle').textContent = 'Settings';
+  const num = (k, label, help, lo, hi, step) => el('div', {}, [el('div', { class: 'knob' }, [el('label', { text: label }), el('input', { type: 'range', min: lo, max: hi, step, value: S[k], oninput: (e) => { e.target.parentElement.lastChild.textContent = e.target.value; }, onchange: (e) => setS({ [k]: +e.target.value }) }), el('span', { class: 'v', text: S[k] })]), el('div', { class: 'help', text: help })]);
+  const tog = (k, label, help) => el('div', {}, [el('div', { class: 'row' }, [seg([[true, 'on'], [false, 'off']], S[k], (v) => setS({ [k]: v })), el('b', { text: label })]), el('div', { class: 'help', text: help })]);
+  $('dbody').replaceChildren(
+    el('h3', { text: 'Pace' }),
+    el('div', { class: 'row' }, [seg(ACC.map((a) => [a[0], a[1]]), S.accuracy, (v) => setS({ accuracy: v }))]), el('div', { class: 'help', text: (ACC.find((a) => a[0] === S.accuracy) || ACC[0])[2] }),
+    num('rt_beat', 'Minigame check-ins', 'Seconds of game time between a player\'s plan updates in a fast minigame. Their thumbs keep playing in between.', 2, 15, 0.5),
+    num('watch_gap', 'Chatter gap', 'Real seconds between "just watching" beats. Chatty players get them more often. Lower means more table talk and a higher bill.', 3, 60, 1),
+    el('h3', { text: 'The room' }),
+    tog('type_code', 'Type the room code', 'Players read the code off the TV and type it themselves (Doris may need help).'),
+    tog('interruptions', 'Interruptions', 'Ignored phones go to sleep, notifications pop up, Larry drops his phone.'),
+    num('sleep_after', 'Phone sleeps after', 'Game seconds a phone can be ignored before its screen goes dark.', 10, 180, 5),
+    el('div', {}, [el('div', { class: 'row' }, [el('b', { text: 'Bots: ' }), seg([['fill', 'fill to 8'], ['none', 'none'], [1, '+1'], [2, '+2'], [3, '+3']], S.bots, (v) => setS({ bots: v }))])]),
+    el('h3', { text: 'What you see' }),
+    num('tv_fps', 'TV pictures a second', 'How often the dashboard\'s TV updates.', 1, 15, 1),
+    num('phone_fps', 'Phone pictures a second', 'For each phone.', 0.5, 6, 0.5),
+    num('story_len', 'Memory lines', 'How much of their own night each player is reminded of with every beat.', 6, 60, 2),
+    el('h3', { text: 'Each player' }),
+    el('div', { class: 'help', text: 'Click a player\'s card for their knobs: reaction, aim, wrong taps, mash speed, effort, thinking time, model, and the nudges (lock their phone, send a notification, whisper to them).' }),
+    el('div', { class: 'row' }, [el('button', { class: 'btn small ghost', text: 'RESET ALL SETTINGS', onclick: () => confirm('Put every setting back to the defaults?') && api('reset_settings').then((r) => { ST.settings = r.settings; openSettings(); renderSetup(); }) })]),
+  );
+  $('drawer').classList.add('on');
+}
+function openSeat(key) { drawerFor = key; const s = ST.seats.find((x) => x.key === key); if (s) fillSeatDrawer(s, false); $('drawer').classList.add('on'); }
+function fillSeatDrawer(s, refresh) {
+  $('dtitle').innerHTML = `<span style="color:${s.color}">${esc(s.full)}</span>`;
+  const K = s.knobs || ST.settings.personas[s.key];
+  const setK = (k, v) => api('settings', { personas: { [s.key]: { [k]: v } } }).then((r) => { if (r.settings) ST.settings = r.settings; });
+  const story = el('div', { class: 'story', text: (s.story || []).join('\n') || '(nothing yet)' });
+  if (refresh && $('dbody').querySelector('.story')) { $('dbody').querySelector('.story').replaceWith(story); const fl = $('dbody').querySelector('#seatflags'); if (fl) fl.replaceWith(seatFlags(s)); return; }
+  const nudge = (a, label, extra) => el('button', { class: 'btn small', text: label, onclick: () => api('nudge', { seat: s.key, action: a, ...(extra || {}) }) });
+  const wh = el('input', { placeholder: 'Whisper to ' + s.name + ' (only they hear it)...', style: 'flex:1;background:#120824;border:2px solid #3a2766;border-radius:8px;padding:5px 8px' });
+  $('dbody').replaceChildren(
+    el('div', { class: 'mini', text: (s.game_name ? 'In the game as ' + s.game_name + '. ' : '') + 'Beats: ' + s.stats.beats + ', AI calls: ' + s.stats.calls + ', tokens in/out: ' + s.stats.in + ' / ' + s.stats.out + ', average ' + (s.stats.secs / Math.max(1, s.stats.calls)).toFixed(1) + ' s a call.' }),
+    el('h3', { text: 'Their memory (last lines)' }), story,
+    el('h3', { text: 'Talk to them' }), el('div', { class: 'row' }, [wh, el('button', { class: 'btn small gold', text: 'WHISPER', onclick: () => { if (wh.value.trim()) api('whisper', { seat: s.key, text: wh.value }); wh.value = ''; } })]),
+    el('h3', { text: 'Mess with their phone' }),
+    el('div', { class: 'row' }, [nudge('lock', 'LOCK IT'), nudge('unlock', 'UNLOCK'), nudge('notify', 'NOTIFICATION'), nudge('drop', 'DROP IT'), nudge('rotate', 'TURN SIDEWAYS'), nudge('refresh', 'REFRESH'), nudge('look_away', 'DISTRACT'), nudge('bot', 'HAND TO A BOT', { on: true }), nudge('bot', 'TAKE IT BACK', { on: false })]),
+    el('h3', { text: 'How they play' }),
+    ...['react', 'react_var', 'think_min', 'think_max', 'mash', 'wrong', 'wrong_ramp', 'aim', 'effort', 'look_away', 'chatty', 'type_cps'].map((k) => knob(k, K[k], (v) => setK(k, v))),
+    el('div', { class: 'row' }, [el('label', { class: 'mini', text: 'Model for this player (blank = the show\'s model): ' }), el('input', { value: K.model || '', style: 'background:#120824;border:2px solid #3a2766;border-radius:8px;padding:4px 8px;width:190px', onchange: (e) => setK('model', e.target.value) })]),
+    el('div', { class: 'help', text: 'Changes apply right away. Reaction, aim, wrong taps, mash and effort drive their thumbs in fast games. Thinking time is game time spent before tapping on a decision.' }),
+    el('h3', { text: 'Their latest flags' }), seatFlags(s),
+  );
+}
+function seatFlags(s) { return el('div', { id: 'seatflags' }, (s.flag_list || []).slice().reverse().map((f) => el('div', { class: 'flag', style: 'border-left-color:' + s.color }, [el('span', { class: 'k k-' + esc(f.kind), text: f.kind }), document.createTextNode(f.what)]))); }
+$('dclose').onclick = () => { $('drawer').classList.remove('on'); drawerFor = null; };
+
+// ---------------------------------------------------------------- reports
+function md(t) {
+  const lines = String(t || '').split('\n'); let html = '', inTable = false, inList = false;
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/\[(.+?)\]\((.+?)\)/g, (m, a, h) => `<a href="${/^https?:/.test(h) ? h : '/runs/' + ST.run + '/' + h}" target="_blank" style="color:#ffe08a">${a}</a>`);
+  for (const l of lines) {
+    if (/^\s*\|/.test(l)) { if (/^\s*\|\s*-/.test(l)) continue; if (!inTable) { html += '<table>'; inTable = true; } html += '<tr>' + l.trim().replace(/^\||\|$/g, '').split('|').map((c) => '<td>' + inline(c.trim()) + '</td>').join('') + '</tr>'; continue; }
+    if (inTable) { html += '</table>'; inTable = false; }
+    if (/^\s*[-*] /.test(l) || /^\s*\d+\. /.test(l)) { if (!inList) { html += '<ul>'; inList = true; } html += '<li>' + inline(l.replace(/^\s*([-*]|\d+\.) /, '')) + '</li>'; continue; }
+    if (inList) { html += '</ul>'; inList = false; }
+    const h = l.match(/^(#{1,3}) (.*)/); if (h) { html += `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`; continue; }
+    if (l.trim()) html += '<p>' + inline(l) + '</p>';
+  }
+  return html + (inTable ? '</table>' : '') + (inList ? '</ul>' : '');
+}
+function openReports() {
+  if (!ST.run) return;
+  $('reports').classList.add('on');
+  const tabs = [['summary', 'SUMMARY', 'summary.md'], ...ST.seats.map((s) => [s.key, s.name, 'report-' + s.key + '.md'])];
+  const show = (f, t) => { document.querySelectorAll('#rtabs .tab').forEach((x) => x.classList.toggle('on', x === t)); fetch('/runs/' + ST.run + '/' + f + '?' + Date.now()).then((r) => (r.ok ? r.text() : '(not written yet)')).then((x) => { $('rbody').innerHTML = md(x); }); };
+  $('rtabs').replaceChildren(...tabs.map(([k, label, f]) => { const t = el('div', { class: 'tab', text: label }); t.onclick = () => show(f, t); return t; }), el('div', { class: 'spacer' }), el('div', { class: 'tab', text: 'CLOSE', onclick: () => $('reports').classList.remove('on') }));
+  show(tabs[0][2], $('rtabs').firstChild);
+}
+
+// ---------------------------------------------------------------- wiring
+document.querySelectorAll('.tab[data-p]').forEach((t) => t.addEventListener('click', () => { document.querySelectorAll('.tab[data-p]').forEach((x) => x.classList.toggle('on', x === t)); document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === t.dataset.p)); if (t.dataset.p === 'moodp') drawMoods(); }));
+$('startBtn').onclick = start;
+$('stopBtn').onclick = () => confirm('End the show now and ask everyone for their report?') && api('stop');
+$('freezeBtn').onclick = () => api('freeze', { on: $('freezeBtn').textContent === 'FREEZE' });
+$('settingsBtn').onclick = openSettings;
+$('reportsBtn').onclick = openReports;
+const sendSay = () => { const t = $('sayIn').value.trim(); if (!t) return; api('whisper', { seat: $('sayTo').value, text: t }); $('sayIn').value = ''; };
+$('sayBtn').onclick = sendSay; $('sayIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendSay(); });
+function fillSayTo() { const v = $('sayTo').value; $('sayTo').replaceChildren(el('option', { value: '', text: 'to everyone' }), ...ST.seats.map((s) => el('option', { value: s.key, text: 'whisper to ' + s.name }))); $('sayTo').value = v; }
+function loadAll(d) {
+  ST = { ...ST, ...d };
+  $('left').replaceChildren(); $('right').replaceChildren(); $('talkp').replaceChildren(); $('flagp').replaceChildren(); $('notep').replaceChildren();
+  (d.seats || []).forEach(renderSeat); (d.timeline || []).forEach((t) => addTalk(t, false)); $('talkp').scrollTop = 1e9;
+  (d.flags || []).forEach(addFlag); (d.notes || []).forEach(addNote);
+  renderSnap(d.snap || {}, d.mode); renderSetup(); fillSayTo();
+}
+const es = new EventSource('/events');
+es.addEventListener('hello', (e) => loadAll(JSON.parse(e.data)));
+es.addEventListener('snap', (e) => { const d = JSON.parse(e.data); const fresh = d.seats.length !== ST.seats.length || d.seats.some((s, i) => !ST.seats[i] || ST.seats[i].key !== s.key); ST.seats = d.seats; if (fresh) { $('left').replaceChildren(); $('right').replaceChildren(); fillSayTo(); } d.seats.forEach(renderSeat); renderSnap(d.snap, d.mode); });
+es.addEventListener('talk', (e) => addTalk(JSON.parse(e.data)));
+es.addEventListener('flag', (e) => addFlag(JSON.parse(e.data)));
+es.addEventListener('note', (e) => addNote(JSON.parse(e.data)));
+es.addEventListener('seat', (e) => { const s = JSON.parse(e.data); const i = ST.seats.findIndex((x) => x.key === s.key); if (i >= 0) ST.seats[i] = s; renderSeat(s); });
+es.addEventListener('mood', () => { if ($('moodp').classList.contains('on')) drawMoods(); });
+es.addEventListener('settings', (e) => { ST.settings = JSON.parse(e.data); renderSetup(); });
+es.addEventListener('reports', (e) => { const d = JSON.parse(e.data); ST.run = d.run; openReports(); });
+fetch('/api/state').then((r) => r.json()).then(loadAll);
+</script>
+</body>
+</html>
