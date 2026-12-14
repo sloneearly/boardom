@@ -673,7 +673,8 @@ class Bench:
             else:
                 images, extra, beat = [], '', {'kind': kind, 'controls': self.visible_controls(s), 'screen': sig.get('screen'), 'code': self.snap.get('code', 'TEST')}
                 if kind not in ('ROUND CHECK',):
-                    no_phone = kind == 'DECISION' and s.look in ('tv', 'away') and s.key == 'is-it-my-turn-doris' and sig.get('screen') not in ('join',)
+                    no_phone = kind == 'DECISION' and s.look in ('tv', 'away') and float(s.knobs.get('look_away', 0)) >= 0.4 and sig.get('screen') not in ('join',)
+                    s.blind = no_phone
                     if not no_phone:
                         images.append(('YOUR PHONE:', await self.shot(s.page)))
                     else:
@@ -823,12 +824,14 @@ class Bench:
         if isinstance(acts, dict):
             acts = [acts]
         done = []
-        if kind == 'DECISION':
+        acted = any(isinstance(a, dict) and ('tap' in a or 'type' in a or 'hold' in a) for a in (acts if isinstance(acts, list) else []))
+        if kind == 'DECISION' and not (getattr(s, 'blind', False) and not acted):  # a glance at the TV is not an answer: they get the phone next
             s.answered = sig.get('key'); s.answered_at = self.game_now()
-            if any(isinstance(a, dict) and ('tap' in a or 'type' in a or 'hold' in a) for a in acts):
-                s.status = 'deciding'
-                lo, hi = float(s.knobs.get('think_min', 1)), float(s.knobs.get('think_max', 3))
-                await self.sleep_game(random.uniform(lo, max(lo, hi)))
+        s.blind = False
+        if kind == 'DECISION' and acted:
+            s.status = 'deciding'
+            lo, hi = float(s.knobs.get('think_min', 1)), float(s.knobs.get('think_max', 3))
+            await self.sleep_game(random.uniform(lo, max(lo, hi)))
         s.status = 'acting'
         for a in acts[:8] if isinstance(acts, list) else []:
             if not isinstance(a, dict) or self.stop_flag:
