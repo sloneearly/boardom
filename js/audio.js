@@ -5,8 +5,8 @@
 //   blip(who, ch)     talking noises: a short sample per letter, a different voice per character
 //   music(track)      looping background music with a short crossfade
 //   crowd(kind)       clap, cheer, aww, gasp, laugh
-import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12101644';
-import { RECORDINGS } from './slone.js?v=12101644';
+import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12101907';
+import { RECORDINGS } from './slone.js?v=12101907';
 
 let AC = null, master = null, bus = {};
 const buf = {};            // file name -> decoded sound
@@ -192,4 +192,23 @@ export function music(name) {
   if (!AC) return;
   if (!name) return stopMusic();
   startMusic(name);
+}
+
+// ---------------------------------------------------------------- toys (fun.js): the secret heckles and the party horn
+// Made on the spot with oscillators, no files: a kazoo, an air horn, a slow clap, a party horn.
+export function toy(kind) {
+  if (!AC || hush) return;
+  const t0 = AC.currentTime;
+  const tone = (type, f0, f1, dur, vol, at = 0, vib = 0) => {
+    const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+    o.type = type; o.frequency.setValueAtTime(f0, t0 + at); o.frequency.linearRampToValueAtTime(f1, t0 + at + dur);
+    if (vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 6; lg.gain.value = vib; l.connect(lg).connect(o.frequency); l.start(t0 + at); l.stop(t0 + at + dur + 0.05); }
+    f.type = 'bandpass'; f.frequency.value = Math.max(f0, f1) * 2; f.Q.value = 0.8;
+    g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.03); g.gain.setValueAtTime(vol, t0 + at + dur - 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+    o.connect(f).connect(g).connect(bus.sfx); o.start(t0 + at); o.stop(t0 + at + dur + 0.05);
+  };
+  if (kind === 'KAZOO') { tone('sawtooth', 330, 392, 0.28, 0.18, 0, 9); tone('sawtooth', 392, 294, 0.5, 0.18, 0.3, 12); }
+  else if (kind === 'AIR HORN') for (const f of [440, 554, 659]) { tone('sawtooth', f, f * 0.98, 0.35, 0.1, 0); tone('sawtooth', f, f * 0.98, 0.8, 0.1, 0.45); }
+  else if (kind === 'SLOW CLAP') for (let i = 0; i < 4; i++) play('clap', { delay: i * 0.55, vol: 2.4, rate: 0.9 });
+  else if (kind === 'TOOT!') { tone('square', 520, 880, 0.45, 0.08, 0); play('sparkle', { delay: 0.1 }); }
 }

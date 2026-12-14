@@ -1,7 +1,7 @@
 // BOARDOM TV "juice": screen shake, particles, flashes, banners, the stage curtain and the dice.
 // Nothing in here changes the rules. It only makes things that happen feel like they happened.
-import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12101644';
-import { play } from './audio.js?v=12101644';
+import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12101907';
+import { play } from './audio.js?v=12101907';
 
 export const opts = { shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), calm: false };
 export const ease = {
@@ -116,10 +116,11 @@ function drawCurtain() {
 
 // ---------------------------------------------------------------- dice
 let die = null;
-export function drawDie(x, y, s, face, rot = 0) {
+export function drawDie(x, y, s, face, rot = 0, gold = false) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   ctx.fillStyle = 'rgba(20,8,30,.3)'; ctx.fillRect(-s / 2 + 5, -s / 2 + 8, s, s);
-  wobRect(-s / 2, -s / 2, s, s, 41, s * 0.03); fillStroke('#fffaf0', Math.max(3, s * 0.07));
+  wobRect(-s / 2, -s / 2, s, s, 41, s * 0.03); fillStroke(gold ? '#f0c22a' : '#fffaf0', Math.max(3, s * 0.07));
+  if (gold) { ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(-s / 2, -s * 0.1); ctx.lineTo(-s * 0.1, -s / 2); ctx.lineTo(s * 0.1, -s / 2); ctx.lineTo(-s / 2, s * 0.1); ctx.closePath(); ctx.fill(); ctx.restore(); }
   const d = s * 0.27, r = s * 0.095;
   const pips = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[face] || [];
   ctx.fillStyle = face === 1 ? '#d9463b' : INK;
@@ -130,13 +131,15 @@ export function drawDie(x, y, s, face, rot = 0) {
 // A person's roll is "wild": the dice bounce around the lot first, and only land once the phone has shown the roll.
 export function dice(vals, o = {}) {
   const cx = o.cx == null ? 462 : o.cx, cy = o.cy == null ? 300 : o.cy, wild = !!o.wild && !o.fast;
-  die = { vals, age: 0, rate: o.fast ? 1.45 : 1, cx, cy, landed: false, char: o.char, to: o.to || [886, 33], wild, land: wild ? 2.3 : 0.95, hops: -1 };
+  die = { vals, age: 0, rate: o.fast ? 1.45 : 1, cx, cy, landed: false, char: o.char, to: o.to || [886, 33], wild, land: wild ? 2.3 : 0.95, hops: -1, gold: !!o.gold, edge: o.edge ? EDGE : 0 };
   if (wild) die.paths = vals.map((_, i) => { const pts = [[cx + (Math.random() - 0.5) * 700, -90]]; for (let k = 0; k < 5; k++) pts.push([170 + Math.random() * 590, 170 + Math.random() * 270]); pts.push([cx + (i - (vals.length - 1) / 2) * 150, cy]); return pts; });
   play('rattle');
 }
+// The edge roll (fun.js): the die lands on its corner and stays up. A blob from the front row pokes it over.
+const EDGE = 3.7;
 function drawDice(dt) {
   if (!die) return;
-  const d = die, n = d.vals.length, LAND = d.land, GO = LAND + 1.45, END = GO + 0.35;
+  const d = die, n = d.vals.length, LAND = d.land, GO = LAND + d.edge + 1.45, END = GO + 0.35;
   const prev = d.age; d.age += dt * d.rate;
   if (d.age > END) { die = null; return; }
   if (!d.wild) { if (prev < 0.3 && d.age >= 0.3) play('rattle'); if (prev < 0.6 && d.age >= 0.6) play('rattle'); }
@@ -153,9 +156,16 @@ function drawDice(dt) {
         x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f; y = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f - Math.sin(f * Math.PI) * (k ? 80 : 0);
         rot = (1 - d.age / LAND) * (16 + i * 5) * (i ? -1 : 1); face = 1 + Math.floor(hash(Math.floor(d.age * 14), i) * 6);
       } else if (d.age < LAND) { const k = d.age / LAND; y = -90 + (d.cy + 90) * ease.outBounce(k); rot = (1 - k) * (9 + i * 3) * (i ? -1 : 1); face = 1 + Math.floor(hash(Math.floor(d.age * 16), i) * 6); x += (1 - k) * (i ? 90 : -90); }
-      else { y = d.cy; s = 120 * (1 + 0.28 * Math.exp(-(d.age - LAND) * 9) * Math.cos((d.age - LAND) * 24)); }
+      else if (d.edge && d.age < LAND + d.edge) {
+        const e = d.age - LAND, fall = ease.inCubic(seg(e, 3.05, 3.45));
+        rot = Math.PI / 4 * (1 - fall) + Math.sin(e * 9) * 0.05 * Math.exp(-e * 1.5) * (1 - fall); y = d.cy - 120 * 0.2 * (1 - fall);
+        if (e >= 3.45 && !d.fell) { d.fell = true; play('thunk'); shake(0.25); burst('dust', d.cx, d.cy + 50, 8, { w: 100 }); }
+        const poke = seg(e, 2.2, 2.8) - seg(e, 3.2, 3.7);
+        if (poke > 0) { const px = x + 130, py = d.cy + 220 - 160 * ease.outCubic(poke); drawBlob(px, py, 90, 'grub', { hop: false }); ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(px - 52, py - 70 + Math.sin(e * 20) * 4 * (e > 2.8 && e < 3.1 ? 1 : 0), 12, 9, -0.4, 0, 7); ctx.fill(); ctx.stroke(); }
+      }
+      else { y = d.cy; s = 120 * (1 + 0.28 * Math.exp(-(d.age - LAND - d.edge) * 9) * Math.cos((d.age - LAND - d.edge) * 24)); }
       x += (d.to[0] - x) * fly; y += (d.to[1] - y) * fly; s *= 1 - fly * 0.8;
-      drawDie(x, y, s, face, rot);
+      drawDie(x, y, s, face, rot, d.gold);
     });
     if (d.landed && n > 1 && d.age < GO) { const k = ease.outBack(seg(d.age, LAND + 0.25, LAND + 0.5)); if (k > 0) wobText('= ' + d.vals.reduce((a, b) => a + b, 0), d.cx, d.cy + 118, 64 * k, '#ffe08a', 9); }
   });

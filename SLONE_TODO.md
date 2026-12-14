@@ -38,6 +38,7 @@ but the voice is still not yours. Any line you write is used about half the time
 - [ ] `HOSTO.winner`: lines after a minigame. `{win}` won, `{lose}` came last.
 - [ ] `HOSTO.lastPlace`: lines for somebody stuck in last place. `{name}`.
 - [ ] `HOSTO.podium`: lines for the final results. `{win}` won the whole game.
+- [ ] `HOSTO.roast`: lines for the roast replay, when the first player out of a minigame gets slowed down and taken apart. `{name}`.
 - [ ] `HOSTO.signoff`: a catchphrase he says at the very end of every show.
 - [ ] **A speech habit for Hosto.** Carl calls everybody "hon". Zimblort whispers and talks about himself by name. Hosto does not have a habit yet. Pick one and use it in the lines above.
 - [ ] **Read `js/content.js` top to bottom once and rewrite any line that does not sound like your show.** It is one file of plain text. Good material: the things people yelled at the TV in your last playtest.

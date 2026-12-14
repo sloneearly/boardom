@@ -3,19 +3,21 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12101644';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12101644';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12101644';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12101644';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12101644';
-import * as A from './audio.js?v=12101644';
-import * as FX from './fx.js?v=12101644';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12101644';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12101644';
-import { SKETCHES } from './slone.js?v=12101644';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12101644';
-import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12101644';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12101644';
+import * as Game from './game.js?v=12101907';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12101907';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12101907';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12101907';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12101907';
+import * as A from './audio.js?v=12101907';
+import * as FX from './fx.js?v=12101907';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12101907';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12101907';
+import { SKETCHES } from './slone.js?v=12101907';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12101907';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12101907';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12101907';
+import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12101907';
+import { star } from './fun_draw.js?v=12101907';
 
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
@@ -91,6 +93,8 @@ addEventListener('keydown', (e) => {
     if (NAVKEYS[k]) { frontInput(NAVKEYS[k]); return; }
     if (!['f', 'm', 'c', 'i', 'k'].includes(k)) return; // the menu's own keys only: no bots or room codes from here
   }
+  if (S && S.fun && S.fun.ad && !showCredits && !showKeys && !showPin) { A.unlock(); Game.key('skip'); return; } // a commercial break: any button
+  if (S && S.phase === 'end' && reelOn() && !showCredits && !showKeys && !showPin) { reelSkip(); return; } // the blooper reel
   if (S && S.phase === 'free' && !showCredits && !showKeys && !showPin) { // the free play list
     const nav = NAVKEYS[k];
     if (nav === 'ok') { e.preventDefault(); Game.key('enter'); return; }
@@ -116,7 +120,7 @@ addEventListener('keydown', (e) => {
 // ---------------------------------------------------------------- sound and juice
 // Sound is in audio.js, effects are in fx.js. This part decides what each game event feels like.
 addEventListener('pointerdown', () => A.unlock());
-const FULL = ['mg_cut', 'mg_intro', 'mg', 'mg_results'];
+const FULL = ['mg_cut', 'mg_intro', 'mg', 'mg_replay', 'mg_results'];
 const isFull = () => S && S.mg && FULL.includes(S.phase);
 function tokenXY(pid) { const p = playerById(pid); if (S.phase === 'free') return freeCastXY(pid); return p && !isFull() ? tokenScreen(p) : [W / 2, 300]; }
 function speak(pid, text) { // a few talking noises in that player's own voice
@@ -137,10 +141,10 @@ const JUICE = {
 const FXH = {
   banner: (m) => FX.banner(m.text, { ...m, full: m.full || isFull() }),
   curtain: (m) => FX.curtain(m.close),
-  dice: (m) => FX.dice(m.vals, { fast: m.fast, wild: m.wild }),
+  dice: (m) => FX.dice(m.vals, { fast: m.fast, wild: m.wild, gold: m.gold, edge: m.edge }),
   turn: (m) => { if (m.ghost) { FX.banner(m.name, { char: 'nobody', bg: '#55525a', hold: 1.0 }); return; } const p = playerById(m.pid); if (!p) return; FX.banner(p.name, { char: p.char, bg: charById(p.char).color, sfx: 'swish', shake: m.fast ? 0 : 0.12, hold: m.fast ? 0.35 : 1.0 }); if (!m.fast) speak(m.pid, p.name); },
   land: (m) => {
-    const [x, y] = tokenXY(m.pid); FX.burst('dust', x, y + 6, 8, { w: 44 }); squashToken(m.pid);
+    const [x, y] = tokenXY(m.pid); FX.burst('dust', x, y + 6, 8, { w: 44 }); squashToken(m.pid); splash(x, y);
     if (m.label && !['Blue', 'Red', 'Gold', 'Start', 'Stairs'].includes(m.label)) pops.push({ pid: m.pid, text: m.label.toUpperCase(), color: '#fff4d6', age: 0, tag: true });
   },
   fork: (m) => hopToken(m.pid),
@@ -153,10 +157,20 @@ const FXH = {
   reveal: () => { FX.shake(0.32); FX.flash('#fff', 0.4, 0.2); A.play('slam'); },
   chime: (m) => A.chime(!m.up),
   zero: (m) => { sinkToken(m.pid); A.play('gulp', { rate: 0.5 }); },
+  // the fun events (fun.js)
+  shiny: () => A.play('sparkle'),
+  wave: (m) => { const [x, y] = tokenXY(m.pid); pops.push({ pid: m.pid, text: '<3', color: '#ff5ab4', age: 0 }); FX.burst('star', x, y - 60, 8, { speed: 260 }); },
+  sneeze: (m) => { const [x, y] = tokenXY(m.pid); FX.shake(0.3); FX.burst('star', x, y - 50, 10, { speed: 300 }); A.play('hop'); hopToken(m.pid); },
+  party: () => { if (!Game.opts.calm) FX.rain('confetti', 2.5); A.toy('TOOT!'); },
+  famous: (m) => { const [x, y] = tokenXY(m.pid); FX.burst('star', x, y - 60, 16, { speed: 420 }); A.crowd('gasp'); },
+  replay: () => { FX.dropBanner(); A.play('swish'); A.play('tick'); },
+  ad: () => A.play('zap'),
+  hostoBack: () => A.crowd('gasp'),
+  silly: () => { if (!Game.opts.calm) FX.rain('confetti', 1.5); A.crowd('cheer'); },
   unzero: (m) => hopToken(m.pid),
 };
 function onEvent(m) {
-  if (m.kind === 'sfx') { A.play(m.name); if (JUICE[m.name]) JUICE[m.name](); }
+  if (m.kind === 'sfx') { A.play(m.name); if (JUICE[m.name]) JUICE[m.name](); if (['soup', 'bad', 'sad', 'event', 'win', 'sting', 'coin'].includes(m.name)) audienceReact(); }
   if (m.kind === 'fx' && FXH[m.name]) FXH[m.name](m);
   if (m.kind === 'pop') {
     pops.push({ pid: m.pid, text: m.text, color: m.color, age: 0 }); FX.bump('row' + m.pid);
@@ -170,7 +184,7 @@ function onEvent(m) {
   }
   if (m.kind === 'heckle') {
     for (let i = heckles.length - 1; i >= 0; i--) if (heckles[i].pid === m.pid) heckles.splice(i, 1);
-    heckles.push({ pid: m.pid, text: m.text, age: 0 }); A.play('pop'); speak(m.pid, m.text); hopToken(m.pid); FX.bump('row' + m.pid);
+    heckles.push({ pid: m.pid, text: m.text, age: 0 }); if (m.special) A.toy(m.text); else { A.play('pop'); speak(m.pid, m.text); } hopToken(m.pid); FX.bump('row' + m.pid);
   }
 }
 // The right tune for what is on screen.
@@ -179,11 +193,14 @@ function pickMusic() {
   const ph = S.phase;
   if (ph === 'free') { A.music('lobby'); return; }
   if (ph === 'void') { A.music(null); return; }
+  if (S.fun && S.fun.ad) { A.music(null); return; } // a commercial break has its own jingle
+  if (ph === 'silly') { A.music('results'); return; }
+  if (ph === 'mg_replay') { A.music(null); return; }
   if (S.odd && S.odd.last && !['mg_intro', 'mg', 'mg_results'].includes(ph)) { A.music(null); return; } // the last show: nothing but the minigames
   A.music(S.paused ? null : ph === 'lobby' ? 'lobby' : ph === 'resume' ? null : isFull() ? (ph === 'mg_results' ? 'results' : tuneOf(S.mg.id)) : ph === 'awards' ? 'results' : ph === 'end' ? 'end' : S.show && S.show.kind === 'check' ? 'backroom' : S.frenzy ? 'frenzy' : 'board');
 }
 // Typing and talking: how much of the host's line is on screen, with a voice blip per letter.
-const SPEAKER = { hosto: HOST_NAME, zim: 'ZIMBLORT', carl: 'CATERING CARL', tax: 'THE TAX GHOST' };
+const SPEAKER = { hosto: HOST_NAME, zim: 'ZIMBLORT', carl: 'CATERING CARL', tax: 'THE TAX GHOST', zam: 'ZAMBLORT' };
 function talk(stay) {
   if (!S.say) return null;
   const el = (Game.gnow() - S.sayAt) / Game.SPEED, full = S.say.length;
@@ -191,7 +208,7 @@ function talk(stay) {
   if (!stay && el > 650 + full * 62 + 2400) return null;
   const n = Math.min(full, Math.floor(el / 30));
   if (n - sayShown > 6) sayShown = n - 1;
-  while (sayShown < n) { const ch = S.say[sayShown++]; if (sayShown % 2 || sayShown === full) A.blip(S.sayWho, ch, sayShown === full); }
+  while (sayShown < n) { const ch = S.say[sayShown++]; if (sayShown % 2 || sayShown === full) A.blip(S.sayWho, ch, sayShown === full); if (sayShown === full && S.fun && S.fun.laugh && (S.sayWho === 'hosto' || S.sayWho === 'carl') && full > 3) setTimeout(() => A.crowd('laugh'), 250); }
   return { n, talking: n < full, text: S.say.slice(0, n) };
 }
 
@@ -293,7 +310,7 @@ const codeText = () => (S.opts && S.opts.hide ? '????' : S.code);
 function drawHostBubble() {
   const pr = talk(); if (!pr) { if (S.phase === 'board') drawLegend(22, 612, 886); return; }
   const k = FX.bumpScale('say', 0.12);
-  quiet(() => { if (S.sayWho === 'zim') drawZimblort(72, 700, 96); else if (S.sayWho === 'tax') drawGhost(72, 712, 104, { look: [0.6, 0], open: pr.talking ? 0.35 + 0.3 * Math.sin(t * 16) : 0 }); else drawHosto(72, 668, 50 * k, pr.talking); });
+  quiet(() => { if (S.sayWho === 'zim') drawZimblort(72, 700, 96); else if (S.sayWho === 'tax') drawGhost(72, 712, 104, { look: [0.6, 0], open: pr.talking ? 0.35 + 0.3 * Math.sin(t * 16) : 0 }); else drawSpeaker(S.sayWho, 72, 668, 50 * k, pr.talking); });
   panel(150, 600, 760, 100, PAPER, 7);
   ctx.beginPath(); ctx.moveTo(152, 652); ctx.lineTo(128, 660); ctx.lineTo(152, 672); fillStroke(PAPER, 0);
   txt(SPEAKER[S.sayWho] || HOST_NAME, 168, 617, 14, '#8a5bd1');
@@ -306,9 +323,10 @@ function drawHostBubble() {
 // During a minigame the host's line is a caption along the front of the stage.
 function drawCaption() {
   const pr = talk(); if (!pr) return;
-  quiet(() => drawHosto(52, 702, 24, pr.talking));
-  quiet(() => txtFit(pr.text, 96, 686, 1150, 24, '#fff4d6'));
-  if (window.__collect) { font(24); box('text', 96, 676, 96 + Math.min(1150, ctx.measureText(S.say).width), 696, S.say); }
+  const mw = S.fun && S.fun.mg && S.fun.mg.booth ? 1000 : 1150; // the commentary booth sits in the corner
+  quiet(() => (S.sayWho === 'zim' ? drawZimblort(52, 712, 44) : drawSpeaker(S.sayWho, 52, 702, 24, pr.talking)));
+  quiet(() => txtFit(pr.text, 96, 686, mw, 24, '#fff4d6'));
+  if (window.__collect) { font(24); box('text', 96, 676, 96 + Math.min(mw, ctx.measureText(S.say).width), 696, S.say); }
 }
 // Minigames take over the whole screen: their own set, no board, no sidebar.
 function drawFull(dt) {
@@ -317,7 +335,10 @@ function drawFull(dt) {
   else if (S.phase === 'mg_intro') { if (m.lobby) drawReadyUp(HOW, CONTROLS); else drawHow(HOW); }
   else if (S.phase === 'mg' && m.countdown != null) { drawSet(setOf(m.id)); drawCast(); drawCountdown(); }
   else if (S.phase === 'mg') { drawSet(setOf(m.id), 0.2); ctx.save(); ctx.translate(OX, 0); drawMg(); ctx.restore(); }
+  else if (S.phase === 'mg_replay') { if (!drawReplay()) { drawSet(setOf(m.id), 0.2); ctx.save(); ctx.translate(OX, 0); drawMg(); ctx.restore(); } }
   else if (S.phase === 'mg_results') drawResults(dt);
+  drawPracticeHosto();
+  drawBoothCorner();
   drawCaption();
 }
 function drawPops(dt) {
@@ -453,6 +474,7 @@ function drawEnd() {
     drawBlob(x, y, bs, p.char, { hop: i === 0 });
     txtFit(p.name, x, y - bs * 1.72, 180, 24, '#fff', 'center', 6);
     if (p.egg) quiet(() => drawEgg(x + 70, y + 18, 26)); // carried all night, here at the end too
+    if (p.auto) quiet(() => star(x - 70, y + 20, 16, '#f0c22a')); // an autograph from the famous guest
   });
   const rest = ranked.slice(3);
   rest.forEach((p, i) => txtFit(`#${p.place} ${p.name}  ${p.soups} soup  ${p.coins} coins`, rest.length > 2 ? (i % 2 ? 670 : 280) : 475, 544 + Math.floor(rest.length > 2 ? i / 2 : i) * 22, 380, 17, '#fff4d6', 'center', 4));
@@ -528,6 +550,7 @@ function frame(now) {
   setFrame(time, Game.state());
   FX.opts.calm = !!Game.opts.calm;
   FX.update(dt); pickMusic(); A.setHush(!!(S.odd && S.odd.last));
+  recordMg();
   if (isFull()) FX.boardGone();
   if (S.phase !== lastPhase) { if (S.phase === 'mg_results') FX.dropBanner(); lastPhase = S.phase; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#160c2b'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -541,6 +564,7 @@ function frame(now) {
   else if (S.phase === 'void') drawVoid((Date.now() - S.voidAt) / 1000);
   else drawRoom(dt);
   if (S.phase !== 'end' && S.phase !== 'mg_results') FX.drawParticles(); // on a results screen the confetti is drawn under the table
+  if (!frontOn()) drawAd(); // a commercial break covers the whole screen, confetti and all
   ctx.restore();
   FX.drawOver(dt);
   if (S.paused) drawPaused();
@@ -555,7 +579,7 @@ function frame(now) {
 }
 function freeSay() { const pr = talk(); return pr ? [pr.text, pr.talking] : [null, false]; }
 // Everything that happens in the room: the lobby, the board, the minigames, the results.
-let lastEndAt = 0;
+let lastEndAt = 0, endWall = 0; // the blooper reel goes by the wall clock: a TV tab in the background draws few frames
 // The last show: half the studio lights are off.
 function halfLit() {
   const g = ctx.createRadialGradient(470, 300, 120, 470, 300, 640); g.addColorStop(0, 'rgba(4,2,8,.3)'); g.addColorStop(1, 'rgba(4,2,8,.8)');
@@ -567,10 +591,10 @@ function drawRoom(dt) {
   else if (S.phase === 'lobby') drawLobby();
   else if (isFull()) { drawFull(dt); drawPops(dt); }
   else {
-    const overlay = ['awards', 'end'].includes(S.phase);
+    const overlay = ['awards', 'silly', 'end'].includes(S.phase);
     if (S.phase === 'end' && S.odd && S.odd.last) { if (!lastEndAt) lastEndAt = time; drawLastEnd(time - lastEndAt); return; }
-    lastEndAt = 0;
-    if (S.phase !== 'end') drawBoard(overlay ? 0 : dt);
+    if (S.phase === 'end') { if (!lastEndAt) { lastEndAt = time; endWall = performance.now(); reelReset(); } stepReel((performance.now() - endWall) / 1000); if (reelOn() && drawReel()) return; } else lastEndAt = 0;
+    if (S.phase !== 'end') { drawBoard(overlay ? 0 : dt); drawWeather(dt); drawCameo(); drawAudience(); }
     if (S.odd && S.odd.last && S.phase !== 'end') halfLit();
     if (S.wheel || S.show) FX.noDie();
     if (S.wheel) drawWheel();
@@ -579,6 +603,7 @@ function drawRoom(dt) {
     if (S.phase === 'end') FX.drawParticles(); // confetti falls behind the scores
     if (S.phase !== 'end') drawSidebar();
     if (S.phase === 'awards') { ctx.fillStyle = 'rgba(20,8,30,.55)'; ctx.fillRect(0, 0, 925, 596); drawAwards(); }
+    if (S.phase === 'silly') drawSilly();
     if (S.phase === 'end') drawEnd();
     drawHostBubble();
     drawPops(dt);
@@ -592,7 +617,7 @@ window.__front = () => frontKind(); // test hook: 'gate', 'opening', 'menu' or n
 // The test bench (?local=1) starts in the room unless ?intro=1 (or ?intro=menu) asks for the front.
 const Q = new URLSearchParams(location.search);
 document.fonts.load('24px VCR').finally(() => {
-  const info = Game.boot({ onEvent });
+  const info = Game.boot({ onEvent, hasClip });
   const st = Game.state(), wanted = Q.has('intro') || (!st.local && !Q.has('nomenu'));
   const refreshed = info.from === 'resume' || (info.from === 'lobby' && info.people > 0 && info.age < 20 * 60e3);
   initFront(wanted && !refreshed ? (Q.get('intro') === 'menu' ? 'menu' : 'gate') : null, {

@@ -1,11 +1,13 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12101644';
-import { ITEMS } from './content.js?v=12101644';
-import { gnow, SPEED } from './game.js?v=12101644';
-import { play } from './audio.js?v=12101644';
-import { burst } from './fx.js?v=12101644';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12101644';
+import * as B from './board.js?v=12101907';
+import { ITEMS } from './content.js?v=12101907';
+import { gnow, SPEED } from './game.js?v=12101907';
+import { play } from './audio.js?v=12101907';
+import { burst } from './fx.js?v=12101907';
+import { drawCake, drawFamous } from './fun_draw.js?v=12101907';
+import { FAMOUS_NAME } from './content.js?v=12101907';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12101907';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -449,6 +451,10 @@ function token(p, w, isCur) {
   ctx.scale(1 + sk, 1 - sk);
   drawBlob(0, 0, size, p.char, { walk: moving(p) && !flying(p), alpha: (p.connected ? 1 : 0.45) * (a ? a.pop : 1) });
   ctx.restore();
+  if (p.sidekick && !flying(p) && ld == null) { // a tiny copy that tags along a step behind and hops when they hop
+    const h = hops[p.id] != null ? Math.abs(Math.sin(Math.max(0, hops[p.id] - 0.12) * 9)) * 18 * z : 0;
+    drawBlob(x - size * 0.62, y + 6 * z - h, size * 0.42, p.char, { walk: moving(p), alpha: p.connected ? 1 : 0.45 });
+  }
 }
 
 // ---------------------------------------------------------------- the whole board
@@ -457,6 +463,7 @@ export function drawBoard(dt) {
   quiet(() => {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, VIEW.w + 20, VIEW.h + 6); ctx.clip();
     floor(); roulette(); roads(false); spaces(false);
+    if (S.fun && S.fun.birthday) { const [cx, cy] = P(500, 300); drawCake(cx, cy + 4 * cam.z, 70 * cam.z); } // Hosto's birthday: a cake on the roulette table
     // everything that stands up is drawn back to front, so nothing ends up under a tile or a path
     const cur = S.players[S.cur], items = [], up = [], top = [];
     for (const p of B.PROPS) items.push({ y: p.y, fn: () => prop(p) });
@@ -467,6 +474,7 @@ export function drawBoard(dt) {
     // Space Zero's hole, while someone is down there. The Ninth Seat's gray blob, once it has had a turn
     if (S.odd && S.odd.zero) { const id = S.odd.zeroAt; items.push({ y: B.NODES[id].y - 2, fn: () => { const [x, y] = PN(id), z = cam.z; ctx.fillStyle = '#050307'; ctx.beginPath(); ctx.ellipse(x, y + 2 * z, 24 * z, 10 * z, 0, 0, 7); ctx.fill(); } }); }
     if (S.odd && S.odd.ninthSpace) { const id = S.odd.ninthSpace; items.push({ y: B.NODES[id].y + 0.5, fn: () => { const [x, y] = PN(id), z = cam.z; drawBlob(x + 14 * z, y + 5 * z, 34 * z, 'nobody', { alpha: 0.85 }); } }); }
+    if (S.fun && S.fun.famous) { const id = S.fun.famous, n = B.NODES[id]; (n.z > 0 ? up : items).push({ y: n.y - 2, x: n.x - 30, fn: () => { const [x, y] = PN(id), z = cam.z; wobRect(x - 66 * z, y - 70 * z, 44 * z, 64 * z, 171, 1.5); fillStroke('#5a1f2a', 3 * z); drawFamous(x - 44 * z, y - 8 * z, 40 * z); txtFit(FAMOUS_NAME, x - 44 * z, y - 80 * z, 110 * z, 11 * z, '#ffe08a', 'center', 3); } }); } // the famous guest's booth on the balcony
     for (const p of S.players) {
       const w = tokenWorld(p), isCur = !!cur && cur.id === p.id, fn = () => token(p, w, isCur);
       const a = anim[p.id], A = a && B.NODES[a.from], Z = a && B.NODES[a.to], high = !!a && ((Z && Z.z > 0) || (a.k < 1 && A && A.z > 0));
