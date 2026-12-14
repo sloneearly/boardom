@@ -158,3 +158,15 @@ body[data-screen=text] { background-color: #2a2420; background-image: none; } /*
 #credits h3 { font-size: 12px; color: #8a5bd1; margin: 8px 0 0; font-weight: normal; }
 #credits p { color: #2a160c; text-align: left; font-size: 15px; }
 #credits > * { width: 100%; max-width: 520px; align-self: center; flex: none; }
+
+/* ---------------------------------------------------------------- fun events (js/fun.js) */
+/* A gold phone for the night: gold felt and a gold trim on the name card. Screens with their own dark look keep it. */
+body.gold:not([data-screen=gp]):not([data-screen=ops]):not([data-screen=steer]):not([data-screen=couch]):not([data-screen=stay]):not([data-screen=void]) { background-color: #b8892a; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.12) 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, rgba(0,0,0,.08) 0 2px, transparent 2px 9px); }
+body.gold #hdr { background: #fff1b8; box-shadow: inset 0 -5px 0 #f0c22a; }
+.award { display: grid; gap: 6px; }
+.award p.small { margin: 0; }
+.photobox { display: grid; gap: 8px; justify-items: center; }
+.photobox canvas.photo { width: 100%; max-width: 420px; height: auto; border: 4px solid #2a160c; border-radius: 6px; transform: rotate(-1.5deg); background: #fffaf0; }
+.photobox a.btn { text-decoration: none; text-align: center; }
+.hats .btn.rare { box-shadow: 0 0 0 4px #f0c22a, 0 0 18px #ffe08a; }
+.hats .btn small { display: block; color: #8e4a24; }

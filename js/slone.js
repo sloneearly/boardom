@@ -37,6 +37,7 @@ export const HOSTO = {
   winner: [],    // after a minigame. {win} is the winner, {lose} came last
   lastPlace: [], // when the player whose turn it is has been in last place for a while. {name}
   podium: [],    // on the final results screen. {win} won the whole game
+  roast: [],     // the roast replay: the first player out of a minigame, slowed down. {name}. Be mean. It is a party
   // One short thing Hosto says at the very end of every show. A catchphrase. Leave '' for none.
   signoff: '',
 };

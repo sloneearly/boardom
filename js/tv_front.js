@@ -5,14 +5,16 @@
 //   menu     Hosto's lot at night. Four places, each with its own host, like Mario Party 4's rooms and 8's tents:
 //            the Main Stage (a show), the Rehearsal Hall (free play), the Booth (options), the Back Alley (extras)
 // The room and its code exist the whole time (game.js opens it as the page loads). The menu decides what it is for.
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12101644';
-import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12101644';
-import * as A from './audio.js?v=12101644';
-import * as Game from './game.js?v=12101644';
-import { hand, livingRoom, couch, lighting, tvSet, staticNoise, bars, news, hostoShow, SEAT_Y, SEATS, TVX, TVY, TVW, TVH } from './room.js?v=12101644';
-import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12101644';
-import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12101644';
-import { drawGhost } from './tv_board.js?v=12101644';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawSandwich, drawZimblort } from './draw.js?v=12101907';
+import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12101907';
+import * as A from './audio.js?v=12101907';
+import * as Game from './game.js?v=12101907';
+import { hand, livingRoom, couch, lighting, tvSet, staticNoise, bars, news, hostoShow, SEAT_Y, SEATS, TVX, TVY, TVW, TVH } from './room.js?v=12101907';
+import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12101907';
+import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12101907';
+import { drawGhost } from './tv_board.js?v=12101907';
+import { rollAt, markSeen, FUN, wasSeen, seenCount } from './fun.js?v=12101907';
+import { drawIntern, drawPigeon, drawUmbrella, drawZamblort, drawCarl, drawDuck, drawFamous } from './fun_draw.js?v=12101907';
 
 const FRONT_KEY = 'boardom_front';
 export const prefs = { opening: true };
@@ -25,13 +27,16 @@ let hooks = { start() {}, credits() {}, keys() {} };
 export const frontOn = () => F.kind !== null;
 export const frontKind = () => F.kind;
 // kind null: the TV starts in the room (a refresh), but the menu is still there behind ESC.
-export function initFront(kind, h) { hooks = { ...hooks, ...h }; Game.rollMenu(); F.kind = kind; F.age = 0; F.was = -1; F.menuAge = 0; if (kind === 'menu') A.music('title'); }
+// The friendly menu events (fun.js). None once the route has started: the menu is busy being wrong.
+function rollFun() { F.fun = routeAt() >= 1 ? new Set() : rollAt('menu'); F.grabWhat = ['cat', 'lamp', 'pizza'][Math.floor(Math.random() * 3)]; F.pigeon = F.fun.has('pigeon') ? { at: 0, gone: false } : null; F.standSaid = -9; F.crooked = false; }
+const fun = (id) => !!F.fun && F.fun.has(id);
+export function initFront(kind, h) { hooks = { ...hooks, ...h }; Game.rollMenu(); rollFun(); F.kind = kind; F.age = 0; F.was = -1; F.menuAge = 0; if (kind === 'menu') A.music('title'); }
 // Back to the menu from the lobby. The room stays open and everyone in it stays in.
 export function toMenu(mode) {
   if (F.kind) return;
   F.sel = mode === 'free' ? 1 : 0; F.selAt = 0; F.said = 0; // the place you came out of is the one picked
   curtain(true); A.play('back');
-  setTimeout(() => { F.kind = 'menu'; F.panel = null; F.menuAge = 0; F.skipped = true; Game.rollMenu(); curtain(false); }, 650);
+  setTimeout(() => { F.kind = 'menu'; F.panel = null; F.menuAge = 0; F.skipped = true; Game.rollMenu(); rollFun(); curtain(false); }, 650);
 }
 export const frontMusic = () => (F.kind === 'tree' || F.kind === 'tape' ? null : F.kind === 'menu' || (F.kind === 'opening' && F.age >= T.tunnel) ? 'title' : null);
 
@@ -91,6 +96,8 @@ export function frontPoint(x, y, click) {
     if (i >= 0 && click) { F.row = i; panelInput(rows[i].opts ? 'right' : 'ok'); }
     return;
   }
+  if (click && F.pigeon && !F.pigeon.gone && Math.hypot(x - PIGEON.x, y - PIGEON.y) < 50) { F.pigeon.gone = true; F.pigeon.at = F.menuAge; A.play('whoosh'); A.play('swish'); return; }
+  if (click && fun('stand') && x > STAND.x - 60 && x < STAND.x + 60 && y > STAND.y - 70 && y < STAND.y + 10) { F.standSaid = F.menuAge; A.blip('zim', 's', true); A.play('denied'); return; }
   const i = PLACES.findIndex((p, k) => Math.abs(x - placeX(k)) < 140 && y > 160 && y < 620);
   if (i >= 0 && i !== F.sel) { F.sel = i; F.selAt = F.menuAge; F.said = 0; A.play('pick'); }
   if (i >= 0 && click) choose(i);
@@ -170,15 +177,15 @@ function strip(dim = 0, tower = true) {
 // BOARDOM, with a die for the first O and a casino chip for the second.
 const LOGO = 'BOARDOM';
 function logoWidths(s) { font(Math.round(120 * s)); return [...LOGO].map((ch, i) => (i === 1 ? 112 * s : i === 5 ? 110 * s : ctx.measureText(ch).width + 8 * s)); }
-export function logo(cx, cy, s, drop = null) { // drop(i) = 0..1 how far letter i has fallen in (null: all in)
+export function logo(cx, cy, s, drop = null, o = {}) { // drop(i) = 0..1 how far letter i has fallen in (null: all in). o.crooked, o.gone: a letter the pigeon took
   font(Math.round(120 * s));
   const ws = logoWidths(s), total = ws.reduce((x, y) => x + y, 0);
   let x = cx - total / 2;
   [...LOGO].forEach((ch, i) => {
     const k = drop ? drop(i) : 1, w = ws[i], lx = x + w / 2; x += w;
-    if (k <= 0) return;
-    const y = cy - (1 - ease.outBounce(k)) * 420, wob = Math.sin(t * 3 + i * 0.7) * 4 * s;
-    ctx.save(); ctx.translate(lx, y + wob); ctx.rotate((hash(i, 2) - 0.5) * 0.14 + (1 - k) * (i % 2 ? 0.6 : -0.6));
+    if (k <= 0 || o.gone === i) return;
+    const y = cy - (1 - ease.outBounce(k)) * 420 + (o.crooked ? (hash(i, 8) - 0.3) * 40 * s : 0), wob = Math.sin(t * 3 + i * 0.7) * 4 * s;
+    ctx.save(); ctx.translate(lx, y + wob); ctx.rotate((hash(i, 2) - 0.5) * 0.14 + (1 - k) * (i % 2 ? 0.6 : -0.6) + (o.crooked ? (hash(i, 5) - 0.5) * 0.9 : 0));
     if (i === 1) drawDie(0, 0, 96 * s, 5, Math.sin(t * 1.3) * 0.08);
     else if (i === 5) chip(0, 0, 50 * s, routeAt() >= 3 ? '#6a6a6a' : '#d9463b', t * 0.6); // gray once the route is three steps in
     else txt(ch, 0, 4 * s, Math.round(120 * s), ['#ffe08a', '#fff4d6', '#e86fa8', '#7fd1ff', '#fff4d6', '#d9463b', '#8fd14a'][i], 'center', Math.round(12 * s));
@@ -210,18 +217,22 @@ const SHOTS = [
     ctx.save(); ctx.translate((hash(Math.floor(t * 40)) - 0.5) * kn * 10, 0);
     const chan = a < 0.45 ? staticNoise : a < 0.9 ? news : a < 1.15 ? staticNoise : null;
     cue(T.close + 0.45, () => A.play('tick')); cue(T.close + 0.9, () => A.play('tick')); cue(T.close + 1.15, () => { A.play('tick'); A.play('swish'); });
-    tvSet(640, 352, 940, 560, 1, (x, y, w, h) => (chan ? chan(x, y, w, h) : hostoShow(x, y, w, h, ease.outBack(seg(a, 1.15, 1.6)), a > 2.6 && a < 3.4)));
+    tvSet(640, 352, 940, 560, 1, (x, y, w, h) => (chan ? chan(x, y, w, h) : hostoShow(x, y, w, h, ease.outBack(seg(a, 1.15, 1.6)), a > 2.6 && a < 3.4, fun('intern'))));
     ctx.restore();
     if (a > 1.9 && a < 2.6) { const k = Math.min(1, (a - 1.9) / 0.15); hand(470 + kn * 6, 300, 54 * k, -0.4, 1); }
     cue(T.close + knock[0], () => { A.play('wood'); shake(0.25); }); cue(T.close + knock[1], () => { A.play('wood'); shake(0.25); });
-    if (a > 2.6) bubble(990, 150, 'BORED?', typed('BORED?', 2.6, a, 'hosto'), 52);
+    const hi = fun('intern') ? 'UM. BORED?' : 'BORED?';
+    if (a > 2.6) bubble(fun('intern') ? 940 : 990, 150, hi, typed(hi, 2.6, a, 'hosto'), 52);
   }],
   // 3. The grab. Two gloves come out of the screen and pull everyone in, one at a time
   [T.grab, T.tunnel, (a) => {
     livingRoom(a, { picture: routeAt() < 1 });
     couch(495, SEAT_Y + 40);
-    // when each blob gets taken: [blob, hand reaches it, gone into the TV]
-    const plan = routeDone() ? [] : [[3, 0.55, 0.95], [2, 0.95, 1.35], [1, 1.35, 1.75], [0, 2.0, 3.0], [4, 3.25, 3.55]];
+    // when each blob gets taken: [blob, hand reaches it, gone into the TV]. On a Wrong Grab night the TV grabs
+    // something else first, spits it back out, and then gets on with it a little faster.
+    const wg = fun('grab'), pt = (k) => (wg ? 1.0 + k * 0.78 : k);
+    const plan = routeDone() ? [] : [[3, 0.55, 0.95], [2, 0.95, 1.35], [1, 1.35, 1.75], [0, 2.0, 3.0], [4, 3.25, 3.55]].map(([b, r, g]) => [b, pt(r), pt(g)]);
+    if (wg) wrongGrab(a);
     const tvIn = [TVX, TVY];
     const blobs = CAST.map((c, i) => (i < 4 ? [SEATS[i], SEAT_Y - 46] : [170, 612]));
     const hands = [];
@@ -248,10 +259,10 @@ const SHOTS = [
       void n;
     });
     // a cushion goes flying when Gloob lets go
-    if (a > 2.65 && a < 3.6) { const k = a - 2.65; ctx.save(); ctx.translate(330 + k * 360, 400 - k * 520 + k * k * 700); ctx.rotate(k * 9); wobRect(-50, -24, 100, 48, 591, 2); fillStroke('#c96a3a', 4); ctx.restore(); }
+    if (a > pt(2.65) && a < pt(2.65) + 0.95) { const k = a - pt(2.65); ctx.save(); ctx.translate(330 + k * 360, 400 - k * 520 + k * k * 700); ctx.rotate(k * 9); wobRect(-50, -24, 100, 48, 591, 2); fillStroke('#c96a3a', 4); ctx.restore(); }
     const on = a < 3.75 ? 1 : 1 - seg(a, 3.75, 4.05);
     lighting(a < 3.75 ? '#e8324a' : null, 0.5 + Math.sin(t * 9) * 0.1);
-    tvSet(TVX, TVY, TVW, TVH, on, (x, y, w, h) => hostoShow(x, y, w, h, 1, true));
+    tvSet(TVX, TVY, TVW, TVH, on, (x, y, w, h) => hostoShow(x, y, w, h, 1, true, fun('intern')));
     for (const [hx, hy, grip] of hands) hand(hx, hy, 42, -0.3, grip);
     cue(T.grab + 0.3, () => A.crowd('gasp'));
     cue(T.grab + 3.75, () => { A.play('zap'); });
@@ -274,7 +285,7 @@ const SHOTS = [
       else { ctx.save(); ctx.translate(x, y); ctx.rotate(t * 2 + i); wobRect(-s * 0.35, -s * 0.5, s * 0.7, s, 600 + i, 1); fillStroke(PAPER, 3); ctx.beginPath(); ctx.moveTo(0, -s * 0.22); ctx.lineTo(s * 0.16, 0); ctx.lineTo(0, s * 0.22); ctx.lineTo(-s * 0.16, 0); ctx.closePath(); ctx.fillStyle = i % 2 ? '#d9463b' : INK; ctx.fill(); ctx.restore(); }
     }
     cast().forEach((c, i) => { const k = seg(a, 0.15 + i * 0.32, 1.25 + i * 0.32); if (k <= 0 || k >= 1) return; const an = i * 2.1 + 0.6, r = Math.pow(k, 2) * 560; blobAt(cx + Math.cos(an) * r, cy + Math.sin(an) * r * 0.6, 18 + Math.pow(k, 2) * 300, c, { rot: a * (5 + i) }); });
-    if (a > 0.3 && a < 2.4) { const k = seg(a, 0.3, 2.4); ctx.save(); ctx.translate(cx + Math.sin(k * 6) * 220, cy - 80 + Math.cos(k * 4) * 90); ctx.rotate(Math.sin(t * 6) * 0.3); drawHosto(0, 0, 40 + k * 70, true); ctx.restore(); }
+    if (a > 0.3 && a < 2.4) { const k = seg(a, 0.3, 2.4); ctx.save(); ctx.translate(cx + Math.sin(k * 6) * 220, cy - 80 + Math.cos(k * 4) * 90); ctx.rotate(Math.sin(t * 6) * 0.3 + (fun('intern') ? t * 4 : 0)); if (fun('intern')) drawIntern(0, 60 + k * 60, 80 + k * 110, { hat: 'tiny' }); else drawHosto(0, 0, 40 + k * 70, true); ctx.restore(); }
     cast().forEach((c, i) => cue(T.tunnel + 0.6 + i * 0.32, () => A.play('swish')));
   }],
   // 5. They land on the Strip in a heap. The Golden Soup comes down in a spotlight and Hosto makes it simple
@@ -305,8 +316,8 @@ const SHOTS = [
     cue(T.strip + 1.6, () => { A.play('sparkle'); A.crowd('gasp'); });
     cue(T.strip + 2.6, () => { burst('star', 640, 330, 14, { speed: 360 }); A.play('bell'); });
     // Hosto floats in and puts the whole game in one line
-    const hk = ease.outBack(seg(a, 2.4, 2.9)), line = 'FIRST TO THE SOUP WINS.';
-    if (hk > 0) drawHosto(lerp(1420, 1120, hk), 336, 110, a > 2.9 && a < 3.9);
+    const hk = ease.outBack(seg(a, 2.4, 2.9)), line = fun('intern') ? 'FIRST TO THE SOUP... WINS?' : 'FIRST TO THE SOUP WINS.';
+    if (hk > 0) { if (fun('intern')) drawIntern(lerp(1420, 1120, hk), 470, 170, { hat: 'tiny', walk: hk < 1, wave: a > 2.9 && a < 3.9 }); else drawHosto(lerp(1420, 1120, hk), 336, 110, a > 2.9 && a < 3.9); }
     if (a > 2.9 && a < 4.2) bubble(820, 96, line, typed(line, 2.9, a, 'hosto'), 28);
     cue(T.leap, () => { A.play('whoosh'); A.crowd('cheer'); });
     cue(T.logo - 0.02, () => flash('#fff', 0.9, 0.35));
@@ -318,7 +329,8 @@ const SHOTS = [
     for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 900, i * Math.PI / 6, (i + 0.5) * Math.PI / 6); ctx.closePath(); ctx.fillStyle = 'rgba(255,224,138,.07)'; ctx.fill(); }
     ctx.restore();
     const at = (i) => 0.1 + i * 0.12;
-    logo(640, 300, 1, (i) => seg(a, at(i), at(i) + 0.45));
+    logo(640, 300, 1, (i) => seg(a, at(i), at(i) + 0.45), { crooked: fun('intern') });
+    if (fun('intern') && a > 2.2) { const k = ease.outCubic(seg(a, 2.2, 2.8)); drawHosto(lerp(1460, 1130, k), 560, 70, a > 2.8); if (a > 2.8) bubble(1000, 430, 'SORRY. TRAFFIC.', typed('SORRY. TRAFFIC.', 2.8, a, 'hosto'), 22); }
     [...LOGO].forEach((ch, i) => cue(T.logo + at(i) + 0.3, () => { A.play(i === 1 || i === 5 ? 'roll' : 'thud'); shake(0.14); }));
     cue(T.logo + 1.25, () => { A.play('round'); A.crowd('cheer'); burst('confetti', 640, 220, 60, { speed: 620, life: 1.4 }); burst('star', 640, 300, 16, { speed: 560 }); });
     // the blobs drop onto the letters B, A, R, D, M
@@ -337,6 +349,7 @@ const SHOTS = [
 ];
 function drawOpening(dt) {
   F.was = F.age; F.age += dt;
+  if (F.was <= 0) { if (fun('grab')) markSeen('grab'); if (fun('intern')) { markSeen('intern'); F.crooked = true; } }
   const a = F.age;
   if (a >= T.end) { F.kind = 'menu'; F.menuAge = 0; F.skipped = false; F.said = 0; return drawMenu(0); }
   const shot = SHOTS.find(([s, e]) => a >= s && a < e) || SHOTS[0];
@@ -345,6 +358,56 @@ function drawOpening(dt) {
   // letterbox bars, so it reads as a film
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 34); ctx.fillRect(0, H - 34, W, 34);
   if (a > 1) txt('ANY BUTTON: SKIP', W - 24, H - 16, 14, 'rgba(255,244,214,.55)', 'right');
+}
+
+// ---------------------------------------------------------------- the menu and opening events (fun.js)
+// Wrong Grab: the first glove out of the TV grabs the cat, the lamp or the pizza, the TV spits it back, then the real grab.
+function grabbed(kind, x, y, s, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  if (kind === 'cat') { wobPath(0, -s * 0.25, s * 0.5, s * 0.28, 801, 0.05, 14); fillStroke('#8a8a9a', 4); for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.25 + d * s * 0.1, -s * 0.46); ctx.lineTo(s * 0.3 + d * s * 0.16, -s * 0.66); ctx.lineTo(s * 0.35 + d * s * 0.04, -s * 0.46); fillStroke('#8a8a9a', 4); } ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-s * 0.45, -s * 0.2); ctx.quadraticCurveTo(-s * 0.8, -s * 0.3, -s * 0.7, -s * 0.6); ctx.stroke(); for (const d of [0.18, 0.38]) { ctx.beginPath(); ctx.moveTo(d * s - 6, -s * 0.36); ctx.lineTo(d * s + 6, -s * 0.36); ctx.stroke(); } }
+  else if (kind === 'lamp') { ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -s * 1.1); ctx.stroke(); wobRect(-s * 0.3, -s * 0.04, s * 0.6, s * 0.08, 802, 1); fillStroke('#3a2a1e', 4); ctx.beginPath(); ctx.moveTo(-s * 0.32, -s * 0.95); ctx.lineTo(-s * 0.18, -s * 1.35); ctx.lineTo(s * 0.18, -s * 1.35); ctx.lineTo(s * 0.32, -s * 0.95); ctx.closePath(); fillStroke('#e8c07a', 4); }
+  else { wobRect(-s * 0.5, -s * 0.16, s, s * 0.16, 803, 1); fillStroke('#d8b58a', 4); ctx.beginPath(); ctx.moveTo(-s * 0.5, -s * 0.16); ctx.lineTo(-s * 0.42, -s * 0.5); ctx.lineTo(s * 0.58, -s * 0.5); ctx.lineTo(s * 0.5, -s * 0.16); ctx.closePath(); fillStroke('#e8c89a', 4); txt('PIZZA', s * 0.08, -s * 0.33, Math.round(s * 0.18), '#d9463b', 'center'); }
+  ctx.restore();
+}
+function wrongGrab(a) {
+  const home = [820, 650], tv = [TVX, TVY], k = F.grabWhat, s = 70;
+  if (a < 0.3) { const q = ease.outCubic(a / 0.3); grabbed(k, home[0], home[1], s); hand(lerp(tv[0], home[0] + 20, q), lerp(tv[1], home[1] - 50, q) - Math.sin(q * Math.PI) * 60, 42, -0.3, 0); }
+  else if (a < 0.62) { const q = ease.inCubic(seg(a, 0.3, 0.62)), x = lerp(home[0], tv[0], q), y = lerp(home[1], tv[1], q) - Math.sin(q * Math.PI) * 90; grabbed(k, x, y, s * (1 - 0.8 * q), q * 3); hand(x + 10, y - 40 * (1 - q), 42 * (1 - 0.6 * q), -0.3, 1); }
+  else if (a < 0.72) { /* inside the TV */ }
+  else { const q = Math.min(1, (a - 0.72) / 0.32), bx = lerp(tv[0], 700, q), by = lerp(tv[1], 655, q) - Math.sin(q * Math.PI) * 160; grabbed(k, bx, by, s, q < 1 ? q * -8 : -0.2); }
+  cue(T.grab + 0.62, () => A.play('gulp'));
+  cue(T.grab + 0.74, () => { A.play('pop'); A.play('whoosh'); });
+  cue(T.grab + 1.04, () => { A.play(k === 'cat' ? 'question' : 'thud'); shake(0.2); });
+}
+// The menu: rain on the street with umbrellas, a pigeon on the logo, Zimblort's soup stand by the Back Alley.
+const PIGEON = { x: 822, y: 36 }, STAND = { x: 1000, y: 600 };
+function rainStreet() {
+  ctx.save(); ctx.fillStyle = 'rgba(10,16,40,.22)'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(190,215,255,.45)'; ctx.lineWidth = 2; ctx.beginPath();
+  for (let i = 0; i < 140; i++) { const x = (hash(i, 1) * 1500 + t * 260) % 1500 - 110, y = (hash(i, 2) * 800 + t * 950) % 800 - 60; ctx.moveTo(x, y); ctx.lineTo(x - 8, y + 24); }
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(190,215,255,.18)'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(120 + i * 210, 676 + (i % 2) * 12, 70, 8, 0, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function drawMenuFun() {
+  const m = F.menuAge;
+  if (fun('street')) { markSeen('street'); rainStreet(); }
+  if (F.pigeon) {
+    markSeen('pigeon');
+    const pg = F.pigeon;
+    if (!pg.gone) quiet(() => drawPigeon(PIGEON.x, PIGEON.y + Math.abs(Math.sin(t * 1.3)) * -3, 56, 0));
+    else { const k = m - pg.at; if (k < 3) quiet(() => drawPigeon(PIGEON.x + k * 260, PIGEON.y - k * 120 + Math.sin(k * 9) * 10, 56, 1, 'M')); }
+  }
+  if (fun('stand') && !F.panel) {
+    markSeen('stand');
+    quiet(() => {
+      const { x, y } = STAND;
+      ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 44, y); ctx.lineTo(x - 30, y - 40); ctx.moveTo(x + 44, y); ctx.lineTo(x + 30, y - 40); ctx.stroke();
+      wobRect(x - 54, y - 50, 108, 14, 811, 1); fillStroke('#c9a26a', 4);
+      wobRect(x - 46, y - 96, 92, 40, 812, 1.5); fillStroke(PAPER, 3); txt('SOUP', x, y - 84, 15, '#d9463b', 'center'); txt('0 COINS', x, y - 66, 13, INK, 'center');
+      if (m - F.standSaid < 2.2) { panel(x - 120, y - 170, 160, 50, PAPER, 813); txt('Sold out.', x - 40, y - 145, 20, INK, 'center'); }
+    });
+  }
 }
 
 // ---------------------------------------------------------------- the gate: the TV is off
@@ -455,6 +518,7 @@ function hostAt(i, lit) {
   if (routeDone() && i < 3) return; // after the last show only the Back Alley has anyone in it
   const p = PLACES[i], x = placeX(i), y = 598, hop = lit ? Math.abs(Math.sin(t * 6)) * 8 : 0;
   quiet(() => {
+    if (fun('street')) { const [ux, uy] = { hosto: [x + 104, 312], tax: [x + 92, 420], zim: [x + 8, 452], grub: [x + 2, 462] }[p.host]; drawUmbrella(ux, uy - hop, 70, ['#d9463b', '#4a6fd1', '#5bb04a', '#e86fa8'][i]); }
     if (p.host === 'hosto') drawHosto(x + 96, y - 104 - hop, 66, lit && F.talking);
     else if (p.host === 'tax') drawGhost(x + 88, y - 6 - hop, 104, { open: lit && F.talking ? 0.4 + 0.3 * Math.sin(t * 16) : 0 });
     else if (p.host === 'zim') drawZimblort(x, y - hop, 84);
@@ -473,13 +537,14 @@ function drawMenu(dt) {
   quiet(() => strip(0.25, false));
   // logo: comes up out of the middle (after the opening) or drops in (after a skip)
   const lk = ease.outCubic(seg(m, 0, 0.7));
-  quiet(() => logo(640, lerp(F.skipped ? -120 : 300, 92, lk), lerp(1, 0.7, lk)));
+  quiet(() => logo(640, lerp(F.skipped ? -120 : 300, 92, lk), lerp(1, 0.7, lk), null, { crooked: F.crooked, gone: F.pigeon && F.pigeon.gone ? 6 : -1 }));
   // a spotlight on the place that is picked
   if (k > 0.9 && !F.panel) { const x = placeX(F.sel); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,236,170,.09)'; ctx.beginPath(); ctx.moveTo(x - 30, 0); ctx.lineTo(x + 30, 0); ctx.lineTo(x + 170, 610); ctx.lineTo(x - 170, 610); ctx.closePath(); ctx.fill(); ctx.restore(); }
   // behind an open panel the street is scenery: its words are not checked for overlap
   const street = () => { for (let i = 0; i < PLACES.length; i++) storefront(i, i === F.sel && !F.panel, ease.outBack(Math.max(0, Math.min(1, k * 1.25 - i * 0.08)))); };
   if (F.panel) quiet(street); else street();
   if (k > 0.6 && !F.panel) for (let i = 0; i < PLACES.length; i++) hostAt(i, i === F.sel);
+  if (k > 0.6) drawMenuFun();
   // what the host of the picked place says, under the street
   const p = PLACES[F.sel];
   if (k > 0.8 && !F.panel) {
@@ -503,6 +568,7 @@ function drawMenu(dt) {
 const PX = 360, PW = 560;
 const TALK = [['open', 'OPEN'], ['mod', 'FILTERED'], ['strict', 'STRICT'], ['off', 'OFF']];
 function panelRows() {
+  if (F.panel === 'scrap') { const r = [{ label: 'BACK', act: () => { F.panel = 'extras'; F.row = 3; A.play('back'); } }]; r[0].y0 = 640; r[0].y1 = 690; return r; }
   const o = Game.opts, rows = F.panel === 'opts' ? [
     { label: 'SOUND', value: A.soundLabel(), opts: true, act: (d) => A.setSound(((['ALL ON', 'NO MUSIC', 'OFF'].indexOf(A.soundLabel()) + d) % 3 + 3) % 3) },
     { label: 'FLASHES AND SHAKE', value: o.calm ? 'OFF' : 'ON', opts: true, act: () => Game.setOpt('calm', !o.calm) },
@@ -515,6 +581,7 @@ function panelRows() {
     { label: 'WHO MADE THIS', act: () => hooks.credits() },
     { label: 'WATCH THE OPENING', act: () => { F.panel = null; F.kind = 'opening'; F.age = 0; F.was = -1; F.shot = null; A.music(null); } },
     { label: 'KEYS FOR THE HOST', act: () => hooks.keys() },
+    { label: `SCRAPBOOK  ${seenCount()} / ${FUN.length}`, act: () => { F.panel = 'scrap'; F.row = 0; } },
     ...(rarest() ? [{ label: 'TAPE 0', act: () => { F.panel = null; F.kind = 'tape'; F.age = 0; startTape(); } }] : []),
     { label: 'DONE', act: () => close() },
   ];
@@ -522,7 +589,7 @@ function panelRows() {
   rows.forEach((r, i) => { r.y0 = top + 60 + i * 54; r.y1 = r.y0 + 50; });
   return rows;
 }
-function close() { F.panel = null; A.play('back'); }
+function close() { if (F.panel === 'scrap') { F.panel = 'extras'; F.row = 3; A.play('back'); return; } F.panel = null; A.play('back'); }
 // Every option on the setting almost nobody picks
 const rarest = () => A.soundLabel() === 'OFF' && Game.opts.calm && Game.opts.slow && Game.opts.hide && Game.opts.talk === 'off' && !prefs.opening;
 function panelInput(btn) {
@@ -534,6 +601,7 @@ function panelInput(btn) {
   return true;
 }
 function drawPanel() {
+  if (F.panel === 'scrap') return drawScrapbook();
   const rows = panelRows(), p = PLACES.find((q) => q.id === F.panel), top = rows[0].y0 - 70, bottom = rows[rows.length - 1].y1 + 20;
   ctx.fillStyle = 'rgba(6,8,18,.55)'; ctx.fillRect(0, 0, W, H);
   panel(PX - 40, top, PW + 80, bottom - top, PAPER, 741);
@@ -545,6 +613,41 @@ function drawPanel() {
     else txt(r.label, W / 2, ym, 22, on ? '#d9463b' : INK, 'center');
   });
   quiet(() => { if (F.panel === 'opts') drawGhost(PX - 110, bottom - 40, 150, {}); else drawZimblort(PX + PW + 110, bottom - 20, 110); });
+}
+
+// The scrapbook: a sticker for every friendly event this TV has seen. The others are a question mark.
+// The creepy ones are not in it. They were never here.
+const STICKER = {
+  grab: (x, y) => grabbed('cat', x, y + 18, 40), street: (x, y) => drawUmbrella(x, y - 10, 46, '#4a6fd1'), intern: (x, y) => drawIntern(x, y + 30, 64, { hat: 'tiny' }), pigeon: (x, y) => drawPigeon(x, y, 46),
+  stand: (x, y) => drawSoup(x, y, 40, false), guest: (x, y) => drawCarl(x, y + 30, 58), audience: (x, y) => { for (let i = 0; i < 3; i++) drawBlob(x - 24 + i * 24, y + 28, 30, ['gloob', 'plinky', 'toast'][i], {}); },
+  birthday: (x, y) => drawBlob(x, y + 28, 46, 'plinky', { hat: 'party' }), ad: (x, y) => { wobRect(x - 30, y - 18, 60, 40, 820, 1); fillStroke('#ffe08a', 3); txt('AD', x, y + 2, 20, INK, 'center'); },
+  sandwich: (x, y) => drawSandwich(x, y, 44, false), zam: (x, y) => drawZamblort(x, y + 30, 60), skin: (x, y) => drawDuck(x, y, 50), famous: (x, y) => drawFamous(x, y + 28, 46),
+  cameo: (x, y) => drawIntern(x, y + 30, 60, { walk: true }), laugh: (x, y) => txt('HA HA', x, y, 22, '#d9463b', 'center'), upside: (x, y) => { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI); txt('TITLE', 0, 0, 22, '#4a6fd1', 'center'); ctx.restore(); },
+  weather: (x, y) => { ctx.strokeStyle = '#4a6fd1'; ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i < 6; i++) { ctx.moveTo(x - 30 + i * 12, y - 20); ctx.lineTo(x - 36 + i * 12, y + 4); } ctx.stroke(); }, replay: (x, y) => { ctx.fillStyle = '#d9463b'; ctx.beginPath(); ctx.arc(x - 24, y, 8, 0, 7); ctx.fill(); txt('REC', x + 10, y + 1, 18, INK, 'center'); },
+  heckle: (x, y) => txt('HONK', x, y, 20, '#d9463b', 'center'), fan: (x, y) => { wobRect(x - 30, y - 22, 60, 30, 822, 1); fillStroke(PAPER, 3); txt('GO!', x, y - 6, 14, '#d9463b', 'center'); },
+  fav: (x, y) => { ctx.fillStyle = '#ff5ab4'; ctx.beginPath(); ctx.moveTo(x, y + 20); ctx.bezierCurveTo(x - 40, y - 6, x - 16, y - 34, x, y - 12); ctx.bezierCurveTo(x + 16, y - 34, x + 40, y - 6, x, y + 20); ctx.fill(); },
+  shiny: (x, y) => drawBlob(x, y + 28, 46, 'gloob', { shiny: true }), sidekick: (x, y) => { drawBlob(x - 8, y + 28, 46, 'doux', {}); drawBlob(x + 26, y + 28, 20, 'doux', {}); },
+  hat: (x, y) => drawBlob(x, y + 28, 42, 'toast', { hat: 'traffic' }), sneeze: (x, y) => drawBlob(x, y + 28, 36, 'soupman', { hat: 'hosto' }), edge: (x, y) => drawDie(x, y, 40, 5, Math.PI / 4),
+  golddie: (x, y) => drawDie(x, y, 40, 6, 0.2, true), booth: (x, y) => drawZimblort(x, y + 28, 54), practice: (x, y) => drawHosto(x, y + 6, 22, false), gold: (x, y) => { wobRect(x - 16, y - 26, 32, 52, 821, 1); fillStroke('#f0c22a', 3); },
+};
+function drawScrapbook() {
+  ctx.fillStyle = 'rgba(6,8,18,.7)'; ctx.fillRect(0, 0, W, H);
+  panel(60, 24, 1160, 680, PAPER, 830);
+  txt('SCRAPBOOK', W / 2, 58, 30, '#e86fa8', 'center');
+  txt(`${seenCount()} of ${FUN.length} found on this TV`, W / 2, 88, 16, '#8e4a24', 'center');
+  const cols = 6, cw = 180, ch = 104;
+  FUN.forEach((f, i) => {
+    const cx = 100 + (i % cols) * cw + cw / 2, cy = 112 + Math.floor(i / cols) * ch + ch / 2 - 4, seen = wasSeen(f.id);
+    quiet(() => {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate((hash(i, 4) - 0.5) * 0.08);
+      wobRect(-cw / 2 + 8, -ch / 2 + 6, cw - 16, ch - 12, 840 + i, 1.5); fillStroke(seen ? '#fff3a8' : '#e6dccc', 3, seen ? INK : '#b8a890');
+      ctx.restore();
+      if (seen) { try { (STICKER[f.id] || ((x, y) => { ctx.fillStyle = '#f0c22a'; ctx.beginPath(); for (let q = 0; q < 10; q++) { const r = q % 2 ? 10 : 24, a = -Math.PI / 2 + q * Math.PI / 5; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); }))(cx, cy - 14); } catch (e) { /* a sticker that will not draw */ } }
+      else txt('?', cx, cy - 12, 40, '#b8a890', 'center');
+    });
+    txtFit(seen ? f.name.toUpperCase() : '???', cx, cy + 32, cw - 28, 14, seen ? INK : '#a89880', 'center');
+  });
+  const r = panelRows()[0]; wobRect(W / 2 - 90, r.y0, 180, r.y1 - r.y0, 850, 2); fillStroke('#fff3a8', 3); txt('BACK', W / 2, (r.y0 + r.y1) / 2, 22, '#d9463b', 'center');
 }
 
 // ---------------------------------------------------------------- frame

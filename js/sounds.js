@@ -136,7 +136,7 @@ export const MUSIC_RESUME = ['board'];
 export const PHONE = {
   tap: 'click1', ok: 'confirmation_001', no: 'error_003', turn: 'boardom_turn_phone', rattle: 'dice-shake-2', land: 'die-throw-1',
   coin: 'handlecoins2', lose: 'error_006', shout: 'pluck_001', shoot: 'lasersmall_001', hurt: 'impactpunch_medium_000', frag: 'powerup2',
-  crash: 'explosioncrunch_003', respawn: 'phaserup1', youwin: 'vo_you_win', youlose: 'vo_you_lose',
+  crash: 'explosioncrunch_003', respawn: 'phaserup1', youwin: 'vo_you_win', youlose: 'vo_you_lose', squeak: 'twotone1',
 };
 
 // Which of Slone's recording slots (slone.js, RECORDINGS) replaces which stock sound.
