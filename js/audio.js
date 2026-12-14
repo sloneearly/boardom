@@ -189,6 +189,7 @@ export function music(name) {
   if (name && !MUSIC[name]) name = null;
   if (name === wantTrack) return;
   wantTrack = name;
+  if (window.__benchEvent) window.__benchEvent({ kind: 'music', name }); // AI playtest bench
   if (!AC) return;
   if (!name) return stopMusic();
   startMusic(name);

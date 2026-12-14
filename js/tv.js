@@ -170,6 +170,7 @@ const FXH = {
   unzero: (m) => hopToken(m.pid),
 };
 function onEvent(m) {
+  if (window.__benchEvent) window.__benchEvent(m); // AI playtest bench: hears what the TV hears
   if (m.kind === 'sfx') { A.play(m.name); if (JUICE[m.name]) JUICE[m.name](); if (['soup', 'bad', 'sad', 'event', 'win', 'sting', 'coin'].includes(m.name)) audienceReact(); }
   if (m.kind === 'fx' && FXH[m.name]) FXH[m.name](m);
   if (m.kind === 'pop') {
