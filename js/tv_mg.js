@@ -1,11 +1,11 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12101907';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12101907';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12101907';
-import { BIGDRAW, MGDRAW } from './tv_big.js?v=12101907';
-import * as OPS from './ops.js?v=12101907';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12101907';
+import { gnow, SPEED } from './game.js?v=12142352';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12142352';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12142352';
+import { BIGDRAW, MGDRAW } from './tv_big.js?v=12142352';
+import * as OPS from './ops.js?v=12142352';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12142352';
 
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
 // The players taking part (everyone, or just the two in a duel).
@@ -407,6 +407,7 @@ function drawSteer(d, ps, n) {
       if (out) { ctx.fillStyle = 'rgba(90,90,100,.6)'; for (let q = 0; q < 3; q++) { ctx.beginPath(); ctx.arc(x + Math.sin(t * 3 + q) * 8, y - 24 - ((t * 30 + q * 14) % 40), 7 + q * 2, 0, 7); ctx.fill(); } }
     });
     if (fin) txt('#' + (Object.values(d.done).filter((v) => v > 0 && v < d.done[p.id]).length + 1), x1 + 62, y, 22, '#2faa4a', 'center');
+    if (out) { const r = x < x1 - 170; txt('WRECKED', x + (r ? 48 : -48), y + 2, Math.min(17, step * 0.3), '#ffe08a', r ? 'left' : 'right', 3); } // a flipped car read as a drawing bug without it (AI playtest 1)
   });
 }
 // Blob Ops on the TV: the whole warehouse from above, with a scoreboard.
@@ -580,9 +581,9 @@ export function drawResults() {
   const t0 = m.duel ? 1.3 : 1.8, listK = ease.outCubic(seg(age, t0, t0 + 0.5)); // the table comes up quickly: it is what people are waiting for
   quiet(() => {
     const title = !winners.length ? 'NOBODY WINS' : m.duel && winners.length === 2 ? 'A TIE!' : winners.length === 1 ? winners[0].name + ' WINS!'
-      : m.teams ? (m.teams[0].includes(winners[0].id) ? 'RED TEAM WINS!' : 'BLUE TEAM WINS!') : 'WINNERS!';
+      : m.teams ? (m.tie ? 'A TIE!' : m.teams[0].includes(winners[0].id) ? 'RED TEAM WINS!' : 'BLUE TEAM WINS!') : 'WINNERS!';
     const tk = ease.outBack(seg(age, 0.1, 0.45));
-    const tcol = !winners.length ? '#8e4a24' : m.teams && !m.duel && winners.length > 1 ? (m.teams[0].includes(winners[0].id) ? '#d9463b' : '#4a6fd1') : '#d9463b';
+    const tcol = !winners.length ? '#8e4a24' : m.tie ? '#b8860b' : m.teams && !m.duel && winners.length > 1 ? (m.teams[0].includes(winners[0].id) ? '#d9463b' : '#4a6fd1') : '#d9463b';
     if (tk > 0) wobText(title, W / 2, 124 - listK * 44, 72 * tk * (1 - listK * 0.4), tcol, 10, 2, 1100);
     if (listK < 1) {
       ctx.globalAlpha = 1 - listK;
