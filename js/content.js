@@ -235,7 +235,7 @@ export const REPLAY_WIN = ['Watch the feet. Watch the hands. {name} takes it.', 
 // Zimblort's commentary from the booth. {name} is anyone in the game
 export const BOOTH = ['I have money on this.', 'Look at {name}. Big moves.', 'I would not have done that.', 'That is going in my book.', '{name}! Do the thing!', 'Nobody tell the Tax Ghost about this.', 'I am not allowed in the building. Watching anyway.'];
 // Hosto, playing the warm-up himself and losing it
-export const PRACTICE = ['Hold on. I am playing too.', 'Which one is the jump button?', 'This phone is broken.', 'I was letting you win.'];
+export const PRACTICE = ['Hold on. I am playing too.', 'Wait. Which one am I?', 'This phone is broken.', 'I was letting you win.'];
 // The silly awards at the end of every show. No soups, just glory. stat: which number in p.stats decides it
 export const SILLY = [
   { title: 'MOST STEPS', desc: 'Walked the furthest and still lost?', stat: 'walked' },

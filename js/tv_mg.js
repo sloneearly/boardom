@@ -5,7 +5,7 @@ import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12142352';
 import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12142352';
 import { BIGDRAW, MGDRAW } from './tv_big.js?v=12142352';
 import * as OPS from './ops.js?v=12142352';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet } from './draw.js?v=12142352';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12142352';
 
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
 // The players taking part (everyone, or just the two in a duel).
@@ -515,9 +515,10 @@ export function drawReadyUp(HOW, CONTROLS) {
     ctx.restore();
     ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.strokeRect(fx, fy, fw, fh);
   });
-  panel(fx + fw / 2 - 110, fy + fh - 20, 220, 34, '#f0b429', 701); txt('WARM UP', fx + fw / 2, fy + fh - 2, 18, INK, 'center');
-  panel(fx + 20, fy + fh + 22, fw - 40, 56, PAPER, 702);
-  txtFit(HOW[m.id] || m.desc[0], fx + fw / 2, fy + fh + 51, fw - 90, 28, INK, 'center');
+  // the tag hangs under the frame: higher up it covered the bottom row of the game's own score strip (AI playtest 1 video)
+  panel(fx + fw / 2 - 110, fy + fh - 6, 220, 34, '#f0b429', 701); txt('WARM UP', fx + fw / 2, fy + fh + 12, 18, INK, 'center');
+  panel(fx + 20, fy + fh + 31, fw - 40, 50, PAPER, 702);
+  txtFit(HOW[m.id] || m.desc[0], fx + fw / 2, fy + fh + 57, fw - 90, 26, INK, 'center');
   const one = m.solo && playerById(m.solo); // one against everyone: say who
   if (m.duel || m.teams || one) { panel(fx + fw - 236, fy + 10, 222, 36, m.duel ? '#d9463b' : m.teams ? '#4a6fd1' : '#8a5bd1', 705); txtFit(m.duel ? `WINNER TAKES ${m.duel.pot}` : m.teams ? 'RED vs BLUE' : one.name + ' vs ALL', fx + fw - 125, fy + 29, 200, 18, '#fff', 'center'); }
   // controls: a row for each stick and button in the big games, a picture of the phone for the rest
@@ -547,12 +548,15 @@ export function drawReadyUp(HOW, CONTROLS) {
   ps.forEach((p, i) => {
     const c = Math.floor(i / per), x = rx + 16 + c * (rw / cols), y = py + 48 + rh2 / 2 + (i - c * per) * rh2, w = rw / cols - 24;
     quiet(() => { wobRect(x, y - rh2 / 2 + 3, w, rh2 - 6, 710 + i, 1); fillStroke(p.ready ? '#c9f0b0' : '#efe2c2', 3); });
-    drawBlob(x + 24, y + rh2 * 0.3, Math.min(34, rh2 * 0.62), p.char, { hop: p.ready });
-    txtFit(p.name, x + 48, y - (rh2 > 44 ? 7 : 0), w - 56, 16, INK);
-    if (rh2 > 44) txt(p.ready ? 'READY' : 'warming up...', x + 48, y + 13, 15, p.ready ? '#2a8a3e' : '#6a3a1a');
+    const shout = heckles.find((h) => h.pid === p.id); // a shout shows in the shouter's own row, so it covers nothing
+    drawBlob(x + 24, y + rh2 * 0.3, Math.min(34, rh2 * 0.62), p.char, { hop: p.ready || !!shout });
+    if (rh2 <= 44 && shout) txtFit(`"${shout.text}"`, x + 48, y, w - 56, 16, '#d9463b'); // a short row: the shout stands in for the name a moment
+    else txtFit(p.name, x + 48, y - (rh2 > 44 ? 7 : 0), w - 56, 16, INK);
+    if (rh2 > 44 && shout) txtFit(`"${shout.text}"`, x + 48, y + 13, w - 56, 15, '#d9463b');
+    else if (rh2 > 44) txt(p.ready ? 'READY' : 'warming up...', x + 48, y + 13, 15, p.ready ? '#2a8a3e' : '#6a3a1a');
     else if (p.ready) quiet(() => { ctx.strokeStyle = '#2faa4a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + w - 26, y); ctx.lineTo(x + w - 20, y + 6); ctx.lineTo(x + w - 10, y - 8); ctx.stroke(); ctx.lineCap = 'butt'; });
   });
-  txt('TAP READY ON YOUR PHONE WHEN YOU HAVE GOT IT', fx + fw / 2, 630, 20, '#fff4d6', 'center', 5);
+  txt('TAP READY ON YOUR PHONE WHEN YOU HAVE GOT IT', fx + fw / 2, 629, 20, '#fff4d6', 'center', 5);
 }
 // Color Panic: one shape per ink (circle, square, triangle, star, diamond, cross), the same ones the phone buttons carry.
 function inkShape(k, r) {
@@ -598,9 +602,10 @@ export function drawResults() {
   if (listK <= 0) return;
   ctx.save(); ctx.translate(OX, (1 - listK) * 640);
   // the board is as tall as the list, and sits in the middle of the stage
-  const step = Math.min(56, 372 / Math.max(1, rs.length)), ph = rs.length * step + (m.betWinners || m.betLosers ? 64 : 34), py = 160 + (436 - ph) / 2;
+  const step = Math.min(56, 372 / Math.max(1, rs.length)), ph = rs.length * step + (m.betWinners || m.betLosers || m.betBack ? 64 : 34), py = 160 + (436 - ph) / 2;
   panel(110, py, 730, ph, PAPER, 3);
-  if (m.betWinners || m.betLosers) txtFit('BETS:  ' + [...(m.betWinners || []), ...(m.betLosers || [])].join('   '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
+  if (m.betBack) txtFit('A TIE. BETS GO BACK:  ' + m.betBack.join('   '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
+  else if (m.betWinners || m.betLosers) txtFit('BETS:  ' + [...(m.betWinners || []), ...(m.betLosers || [])].join('   '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
   rs.forEach((r, i) => {
     const p = playerById(r.pid); if (!p) return;
     const y = py + 40 + i * step - Math.max(0, 14 - step * 0.25);

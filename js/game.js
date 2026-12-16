@@ -810,14 +810,17 @@ function offerBet(p, fighters) {
 // Stops every open bet question (the minigame is starting).
 function closeBets() { for (const e of [...pendings]) if (e.soft) e.fin(null); }
 // Pays the bets in store against who came top. Returns what to show on the results screen.
-function settleBets(store, tops) {
-  const won = [], lost = [];
+// tie: nobody won (a team tie, a split duel pot, or everyone level), so every stake goes back. AI playtest 1:
+// a 1 to 1 Meatbrawl paid every bet in the room, self-bets at x3, and doubled the coins on the table.
+function settleBets(store, tops, tie) {
+  const won = [], lost = [], back = [];
   for (const [pid, b] of Object.entries(store)) {
     const w = byId(pid); if (!w || !b.stake) continue;
-    if (tops.includes(b.on)) { const self = b.on === pid, profit = b.stake * (self ? SELF_X : BET_X); addCoins(w, b.stake + profit); w.stats.betWon = (w.stats.betWon || 0) + profit; if (self) w.dirty = (w.dirty || 0) + profit; won.push(`${w.name} +${profit}`); toast(w, self ? `Your bet on yourself won ${profit}. That money is dirty: Security can take it.` : `Your bet won ${profit} coins.`, true); sendView(w); }
+    if (tie) { addCoins(w, b.stake); back.push(`${w.name} ${b.stake}`); toast(w, `A tie. Your ${coins(b.stake)} came back.`); sendView(w); }
+    else if (tops.includes(b.on)) { const self = b.on === pid, profit = b.stake * (self ? SELF_X : BET_X); addCoins(w, b.stake + profit); w.stats.betWon = (w.stats.betWon || 0) + profit; if (self) w.dirty = (w.dirty || 0) + profit; won.push(`${w.name} +${profit}`); toast(w, self ? `Your bet on yourself won ${profit}. That money is dirty: Security can take it.` : `Your bet won ${profit} coins.`, true); sendView(w); }
     else { G.b.bank += b.stake; w.stats.betLost = (w.stats.betLost || 0) + b.stake; lost.push(`${w.name} -${b.stake}`); if (b.stake >= 5) bloop(w, `${w.name} lost ${b.stake} coins on a bet.`); toast(w, `Your bet lost. ${b.stake} coins to the Bank.`, false); }
   }
-  return { won, lost };
+  return { won, lost, back };
 }
 
 // ---------------------------------------------------------------- moving
@@ -1514,7 +1517,7 @@ async function runMinigame(o = {}) {
   fx('banner', { text: o.duel ? 'DUEL!' : 'MINIGAME!', bg: o.duel ? '#d9463b' : '#8a5bd1', sfx: 'mgstart', hold: 1.0 });
   await sleep(1500, true);
   fx('curtain', { close: true }); await sleep(800, true);
-  G.mg = { id: mg.id, name: mg.name, tag: mg.tag, color: mg.color, desc: mg.desc, pids: ps.map((p) => p.id), teams, solo, free: !!o.arcade && !o.pay, data: {}, results: null, countdown: null, practice: false, duel: o.duel || null, bets: {}, betWinners: null, betLosers: null, cutAt: gnow(), resultsAt: null, finished: false, fun: mgFun(mg, o), firstOut: null, replay: null };
+  G.mg = { id: mg.id, name: mg.name, tag: mg.tag, color: mg.color, desc: mg.desc, pids: ps.map((p) => p.id), teams, solo, free: !!o.arcade && !o.pay, data: {}, results: null, countdown: null, practice: false, duel: o.duel || null, bets: {}, betWinners: null, betLosers: null, betBack: null, cutAt: gnow(), resultsAt: null, finished: false, fun: mgFun(mg, o), firstOut: null, replay: null };
   G.phase = 'mg_cut';
   for (const p of G.players) setView(p, ps.includes(p) ? bigView(mg.name, 'You are in this one. Watch the TV.') : waitView(o.duel ? 'Bet on it while they warm up.' : 'You are in the audience.'));
   fx('curtain', { close: false });
@@ -1604,7 +1607,8 @@ async function runMinigame(o = {}) {
   const teamTie = !!teams && tops.length > 1 && teams.every((t) => t.some((id) => tops.includes(id))); // AI playtest 1: a 1 to 1 Meatbrawl said BLUE TEAM WINS
   G.mg.tie = teamTie;
   say(o.duel || G.mg.free ? '' : teamTie ? `A tie. Both teams get ${coins(best)} each.` : resultLine(ps, tops, winner, loser));
-  for (const p of ps) setView(p, teamTie ? bigView('A TIE!', `Everybody gets ${coins(best)}.`) : bigView(tops.includes(p.id) ? 'YOU WIN!' : tops.length ? 'Not this time.' : 'Oof.'));
+  const duelTie = !!o.duel && tops.length === 2; // a split pot is a tie too, not two winners
+  for (const p of ps) setView(p, teamTie ? bigView('A TIE!', `Everybody gets ${coins(best)}.`) : duelTie ? bigView('A TIE!', `You split the pot: ${coins(best)} each.`) : bigView(tops.includes(p.id) ? 'YOU WIN!' : tops.length ? 'Not this time.' : 'Oof.'));
   await sleep(o.duel ? 1500 : 2000, true);
   G.mg.paid = true;
   if (!G.mg.free) { for (const r of G.mg.results) { const p = byId(r.pid); if (p) addCoins(p, r.delta, 'mg'); } sfx('coin'); }
@@ -1613,8 +1617,9 @@ async function runMinigame(o = {}) {
     const store = o.duel ? G.mg.bets : G.b.bets;
     if (Object.values(store).some((b) => b.stake)) {
       await sleep(1300, true);
-      const { won, lost } = settleBets(store, tops);
-      G.mg.betWinners = won.length ? won : null; G.mg.betLosers = lost.length ? lost : null; sfx(won.length ? 'coin' : 'bad');
+      const tie = teamTie || (tops.length > 1 && tops.length === ps.length); // a split duel pot is everyone level too
+      const { won, lost, back } = settleBets(store, tops, tie);
+      G.mg.betWinners = won.length ? won : null; G.mg.betLosers = lost.length ? lost : null; G.mg.betBack = back.length ? back : null; sfx(won.length || back.length ? 'coin' : 'bad');
     }
     if (!o.duel) { G.b.bets = {}; settleSide(G.mg.results); }
   }
@@ -1949,6 +1954,7 @@ function adminState() {
   };
 }
 if (LOCAL) window.__admin = (m) => { adminCmd(m); touch(); }; // test hook, debug mode only
+if (LOCAL) window.__bets = (store, tops, tie) => ({ ...settleBets(store, tops, tie), coins: G.players.map((p) => [p.id, p.coins]) }); // test hook: test/video1.py
 const inGame = () => !['lobby', 'free', 'resume'].includes(G.phase) && G.step;
 function adminCmd(m) {
   const p = m.pid ? byId(m.pid) : null;

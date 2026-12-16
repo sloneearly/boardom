@@ -417,6 +417,28 @@ Checked and found already fine: a wrong room code does say so after a few second
 
 Tested: `test/playtest1.py` (new, 17 checks on real TV and phone pages, all pass), `test/fun.py` (40 of 40), `test/robust.py` (18 of 19, the same "end screen" check fails on `main` too), a full 8-bot show with no errors. Not tested: real people. The duel number in particular is a guess from one AI show.
 
+## Fixes from the playtest video (milestone 3.9)
+
+The screen recording of AI playtest 1 was reviewed frame by frame (project docs `claude/boardom-playtest-1-video.md` and `claude/boardom-playtest-1-game.md`). What it showed about the game, and what was fixed:
+
+- **Ties no longer pay every bet.** On a team tie, a split duel pot or an all-way tie, every bet stake goes back. In the playtest, the 1 to 1 Meatbrawl paid every bettor (self-bets at x3) and added 190 coins to a table that held about 120. The results screen says A TIE. BETS GO BACK, and a tied duel now says A TIE! on both phones as well as the TV.
+- **Shouts in minigames sit in the side strips.** Minigames draw in the middle 950 pixels, so each player gets a fixed spot at the side, low on the screen, under the big banners and above the host's caption. They used to stack along the bottom over score strips and the warm-up line, and over each other.
+- **During a warm-up, a shout shows in the shouter's own row of the ready list.**
+- **The WARM UP tag hangs under the practice frame.** It used to hide the bottom row of the game's score strip.
+- **Small phones (375 x 667):** an 8-player bet slip needed 115 px of scrolling to reach BET, and waiting screens needed up to 70 px. The tight grid is more compact and short screens use a smaller blob, so both fit.
+- **Hosto's practice gag** "Which one is the jump button?" played in games with no jump button. It is now "Wait. Which one am I?".
+
+Tested: `test/video1.py` (new, 8 of 8), the layout check across all 42 games (812 screens, no problems), `test/playtest1.py` (17 of 17), `test/fun.py` (40 of 40), `test/robust.py` (18 of 19: "game reaches the end screen" still fails, as it does on `main`). End game itself works during a cutscene, a warm-up and after undo and redo. The failure needs that test's whole sequence (a TV reload, a kick, a pause, undo and redo) and is not found yet.
+
+**What the video said, for Slone to decide** (details in `claude/boardom-playtest-1-game.md`):
+
+- Board turns are 59% of an 8-player show on the game clock, and minigame play is 20%.
+- Warm-ups run about 22 s against about 31 s of play.
+- Duels drew from 7 short games, so each came up two or three times.
+- Low-scoring team games tie: Meatbrawl went 1 to 1.
+- Several players spent long stretches at 3 coins or less, which means 1-coin duels and no bets. The last 20 minutes then flooded with coins.
+- With one soup on the board, reaching it decided the game far more than having the money: three players ended with 86 to 100 coins and 0 or 1 soups.
+
 ## Open questions for Slone
 
 1. Is "BOARDOM" the real name?
@@ -426,6 +448,7 @@ Tested: `test/playtest1.py` (new, 17 checks on real TV and phone pages, all pass
 
 ## Playtest checklist
 
+- New in 3.9: do shouts at the sides of the TV get noticed during minigames? Does an 8-player bet slip fit on the smallest phone at the table? Did anyone tie a team game, and did getting the bet back feel fair?
 - New in 3.8: does the line at the top of a waiting phone get read, or ignored? Is one walk-past duel a round too few or right? Do people use the Back Room more now that it shows prices?
 - New in 3.7: could anyone hum the theme afterwards? Does the board music grate after an hour? Is the chip lead too sharp on the TV? Does any tune remind someone of a song they know? Did the winner sting feel like a win?
 - New in 3.6: does the music fit each big game? Any track that grates after an hour? Did the cutscene gags get a laugh, or get skipped past?
