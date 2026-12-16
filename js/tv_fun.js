@@ -1,16 +1,16 @@
 // The TV side of the fun events (fun.js, game.js): the instant replay and the blooper reel, the commercial break,
 // the weather, the live audience and the fans, the cameo runs, the commentary booth, Hosto in the warm-up,
 // and the end of every show (silly awards, the players' own awards, the group photo).
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, fillStroke, txt, txtFit, wobText, wrap, quiet, panel, setFrame, drawBlob, drawHosto, drawZimblort, playerById, charById } from './draw.js?v=12101907';
-import { ease, seg } from './fx.js?v=12101907';
-import * as A from './audio.js?v=12101907';
-import * as Game from './game.js?v=12101907';
-import { drawMg } from './tv_mg.js?v=12101907';
-import { drawSet, setOf, OX } from './scenes.js?v=12101907';
-import { drawGhost } from './tv_board.js?v=12101907';
-import { drawCarl, drawIntern, drawZamblort, drawBooth, fanBlob, drawPhoto, star } from './fun_draw.js?v=12101907';
-import { ADS, BOOTH } from './content.js?v=12101907';
-import { CREDIT_ROWS } from './credits.js?v=12101907';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, fillStroke, txt, txtFit, wobText, wrap, quiet, panel, setFrame, drawBlob, drawHosto, drawZimblort, playerById, charById } from './draw.js?v=12142352';
+import { ease, seg } from './fx.js?v=12142352';
+import * as A from './audio.js?v=12142352';
+import * as Game from './game.js?v=12142352';
+import { drawMg } from './tv_mg.js?v=12142352';
+import { drawSet, setOf, OX } from './scenes.js?v=12142352';
+import { drawGhost } from './tv_board.js?v=12142352';
+import { drawCarl, drawIntern, drawZamblort, drawBooth, fanBlob, drawPhoto, star } from './fun_draw.js?v=12142352';
+import { ADS, BOOTH } from './content.js?v=12142352';
+import { CREDIT_ROWS } from './credits.js?v=12142352';
 
 const F = () => (S && S.fun) || {};
 const gsec = (at) => (Game.gnow() - at) / Game.SPEED / 1000; // seconds of game time since `at`
@@ -218,9 +218,11 @@ export function drawAudience() {
       ctx.fillStyle = 'rgba(20,8,30,.5)'; ctx.fillRect(0, 548, 925, 60);
       for (let i = 0; i < 17; i++) { const x = 30 + i * 54 + (i % 2) * 10, c = CROWD_CHARS[(i * 5) % 8]; fanBlob(x, 606 + (i % 2) * 6, 46, c, { hop: hop && hash(i, Math.floor(cheerAt)) > 0.2, alpha: 0.75 }); }
     }
+    // Fans stand in from the two corners, away from the middle: one fan under GO with a name card read as
+    // the turn banner all night in AI playtest 1. The card says GO NAME! so it reads as a sign.
     fans.forEach((p, i) => {
-      const x = 90 + ((i * 2 + 1) / (fans.length * 2)) * 740, cur = S.players[S.cur], mine = cur && cur.id === p.id && S.phase === 'board';
-      fanBlob(x, 600, 50, CROWD_CHARS[(CROWD_CHARS.indexOf(p.char) + 3) % 8], { hop: hop || mine, sign: p.name, color: charById(p.char).color });
+      const x = i % 2 ? 870 - ((i - 1) / 2) * 110 : 55 + (i / 2) * 110, cur = S.players[S.cur], mine = cur && cur.id === p.id && S.phase === 'board';
+      fanBlob(x, 600, 46, CROWD_CHARS[(CROWD_CHARS.indexOf(p.char) + 3) % 8], { hop: hop || mine, sign: `GO ${p.name}!`, color: charById(p.char).color, tilt: i % 2 ? 0.1 : -0.1, alpha: 0.85 });
     });
     ctx.restore();
   });

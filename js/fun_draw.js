@@ -1,6 +1,6 @@
 // Drawings for the fun events (fun.js): the cast who only turn up now and then, and their props.
 // All in the same thick wobbly ink as everything else. (x, y) is where the feet touch the ground unless it says otherwise.
-import { ctx, t, S, INK, PAPER, hash, wobPath, wobRect, fillStroke, txt, txtFit, drawBlob, drawZimblort, useCtx, setFrame } from './draw.js?v=12101907';
+import { ctx, t, S, INK, PAPER, hash, wobPath, wobRect, fillStroke, txt, txtFit, drawBlob, drawZimblort, useCtx, setFrame } from './draw.js?v=12142352';
 
 const lw = (s) => Math.max(2, s * 0.055);
 
@@ -162,9 +162,11 @@ export function fanBlob(x, y, s, char, o = {}) {
   if (o.sign) {
     const k = o.hop ? Math.abs(Math.sin(t * 7 + hash(x, 3) * 6)) * s * 0.3 : 0, sy = y - s * 1.45 - k;
     ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, sy + 16); ctx.lineTo(x, y - s * 0.7 - k); ctx.stroke();
-    ctx.font = '15px VCR, monospace'; const tw = Math.min(140, ctx.measureText(o.sign).width + 18);
-    wobRect(x - tw / 2, sy - 13, tw, 30, 160 + (hash(x, 9) * 50 | 0), 1.5); fillStroke(PAPER, 3);
-    txtFit(o.sign, x, sy + 2, tw - 10, 15, o.color || '#d9463b', 'center');
+    ctx.font = '15px VCR, monospace'; const tw = Math.min(160, ctx.measureText(o.sign).width + 18);
+    ctx.save(); ctx.translate(x, sy + 2); ctx.rotate(o.tilt || 0);
+    wobRect(-tw / 2, -15, tw, 30, 160 + (hash(x, 9) * 50 | 0), 1.5); fillStroke(PAPER, 3);
+    txtFit(o.sign, 0, 0, tw - 10, 15, o.color || '#d9463b', 'center');
+    ctx.restore();
   }
 }
 

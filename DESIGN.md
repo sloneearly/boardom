@@ -30,6 +30,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.5 | The minigame research and the list of 50 ideas (`claude/boardom-minigame-research.md` and `claude/boardom-minigame-ideas.md` in the project docs). Slone ticked the first 26: 24 in, 2 out. Batch one of the approved games is **in**: Capture the Soup, Props Department, Catch the Intern, Lava Lamp Floor, Pyrotechnics, Standoff. Plus a minigame menu on the admin page that plays any game at any time with any players. Batch two is **in**: Ghost in the Machine Room, King of the Charts, Cops and Robbers, Prop Tanks, Night of the Living Extras, Balloon Brawl | Batches 1 and 2 of 4 **done** |
 | 3.6 | Maintenance pass while waiting on a playtest: every minigame swept at 1 to 8 players, game-night failure tests, loop and loudness fixes for the music, seven new tracks, cutscene gags for the 14 big games that had none, a 1080p cap and fewer draw calls on the TV | **Done** |
 | 3.7 | BOARDOM's own music: a theme, a board theme, a Back Room theme, a last-turns remix, a winner sting, then results music, end music, eleven jingles and five minigame songs, all from one motif, made in Bosca Ceoil Blue on Slone's computer (`dev/music/`) | **In review** (nobody has listened in the game yet) |
+| 3.8 | Fixes from the first AI playtest (eight AI players, one full show, `claude/boardom-playtest-1.md` in the project docs): a status line on every waiting phone, one walk-past duel a round, controls that stay up through the countdown, a team tie that says so, and smaller fixes to the Back Room, bets, steering and the lobby | **Done** |
 
 ## What milestone 1 built
 
@@ -396,6 +397,26 @@ Slone asked for music people would associate with the game: weird but addictive,
 
 Not checked, because the AI cannot hear: whether the tunes are any good, whether the chip lead is too sharp on a TV, and whether any phrase reminds people of an existing tune.
 
+## Fixes from AI playtest 1 (milestone 3.8)
+
+Eight AI playtesters (`dev/PLAYTESTERS.md`) played one full 8-player show on the bench in `bench/`. The review is in the project docs as `claude/boardom-playtest-1.md`: 4,059 flags grouped by problem, each checked against the beat log, the pictures and the code. About a third of the loudest complaints came from the bench, not the game, and are not fixed here. What was fixed:
+
+- **Every waiting phone says what is going on.** A big line at the top: YOUR TURN, NOT YOUR TURN with who is up and "You are next.", YOU ARE PLAYING or YOU ARE WATCHING with the minigame or the duel. Two thirds of the show was spent on waiting screens that said "Back to the board." and nothing else.
+- **One walk-past duel a round.** The show had 18 duels in 10 turns, more than the round minigames, and six people watched each one. "Pick a fight?" now comes up once a round for the whole table (`WALK_FIGHTS` in `game.js`, Slone's number to change). Hit jobs and VS spaces still make duels. The question shows the stake ("10 coins each") and gives 10 s, up from 7. Both players get a message saying what went into the pot.
+- **The controls stay up through NOW IT COUNTS and 3, 2, 1.** They used to disappear for 4 to 5 s right before the game counted. Now the words sit over the controls, greyed, and the real round draws a fresh screen at GO.
+- **A team tie says A TIE!** A 1 to 1 Meatbrawl used to say BLUE TEAM WINS while every phone said YOU WIN!. The pay was already right (5 each).
+- **The Back Room gets out of the way.** It closes when the phone gets a question (the die, a fork, the soup), so a timer cannot run out under it. An offer now sits above it instead of under it. The first menu shows each deal's price range. A player who already has a hit job is greyed out. SNITCH is greyed out without the 5 coins a wrong tip costs: a broke player used to snitch for free and still collect on a right tip.
+- **Blob faces on name buttons** in the bet slip, the duel pickers and the Back Room. Two players called LARRY!!! and LARRY!!1, and a player called NO next to "No bet", stop looking alike.
+- **Money says why it moved.** The Tax Ghost tells the phone what it took. "MYSELF" says "illegal. pays x3. Security can take it". The bet slip says a right bet gives the stake back plus 2x. "1 coins" is gone from every host line and message.
+- **Inebriated Steering:** a wrecked driver gets the heckle buttons (they used to stare at WRECKED for up to 47 s), the wheel has three spokes (one bar read as a "no" sign), and a flipped car on the TV says WRECKED.
+- **The fan's sign** stood under GO all night and read as the turn banner. Fans now stand in the corners and their cards say GO NAME!.
+- **Lobby:** the VIP phone names whoever is still picking a blob, and the VIP can start anyway. The show picks a blob for them. In a duel warm-up, one READY of two cuts the clock to 10 s.
+- **Small:** the credits have CLOSE at the top too, the outfit screen says "Tap one to finish.", and the Meatbrawl pad keeps a band along the bottom with your team and which way you score.
+
+Checked and found already fine: a wrong room code does say so after a few seconds ("Can't find room ZZQX"). The bench never showed it because it runs on the local channel.
+
+Tested: `test/playtest1.py` (new, 17 checks on real TV and phone pages, all pass), `test/fun.py` (40 of 40), `test/robust.py` (18 of 19, the same "end screen" check fails on `main` too), a full 8-bot show with no errors. Not tested: real people. The duel number in particular is a guess from one AI show.
+
 ## Open questions for Slone
 
 1. Is "BOARDOM" the real name?
@@ -405,6 +426,7 @@ Not checked, because the AI cannot hear: whether the tunes are any good, whether
 
 ## Playtest checklist
 
+- New in 3.8: does the line at the top of a waiting phone get read, or ignored? Is one walk-past duel a round too few or right? Do people use the Back Room more now that it shows prices?
 - New in 3.7: could anyone hum the theme afterwards? Does the board music grate after an hour? Is the chip lead too sharp on the TV? Does any tune remind someone of a song they know? Did the winner sting feel like a win?
 - New in 3.6: does the music fit each big game? Any track that grates after an hour? Did the cutscene gags get a laugh, or get skipped past?
 - On a 4K TV: does the picture look soft? If it does, open the TV page with `?hires=1` and see whether it still runs smoothly.

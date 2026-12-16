@@ -4,8 +4,8 @@
 //   RED CARPET    every blob unrolls a carpet behind it. Touch a carpet and you are out
 //   PUTT LUCK     everybody plays the same mini golf hole at the same time
 //   VAULT HEIST   grab chips off the vault floor without getting caught in a flashlight
-import { tick, sleep, sfx, onInput } from './game.js?v=12101907';
-import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12101907';
+import { tick, sleep, sfx, onInput } from './game.js?v=12142352';
+import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12142352';
 
 // Every game in this file plays on the same field, in stage coordinates.
 export const FIELD = { X0: 40, Y0: 140, W: 870, H: 440 };
@@ -31,7 +31,9 @@ const brawl = {
       for (const t of [0, 1]) { const mates = ps.filter((p) => side(p) === t); mates.forEach((p, i) => { const s = P[p.id] || (P[p.id] = { ai: p.bot ? { t: 0, jx: 0, jy: 0 } : null, cd: 0, dash: 0, fx: t ? -1 : 1, fy: 0, team: t }); Object.assign(s, { x: t ? W * 0.76 : W * 0.24, y: H * (i + 1) / (mates.length + 1), vx: 0, vy: 0 }); }); }
     };
     kickoff();
-    ps.forEach((p) => tell(p, { msg: side(p) ? 'BLUE TEAM. Score on the left.' : 'RED TEAM. Score on the right.' }));
+    // the tag stays on the pad all game. The bowls are ringed in the colour of the team that guards them,
+    // so "the blue bowl" is the one blue defends. AI playtest 1: a player camped the wrong one.
+    ps.forEach((p) => tell(p, { msg: side(p) ? 'BLUE TEAM. Score on the left.' : 'RED TEAM. Score on the right.', tag: side(p) ? { text: '<<< BLUE: SCORE LEFT', c: '#4a6fd1' } : { text: 'RED: SCORE RIGHT >>>', c: '#d9463b' } }));
     const step = (dt) => {
       if (freeze > 0) { freeze -= dt; if (freeze <= 0) { kickoff(); d.msg = ''; } return; }
       for (const p of ps) {

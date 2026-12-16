@@ -1,13 +1,13 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12101907';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12101907';
-import * as OPS from './ops.js?v=12101907';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12101907';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12101907';
-import { CREDIT_ROWS } from './credits.js?v=12101907';
-import { CHARACTERS } from './content.js?v=12101907';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12101907';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12101907';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12142352';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12142352';
+import * as OPS from './ops.js?v=12142352';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12142352';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12142352';
+import { CREDIT_ROWS } from './credits.js?v=12142352';
+import { CHARACTERS } from './content.js?v=12142352';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12142352';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12142352';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -30,6 +30,7 @@ let timerRAF = null, localTimers = [], cleanups = [];
 let diceUI = null, lastCoins = null, lastSoups = null;
 let mgHandler = null;     // the screen on show can listen for small real-time messages from the TV
 let warm = 0;             // 1: a warm-up is on and we have not tapped READY. 2: we have. 0: no warm-up
+let askSeen = null, lastHk = null; // the last question token seen, the last heckle buttons the TV sent
 let deals = null, dealsOn = false, dealStep = {}; // the back room: what the TV last told us, whether the panel is open, where we are in it
 
 // ---------------------------------------------------------------- feedback: every touch makes a sound and a flash
@@ -93,9 +94,14 @@ function onMsg(m) {
   if (m.type === 'mg') { if (mgHandler) mgHandler(m.d); return; }
   if (m.type === 'toast') showToast(m.text, m.good);
   if (m.type === 'warm') { warm = m.warm || 0; drawWarm(); }
+  if (m.type === 'hold') { showHold(m.text, m.ms); renderedKey = ''; return; } // the real round's screen can match the practice one: draw it fresh
   if (m.type === 'view') {
     calm = !!m.calm;
+    // A question for this phone (the die, a fork, the soup) closes the Back Room, or its timer runs out unseen
+    // under the panel (AI playtest 1). The bet slip is optional, so it does not.
+    if (m.view && m.view.token && m.view.token !== askSeen && !['wait', 'big', 'bet'].includes(m.view.screen)) { askSeen = m.view.token; if (dealsOn) { dealsOn = false; dealStep = {}; showToast('Your phone needs you. The Back Room can wait.'); } }
     me = m.me; view = m.view; warm = m.warm || 0; deals = m.deals || null;
+    if (view && view.hk) lastHk = view.hk;
     if (me && me.char) setHats({ [me.char]: me.hat });
     showPaused(m.paused);
     store.set('seen', String(Date.now()));
@@ -231,16 +237,18 @@ function drawDeals() {
   box.style.display = dealsOn ? 'flex' : 'none'; box.innerHTML = '';
   if (!dealsOn) return;
   const S = dealStep, go = (patch) => { dealStep = { ...S, ...patch }; drawDeals(); };
-  const pickRow = (title, list, fn, grid) => { box.append(el('h2', { text: title })); const g = el('div', { class: grid ? 'grid' : 'list' }); for (const [label, val, sub, off] of list) { const b = tapBtn(label, () => fn(val)); if (sub) b.append(el('small', { text: sub })); if (off) b.disabled = true; g.append(b); } box.append(g); };
+  const pickRow = (title, list, fn, grid) => { box.append(el('h2', { text: title })); const g = el('div', { class: grid ? 'grid' : 'list' }); for (const [label, val, sub, off] of list) { const b = tapBtn(label, () => fn(val)); const q = deals.others.find((x) => x.id === val); if (q && q.char) b.prepend(faceOf(q.char, q.hat)); if (sub) b.append(el('small', { text: sub })); if (off) b.disabled = true; g.append(b); } box.append(g); };
   const back = () => box.append(tapBtn('Back', () => { dealStep = {}; drawDeals(); }, 'btn small'));
   const nameOf = (id) => (deals.others.find((q) => q.id === id) || {}).name || '?';
   const fire = (msg) => { send({ type: 'deal', ...msg }); dealsOn = false; dealStep = {}; drawDeals(); };
   const people = (skip) => deals.others.filter((q) => q.id !== skip).map((q) => [q.name, q.id]);
+  const range = (kind) => { const a = deals.amounts[kind]; return `${a[0]} to ${a[a.length - 1]} coins`; };
+  const broke = !!me && me.coins < deals.fine; // a wrong tip has to be paid for
   const amounts = (kind) => deals.amounts[kind].map((a) => [String(a), a, '', !!me && a > me.coins]); // the 4th value greys the button out: you cannot afford it
   if (!S.kind) {
     box.append(el('h2', { text: 'THE BACK ROOM' }), el('p', { text: 'The TV does not see any of this.' }));
     if (me && me.dirty) box.append(el('p', { class: 'mine', text: `You hold ${me.dirty} dirty coins. Security can take them.` }));
-    pickRow('', [['BRIBE', 'bribe', 'slip someone coins. A bribed bot leaves you alone'], ['HIT JOB', 'hit', 'pay someone to duel a rival'], ['SIDE BET', 'side', 'you against one rival, next minigame'], [deals.snitched ? 'SNITCH (used this turn)' : 'SNITCH', 'snitch', `tip off Security. Half of a bust is yours. Wrong? Pay ${deals.fine}`]], (k) => { if (k === 'snitch' && deals.snitched) return; go({ kind: k }); });
+    pickRow('', [['BRIBE', 'bribe', `${range('bribe')}. Slip someone coins. A bribed bot leaves you alone`], ['HIT JOB', 'hit', `${range('hit')}, up front. Pay someone to duel a rival`], ['SIDE BET', 'side', `${range('side')}. You against one rival, next minigame`], [deals.snitched ? 'SNITCH (used this turn)' : 'SNITCH', 'snitch', broke ? `You need ${deals.fine} coins: a wrong tip costs ${deals.fine}` : `Free. Half of a bust is yours. Wrong? Pay ${deals.fine}`, broke || deals.snitched]], (k) => { if (k === 'snitch' && (deals.snitched || broke)) return; go({ kind: k }); });
     for (const line of [...deals.jobs.map((j) => 'YOUR JOB: ' + j), ...deals.hired, ...deals.side.map((s) => 'SIDE BET: ' + s)]) box.append(el('p', { class: 'mine', text: line }));
     return;
   }
@@ -249,7 +257,7 @@ function drawDeals() {
     else if (!S.amount) pickRow(`How much for ${nameOf(S.to)}?`, amounts('bribe'), (a) => { if (me && a <= me.coins) go({ amount: a }); }, true);
     else pickRow('With a note:', deals.notes.map((n, i) => [n, i]), (i) => fire({ kind: 'bribe', to: S.to, amount: S.amount, note: i }));
   } else if (S.kind === 'hit') {
-    if (!S.to) pickRow('Who does the job?', people(), (id) => go({ to: id }), true);
+    if (!S.to) pickRow('Who does the job?', deals.others.map((q) => [q.name, q.id, q.busy ? 'has a job already' : '', q.busy]), (id) => { const q = deals.others.find((x) => x.id === id); if (q && !q.busy) go({ to: id }); }, true);
     else if (!S.target) pickRow(`${nameOf(S.to)} duels who?`, people(S.to), (id) => go({ target: id }), true);
     else pickRow('Pay how much? Up front.', amounts('hit'), (a) => { if (me && a <= me.coins) fire({ kind: 'hit', to: S.to, target: S.target, amount: a }); }, true);
   } else if (S.kind === 'side') {
@@ -266,7 +274,7 @@ function drawDeals() {
 // The same credits the TV shows, on every phone: from the join screen, the lobby and the end of the show.
 function showCredits() {
   const box = $('credits'); box.innerHTML = '';
-  box.append(el('h2', { text: 'WHO MADE THIS' }));
+  box.append(tapBtn('CLOSE', () => { box.style.display = 'none'; }, 'btn small'), el('h2', { text: 'WHO MADE THIS' })); // a CLOSE at the top too: the list is long
   for (const [h, body] of CREDIT_ROWS) box.append(el('h3', { text: h }), el('p', { text: body }));
   box.append(tapBtn('CLOSE', () => { box.style.display = 'none'; }));
   box.style.display = 'flex'; box.scrollTop = 0;
@@ -331,6 +339,28 @@ function render() {
 function colorBig(b) { if (me) b.style.background = me.color; }
 
 // Heckle buttons and the shout box. Shown on every waiting screen so no phone is ever dead.
+// What a waiting phone says up top, big: YOUR TURN, NOT YOUR TURN, YOU ARE PLAYING (AI playtest 1).
+function statusBar(v) {
+  const s = v.status; if (!s) return;
+  main.append(el('div', { class: 'status' + (s.mine ? ' mine' : '') }, [el('b', { text: s.big }), el('span', { text: s.line })]));
+}
+// NOW IT COUNTS and the 3, 2, 1: big words over the controls, which stay where the thumbs are.
+let holdTimer = 0;
+function showHold(text, ms) {
+  let box = $('hold'); if (!box) { box = el('div', { id: 'hold' }); document.body.append(box); }
+  clearTimeout(holdTimer);
+  if (!text) { box.style.display = 'none'; document.body.classList.remove('held'); return; }
+  box.textContent = text; box.style.display = 'flex'; document.body.classList.add('held'); buzz(20);
+  holdTimer = setTimeout(() => { box.style.display = 'none'; document.body.classList.remove('held'); }, ms || 2500);
+}
+// A player's own blob, small, for name buttons. Two players called LARRY stop looking alike (AI playtest 1).
+function faceOf(cid, hat) {
+  const cv = el('canvas', { width: 64, height: 64, class: 'face', 'aria-hidden': 'true' });
+  if (!cid) return cv;
+  setFrame(0, { characters: CHARACTERS, players: [] });
+  const old = useCtx(cv.getContext('2d')); try { drawBlob(32, 62, 46, cid, hat ? { hat } : {}); } catch (e) {} useCtx(old);
+  return cv;
+}
 function crowdTools(v) {
   if (!v.hk) return;
   const g = el('div', { class: 'heckles' });
@@ -357,6 +387,7 @@ function myBlob() {
 }
 const SCREENS = {
   wait(v) {
+    statusBar(v);
     if (v.final) main.append(el('h2', { text: `You placed #${v.final}` }));
     if (v.photo) main.append(photoBox(v.photo)); else { const mb = myBlob(); if (mb) main.append(mb); }
     main.append(el('p', { text: v.msg || 'Look at the TV.' }));
@@ -367,6 +398,7 @@ const SCREENS = {
   },
   // one big word, plus the heckle buttons so there is always something to press
   big(v) {
+    statusBar(v);
     main.append(el('h1', { class: v.text.length > 9 ? 'mid' : '', text: v.text }));
     if (v.sub) main.append(el('p', { text: v.sub }));
     crowdTools(v);
@@ -390,7 +422,7 @@ const SCREENS = {
       if (hat === v.rare) b.append(el('small', { text: 'RARE' }));
       b.append(cv); grid.append(b);
     }
-    main.append(el('h2', { text: 'Dress your blob' }), grid, tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'));
+    main.append(el('h2', { text: 'Dress your blob' }), el('p', { class: 'small', text: 'Tap one to finish.' }), grid, tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'));
   },
   // A bet slip: pick who wins, pick a stake, place it. The stake leaves your pocket right away.
   bet(v) {
@@ -402,9 +434,9 @@ const SCREENS = {
       who.querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.id === on)); row.querySelectorAll('button').forEach((b) => b.classList.toggle('sel', Number(b.dataset.s) === stake));
       place.disabled = !on; if (on) place.textContent = `BET ${stake} TO WIN ${stake * (on === v.self ? v.sx : v.x)}`;
     };
-    for (const o of v.options) { const b = tapBtn(o.label, () => { on = o.id; sync(); }); b.dataset.id = o.id; if (o.id === v.self) b.append(el('small', { text: `illegal. pays x${v.sx}` })); who.append(b); }
+    for (const o of v.options) { const b = tapBtn(o.label, () => { on = o.id; sync(); }); b.dataset.id = o.id; if (o.char) b.prepend(faceOf(o.char, o.hat)); if (o.id === v.self) b.append(el('small', { text: `illegal. pays x${v.sx}. Security can take it` })); who.append(b); }
     for (const s of v.stakes) { const b = tapBtn(String(s), () => { stake = s; sync(); }, 'btn small'); b.dataset.s = s; row.append(b); }
-    main.append(el('h2', { text: v.prompt }), el('p', { class: 'small', text: `Right: win ${v.x}x your stake. Wrong: lose it.` }), who, row, place, tapBtn('No bet', () => answer('none'), 'btn small'));
+    main.append(el('h2', { text: v.prompt }), el('p', { class: 'small', text: `Right: your stake back, plus ${v.x}x. Wrong: you lose it.` }), who, row, place, tapBtn('No bet', () => answer('none'), 'btn small'));
     sync();
   },
   dice(v) {
@@ -508,10 +540,10 @@ const SCREENS = {
     main.append(el('h2', { text: 'Pick your blob' }), grid);
   },
   vip(v) {
-    main.append(el('h2', { text: 'You are the VIP' }), el('p', { text: `${v.count} player${v.count === 1 ? '' : 's'} in${v.bots ? ` (${v.bots} bot${v.bots === 1 ? '' : 's'})` : ''}. ${v.allPicked ? 'Start when everyone is here.' : 'Waiting for everyone to pick a blob.'}` }));
-    if (v.mode === 'free') { const b = tapBtn('PICK A MINIGAME', () => send({ type: 'freeplay' })); b.disabled = !v.allPicked; main.append(b); }
+    main.append(el('h2', { text: 'You are the VIP' }), el('p', { text: `${v.count} player${v.count === 1 ? '' : 's'} in${v.bots ? ` (${v.bots} bot${v.bots === 1 ? '' : 's'})` : ''}. ${v.allPicked ? 'Start when everyone is here.' : `Still picking a blob: ${(v.picking || []).join(', ')}. Start anyway and the show picks for them.`}` }));
+    if (v.mode === 'free') { const b = tapBtn('PICK A MINIGAME', () => send({ type: 'freeplay' })); main.append(b); }
     else for (const [turns, label] of [[5, 'QUICK: 5 turns'], [10, 'NORMAL: 10 turns'], [15, 'LONG: 15 turns']]) {
-      const b = tapBtn(label, () => send({ type: 'start', turns })); b.disabled = !v.allPicked; main.append(b);
+      const b = tapBtn(label, () => send({ type: 'start', turns })); main.append(b);
     }
     const row = el('div', { class: 'row' });
     const add = tapBtn('+ BOT', () => send({ type: 'addbot' }), 'btn small'); add.disabled = v.count >= v.max;
@@ -573,6 +605,7 @@ const SCREENS = {
     const box = el('div', { class: v.grid ? 'grid' + (v.options.length > 6 ? ' tight' : '') : 'list' });
     for (const o of v.options) {
       const b = tapBtn(o.label, (btn) => { box.querySelectorAll('button').forEach((x) => (x.disabled = true)); btn.classList.add('picked'); answer(o.id); });
+      if (o.char) b.prepend(faceOf(o.char, o.hat));
       if (o.sub) b.append(el('small', { text: o.sub }));
       box.append(b);
     }
@@ -707,7 +740,7 @@ const SCREENS = {
     const SIGNS = ['SOUP', 'BAR', 'PAWN', 'HATS', 'TAXES', 'EGGS', 'LOANS', 'WIGS', 'BAIT', 'VHS'];
     const CARS = ['#f0c22a', '#4a6fd1', '#e8553a', '#fff4d6', '#3fa34d'];
     const obs = []; for (let i = 0, z = 90; z < LEN - 30; i++, z += 42 + rnd(i) * 36) { const kind = Math.floor(rnd(i, 2) * 4); obs.push({ z, x: [-0.62, 0, 0.62][Math.floor(rnd(i, 1) * 3)], kind, c: CARS[Math.floor(rnd(i, 3) * CARS.length)], hit: false }); }
-    let z = 0, x = 0, speed = 0, lives = 3, input = 0, spin = 0, over = '', last = performance.now(), sent = 0, raf = 0, rumble = 0;
+    let wreckShown = false, z = 0, x = 0, speed = 0, lives = 3, input = 0, spin = 0, over = '', last = performance.now(), sent = 0, raf = 0, rumble = 0;
     const start = last, hist = [];
     const setIn = (e) => { const r = cvs.getBoundingClientRect(); input = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.6)); };
     probe(() => ({ kind: 'steer', x, z, input, lives, over, ahead: obs.filter((o) => !o.hit && o.z - z > -0.5 && o.z - z < 40).slice(0, 4).map((o) => ({ dz: o.z - z, x: o.x })) }));
@@ -843,10 +876,14 @@ const SCREENS = {
       g.fillStyle = me ? me.color : '#e8553a'; g.strokeStyle = INK; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cw * 0.04, ch + 10); g.lineTo(cw * 0.2, ch - 44); g.quadraticCurveTo(cw * 0.5, ch - 70, cw * 0.8, ch - 44); g.lineTo(cw * 0.96, ch + 10); g.closePath(); g.fill(); g.stroke();
       g.strokeStyle = 'rgba(42,22,12,.35)'; g.lineWidth = 4; g.beginPath(); g.moveTo(cw * 0.5, ch - 56); g.lineTo(cw * 0.5, ch - 14); g.stroke(); g.strokeStyle = INK; g.lineWidth = 5;
       for (const d of [-1, 1]) { g.fillStyle = '#fff4c0'; g.beginPath(); g.ellipse(cw / 2 + d * cw * 0.25, ch - 43, 13, 7, d * 0.25, 0, 7); g.fill(); g.stroke(); } // headlights
-      g.save(); g.translate(cw / 2, ch - 40); g.rotate(input * 1.3); g.strokeStyle = INK; g.lineWidth = 17; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.stroke(); g.strokeStyle = '#fff4d6'; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.moveTo(-46, 0); g.lineTo(46, 0); g.stroke(); g.restore();
+      g.save(); g.translate(cw / 2, ch - 40); g.rotate(input * 1.3); for (const [c, w] of [[INK, 17], ['#fff4d6', 9]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.moveTo(-46, 4); g.lineTo(-12, 4); g.moveTo(46, 4); g.lineTo(12, 4); g.moveTo(0, 14); g.lineTo(0, 46); g.stroke(); } // three spokes: one bar read as a "no" sign (AI playtest 1)
+      g.fillStyle = '#fff4d6'; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.arc(0, 4, 13, 0, 7); g.fill(); g.stroke(); g.restore();
       g.fillStyle = 'rgba(20,8,30,.55)'; g.fillRect(10, 10, cw - 20, 16); g.fillStyle = '#ffe08a'; g.fillRect(12, 12, (cw - 24) * (z / LEN), 12);
       for (let i = 0; i < 3; i++) { g.fillStyle = i < lives ? '#e8324a' : 'rgba(20,8,30,.4)'; g.beginPath(); g.arc(24 + i * 26, 46, 9, 0, 7); g.fill(); }
       if (over) { g.fillStyle = 'rgba(20,8,30,.6)'; g.fillRect(0, 0, cw, ch); g.fillStyle = '#fff4d6'; g.font = '44px VCR, monospace'; g.textAlign = 'center'; g.fillText(over, cw / 2, ch / 2); }
+      // Wrecked with half the drive to go: the windshield folds away and the heckle buttons come up (AI playtest 1:
+      // seven of eight sat out a whole drive with nothing to press).
+      if (over === 'WRECKED' && !wreckShown && lastHk) { wreckShown = true; setTimeout(() => { if (!cvs.isConnected) return; cvs.style.height = Math.round(ch * 0.4) + 'px'; cvs.style.width = 'auto'; main.append(el('p', { text: 'Wrecked. Heckle the drivers.' })); crowdTools({ hk: lastHk }); }, 1400); }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -1058,7 +1095,8 @@ const SCREENS = {
     const tapBtnNow = () => { if (btnId != null) return; btnId = -1; buzz(15); snd('tap'); push(true); setTimeout(() => { if (btnId === -1) { btnId = null; push(true); } }, 150); };
     const up = (e) => { if (stick && stick.id === e.pointerId) { const quick = performance.now() - stick.t0 < 230 && Math.hypot(stick.x - stick.x0, stick.y - stick.y0) < 14; stick = null; push(true); if (quick) tapBtnNow(); } if (btnId === e.pointerId) { btnId = null; push(true); } };
     cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
-    mgHandler = (m) => { if (m.off != null) off = !!m.off; if (m.msg != null) status = m.msg; if (m.buzz) buzz(m.buzz); if (m.flash) flash(m.flash); if (m.cd) { cdLen = m.cd * 1000; cdEnd = performance.now() + cdLen; } };
+    let tag = null; // a band along the bottom that stays all game: which team you are, which way you score
+    mgHandler = (m) => { if (m.tag !== undefined) tag = m.tag; if (m.off != null) off = !!m.off; if (m.msg != null) status = m.msg; if (m.buzz) buzz(m.buzz); if (m.flash) flash(m.flash); if (m.cd) { cdLen = m.cd * 1000; cdEnd = performance.now() + cdLen; } };
     const loop = (now) => {
       if (btnId === -2 && !held[' ']) { btnId = null; push(true); }
       if (dirty || !stick) push(false);
@@ -1087,6 +1125,7 @@ const SCREENS = {
       if (cool > 0) { g.fillStyle = 'rgba(42,22,12,.35)'; g.beginPath(); g.moveTo(bx, py); g.arc(bx, py, BR - 3, -Math.PI / 2, -Math.PI / 2 + cool * Math.PI * 2); g.closePath(); g.fill(); }
       g.fillStyle = '#fff4d6'; g.font = (v.btn && v.btn.length > 5 ? 22 : 26) + 'px VCR, monospace'; g.fillText(v.btn || 'GO', bx, py + 9 + (down ? 6 : 0));
       g.globalAlpha = 1;
+      if (tag) { g.fillStyle = tag.c || '#2a160c'; g.fillRect(0, ch - 34, cw, 34); g.fillStyle = '#fff4d6'; g.font = '20px VCR, monospace'; g.fillText(tag.text, cw / 2, ch - 10); }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);

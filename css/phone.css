@@ -106,7 +106,7 @@ input.shout { font-size: 20px; padding: 9px; text-align: left; }
 #warm.set { background: #5bb04a; color: #fff; }
 #warm.set button { display: none; }
 /* an offer from another player, and short private messages */
-#offer { position: fixed; left: 8px; right: 8px; top: 70px; z-index: 3; background: #2a160c; color: #fff4d6; border: 3px solid #ffe08a; border-radius: 14px; padding: 10px 12px; font-size: 15px; line-height: 1.25; box-shadow: 0 6px 0 rgba(20,8,30,.5); }
+#offer { position: fixed; left: 8px; right: 8px; top: 70px; z-index: 4; background: #2a160c; color: #fff4d6; border: 3px solid #ffe08a; border-radius: 14px; padding: 10px 12px; font-size: 15px; line-height: 1.25; box-shadow: 0 6px 0 rgba(20,8,30,.5); }
 #offer .row { display: flex; gap: 10px; margin-top: 8px; }
 #offer button { flex: 1; font-family: VCR, monospace; font-size: 17px; border: 3px solid #2a160c; border-radius: 10px; padding: 10px 6px; background: #fff4d6; color: #2a160c; }
 #offer button.yes { background: #5bb04a; color: #fff; }
@@ -170,3 +170,15 @@ body.gold #hdr { background: #fff1b8; box-shadow: inset 0 -5px 0 #f0c22a; }
 .photobox a.btn { text-decoration: none; text-align: center; }
 .hats .btn.rare { box-shadow: 0 0 0 4px #f0c22a, 0 0 18px #ffe08a; }
 .hats .btn small { display: block; color: #8e4a24; }
+
+/* AI playtest 1 fixes */
+/* the big plain line on every waiting phone: whose turn it is, or who is playing */
+.status { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; max-width: 520px; padding: 10px 12px; border: 4px solid #2a160c; border-radius: 14px; background: #fff4d6; color: #2a160c; text-align: center; box-shadow: 0 5px 0 rgba(20,8,30,.35); }
+.status b { font-size: 30px; line-height: 1.05; letter-spacing: 1px; }
+.status span { font-size: 18px; line-height: 1.2; }
+.status.mine { background: #ffe08a; box-shadow: inset 0 -8px 0 var(--me), 0 5px 0 rgba(20,8,30,.35); }
+/* NOW IT COUNTS and the countdown, over controls that stay put */
+#hold { display: none; position: fixed; left: 0; right: 0; top: 34%; z-index: 6; justify-content: center; pointer-events: none; font-family: VCR, monospace; font-size: 54px; color: #fff4d6; text-shadow: 0 0 0 #2a160c, 4px 4px 0 #2a160c, -3px -3px 0 #2a160c, 3px -3px 0 #2a160c, -3px 3px 0 #2a160c; text-align: center; }
+body.held #main { opacity: .55; pointer-events: none; }
+/* a player's blob on name buttons */
+button canvas.face { width: 38px; height: 38px; vertical-align: middle; margin-right: 6px; flex: none; }
