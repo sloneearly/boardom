@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12142352';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12161704';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -56,7 +56,7 @@ export const CONTROLS = {
   bumper: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'hits hard']],
   paint: [['stick', 'MOVE', 'left thumb'], ['btn', 'SPLAT', 'big circle of paint']],
   derby: [['stick', 'STEER', 'point where to go'], ['btn', 'BOOST', '3 per race']],
-  flood: [['stick', 'LEFT / RIGHT', 'left thumb'], ['btn', 'JUMP', 'or flick the stick up']],
+  flood: [['stick', 'LEFT / RIGHT', 'left thumb'], ['btn', 'JUMP', 'right thumb']],
   ball: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'smacks the meatball']],
   cycles: [['stick', 'STEER', 'you never stop'], ['btn', 'HOP', 'jumps one carpet']],
   putt: [['stick', 'AIM', 'point the dotted line'], ['btn', 'HOLD, THEN LET GO', 'longer is harder']],

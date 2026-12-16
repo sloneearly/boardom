@@ -2,10 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12142352';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12142352';
-import { play, crowd } from './audio.js?v=12142352';
-import { drawIntern } from './fun_draw.js?v=12142352';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12161704';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12161704';
+import { play, crowd } from './audio.js?v=12161704';
+import { drawIntern } from './fun_draw.js?v=12161704';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -548,7 +548,7 @@ export function phonePic(ctl, x, y, s) {
   const w = 150 * s, h = 250 * s;
   ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.5) * 0.03);
   wobRect(-w / 2, -h / 2, w, h, 61, 2); fillStroke('#2a160c', 0); wobRect(-w / 2 + 8 * s, -h / 2 + 14 * s, w - 16 * s, h - 34 * s, 62, 1); fillStroke('#1f5b45', 0); // the phone's green felt
-  let fx = 0, fy = 30 * s, down = false;
+  let fx = 0, fy = 30 * s, down = false, hand = true;
   if (ctl === 'mash' || ctl === 'tap') {
     down = ctl === 'mash' ? Math.sin(t * 22) > 0 : (t % 1.6) < 0.25;
     ctx.beginPath(); ctx.ellipse(0, 10 * s + (down ? 5 : 0), 52 * s, (down ? 44 : 50) * s, 0, 0, 7); fillStroke('#e8553a', 4);
@@ -574,13 +574,13 @@ export function phonePic(ctl, x, y, s) {
     }
     wobRect(-56 * s, -84 * s, 112 * s, 84 * s, 64, 1); fillStroke('#3a2166', 3);
     ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -42 * s, 10 * s, 0, 7); ctx.stroke();
-    fx = -200; down = true;
+    hand = false; // two thumbs on a gamepad: no pointing finger
   } else if (ctl === 'steer') {
     ctx.save(); ctx.translate(0, 10 * s); ctx.rotate(Math.sin(t * 2.4) * 0.7); ctx.beginPath(); ctx.arc(0, 0, 48 * s, 0, 7); ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 13 * s; ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#fff4d6'; ctx.fillRect(-48 * s, -6 * s, 96 * s, 12 * s); ctx.restore();
     fx = Math.sin(t * 2.4) * 40 * s; fy = 16 * s; down = true;
   }
   // the finger
-  ctx.beginPath(); ctx.ellipse(fx + 14 * s, fy + (down ? 34 : 46) * s, 15 * s, 26 * s, -0.25, 0, 7); fillStroke('#ffd9b0', 4);
+  if (hand) { ctx.beginPath(); ctx.ellipse(fx + 14 * s, fy + (down ? 34 : 46) * s, 15 * s, 26 * s, -0.25, 0, 7); fillStroke('#ffd9b0', 4); }
   ctx.restore();
 }
 export function drawHow(HOW) {

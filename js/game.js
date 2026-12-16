@@ -5,14 +5,14 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12142352';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12142352';
-import * as B from './board.js?v=12142352';
-import { MINIGAMES } from './minigames.js?v=12142352';
-import { blocked } from './words.js?v=12142352';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12142352';
-import * as FUN from './fun.js?v=12142352';
-import { HOSTO } from './slone.js?v=12142352';
+import * as C from './content.js?v=12161704';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12161704';
+import * as B from './board.js?v=12161704';
+import { MINIGAMES } from './minigames.js?v=12161704';
+import { blocked } from './words.js?v=12161704';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12161704';
+import * as FUN from './fun.js?v=12161704';
+import { HOSTO } from './slone.js?v=12161704';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -1514,7 +1514,7 @@ async function runMinigame(o = {}) {
   if (!o.duel && !o.arcade) { closeBets(); for (const of of G.b.deals.offers.slice()) endOffer(of, false); }
   for (const p of G.players) p.ready = false;
   say('');
-  fx('banner', { text: o.duel ? 'DUEL!' : 'MINIGAME!', bg: o.duel ? '#d9463b' : '#8a5bd1', sfx: 'mgstart', hold: 1.0 });
+  fx('banner', { text: o.duel ? 'DUEL!' : 'MINIGAME!', full: true, bg: o.duel ? '#d9463b' : '#8a5bd1', sfx: 'mgstart', hold: 1.0 }); // whole screen, like FINISH!: the game is about to take it over
   await sleep(1500, true);
   fx('curtain', { close: true }); await sleep(800, true);
   G.mg = { id: mg.id, name: mg.name, tag: mg.tag, color: mg.color, desc: mg.desc, pids: ps.map((p) => p.id), teams, solo, free: !!o.arcade && !o.pay, data: {}, results: null, countdown: null, practice: false, duel: o.duel || null, bets: {}, betWinners: null, betLosers: null, betBack: null, cutAt: gnow(), resultsAt: null, finished: false, fun: mgFun(mg, o), firstOut: null, replay: null };
