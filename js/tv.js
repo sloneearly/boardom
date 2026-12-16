@@ -5,7 +5,7 @@
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
 import * as Game from './game.js?v=12142352';
 import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12142352';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12142352';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12142352';
 import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12142352';
 import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12142352';
 import * as A from './audio.js?v=12142352';
@@ -23,7 +23,6 @@ const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html
 
 let time = 0, last = performance.now(), lastPhase = '';
 const pops = [];          // floating +coins text
-const heckles = [];       // speech bubbles from phones
 let lastSayId = -1, sayShown = 0;
 let showPin = false, showCredits = false, showKeys = false;
 let note = null;        // a short message in the corner (sound on/off)
@@ -342,6 +341,11 @@ function drawFull(dt) {
   drawBoothCorner();
   drawCaption();
 }
+const heckleRects = []; // where this frame's shouts went (test hook below)
+if (new URLSearchParams(location.search).has('local')) { // test hooks: test/video1.py
+  window.__heckle = (pid, text) => heckles.push({ pid, text, age: 0 });
+  window.__heckleBoxes = () => heckleRects.map((r) => ({ ...r }));
+}
 function drawPops(dt) {
   const full = isFull(), stackOf = [];
   quiet(() => {
@@ -368,6 +372,7 @@ function drawPops(dt) {
       }
     }
     const n = S.players.length;
+    heckleRects.length = 0;
     for (let i = heckles.length - 1; i >= 0; i--) {
       const h = heckles[i]; h.age += dt;
       if (h.age > 2.4) { heckles.splice(i, 1); continue; }
@@ -381,13 +386,19 @@ function drawPops(dt) {
         ctx.translate(Math.max(500, Math.min(1180, x)), y - 24); ctx.scale(k, k);
         wobRect(-w / 2, -19, w, 38, 900 + idx, 2); fillStroke('#fff', 5, col);
         txt(h.text, 0, 1, 20, INK, 'center');
+      } else if (full && S.phase === 'mg_intro' && S.mg && S.mg.lobby) {
+        // the warm-up shows a shout in the shouter's own row of the ready list (drawReadyUp)
       } else if (full) {
-        // shouted from the front row
-        const x = 130 + (idx + 0.5) * (1020 / n), y = 616, w2 = w + 34;
-        ctx.translate(x, y); ctx.scale(k, k); ctx.rotate((hash(idx, 7) - 0.5) * 0.1);
-        wobRect(-w2 / 2, -21, w2, 42, 900 + idx, 2); fillStroke('#fff', 5, col);
-        drawBlob(-w2 / 2 + 22, 15, 26, S.players[idx].char, {});
-        txt(h.text, 17, 1, 20, INK, 'center');
+        // Shouted from the wings. Minigames draw in the middle 950 pixels, so the strips at each side are free.
+        // Low on the screen, under the big banners and above the host's caption. AI playtest 1: a row of shouts
+        // along the bottom covered score strips and the warm-up line.
+        const half = Math.ceil(n / 2), left = idx < half, slot = left ? idx : idx - half;
+        const bw = Math.min(150, w + 22), x = left ? 6 + bw / 2 : 1274 - bw / 2, y = 488 + slot * 44;
+        heckleRects.push({ x0: x - bw / 2, x1: x + bw / 2, y0: y - 17, y1: y + 17 });
+        ctx.translate(x, y); ctx.scale(k, k);
+        wobRect(-bw / 2, -17, bw, 34, 900 + idx, 2); fillStroke('#fff', 4, col);
+        drawBlob(-bw / 2 + 14, 12, 18, S.players[idx].char, {});
+        txtFit(h.text, 9, 1, bw - 34, 17, INK, 'center');
       } else {
         const r = sbRow(idx), x = SB.x - 22 - w / 2, y = r.y + r.h / 2;
         ctx.translate(x, y); ctx.scale(k, k);

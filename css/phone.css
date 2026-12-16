@@ -29,7 +29,10 @@ p.err { color: #ffb0a0; }
 .btn.small { font-size: 16px; padding: 12px 8px; min-height: 44px; box-shadow: 0 4px 0 #2a160c; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .grid .btn { font-size: 24px; padding: 18px 6px; }
-.grid.tight .btn { padding: 9px 6px; font-size: 20px; }
+.grid.tight { gap: 8px 10px; }
+.grid.tight .btn { padding: 6px 4px; font-size: 18px; line-height: 1.1; }
+.grid.tight .btn canvas.face { width: 28px; height: 28px; margin-right: 4px; }
+.grid.tight .btn small { font-size: 11px; margin-top: 1px; }
 .list { display: flex; flex-direction: column; gap: 6px; }
 .list .btn { font-size: 17px; text-align: left; width: 100%; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -91,6 +94,8 @@ input.shout { font-size: 20px; padding: 9px; text-align: left; }
 @keyframes bob { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.04, 0.96); } }
 @keyframes hop { 0% { transform: translateY(0) scale(1.1, 0.85); } 45% { transform: translateY(-34px) scale(0.94, 1.1); } 100% { transform: translateY(0) scale(1, 1); } }
 @media (max-height: 560px) { #main > .myblob { width: 84px; } }
+/* Small phones (an iPhone SE is 667 tall): the waiting screen and an 8-player bet slip fit without scrolling. */
+@media (max-height: 700px) { #main { gap: 9px; padding-top: 10px; padding-bottom: 10px; } #main > .myblob { width: 72px; } }
 
 /* header extras: dirty money (only you see it), the DEALS button, the VIP's pause button */
 #hdr .statbox { display: flex; flex-direction: column; align-items: flex-end; flex: none; }

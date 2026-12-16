@@ -45,6 +45,8 @@ export function setScale(s, x, y) { scale = s; offX = x; offY = y; }
 // When window.__collect is on, every piece of text and every character records its box,
 // so a test can prove nothing overlaps (see test/shots.py).
 export const BOXES = []; let boxSkip = 0;
+// Shouts from the phones. tv.js adds and draws them. The warm-up list shows them in the shouter's own row.
+export const heckles = [];
 // Run fn without recording boxes (for moving or layered things that may overlap on purpose).
 export function quiet(fn) { boxSkip++; try { return fn(); } finally { boxSkip--; } }
 export function box(kind, x0, y0, x1, y1, label) {
