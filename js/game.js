@@ -5,14 +5,14 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12161704';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12161704';
-import * as B from './board.js?v=12161704';
-import { MINIGAMES } from './minigames.js?v=12161704';
-import { blocked } from './words.js?v=12161704';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12161704';
-import * as FUN from './fun.js?v=12161704';
-import { HOSTO } from './slone.js?v=12161704';
+import * as C from './content.js?v=12171110';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12171110';
+import * as B from './board.js?v=12171110';
+import { MINIGAMES } from './minigames.js?v=12171110';
+import { blocked } from './words.js?v=12171110';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12171110';
+import * as FUN from './fun.js?v=12171110';
+import { HOSTO } from './slone.js?v=12171110';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -77,6 +77,7 @@ const lobbyish = () => G.phase === 'lobby' || G.phase === 'free';
 let room = null;
 let SEQ = 0;
 const admins = new Set();
+const watchers = new Set(); // screens that only watch the TV (playtest 3)
 const pendings = new Set();
 
 // Game clock that stops while paused, so pausing freezes every timer in the game.
@@ -99,15 +100,18 @@ const LOBBY_MS = 45000; // the longest a warm-up lasts if somebody never taps RE
 //   lock: nobody new can join (people already in can still come back).
 //   off: minigames that never get picked.
 const OPTS_KEY = 'boardom_opts';
-export const opts = { hide: false, calm: false, slow: false, lock: false, talk: 'mod', off: [] };
+//   vol: how loud the TV is, 0 to 10 each: all, music, fx (effects and crowd), voice. Applied by audio.js.
+export const opts = { hide: false, calm: false, slow: false, lock: false, talk: 'mod', off: [], vol: { all: 8, music: 7, fx: 8, voice: 8 } };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch (e) {}
 if (!Array.isArray(opts.off)) opts.off = [];
+if (!opts.vol || typeof opts.vol !== 'object') opts.vol = { all: 8, music: 7, fx: 8, voice: 8 };
 // The benched minigames (content.js) start switched off. This runs once per TV, so a host who ticks one back on keeps it.
 if (opts.bench !== 1) { opts.off = [...new Set([...opts.off, ...C.BENCHED])]; opts.bench = 1; try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)); } catch (e) {} }
 export function setOpt(k, v) {
   if (k === 'hide' || k === 'calm' || k === 'slow' || k === 'lock') opts[k] = !!v;
   else if (k === 'talk' && ['open', 'mod', 'strict', 'off'].includes(v)) opts.talk = v;
   else if (k === 'off' && Array.isArray(v)) opts.off = v.filter((id) => MINIGAMES.some((m) => m.id === id)).slice(0, MINIGAMES.length - 3);
+  else if (k === 'vol' && v && typeof v === 'object') { const nv = { ...opts.vol }; for (const q of ['all', 'music', 'fx', 'voice']) if (v[q] != null && Number.isFinite(Number(v[q]))) nv[q] = Math.max(0, Math.min(10, Math.round(Number(v[q])))); opts.vol = nv; const vp = vipOf(); if (vp) sendView(vp); }
   else return;
   try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)); } catch (e) {}
   if (k === 'calm') for (const p of G.players) sendView(p);
@@ -162,15 +166,18 @@ function vipOf() {
   return v || null;
 }
 function isVip(p) { const v = vipOf(); return !!v && v.id === p.id; }
-export function passVip() {
+export function passVip(toId) {
   const hs = G.players.filter((q) => q.connected && !q.bot), cur = vipOf();
   if (hs.length < 2 || !cur) return null;
-  const next = hs[(hs.indexOf(cur) + 1) % hs.length]; G.vipId = next.id;
+  const next = (toId && hs.find((q) => q.id === toId && q !== cur)) || hs[(hs.indexOf(cur) + 1) % hs.length]; G.vipId = next.id;
   G.pin = String(1000 + rand(9000));
   for (const a of admins) { try { a.send({ type: 'admin_bad' }); } catch (e) { /* gone */ } }
   admins.clear();
   if (lobbyish()) refreshLobbyViews(); else if (G.phase === 'end') for (const p of G.players) setView(p, isVip(p) ? { screen: 'again', place: placeOf(p) } : { ...waitView('The VIP can start another round.'), final: placeOf(p) });
+  else if (G.phase === 'free' && !arcade) refreshLobbyViews();
   for (const p of G.players) sendView(p);
+  toast(next, 'You are the VIP now. You have the remote.', true);
+  say(`${next.name} is the VIP now.`);
   touch(); return next.name;
 }
 function publicPlayer(p) {
@@ -185,7 +192,9 @@ function publicPlayer(p) {
 function me(p) {
   const c = charOf(p);
   // dirty: coins from deals and illegal bets. Only the player's own phone is told, so they know what Security could take.
-  return { id: p.id, name: p.name, char: p.char, hat: funHat(p), shiny: !!(p.fun && p.fun.shiny), gold: !!(p.fun && p.fun.gold), award: p.award || '', color: c ? c.color : '#888', coins: p.coins, soups: p.soups, dirty: Math.min(p.dirty || 0, p.coins), place: placeOf(p), vip: isVip(p), pin: isVip(p) ? G.pin : undefined, inGame: !lobbyish(), items: p.items.map((i) => C.ITEMS[i].name) };
+  return { id: p.id, name: p.name, char: p.char, hat: funHat(p), shiny: !!(p.fun && p.fun.shiny), gold: !!(p.fun && p.fun.gold), award: p.award || '', color: c ? c.color : '#888', coins: p.coins, soups: p.soups, dirty: Math.min(p.dirty || 0, p.coins), place: placeOf(p), vip: isVip(p), pin: isVip(p) ? G.pin : undefined, inGame: !lobbyish(), items: p.items.map((i) => C.ITEMS[i].name),
+    // the VIP's menu (playtest 3): who the VIP can be handed to, the TV's volume, and whether this is free play or a show
+    ...(isVip(p) ? { free: G.mode === 'free' || (!!arcade && arcade.from === 'lobby'), arcade: !!arcade && arcade.from === 'lobby', vol: opts.vol, people: G.players.filter((q) => q !== p && q.connected && !q.bot).map((q) => ({ id: q.id, name: q.name, char: q.char, hat: hatOf(q) })) } : {}) };
 }
 
 // What the TV renderer reads every frame.
@@ -196,7 +205,7 @@ export function state() {
     cur: G.cur, dice: G.dice, junction: G.junction, wheel: G.wheel, show: G.show, b: G.b,
     say: G.sayText, sayId: G.sayId, sayAt: G.sayAt, sayWho: G.sayWho, frenzy: G.frenzy,
     mg: G.mg, awards: G.awards, tapes: G.tapes || [], characters: C.CHARACTERS, soupCost: SOUP_COST, paused: G.paused, resumeLeft: G.resumeLeft,
-    maxPlayers: MAX_PLAYERS, opts, mode: G.mode, freeSel: G.freeSel, arcade: !!arcade, odd: oddPublic(), voidAt: G.voidAt || 0, fun: funPublic(),
+    maxPlayers: MAX_PLAYERS, opts, mode: G.mode, watching: watchers.size, freeSel: G.freeSel, arcade: !!arcade, odd: oddPublic(), voidAt: G.voidAt || 0, fun: funPublic(),
   };
 }
 
@@ -400,6 +409,10 @@ export function boot(hooks) {
   // The TV uses this to decide whether to play the opening: a refreshed tab goes straight back to the room.
   return { from, age, people: G.players.filter((p) => !p.bot).length };
 }
+// The live picture for a screen that only watches. room.call needs the direct route (net.js).
+export function watchCall(peerId, stream) { return room && room.call ? room.call(peerId, stream) : null; }
+// The TV tells the host when its main menu is up, so the VIP's phone can pick a place on it too (playtest 3).
+export function setFront(on) { on = !!on; if (on === !!G.front) return; G.front = on; refreshLobbyViews(); }
 // The main menu picked what the room is for. The room itself (code, phones, seats) stays the same.
 export function setMode(mode) {
   if (arcade || !lobbyish()) return;
@@ -467,6 +480,9 @@ function onConn(conn) {
     }
     if (role === 'admin' && !admins.has(conn)) role = null; // shut out when the VIP changed
     if (role === 'admin') { if (m.type === 'admin') { try { adminCmd(m); } catch (e) { console.error('admin command failed', e); } touch(); } return; }
+    // A screen that only watches: it gets a live picture of the TV and nothing else. It never takes a seat.
+    if (m.type === 'hello' && m.role === 'watch') { role = 'watch'; watchers.add(conn); conn.send({ type: 'watching', code: G.code }); touch(); }
+    if (role === 'watch') { if (m.peer && (m.type === 'hello' || m.type === 'peer')) H.onEvent({ kind: 'watch', peer: String(m.peer).slice(0, 80), conn }); return; }
     if (m.type === 'hello' && m.role === 'phone') {
       role = 'phone';
       const p = m.pid && byId(m.pid);
@@ -495,7 +511,7 @@ function onConn(conn) {
     if (conn.player) handlePhone(conn.player, m);
   };
   conn.onclose = () => {
-    admins.delete(conn);
+    admins.delete(conn); if (watchers.delete(conn)) touch();
     const p = conn.player;
     if (p && p.conn === conn) {
       p.conn = null; p.connected = false; p.dcAt = Date.now(); touch();
@@ -517,12 +533,19 @@ function handlePhone(p, m) {
     return;
   }
   if (m.type === 'pause') { if (isVip(p) && !lobbyish() && G.phase !== 'resume') setPaused(!G.paused); return; } // the VIP can stop the show from their phone
+  // The VIP's menu (playtest 3). These work while paused too: the pause screen is where the VIP finds them.
+  if (m.type === 'givevip') { if (isVip(p)) passVip(m.to); return; }
+  if (m.type === 'vol') { if (isVip(p) && ['all', 'music', 'fx', 'voice'].includes(m.k)) setOpt('vol', { [m.k]: Number(m.v) }); return; }
+  if (m.type === 'quitmg') { if (isVip(p) && arcade && arcade.from === 'lobby') { if (G.paused) setPaused(false); stopArcade(); say('Stopped. Pick another one.'); sfx('back'); } return; }
+  if (m.type === 'endshow') { if (isVip(p) && inGame() && !arcade) { if (G.paused) setPaused(false); if (m.how === 'lobby') backToLobby(); else if (G.step.kind !== 'end' && G.step.kind !== 'awards' && G.step.kind !== 'silly') { interrupt(); say('The VIP calls it. Straight to the results!'); G.step = { kind: 'awards' }; runLoop(); } } return; }
+  if (m.type === 'menu') { if (isVip(p) && lobbyish() && !arcade) { if (G.phase === 'free') { G.phase = 'lobby'; refreshLobbyViews(); } H.onEvent({ kind: 'menu' }); } return; }
+  if (m.type === 'place') { if (isVip(p) && G.front && (m.mode === 'show' || m.mode === 'free')) H.onEvent({ kind: 'place', mode: m.mode }); return; }
   if (G.paused) return;
   if (m.type === 'ready') { if (warmReady) warmReady(p); return; }
   if (m.type === 'sync') { if (G.show && G.show.pid === p.id && G.show.stop == null && G.show.val == null) { G.show.t0 = gnow(); touch(); } return; } // the phone's needle just started: the TV's starts with it
   if (m.type === 'deal') { try { handleDeal(p, m); } catch (e) { console.error('deal failed', e); } return; }
   if (m.type === 'input') { if (p.pending && m.token === p.pending.token) p.pending.fin(m.value); return; }
-  if (m.type === 'tap' || m.type === 'score' || m.type === 'stick' || m.type === 'pad' || m.type === 'ops' || m.type === 'joy') { if (G.mgInput) G.mgInput(p, m); return; }
+  if (m.type === 'tap' || m.type === 'score' || m.type === 'stick' || m.type === 'pad' || m.type === 'ops' || m.type === 'joy' || m.type === 'kart') { if (G.mgInput) G.mgInput(p, m); return; }
   if (m.type === 'award') { if (G.phase !== 'end' && G.phase !== 'silly') { p.award = safeText(clean(m.text, 24).toUpperCase(), ''); sendView(p); toast(p, p.award ? `Award saved: ${p.award}` : 'Award cleared.', true); } return; }
   if (m.type === 'vote') { if (G.vote && G.vote.open && G.vote.opts.includes(m.pid) && m.pid !== p.id && !G.vote.votes[p.id]) { G.vote.votes[p.id] = m.pid; sfx('pick'); setView(p, waitView('Vote in. Look at the TV.')); touch(); } return; }
   if (m.type === 'skip' && isVip(p)) { if (G.mg && G.mg.replay) G.mg.replay.skip = true; if (G.ad) G.ad.skip = true; return; }
@@ -547,7 +570,7 @@ function handlePhone(p, m) {
       if (m.type === 'start') startGame(m.turns);
       if (m.type === 'freeplay') enterFree();
       if (m.type === 'addbot') addBot();
-      if (m.type === 'rmbot') removeBot();
+      if (m.type === 'rmbot') removeBot(m.pid);
     }
   }
   if (G.phase === 'end' && m.type === 'again' && isVip(p)) backToLobby();
@@ -562,7 +585,7 @@ function refreshLobbyViews() {
     if (!p.char) p.view = { screen: 'pickchar', chars: C.CHARACTERS.map((c) => ({ id: c.id, name: c.name, color: c.color, taken: G.players.some((q) => q !== p && q.char === c.id) })) };
     else if (!p.hat) p.view = { screen: 'outfit', char: p.char, hats: p.fun && p.fun.hat ? [p.fun.hat, ...C.HATS] : C.HATS, rare: (p.fun && p.fun.hat) || null, own: (charOf(p) || {}).hat || 'none' };
     else if (G.phase === 'free') p.view = isVip(p) ? freeRemote() : { ...waitView('The VIP is picking a minigame.'), canRepick: true };
-    else if (isVip(p)) p.view = { screen: 'vip', mode: G.mode, count: G.players.length, bots: G.players.filter((q) => q.bot).length, allPicked, picking: slow, max: MAX_PLAYERS, calm: opts.calm, slow: opts.slow };
+    else if (isVip(p)) p.view = { screen: 'vip', mode: G.mode, menu: !!G.front, count: G.players.length, bots: G.players.filter((q) => q.bot).length, botList: botList(), allPicked, picking: slow, max: MAX_PLAYERS, calm: opts.calm, slow: opts.slow };
     else p.view = { ...waitView(G.mode === 'free' ? 'You are in! The VIP picks the minigames.' : 'You are in! The VIP starts the game when everyone is here.'), canRepick: true };
     sendView(p);
   }
@@ -579,10 +602,12 @@ function addBot() {
   touch();
   return p;
 }
-function removeBot() {
-  const i = G.players.map((p) => p.bot).lastIndexOf(true);
-  if (i >= 0) { G.players.splice(i, 1); refreshLobbyViews(); }
+// Takes out the bot named, or the last one in. Only bots: a person who left keeps their seat for a moment.
+function removeBot(pid) {
+  const i = pid ? G.players.findIndex((p) => p.id === pid && p.bot) : G.players.map((p) => p.bot).lastIndexOf(true);
+  if (i >= 0) { G.players.splice(i, 1); sfx('back'); refreshLobbyViews(); }
 }
+const botList = () => G.players.filter((q) => q.bot).map((q) => ({ id: q.id, name: q.name, char: q.char }));
 
 // Keyboard shortcuts on the TV.
 export function key(k) {
@@ -1869,7 +1894,9 @@ export function freeList() {
 }
 function freeRemote() {
   const list = freeList(), m = list[Math.min(G.freeSel, list.length - 1)];
-  return { screen: 'remote', name: m ? m.name : '', color: m ? m.color : '#8a5bd1', at: G.freeSel + 1, of: list.length, count: G.players.length, bots: G.players.filter((q) => q.bot).length, max: MAX_PLAYERS };
+  // the whole list goes to the phone too, so the VIP can search it and tap a game (playtest 3)
+  return { screen: 'remote', name: m ? m.name : '', color: m ? m.color : '#8a5bd1', at: G.freeSel + 1, of: list.length, count: G.players.length, bots: G.players.filter((q) => q.bot).length, botList: botList(), max: MAX_PLAYERS,
+    list: list.map((g) => [g.name || '...', g.color, sizeOf(g) === 'big' ? 1 : 0]), canRepick: true };
 }
 function enterFree() {
   if (G.phase === 'lobby' && G.mode === 'free' && G.players.length) pickForSlow();

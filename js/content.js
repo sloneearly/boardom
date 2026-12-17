@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12161704';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171110';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -16,6 +16,14 @@ export const CHARACTERS = [
   { id: 'wobbles', name: 'Sir Wobbles', color: '#8a5bd1', shape: 'pear',   eyes: 2, hat: 'crown',     eye: 'uneven', mouth: 'wavy' },
   { id: 'grub',    name: 'Grub',        color: '#c9b13a', shape: 'wide',   eyes: 2, hat: 'none',      eye: 'wide',   mouth: 'fang' },
   { id: 'blortjr', name: 'Blort Jr.',   color: '#2f4fa8', shape: 'round',  eyes: 1, hat: 'propeller', eye: 'round',  mouth: 'tongue' },
+  // seven more after playtest 3 ("more blobs to choose from")
+  { id: 'mochi',   name: 'Mochi',       color: '#f2c7d9', shape: 'gumdrop', eyes: 2, hat: 'flower',   eye: 'dot',     mouth: 'cat' },
+  { id: 'pip',     name: 'Pip',         color: '#f07a2a', shape: 'drop',    eyes: 1, hat: 'cap',      eye: 'big',     mouth: 'grin' },
+  { id: 'cumulo',  name: 'Cumulo',      color: '#9fd3ee', shape: 'cloud',   eyes: 2, hat: 'halo',     eye: 'sleepy',  mouth: 'o' },
+  { id: 'spud',    name: 'Spud',        color: '#9a6a42', shape: 'potato',  eyes: 2, hat: 'chef',     eye: 'uneven',  mouth: 'flat' },
+  { id: 'zappa',   name: 'Zappa',       color: '#b5dd3f', shape: 'tall',    eyes: 3, hat: 'horns',    eye: 'round',   mouth: 'teeth' },
+  { id: 'nana',    name: 'Nana',        color: '#a7a9b4', shape: 'wide',    eyes: 2, hat: 'beanie',   eye: 'glasses', mouth: 'smirk' },
+  { id: 'trix',    name: 'Trix',        color: '#c23a8a', shape: 'tri',     eyes: 1, hat: 'none',     eye: 'wide',    mouth: 'fang' },
 ];
 
 // Empty seats are filled by the show's crew. Names from slone.js (friends, pets) go first.
@@ -44,18 +52,18 @@ export const HOW = {
   tug: 'MASH TO PULL', copy: 'COPY THE PATTERN', colors: 'TAP THE INK COLOR', stack: 'TAP TO DROP', hotsoup: 'PASS THE POT',
   favorite: 'GIVE THE HOST WHAT HE WANTS', trapdoor: 'PICK A SAFE TILE', rigged: 'BET WHERE FEW BET', landing: 'OPEN YOUR CHUTE LATE', orderup: 'REMEMBER THE ORDER',
   steer: 'GET HOME IN ONE PIECE', ops: 'AIM AND FIRE',
-  bumper: 'SHOVE THEM OFF THE PLATE', paint: 'PAINT THE MOST FLOOR', derby: 'FIVE LAPS', flood: 'CLIMB TO STAY DRY',
+  bumper: 'SHOVE THEM OFF THE PLATE', paint: 'PAINT THE MOST FLOOR', derby: 'FIVE LAPS. YOUR PHONE IS THE WINDSHIELD', flood: 'CLIMB TO STAY DRY',
   ball: 'MEATBALL IN THEIR BOWL', cycles: 'DO NOT TOUCH A CARPET', putt: 'HOLD FOR POWER, LET GO', heist: 'GRAB CHIPS, STAY OUT OF THE LIGHT',
   ghost: 'START THE MACHINES. FLASH THE GHOST',
   charts: 'TAKE THE CROWN, KEEP THE CROWN', cops: 'ROBBERS GRAB CASH, COPS TAG ROBBERS', tanks: 'SHOTS BOUNCE TWICE', extras: 'STAY OUT OF REACH, PICK UP FRIENDS', balloons: 'LAND ON THEIR BALLOONS',
-  ctf: 'CARRY THEIR SOUP HOME', props: 'SHOOT THE PROPS THAT ARE PEOPLE', intern: 'TOUCH THE INTERN', lava: 'KEEP MOVING', pyro: 'BLAST THE CRATES, NOT YOURSELF', standoff: 'HOLD. WAIT FOR DRAW. DRAG UP.',
+  ctf: 'CARRY THEIR SOUP HOME', props: 'SHOOT THE PROPS THAT ARE PEOPLE', intern: 'FOLLOW THE CLUES ON YOUR PHONE', lava: 'KEEP MOVING', pyro: 'BLAST THE CRATES, NOT YOURSELF', standoff: 'HOLD. WAIT FOR DRAW. DRAG UP.',
 };
 // What each control does in the big games, for the warm-up screen. First word is the picture: stick, drag or btn.
 export const CONTROLS = {
   ops: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'FIRE', 'red button'], ['btn2', 'SCOPE', 'blue button']],
   bumper: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'hits hard']],
   paint: [['stick', 'MOVE', 'left thumb'], ['btn', 'SPLAT', 'big circle of paint']],
-  derby: [['stick', 'STEER', 'point where to go'], ['btn', 'BOOST', '3 per race']],
+  derby: [['drag', 'STEER', 'drag left and right'], ['btn', 'BOOST', '3 per race']],
   flood: [['stick', 'LEFT / RIGHT', 'left thumb'], ['btn', 'JUMP', 'right thumb']],
   ball: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'smacks the meatball']],
   cycles: [['stick', 'STEER', 'you never stop'], ['btn', 'HOP', 'jumps one carpet']],
@@ -197,7 +205,7 @@ export const SECURITY_QS = ['Is this your money?', 'Did you bet on yourself?', '
 // What a bribe can say. No typing, so nothing rude reaches another phone.
 export const BRIBE_NOTES = ['No reason.', 'Leave me alone.', 'You know what to do.', 'Go duel someone else.', 'Bet on me.', 'We are even.'];
 // Every accessory a blob can wear. Picked in the lobby.
-export const HATS = ['none', 'top', 'bow', 'cone', 'leaf', 'antenna', 'crown', 'propeller'];
+export const HATS = ['none', 'top', 'bow', 'cone', 'leaf', 'antenna', 'crown', 'propeller', 'flower', 'cap', 'halo', 'chef', 'horns', 'beanie'];
 
 // Catering Carl runs the shop. He calls everybody hon and has no patience.
 export const CARL = {

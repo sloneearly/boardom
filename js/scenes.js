@@ -2,10 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12161704';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12161704';
-import { play, crowd } from './audio.js?v=12161704';
-import { drawIntern } from './fun_draw.js?v=12161704';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12171110';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12171110';
+import { play, crowd } from './audio.js?v=12171110';
+import { drawIntern } from './fun_draw.js?v=12171110';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -18,7 +18,7 @@ export const META = {
   colors: { set: 'class', ctl: 'pick', tune: 'show' }, stack: { set: 'site', ctl: 'tap', tune: 'show' }, hotsoup: { set: 'kitchen', ctl: 'pick', tune: 'show' },
   favorite: { set: 'throne', ctl: 'pick', tune: 'sly' }, trapdoor: { set: 'dungeon', ctl: 'pick', tune: 'spooky' }, rigged: { set: 'vault', ctl: 'pick', tune: 'sly' },
   landing: { set: 'sky', ctl: 'tap', tune: 'show' }, orderup: { set: 'kitchen', ctl: 'pick', tune: 'show' }, steer: { set: 'road', ctl: 'steer', tune: 'drive' }, ops: { set: 'arena', ctl: 'twin', tune: 'action' },
-  bumper: { set: 'kitchen', ctl: 'twin', tune: 'action' }, paint: { set: 'club', ctl: 'twin', tune: 'action' }, derby: { set: 'road', ctl: 'twin', tune: 'drive' }, ball: { set: 'kitchen', ctl: 'twin', tune: 'action' }, cycles: { set: 'club', ctl: 'twin', tune: 'action' }, putt: { set: 'yard', ctl: 'twin', tune: 'show' }, heist: { set: 'vault', ctl: 'twin', tune: 'sly' },
+  bumper: { set: 'kitchen', ctl: 'twin', tune: 'action' }, paint: { set: 'club', ctl: 'twin', tune: 'action' }, derby: { set: 'road', ctl: 'steer', tune: 'drive' }, ball: { set: 'kitchen', ctl: 'twin', tune: 'action' }, cycles: { set: 'club', ctl: 'twin', tune: 'action' }, putt: { set: 'yard', ctl: 'twin', tune: 'show' }, heist: { set: 'vault', ctl: 'twin', tune: 'sly' },
   flood: { set: 'kitchen', ctl: 'twin', tune: 'action' },
   ctf: { set: 'arena', ctl: 'twin', tune: 'action' }, props: { set: 'arena', ctl: 'twin', tune: 'sly' }, intern: { set: 'yard', ctl: 'twin', tune: 'sly' },
   ghost: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, charts: { set: 'club', ctl: 'twin', tune: 'action' }, cops: { set: 'vault', ctl: 'twin', tune: 'sly' }, tanks: { set: 'site', ctl: 'twin', tune: 'action' }, extras: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, balloons: { set: 'sky', ctl: 'twin', tune: 'action' },

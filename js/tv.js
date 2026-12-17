@@ -3,22 +3,24 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12161704';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12161704';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12161704';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12161704';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12161704';
-import * as A from './audio.js?v=12161704';
-import * as FX from './fx.js?v=12161704';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12161704';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12161704';
-import { SKETCHES } from './slone.js?v=12161704';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12161704';
-import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12161704';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12161704';
-import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12161704';
-import { star } from './fun_draw.js?v=12161704';
+import * as Game from './game.js?v=12171110';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12171110';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12171110';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12171110';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12171110';
+import * as A from './audio.js?v=12171110';
+import * as FX from './fx.js?v=12171110';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12171110';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12171110';
+import { SKETCHES } from './slone.js?v=12171110';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu, chooseMode } from './tv_front.js?v=12171110';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12171110';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12171110';
+import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12171110';
+import { star } from './fun_draw.js?v=12171110';
 
+// /tv/?watch=CODE: this screen only watches another TV. The watch page lives with the phone page (playtest 3).
+{ const w = new URLSearchParams(location.search).get('watch'); if (w) location.replace('../' + location.search); }
 const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 
 let time = 0, last = performance.now(), lastPhase = '';
@@ -107,7 +109,7 @@ addEventListener('keydown', (e) => {
   if (k === 'i') { showCredits = !showCredits; showPin = false; showKeys = false; return; }
   if (k === '?' || k === '/' || k === 'k') { showKeys = !showKeys; showPin = false; showCredits = false; return; }
   if (k === 'escape') { showKeys = showPin = showCredits = false; return; }
-  if (k === 'm') { A.unlock(); note = { text: A.cycleSound(), until: performance.now() + 1600 }; return; }
+  if (k === 'm') { A.unlock(); const v = A.cycleSound(); Game.setOpt('vol', v); note = { text: v.all ? (v.music ? 'SOUND ON' : 'MUSIC OFF') : 'SOUND OFF', until: performance.now() + 1600 }; return; }
   if (k === 'h') { Game.setOpt('hide', !Game.opts.hide); note = { text: Game.opts.hide ? 'ROOM CODE HIDDEN' : 'ROOM CODE SHOWN', until: performance.now() + 1600 }; return; }
   if (k === 'v') { const n = Game.passVip(); if (n) note = { text: 'VIP: ' + n, until: performance.now() + 1800 }; return; }
   if (k === 'c') { Game.setOpt('calm', !Game.opts.calm); note = { text: Game.opts.calm ? 'CALM MODE: NO SHAKE, NO FLASHES' : 'CALM MODE OFF', until: performance.now() + 1800 }; return; }
@@ -136,6 +138,7 @@ const JUICE = {
   frenzy: () => { FX.flash('#d9463b', 0.35, 0.5); FX.shake(0.3); },
   draw: () => { FX.flash('#fff', 0.5, 0.15); FX.shake(0.3); },
   event: () => A.crowd('gasp'),
+  scream: () => { A.scream(); FX.shake(0.9); FX.flash('#d9463b', 0.5, 0.35); }, // the ghost got someone
 };
 const FXH = {
   banner: (m) => FX.banner(m.text, { ...m, full: m.full || isFull() }),
@@ -170,6 +173,9 @@ const FXH = {
 };
 function onEvent(m) {
   if (window.__benchEvent) window.__benchEvent(m); // AI playtest bench: hears what the TV hears
+  if (m.kind === 'menu') { toMenu(S.mode); return; } // the VIP's phone: back to the main menu
+  if (m.kind === 'watch') { sendPicture(m.peer, m.conn); return; } // a screen that only watches
+  if (m.kind === 'place') { chooseMode(m.mode); return; } // the VIP's phone picked a place on the main menu
   if (m.kind === 'sfx') { A.play(m.name); if (JUICE[m.name]) JUICE[m.name](); if (['soup', 'bad', 'sad', 'event', 'win', 'sting', 'coin'].includes(m.name)) audienceReact(); }
   if (m.kind === 'fx' && FXH[m.name]) FXH[m.name](m);
   if (m.kind === 'pop') {
@@ -186,6 +192,18 @@ function onEvent(m) {
     for (let i = heckles.length - 1; i >= 0; i--) if (heckles[i].pid === m.pid) heckles.splice(i, 1);
     heckles.push({ pid: m.pid, text: m.text, age: 0 }); if (m.special) A.toy(m.text); else { A.play('pop'); speak(m.pid, m.text); } hopToken(m.pid); FX.bump('row' + m.pid);
   }
+}
+// ---------------------------------------------------------------- screens that only watch (playtest 3)
+// One live stream of this canvas and the TV's sound, shared by every watcher. The sound joins once it is on.
+let liveStream = null;
+function sendPicture(peerId, conn) {
+  try {
+    if (!liveStream) liveStream = cv.captureStream(30);
+    const au = A.streamAudio();
+    if (au && !liveStream.getAudioTracks().length) for (const tr of au.getAudioTracks()) liveStream.addTrack(tr);
+    const call = Game.watchCall(peerId, liveStream);
+    if (!call && conn) conn.send({ type: 'nopic' });
+  } catch (e) { console.warn('BOARDOM: no live picture', e); if (conn) conn.send({ type: 'nopic' }); }
 }
 // The right tune for what is on screen.
 function pickMusic() {
@@ -422,6 +440,7 @@ function drawLobby() {
   txtFit(JOIN_URL, 64, 246, 500, 32, '#4a6fd1');
   txt('2. Type in the room code', 64, 288, 20, INK);
   if (S.net !== 'open') txt('Connecting to the internet...', 64, 322, 15, '#d9463b');
+  else txt(S.watching ? `JUST WATCH on the join page for a live picture. ${S.watching} watching` : 'JUST WATCH on the join page: a live picture of this TV', 64, 322, 14, '#8e4a24');
   wobRect(590, 196, 190, 132, 21, 2); fillStroke('#fff3a8', 4);
   txt('ROOM CODE', 685, 218, 16, '#8e4a24', 'center');
   wobText(codeText(), 685, 276, 66, '#d9463b', 8, 2, 170);
@@ -435,7 +454,8 @@ function drawLobby() {
     if (p) {
       if (p.char) drawBlob(cx, y0 + 80, 50, p.char, { hop: true, alpha: p.connected ? 1 : 0.45 });
       else txt('picking...', cx, y0 + 50, 16, '#8e4a24', 'center');
-      txtFit(p.name + (p.bot ? ' (bot)' : ''), cx, y0 + 97, 164, 16, INK, 'center');
+      txtFit(p.name, cx, y0 + 97, 164, 16, INK, 'center');
+      if (p.bot) { wobRect(x0 + 120, y0 + 8, 52, 24, 70 + i, 1); fillStroke('#6a3fb0', 2); txt('BOT', x0 + 146, y0 + 21, 14, '#fff4d6', 'center'); }
     } else if (S.odd && S.odd.flicker && i === S.players.length && time % 17 < 0.04) { quiet(() => { wobRect(x0, y0, 180, 112, 99, 2); fillStroke('#d8d4d0', 4); drawBlob(cx, y0 + 80, 50, 'nobody', {}); }); } // a frame, every 17 s
     else txt('?', cx, y0 + 56, 40, 'rgba(251,232,200,.5)', 'center');
   }
@@ -444,8 +464,9 @@ function drawLobby() {
   if (vip) txtFit(S.mode === 'free' ? `VIP: ${vip.name} picks the minigames from their phone` : `VIP: ${vip.name} starts the game from their phone`, 420, 640, 760, 20, '#fff4d6', 'center', 4);
   else if (S.players.length && ready) txt(S.mode === 'free' ? 'Press ENTER to pick a minigame' : 'Press ENTER to start', 420, 640, 20, '#fff4d6', 'center', 4);
   else txt('Waiting for players...', 420, 640, 20, '#fff4d6', 'center', 4);
+  if (S.players.some((p) => p.bot)) txt('The VIP phone adds and removes bots. So do B and X.', 420, 612, 14, '#cdb8ee', 'center', 3);
   txtFit(CREDIT_LINE, 420, 672, 780, 15, '#e0d2f7', 'center', 3);
-  txt(A.ready() ? 'I: who made this    K: keys for the host' : 'Click this screen to turn on sound', 420, 698, 15, A.ready() ? '#cdb8ee' : '#ffe08a', 'center', 3);
+  txt(A.ready() ? 'ESC: main menu    I: who made this    K: keys for the host' : 'Click this screen to turn on sound', 420, 698, 15, A.ready() ? '#cdb8ee' : '#ffe08a', 'center', 3);
 
   // right column: Hosto Mosto and what he is saying
   const pr = talk(true), shown = pr ? pr.text : S.say || '';
@@ -523,7 +544,7 @@ function drawKeys() {
   dim(0.8); BOXES.length = 0;
   panel(330, 90, 620, 540, PAPER, 9);
   txt('KEYS FOR THE HOST', W / 2, 130, 28, '#d9463b', 'center');
-  const rows = [['ENTER', 'start the game'], ['ESC', 'back to the main menu'], ['B / X', 'add a bot / remove a bot'], ['V', 'pass VIP to the next phone'], ['P', 'how to open the admin page'], ['H', 'hide or show the room code'], ['C', 'calm mode: no shake, no flashes'], ['M', 'sound: all, no music, off'], ['F', 'fullscreen'], ['SPACE', 'pause (during a game)'], ['I', 'who made this']];
+  const rows = [['ENTER', 'start the game'], ['ESC', 'back to the main menu'], ['B / X', 'add a bot / remove a bot'], ['V', 'pass VIP to the next phone (or any phone, from the VIP menu)'], ['P', 'how to open the admin page'], ['H', 'hide or show the room code'], ['C', 'calm mode: no shake, no flashes'], ['M', 'sound: all, no music, off (volumes: OPTIONS)'], ['F', 'fullscreen'], ['SPACE', 'pause (during a game)'], ['I', 'who made this']];
   rows.forEach(([k, d], i) => { txt(k, 480, 178 + i * 36, 20, '#4a6fd1', 'right'); txt(d, 504, 178 + i * 36, 20, INK); });
   txt('Press K to close', W / 2, 604, 15, '#8e4a24', 'center');
 }
@@ -531,6 +552,8 @@ function drawPaused() {
   dim(0.86); BOXES.length = 0; // dark enough that the scoreboard under it does not fight the word
   wobText('PAUSED', W / 2, 310, 110, '#fff4d6', 14, 0, 860);
   txt('SPACE, the VIP phone or the admin page starts it again', W / 2, 420, 20, '#e9dcff', 'center', 4);
+  const vp = S.players.find((p) => p.vip);
+  if (vp) txtFit(`${vp.name}'s phone can also quit, change the sound or hand over VIP`, W / 2, 456, 1000, 17, '#cdb8ee', 'center', 3);
 
 }
 function drawPin() {
@@ -561,7 +584,7 @@ function frame(now) {
   if (window.__collect) BOXES.length = 0;
   setFrame(time, Game.state());
   FX.opts.calm = !!Game.opts.calm;
-  FX.update(dt); pickMusic(); A.setHush(!!(S.odd && S.odd.last));
+  FX.update(dt); pickMusic(); A.setHush(!!(S.odd && S.odd.last)); A.setVols(Game.opts.vol); Game.setFront(frontOn());
   recordMg();
   if (isFull()) FX.boardGone();
   if (S.phase !== lastPhase) { if (S.phase === 'mg_results') FX.dropBanner(); lastPhase = S.phase; }

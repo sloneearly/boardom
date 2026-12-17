@@ -214,6 +214,9 @@ export function hostRoom(code, cb) {
   if (!LOCAL && !FORCE_RELAY && typeof Peer !== 'undefined') open();
 
   return {
+    // Sends a live picture of the TV to a screen that only watches (playtest 3). Needs the direct route: video
+    // cannot go through the relay. Hands back the call, or null when the TV is not on the signaling server.
+    call(peerId, stream) { if (!peer || peer.destroyed || !peer.open || !peerId) return null; try { return peer.call(String(peerId), stream); } catch (e) { return null; } },
     close() {
       dead = true; clearInterval(sweep); clearInterval(busWatch);
       for (const c of [...conns]) c.close();
@@ -354,4 +357,28 @@ export function joinRoom(code, cb) {
     info: () => routes.map((r) => `${r.kind}: ${r === active ? 'in use' : r.state}`).join('  |  '),
     close() { closed = true; clearInterval(timer); clearTimeout(chooseTimer); document.removeEventListener('visibilitychange', onVis); for (const r of routes) r.destroy(); },
   };
+}
+
+// ------------------------------------------------------------------ a screen that only watches
+// The watcher asks the TV over the normal link (joinRoom) and gives it this peer's id. The TV then calls it with a
+// live stream of its own canvas and sound. cb: { onId(id), onStream(stream), onEnd(), onFail(why) }
+export function watchPeer(cb) {
+  if (LOCAL || typeof Peer === 'undefined') { setTimeout(() => cb.onFail && cb.onFail('local'), 0); return { close() {} }; }
+  let dead = false, peer = null;
+  const start = () => {
+    if (dead) return;
+    peer = new Peer(peerOptions());
+    const mine = peer;
+    peer.on('open', (id) => { if (mine === peer) cb.onId(id); });
+    peer.on('call', (call) => {
+      call.answer(); // nothing to send back: this screen only watches
+      call.on('stream', (st) => cb.onStream(st));
+      call.on('close', () => cb.onEnd && cb.onEnd());
+      call.on('error', () => cb.onEnd && cb.onEnd());
+    });
+    peer.on('disconnected', () => { if (!dead && mine === peer) setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} }, 1500); });
+    peer.on('error', (e) => { if (!dead && mine === peer && peer.destroyed) setTimeout(start, 2500); });
+  };
+  start();
+  return { close() { dead = true; try { peer && peer.destroy(); } catch (e) {} } };
 }

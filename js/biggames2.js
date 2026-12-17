@@ -4,8 +4,8 @@
 //   RED CARPET    every blob unrolls a carpet behind it. Touch a carpet and you are out
 //   PUTT LUCK     everybody plays the same mini golf hole at the same time
 //   VAULT HEIST   grab chips off the vault floor without getting caught in a flashlight
-import { tick, sleep, sfx, onInput } from './game.js?v=12161704';
-import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12161704';
+import { tick, sleep, sfx, onInput } from './game.js?v=12171110';
+import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12171110';
 
 // Every game in this file plays on the same field, in stage coordinates.
 export const FIELD = { X0: 40, Y0: 140, W: 870, H: 440 };
@@ -89,17 +89,20 @@ const brawl = {
 };
 
 // ---------------------------------------------------------------- RED CARPET
-export const CARPET = { CELL: 6, SPEED: 132, TOP: 225 };
+// Playtest 3: the walls now wrap (roll off one side, come back on the other), it turns faster, starts slower and
+// tops out lower, and HOP carries you over a wider carpet.
+export const CARPET = { CELL: 6, SPEED: 116, TOP: 190, AIR: 0.85, TURN: 6.6 };
 const carpet = {
   id: 'cycles', name: 'RED CARPET', tag: 'NERVE', color: '#a8243a', min: 2, duel: true, big: true,
-  desc: ['You never stop rolling, and you unroll a carpet behind you.', 'Touch a carpet or the wall and you are out. HOP jumps one. Three rounds.'],
+  desc: ['You never stop rolling, and you unroll a carpet behind you.', 'Touch a carpet and you are out. Roll off one side and you come back on the other. HOP jumps a carpet.'],
   async run(d, ps, o) {
-    const { CELL, SPEED: V0, TOP } = CARPET, COLS = Math.ceil(W / CELL), ROWS = Math.ceil(H / CELL), rounds = o.lobby || o.practice ? 1 : 3, roundMs = lenOf(o, 40000, 20000);
+    const { CELL, SPEED: V0, TOP, AIR, TURN } = CARPET, COLS = Math.ceil(W / CELL), ROWS = Math.ceil(H / CELL), rounds = o.lobby || o.practice ? 1 : 3, roundMs = lenOf(o, 40000, 20000);
     const I = pads(ps, { title: 'RED CARPET', btn: 'HOP', stick: 'STEER' }, o), P = d.pl = {}, pts = d.pts = zero(ps), life = zero(ps);
     d.rounds = rounds; d.duration = roundMs; d.lobby = !!o.lobby; d.msg = '';
     let grid, stamp, now = 0;
-    const cellAt = (x, y) => Math.floor(y / CELL) * COLS + Math.floor(x / CELL);
-    const taken = (x, y, k) => { if (x < 4 || y < 4 || x > W - 4 || y > H - 4) return true; const c = cellAt(x, y); return grid[c] >= 0 && !(grid[c] === k && now - stamp[c] < 420); };
+    const wx = (x) => ((x % W) + W) % W, wy = (y) => ((y % H) + H) % H; // the field wraps round at every edge
+    const cellAt = (x, y) => Math.min(ROWS - 1, Math.floor(wy(y) / CELL)) * COLS + Math.min(COLS - 1, Math.floor(wx(x) / CELL));
+    const taken = (x, y, k) => { const c = cellAt(x, y); return grid[c] >= 0 && !(grid[c] === k && now - stamp[c] < 420); };
     const spawn = (p, i, n, r) => { const a = (i / n) * Math.PI * 2 + r * 0.9, x = W / 2 + Math.cos(a) * W * 0.34, y = H / 2 + Math.sin(a) * H * 0.32; P[p.id] = { x, y, a: a + Math.PI, out: 0, air: 0, cd: 0, trail: [[x, y]], ai: p.bot ? { t: 0, turn: 0 } : null }; };
     const wipe = (k) => { for (let c = 0; c < grid.length; c++) if (grid[c] === k) grid[c] = -1; };
     for (let r = 0; r < rounds; r++) {
@@ -107,7 +110,7 @@ const carpet = {
       ps.forEach((p, i) => { spawn(p, i, ps.length, r); if (r > 0) I.$show(p); tell(p, { off: 0, msg: r ? 'Round ' + (r + 1) : 'Steer with the stick.' }); });
       if (r > 0) { d.msg = 'ROUND ' + (r + 1); sfx('round'); await sleep(1700, true); d.msg = ''; }
       const step = (dt) => {
-        const v = o.lobby ? V0 : Math.min(TOP, V0 + (now - t0) / 1000 * 2.4);
+        const v = o.lobby ? V0 : Math.min(TOP, V0 + (now - t0) / 1000 * 2);
         ps.forEach((p, k) => {
           const s = P[p.id];
           if (s.out) { s.out += dt; if (o.lobby && s.out > 1.5) { wipe(k); spawn(p, k, ps.length, Math.random() * 7); tell(p, { off: 0, msg: 'Rolling again.' }); } return; }
@@ -117,19 +120,20 @@ const carpet = {
             ai.t -= dt; if (ai.t <= 0) { ai.t = 0.08 + Math.random() * 0.08; const f = Math.min(room(0), room(0.25), room(-0.25)), l = Math.max(room(-0.8), room(-1.4)), rr = Math.max(room(0.8), room(1.4)); ai.turn = f > 120 ? (Math.random() < 0.06 ? (Math.random() - 0.5) * 1.4 : ai.turn * 0.5) : l > rr ? -1 : 1; ai.hop = f < 30 && l < 44 && rr < 44; }
             const a = s.a + ai.turn * 1.3; return [Math.cos(a), Math.sin(a), ai.hop && s.cd <= 0, false];
           });
-          if (Math.hypot(ix, iy) > 0.3) { let da = Math.atan2(iy, ix) - s.a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; s.a += clamp(da, -4.6 * dt, 4.6 * dt); }
+          if (Math.hypot(ix, iy) > 0.3) { let da = Math.atan2(iy, ix) - s.a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; s.a += clamp(da, -TURN * dt, TURN * dt); }
           s.cd -= dt; s.air -= dt;
-          if (press && s.cd <= 0) { s.air = 0.5; s.cd = 3.5; sfx('hop'); tell(p, { cd: 3.5 }); }
+          if (press && s.cd <= 0) { s.air = AIR; s.cd = 3; sfx('hop'); tell(p, { cd: 3 }); }
           s.x += Math.cos(s.a) * v * dt; s.y += Math.sin(s.a) * v * dt;
-          const wall = s.x < 4 || s.y < 4 || s.x > W - 4 || s.y > H - 4;
-          if (wall || (s.air <= 0 && taken(s.x, s.y, k))) {
+          // off one edge, on at the other. The trail gets a break (null) so the TV does not draw a line across the field
+          if (s.x < 0 || s.x >= W || s.y < 0 || s.y >= H) { s.x = wx(s.x); s.y = wy(s.y); s.trail.push(null, [s.x, s.y]); if (!s.ai) sfx('whoosh'); }
+          if (s.air <= 0 && taken(s.x, s.y, k)) {
             s.out = 0.001; sfx('crash'); tell(p, { off: 1, buzz: [80, 40, 120], flash: '#a8243a', msg: o.lobby ? 'Tripped! Back in a second.' : r < rounds - 1 ? 'Tripped! Out until the next round.' : 'Tripped! You are out.' });
             if (!o.lobby) { pts[p.id] += outN++; life[p.id] += now; bench(p, r < rounds - 1 ? 'You tripped. Heckle them until the next round.' : 'You tripped. Heckle them.'); quip(one([`${p.name} trips on the carpet.`, `${p.name} is rolled up.`, `Down goes ${p.name}.`])); }
             return;
           }
           // lay carpet under the blob: a fat dot of cells, plus a point for the TV to draw the line through
-          for (let cy = -1; cy <= 1; cy++) for (let cx = -1; cx <= 1; cx++) { const x = s.x + cx * CELL, y = s.y + cy * CELL; if (x < 0 || y < 0 || x >= W || y >= H) continue; const c = cellAt(x, y); if (grid[c] < 0 || grid[c] === k) { grid[c] = k; stamp[c] = now; } }
-          const last = s.trail[s.trail.length - 1]; if (Math.hypot(s.x - last[0], s.y - last[1]) > 7) s.trail.push([s.x, s.y]);
+          for (let cy = -1; cy <= 1; cy++) for (let cx = -1; cx <= 1; cx++) { const c = cellAt(s.x + cx * CELL, s.y + cy * CELL); if (grid[c] < 0 || grid[c] === k) { grid[c] = k; stamp[c] = now; } }
+          const last = s.trail[s.trail.length - 1]; if (!last || Math.hypot(s.x - last[0], s.y - last[1]) > 7) s.trail.push([s.x, s.y]);
         });
       };
       await tick(roundMs, (dt, el) => { now = t0 + el; d.left = roundMs - el; d.now = now; sliced(dt, step); return o.lobby ? o.done() : ps.filter((p) => !P[p.id].out).length <= 1; }, 16);
@@ -145,18 +149,25 @@ const carpet = {
 };
 
 // ---------------------------------------------------------------- PUTT LUCK
-// Three holes. walls: [x, y, w, h]. bumps: [x, y, r] round rubber posts. mill: a wall that slides up and down.
+// Seven holes, three of them picked at random each time (playtest 3: the same three every time got old).
+// walls: [x, y, w, h]. bumps: [x, y, r] round rubber posts. mill: a wall that slides up and down.
+// way: the stops a bot aims for when a wall is between it and the cup, in order. Keep every cup out of the
+// bottom right corner: the hole's name sits there.
 export const HOLES = [
   { name: 'THE BRICK', tee: [90, 220], cup: [770, 220], walls: [[400, 130, 60, 180]], bumps: [], way: [[430, 70]] },
   { name: 'THE DOGLEG', tee: [90, 350], cup: [770, 90], walls: [[0, 205, 600, 26], [600, 205, 26, 90]], bumps: [[730, 300, 26]], way: [[720, 380], [770, 250]] },
   { name: 'THE WINDMILL', tee: [90, 220], cup: [780, 220], walls: [[250, 0, 26, 150], [250, 290, 26, 150]], bumps: [[620, 120, 28], [620, 320, 28]], mill: { x: 440, w: 26, h: 150 }, way: [] },
+  { name: 'THE ZIGZAG', tee: [90, 120], cup: [780, 330], walls: [[260, 0, 26, 300], [520, 140, 26, 300]], bumps: [], way: [[273, 382], [533, 66]] },
+  { name: 'THE PINBALL', tee: [90, 220], cup: [790, 220], walls: [], bumps: [[300, 118, 26], [300, 322, 26], [455, 220, 32], [610, 112, 26], [610, 328, 26], [700, 220, 18]], way: [] },
+  { name: 'THE ISLAND', tee: [90, 220], cup: [700, 230], walls: [[620, 130, 140, 22], [620, 310, 140, 22], [620, 130, 22, 202]], bumps: [[400, 220, 30]], way: [[700, 70], [840, 70], [840, 230]] },
+  { name: 'THE U-TURN', tee: [90, 110], cup: [170, 345], walls: [[0, 210, 640, 24]], bumps: [], way: [[760, 110], [740, 340]] },
 ];
 export const PUTT = { R: 11, CUP: 17, MAX: 640, CHARGE: 1.1 };
 const putt = {
   id: 'putt', name: 'PUTT LUCK', tag: 'PRECISION', color: '#3fa34d', min: 2, duel: true, big: true,
   desc: ['Mini golf, everybody at once on the same hole. First in scores most.', 'Aim with the stick. Hold the button for power, let go to hit.'],
   async run(d, ps, o) {
-    const { R, CUP, MAX, CHARGE } = PUTT, holeMs = lenOf(o, 20000, 20000), holes = o.lobby || o.practice ? [HOLES[0]] : HOLES;
+    const { R, CUP, MAX, CHARGE } = PUTT, holeMs = lenOf(o, 20000, 20000), holes = o.lobby || o.practice ? [HOLES[0]] : [...HOLES].sort(() => Math.random() - 0.5).slice(0, 3);
     const I = pads(ps, { title: 'PUTT LUCK', btn: 'HIT', stick: 'AIM' }, o), P = d.pl = {}, pts = d.pts = zero(ps), strokes = zero(ps), PAY = [5, 3, 2, 1];
     d.duration = holeMs; d.lobby = !!o.lobby; d.msg = ''; d.holes = holes.length;
     let now = 0, lastClack = -999;

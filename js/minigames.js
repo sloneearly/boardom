@@ -10,15 +10,15 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12161704';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12161704';
-import { BIG } from './biggames.js?v=12161704';
-import { HOUSE_PROMPTS } from './slone.js?v=12161704';
-import { BIG2 } from './biggames2.js?v=12161704';
-import * as OPS from './ops.js?v=12161704';
-import { FPGAMES } from './fpgames.js?v=12161704';
-import { BIG3 } from './biggames3.js?v=12161704';
-import { BIG4 } from './biggames4.js?v=12161704';
+import * as C from './content.js?v=12171110';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12171110';
+import { BIG } from './biggames.js?v=12171110';
+import { HOUSE_PROMPTS } from './slone.js?v=12171110';
+import { BIG2 } from './biggames2.js?v=12171110';
+import * as OPS from './ops.js?v=12171110';
+import { FPGAMES } from './fpgames.js?v=12171110';
+import { BIG3 } from './biggames3.js?v=12171110';
+import { BIG4 } from './biggames4.js?v=12171110';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -159,28 +159,46 @@ export const MINIGAMES = [
   },
   {
     id: 'janken', name: 'JANKEN GAUNTLET', tag: 'LUCK', color: '#d9463b', min: 2, practice: false,
-    desc: ['Rock paper scissors against Hosto Mosto.', 'Lose and you are out. Win or tie and you stay in.'],
+    desc: ['Rock paper scissors against Hosto Mosto. Everyone plays him at once.', 'First you vote: one round, best of 3 or best of 5. Beat him to win your match.'],
     async run(d, ps) {
-      d.alive = ps.map((p) => p.id); d.round = 0; d.throws = {}; d.zthrow = null; d.out = {};
+      // Playtest 3: everyone votes on the length first, like Standoff. Then each player has their own match
+      // against Hosto. He throws one hand for everybody. A tie counts for nobody.
+      Object.assign(d, { state: 'vote', votes: {}, bo: 3, need: 2, round: 0, throws: {}, zthrow: null, out: {}, done: {}, wins: zero(ps), hw: zero(ps) });
+      const vopts = [{ id: '1', label: 'ONE ROUND' }, { id: '3', label: 'BEST OF 3' }, { id: '5', label: 'BEST OF 5' }];
+      say('How long a match? Vote on your phone.');
+      await Promise.all(ps.map((p) => ask(p, { screen: 'choice', prompt: 'How long a match against Hosto?', options: vopts }, 10000, '3', () => ({ delay: 600 + rand(2000), value: pick(['1', '3', '3', '5']) })).then((v) => { d.votes[p.id] = [1, 3, 5].includes(Number(v)) ? Number(v) : 3; sfx('pick'); })));
+      const tally = { 1: 0, 3: 0, 5: 0 }; for (const v of Object.values(d.votes)) tally[v]++;
+      const most = Math.max(tally[1], tally[3], tally[5]), top = [1, 3, 5].filter((k) => tally[k] === most);
+      const bo = top.length === 1 ? top[0] : pick(top);
+      d.bo = bo; d.need = Math.ceil(bo / 2); d.state = 'agreed'; sfx('drum');
+      say(top.length > 1 ? `A tie in the vote. I pick ${bo === 1 ? 'one round' : 'best of ' + bo}.` : bo === 1 ? 'One round. No second chances.' : `Best of ${bo}. First to ${d.need}.`);
+      await sleep(2400);
+      d.state = 'play';
       const opts = [{ id: 'rock', label: 'ROCK' }, { id: 'paper', label: 'PAPER' }, { id: 'scissors', label: 'SCISSORS' }];
       const beats = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
-      const survived = zero(ps);
-      for (let r = 1; r <= 5 && d.alive.length > 1; r++) {
+      const playing = () => ps.filter((p) => d.done[p.id] == null);
+      for (let r = 1; r <= bo * 3 + 3 && playing().length; r++) {
         d.round = r; d.throws = {}; d.zthrow = null;
-        const alive = ps.filter((p) => d.alive.includes(p.id));
-        await Promise.all(alive.map((p) => ask(p, { screen: 'choice', prompt: `Round ${r}: throw!`, options: opts, grid: true }, 12000, () => pick(opts).id).then((v) => {
+        const now = playing();
+        for (const p of ps) if (d.done[p.id] != null) setView(p, waitView(d.done[p.id] > 0 ? 'You beat Hosto. Watch the rest.' : 'Hosto beat you. Heckle the rest.'));
+        await Promise.all(now.map((p) => ask(p, { screen: 'choice', prompt: bo === 1 ? 'Throw!' : `You ${d.wins[p.id]} - ${d.hw[p.id]} Hosto. Throw!`, options: opts, grid: true }, 12000, () => pick(opts).id).then((v) => {
           d.throws[p.id] = beats[v] ? v : 'rock';
         })));
         d.zthrow = pick(Object.keys(beats)); sfx('drum'); await sleep(1500);
-        const losers = alive.filter((p) => beats[d.zthrow] === d.throws[p.id]);
-        if (losers.length === alive.length) say('I beat all of you at once. Everybody stays in.');
-        else { d.alive = d.alive.filter((id) => !losers.some((l) => l.id === id)); for (const l of losers) d.out[l.id] = r; }
-        for (const id of d.alive) survived[id] = r;
-        sfx(losers.length ? 'bad' : 'coin');
-        await sleep(2400);
+        let lost = 0, won = 0;
+        for (const p of now) {
+          const me2 = d.throws[p.id];
+          if (beats[me2] === d.zthrow) { d.wins[p.id]++; won++; } else if (beats[d.zthrow] === me2) { d.hw[p.id]++; lost++; }
+          if (d.wins[p.id] >= d.need) d.done[p.id] = r; else if (d.hw[p.id] >= d.need) { d.done[p.id] = -r; d.out[p.id] = r; }
+        }
+        sfx(won >= lost ? 'coin' : 'bad');
+        if (won && !lost) say('You got me.'); else if (lost && !won) say(lost === now.length ? 'I beat all of you at once.' : 'Read you like a book.');
+        await sleep(2200);
       }
-      for (const id of d.alive) survived[id] += 1;
-      return { scores: survived, labels: labelsOf(ps, (p) => (d.alive.includes(p.id) ? 'SURVIVED' : 'out round ' + d.out[p.id])) };
+      // still level after all that (a run of ties): whoever is ahead takes it
+      for (const p of ps) if (d.done[p.id] == null) d.done[p.id] = d.wins[p.id] > d.hw[p.id] ? 99 : -99;
+      const scores = labelsOf(ps, (p) => (d.done[p.id] > 0 ? 1000 - d.done[p.id] * 10 : 0) + d.wins[p.id] * 3 - d.hw[p.id]);
+      return { scores, labels: labelsOf(ps, (p) => `${d.done[p.id] > 0 ? 'beat Hosto' : 'lost'} ${d.wins[p.id]}-${d.hw[p.id]}`) };
     },
   },
   {
@@ -232,7 +250,7 @@ export const MINIGAMES = [
   // ------------------------------------------------------------ new in milestone 2
   {
     id: 'stools', name: 'MUSICAL STOOLS', tag: 'REFLEX', color: '#e86fa8', min: 3,
-    desc: ['When the music stops, tap SIT. There are never enough stools.', 'Tap while it is still playing and you are out.'],
+    desc: ['When the music stops, tap SIT. There are never enough stools.', 'Sit while it is still playing and you are out. Listen.'],
     async run(d, ps, o) {
       d.alive = ps.map((p) => p.id); d.out = {}; d.round = 0; d.sat = []; d.state = 'music'; d.stools = 0;
       const survived = zero(ps);
@@ -244,11 +262,13 @@ export const MINIGAMES = [
         const early = new Set();
         const tapBy = (p) => {
           if (!d.alive.includes(p.id) || early.has(p.id) || d.sat.includes(p.id)) return;
-          if (d.state === 'music') { early.add(p.id); d.early = [...early]; sfx('bad'); setView(p, waitView('You sat on nothing. Out!')); }
+          if (d.state === 'music') { early.add(p.id); d.early = [...early]; sfx('bad'); setView(p, waitView('Sat too soon. Out!')); if (!o.practice) say(`${p.name} sat down too soon.`); }
           else if (d.state === 'stop') { d.sat.push(p.id); sfx('pick'); setView(p, waitView(d.sat.length <= d.stools ? 'You got a stool!' : 'No stool left...')); }
         };
         onInput((p, m) => { if (m.type === 'tap') tapBy(p); });
-        for (const p of alive) setView(p, { screen: 'tap', label: 'DANCE...', color: '#8a5bd1' });
+        // One SIT button the whole time, the same color before and after the music stops (playtest 3: DANCE...
+        // read as a different button). The phone gives nothing away: listen to the TV.
+        for (const p of alive) setView(p, { screen: 'tap', label: 'SIT', color: '#c8803a', sub: 'Tap when the music stops' });
         const musicMs = 2500 + Math.random() * 4000;
         const botEarly = {}; for (const p of alive) if (p.bot && Math.random() < 0.05) botEarly[p.id] = Math.random() * musicMs;
         let beat = 0;
@@ -257,7 +277,7 @@ export const MINIGAMES = [
           for (const p of alive) if (botEarly[p.id] != null && el >= botEarly[p.id]) { delete botEarly[p.id]; tapBy(p); }
         });
         d.state = 'stop'; sfx('draw');
-        for (const p of alive) if (!early.has(p.id)) setView(p, { screen: 'tap', label: 'SIT!!!', color: '#2faa4a' });
+        // the button stays as it was: no new screen when the music stops
         const bots = alive.filter((p) => p.bot && !early.has(p.id)).map((p) => ({ p, at: 260 + Math.random() * 650 }));
         await tick(3000, (dt, el) => {
           for (const b of bots) if (el >= b.at && !d.sat.includes(b.p.id)) tapBy(b.p);
@@ -350,24 +370,28 @@ export const MINIGAMES = [
   },
   {
     id: 'colors', name: 'COLOR PANIC', tag: 'BRAINS', color: '#f0b429', duel: true,
-    desc: ['A color word appears on the TV.', 'Tap the color the word is PRINTED in. Not what it says. The shapes beside it match the ink.', 'Fastest right answer gets 3. Wrong answers lose a point.'],
+    desc: ['A color word appears on the TV.', 'Tap the color the word is PRINTED in. Sometimes the word is honest.', 'Fastest right answer gets 3. Wrong answers lose a point.'],
     async run(d, ps, o) {
-      // Every ink has its own shape as well as its own color, shown beside the word and on the answer buttons,
-      // so a player who cannot tell red from green can still read the ink.
-      const COLORS = [['RED', '#d9463b', '\u25CF'], ['BLUE', '#4a6fd1', '\u25A0'], ['GREEN', '#2faa4a', '\u25B2'], ['PURPLE', '#8a5bd1', '\u2605'], ['ORANGE', '#e8853a', '\u25C6'], ['PINK', '#e86fa8', '\u271A']];
+      // Playtest 3: the shapes beside the word and on the buttons made it too easy (you matched the shape, not the
+      // ink), so they are gone. And now and then the word is printed in its own color, so nobody can tap the
+      // "other one" on autopilot.
+      const COLORS = [['RED', '#d9463b'], ['BLUE', '#4a6fd1'], ['GREEN', '#2faa4a'], ['PURPLE', '#8a5bd1'], ['ORANGE', '#e8853a'], ['PINK', '#e86fa8']];
       const total = o.practice ? 2 : 6;
+      // one or two honest words in a real game, never the first question, never two in a row
+      const honest = new Set(); if (!o.practice) { const k = 1 + (Math.random() < 0.5 ? 1 : 0); for (const q of shuffle([2, 3, 4, 5, 6]).slice(0, k)) honest.add(q); for (const q of [...honest]) if (honest.has(q + 1)) honest.delete(q + 1); }
       d.points = zero(ps); d.total = total;
       for (let q = 1; q <= total; q++) {
-        const [word, ink] = shuffle(COLORS).slice(0, 2);
-        const others = shuffle(COLORS.filter((c) => c !== word && c !== ink)).slice(0, 2);
-        const opts = shuffle([word, ink, ...others]).map((c) => ({ id: c[0], label: c[2] + ' ' + c[0] }));
-        d.q = q; d.word = word[0]; d.ink = ink[1]; d.shape = COLORS.indexOf(ink); d.answer = null; d.correct = [];
+        const [word, other] = shuffle(COLORS).slice(0, 2), ink = honest.has(q) ? word : other;
+        const opts = shuffle([...new Set([word, ink, ...shuffle(COLORS.filter((c) => c !== word && c !== ink)).slice(0, honest.has(q) ? 3 : 2)])]).map((c) => ({ id: c[0], label: c[0] }));
+        d.q = q; d.word = word[0]; d.ink = ink[1]; d.answer = null; d.correct = []; d.honest = false;
         const order = [];
         await Promise.all(ps.map((p) => ask(p, { screen: 'choice', prompt: 'What COLOR is the word printed in?', options: opts, grid: true }, 6000, null,
-          () => ({ delay: 900 + Math.random() * 2600, value: Math.random() < 0.72 ? ink[0] : word[0] })).then((v) => { if (v !== null) order.push({ id: p.id, ok: v === ink[0] }); })));
+          () => ({ delay: 900 + Math.random() * 2600, value: Math.random() < 0.72 ? ink[0] : pick(opts).id })).then((v) => { if (v !== null) order.push({ id: p.id, ok: v === ink[0] }); })));
         let first = true;
         for (const x of order) { if (x.ok) { d.points[x.id] += first ? 3 : 2; d.correct.push(x.id); first = false; } else d.points[x.id] -= 1; }
-        d.answer = ink[0]; sfx('coin'); await sleep(1500);
+        d.answer = ink[0]; d.honest = ink === word; sfx('coin');
+        if (d.honest) say(`It was just ${ink[0]}. No trick.`);
+        await sleep(1500);
       }
       return { scores: d.points, labels: labelsOf(ps, (p) => d.points[p.id] + ' pts') };
     },
@@ -402,24 +426,33 @@ export const MINIGAMES = [
         const alive = () => ps.filter((p) => d.alive.includes(p.id));
         d.round = r; d.boom = null; d.heat = 0; d.passes = 0;
         let holder = pick(alive()); d.holder = holder.id;
-        const fuse = 4500 + Math.random() * 6500, start = gnow();
-        const elapsed = () => (gnow() - start) / SPEED;
+        const fuse = 4500 + Math.random() * 6500;
         say(r === 1 ? 'The pot is hot. Pass it!' : 'A fresh pot! Even hotter.');
-        while (elapsed() < fuse) {
-          const others = alive().filter((p) => p !== holder);
-          for (const p of others) if (!p.pending) setView(p, waitView('Pray the pot does not come to you.'));
-          const left = fuse - elapsed();
-          d.heat = Math.min(1, elapsed() / 11000);
-          const v = await ask(holder, { screen: 'choice', prompt: 'YOU HAVE THE SOUP! Pass it to:', options: others.map((x) => ({ id: x.id, label: x.name })), grid: others.length > 3, vibrate: true }, left, null,
-            () => ({ delay: 450 + rand(900), value: pick(others).id }));
-          if (v === null) break; // still holding it when it boiled over
-          const next = others.find((x) => x.id === v) || pick(others);
-          holder = next; d.holder = holder.id; d.passes++; sfx('step');
-        }
+        // Everyone still in has the pass buttons the whole time, holding the pot or not (playtest 3), so the moment
+        // it lands on you your thumb is already over a name. A tap only counts while you hold it.
+        const showAll = () => { for (const p of alive()) setView(p, { screen: 'pot', hold: p === holder, names: alive().filter((q) => q !== p).map((q) => ({ id: q.id, label: q.name, char: q.char, hat: q.hat })) }); };
+        showAll();
+        let botAt = gnow() / SPEED + 450 + rand(900), passedAt = -9999;
+        const passTo = (to) => {
+          const next = alive().find((x) => x.id === to && x !== holder); if (!next) return;
+          const was = holder; holder = next; d.holder = holder.id; d.passes++; passedAt = gnow() / SPEED; sfx('step');
+          cast(was, { hold: 0 }); cast(holder, { hold: 1 });
+          if (holder.bot) botAt = gnow() / SPEED + 450 + rand(900);
+        };
+        onInput((p, m) => {
+          if (m.type !== 'pad' || p !== holder || d.boom) return;
+          if (gnow() / SPEED - passedAt < 180) return; // a double tap cannot send it straight back by accident
+          const opts = alive().filter((q) => q !== p), t = opts[Number(m.i)]; if (t) passTo(t.id);
+        });
+        await tick(fuse, (dt, el) => {
+          d.heat = Math.min(1, el / 11000);
+          if (holder.bot && gnow() / SPEED >= botAt) passTo(pick(alive().filter((q) => q !== holder)).id);
+        });
+        onInput(null);
         d.boom = holder.id; d.heat = 1; sfx('bomb');
         d.out[holder.id] = r; d.alive = d.alive.filter((id) => id !== holder.id); survived[holder.id] = r;
         say(`SPLASH! ${holder.name} was holding it${d.passes ? ` after ${d.passes} pass${d.passes === 1 ? '' : 'es'}` : ' the whole time'}.`);
-        for (const p of ps) setView(p, waitView(p === holder ? 'It boiled over on you. Out!' : 'Not you. This time.'));
+        for (const p of ps) setView(p, waitView(p === holder ? 'It boiled over on you. Out!' : d.alive.includes(p.id) ? 'Not you. This time.' : 'Heckle the ones still in.'));
         await sleep(2600);
       }
       return { scores: survived, labels: labelsOf(ps, (p) => (d.out[p.id] ? 'out in round ' + d.out[p.id] : 'DRY')) };
@@ -493,7 +526,7 @@ export const MINIGAMES = [
     id: 'landing', name: 'SAFE LANDING', tag: 'NERVE', color: '#4a6fd1', duel: true,
     desc: ['Everyone is falling. Tap to open your parachute.', 'The lower you open it, the better. Too late and you hit the ground.'],
     async run(d, ps, o) {
-      const drops = o.practice ? 1 : 2;
+      const drops = o.practice ? 1 : 3; // three drops, not two (playtest 3: no best of 2)
       const total = zero(ps);
       d.drops = drops; d.totals = total;
       for (let k = 1; k <= drops; k++) {

@@ -1,7 +1,9 @@
 // BOARDOM big minigames: real-time games that last about a minute.
 // The TV runs the whole game and draws it (tv_big.js). Every phone is a gamepad: one thumb stick and one button.
 // In the ready-up lobby (o.lobby) the game runs with nothing at stake until o.done() says everyone is ready.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12161704';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12171110';
+import { TRACK, trackSpot } from './track.js?v=12171110';
+export { TRACK };
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
@@ -45,7 +47,7 @@ const bumper = {
   id: 'bumper', name: 'BUMPER BLOBS', tag: 'BRAWL', color: '#e8553a', min: 2, duel: true, big: true,
   desc: ['Shove everyone else off the plate. It shrinks.', 'The stick moves you. DASH hits hard. Last blob on it wins the round.'],
   async run(d, ps, o) {
-    const { CX, CY, R0, R1, RAD } = BUMP, rounds = o.lobby || o.practice ? 1 : 2, roundMs = lenOf(o, 32000, 20000);
+    const { CX, CY, R0, R1, RAD } = BUMP, rounds = o.lobby || o.practice ? 1 : 3, roundMs = lenOf(o, 32000, 20000); // three rounds, not two (playtest 3)
     const I = pads(ps, { title: 'BUMPER BLOBS', btn: 'DASH' }, o), P = d.pl = {}, pts = d.pts = zero(ps), life = zero(ps); // life: time on the plate, breaks ties
     d.rounds = rounds; d.duration = roundMs; d.lobby = !!o.lobby;
     let lastHit = -999, now = 0;
@@ -157,69 +159,85 @@ const paint = {
 };
 
 // ---------------------------------------------------------------- BLOB DERBY
-// The track is a loop of points. Cars follow it clockwise on the TV. HW = half the road width.
-export const TRACK = (() => {
-  const N = 140, pts = [], cx = 475, cy = 362, ax = 378, ay = 166, f = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.7);
-  for (let i = 0; i < N; i++) {
-    const a = -Math.PI / 2 + (i / N) * Math.PI * 2, x = cx + ax * f(Math.cos(a));
-    let y = cy + ay * f(Math.sin(a));
-    if (Math.sin(a) > 0) y -= 58 * Math.exp(-Math.pow((x - cx) / 120, 2)); // a kink in the bottom straight
-    pts.push([x, y]);
-  }
-  return { N, pts, HW: 44, LAPS: 5, slicks: [22, 61, 104], pads: [40, 86, 124] };
-})();
+// Playtest 3: first person. Every phone is its own windshield (phone_kart.js) and drives its own car, the way the
+// first-person games move their own bodies, so steering never waits on the network. The TV runs the bots, keeps
+// the lap count from where each car says it is, and shows the race from above with the laps spelled out.
 const derby = {
   id: 'derby', name: 'BLOB DERBY', tag: 'RACE', color: '#f0b429', min: 2, duel: true, big: true,
-  desc: ['Five laps around the lot. First home wins.', 'Point the stick where you want to go. You get three boosts.'],
+  desc: ['Five laps around the lot, from the driver\'s seat. Your phone is the windshield.', 'Drag to steer. You go by yourself. Three boosts a race. A lap counts when you cross the checkered line.'],
   async run(d, ps, o) {
-    const { N, pts, HW, LAPS } = TRACK, dur = lenOf(o, 80000, 24000);
-    const I = pads(ps, { title: 'BLOB DERBY', btn: 'BOOST', stick: 'STEER' }, o), P = d.pl = {};
-    d.duration = dur; d.left = dur; d.laps = LAPS; d.lobby = !!o.lobby; d.order = ps.map((p) => p.id);
-    const at = (i) => pts[((i % N) + N) % N];
+    const { N, pts, LAPS } = TRACK, dur = lenOf(o, 100000, 30000), P = d.pl = {};
+    d.duration = dur; d.left = dur; d.laps = LAPS; d.lobby = !!o.lobby; d.order = ps.map((p) => p.id); d.pops = []; d.msg = '';
+    const at = (i) => pts[((i % N) + N) % N], real = !o.lobby && !o.practice;
     ps.forEach((p, i) => {
       const idx = N - 3 - Math.floor(i / 2) * 3, [x, y] = at(idx), [x2, y2] = at(idx + 1), h = Math.atan2(y2 - y, x2 - x), side = (i % 2 ? 1 : -1) * 17;
-      P[p.id] = { x: x - Math.sin(h) * side, y: y + Math.cos(h) * side, h, v: 0, idx, prog: idx - N, boosts: 3, boost: 0, spin: 0, off: false, fin: 0, ai: p.bot ? { skill: 0.8 + Math.random() * 0.16, lane: (Math.random() - 0.5) * 34, t: 0 } : null };
+      P[p.id] = { x: x - Math.sin(h) * side, y: y + Math.cos(h) * side, h, v: 0, idx, prog: idx - N, lap: 0, boosts: 3, boost: 0, spin: 0, off: false, fin: 0, bumpAt: 0, ai: p.bot ? { skill: 0.8 + Math.random() * 0.16, lane: (Math.random() - 0.5) * 34, t: 0 } : null };
     });
-    let firstFin = 0, now = 0, lastLap = false;
+    let firstFin = 0, now = 0, lastLap = false, lastCast = -999;
+    const lapOf = (s) => Math.floor(s.prog / N) + 1; // lap 1 starts when you first cross the line
+    const finish = (p, s) => { s.fin = now; if (!firstFin) { firstFin = now; quip(`${p.name} takes the flag!`); } sfx(firstFin === now ? 'fanfare' : 'coin'); tell(p, { fin: 1 + d.order.filter((id) => P[id].fin && id !== p.id).length, buzz: [60, 40, 120], flash: '#ffe08a' }); };
+    // a car went over the line: a lap for everyone to see
+    const crossed = (p, s) => {
+      const lap = lapOf(s); if (lap <= s.lap) return; s.lap = lap;
+      if (lap < 1) return;
+      if (!o.lobby && !o.practice && lap > LAPS) return finish(p, s);
+      d.pops.push({ pid: p.id, text: lap === LAPS && real ? 'FINAL LAP' : 'LAP ' + lap, at: now }); if (d.pops.length > 8) d.pops.shift();
+      tell(p, { lap });
+      if (real && lap === LAPS && !lastLap) { lastLap = true; sfx('round'); d.msg = 'FINAL LAP'; setTimeout(() => { if (d.msg === 'FINAL LAP') d.msg = ''; }, 1800); quip(`Final lap. ${p.name} leads.`); } else if (lap > 1) sfx('pick');
+    };
+    // where each phone says its car is
+    onInput((p, m) => {
+      const s = P[p.id]; if (!s || m.type !== 'kart') return;
+      if (m.rdy && o.ready) o.ready(p);
+      if (s.fin || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+      s.x = clamp(m.x, 50, 900); s.y = clamp(m.y, 146, 578); s.h = Number(m.h) || 0; s.v = clamp(Number(m.v) || 0, 0, 400); s.boost = m.b ? 0.3 : 0; s.spin = m.sp ? 0.3 : 0;
+      const sp = trackSpot(s.idx, s.x, s.y); s.prog += sp.moved; s.idx = sp.idx; s.off = sp.off > TRACK.HW + 4;
+      crossed(p, s);
+    });
+    ps.forEach((p, i) => setView(p, { screen: 'kart', me: i, names: ps.map((q) => q.name), chars: ps.map((q) => q.char), hats: ps.map((q) => q.hat || 'none'), spawn: [P[p.id].x, P[p.id].y, P[p.id].h, P[p.id].idx], laps: o.lobby ? 0 : o.practice ? 1 : LAPS, duration: dur * SPEED }));
     const step = (dt) => {
       for (const p of ps) {
-        const s = P[p.id]; let ix = 0, iy = 0, press = false;
-        if (s.ai) {
-          const ai = s.ai, [x, y] = at(s.idx + 7), [x2, y2] = at(s.idx + 8), hh = Math.atan2(y2 - y, x2 - x);
-          const tx = x - Math.sin(hh) * ai.lane - s.x, ty = y + Math.cos(hh) * ai.lane - s.y, l = Math.hypot(tx, ty) || 1;
-          ix = tx / l * ai.skill; iy = ty / l * ai.skill;
-          ai.t -= dt; if (ai.t <= 0) { ai.t = 2 + Math.random() * 5; if (s.boosts > 0 && !s.off) press = true; }
-        } else { const inp = I[p.id]; ix = inp.x; iy = inp.y; press = inp.hit; inp.hit = false; }
+        const s = P[p.id]; if (!s.ai) { s.boost -= dt; s.spin -= dt; continue; } // people drive on their phones
+        const ai = s.ai, [x, y] = at(s.idx + 7), [x2, y2] = at(s.idx + 8), hh = Math.atan2(y2 - y, x2 - x);
+        const tx = x - Math.sin(hh) * ai.lane - s.x, ty = y + Math.cos(hh) * ai.lane - s.y, l = Math.hypot(tx, ty) || 1, ix = tx / l * ai.skill, iy = ty / l * ai.skill;
+        let press = false; ai.t -= dt; if (ai.t <= 0) { ai.t = 2 + Math.random() * 5; if (s.boosts > 0 && !s.off) press = true; }
         const m = Math.min(1, Math.hypot(ix, iy));
         s.boost -= dt;
         if (s.spin > 0) { s.spin -= dt; s.h += 11 * dt; }
         else if (m > 0.2) { let dh = Math.atan2(iy, ix) - s.h; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2; s.h += clamp(dh, -4.4 * dt, 4.4 * dt); }
-        if (press && s.boosts > 0 && s.boost <= 0 && !s.fin) { s.boosts--; s.boost = 1.3; sfx('whoosh'); tell(p, { msg: s.boosts + ' boost' + (s.boosts === 1 ? '' : 's') + ' left', buzz: 30 }); }
+        if (press && s.boosts > 0 && s.boost <= 0 && !s.fin) { s.boosts--; s.boost = 1.3; sfx('whoosh'); }
         const want = (s.fin ? 60 : 218 * (m > 0.2 ? m : 0)) * (s.boost > 0 ? 1.55 : 1) * (s.off ? 0.45 : 1) * (s.spin > 0 ? 0.5 : 1);
         s.v += (want - s.v) * Math.min(1, dt * (want < s.v ? 3.5 : 2.2));
         s.x = clamp(s.x + Math.cos(s.h) * s.v * dt, 50, 900); s.y = clamp(s.y + Math.sin(s.h) * s.v * dt, 146, 578);
-        // where on the track is this car? Look only near where it was, so nobody can cut across the middle.
-        let best = s.idx, bd = 1e9;
-        for (let k = -4; k <= 9; k++) { const [x, y] = at(s.idx + k), dd = Math.hypot(x - s.x, y - s.y); if (dd < bd) { bd = dd; best = s.idx + k; } }
-        s.prog += best - s.idx; s.idx = ((best % N) + N) % N; s.off = bd > HW + 4;
-        if (!s.spin && !s.fin) for (const k of TRACK.slicks) { const [x, y] = at(k); if (Math.hypot(x - s.x, y - s.y) < 20) { s.spin = 0.7; sfx('bad'); tell(p, { msg: 'OIL!', buzz: [40, 40, 40] }); } }
-        if (s.boost <= 0.2 && !s.fin) for (const k of TRACK.pads) { const [x, y] = at(k); if (Math.hypot(x - s.x, y - s.y) < 26) { s.boost = 0.9; sfx('pick'); } }
-        if (!o.lobby && !o.practice && !lastLap && s.prog >= (LAPS - 1) * N) { lastLap = true; sfx('round'); quip(`Last lap. ${p.name} leads.`); }
-        if (!o.lobby && !o.practice && !s.fin && s.prog >= LAPS * N) { s.fin = now; if (!firstFin) { firstFin = now; quip(`${p.name} takes the flag!`); } sfx(firstFin === now ? 'fanfare' : 'coin'); tell(p, { msg: 'FINISHED!', buzz: [60, 40, 120], flash: '#ffe08a' }); }
+        const sp = trackSpot(s.idx, s.x, s.y); s.prog += sp.moved; s.idx = sp.idx; s.off = sp.off > TRACK.HW + 4;
+        if (!s.spin && !s.fin) for (const k of TRACK.slicks) { const [kx, ky] = at(k); if (Math.hypot(kx - s.x, ky - s.y) < 20) { s.spin = 0.7; sfx('bad'); } }
+        if (s.boost <= 0.2 && !s.fin) for (const k of TRACK.pads) { const [kx, ky] = at(k); if (Math.hypot(kx - s.x, ky - s.y) < 26) { s.boost = 0.9; sfx('pick'); } }
+        if (!s.fin) crossed(p, s);
       }
+      // bumps: bots are shoved here. A person's phone is told and shoves its own car
       for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
-        const a = P[ps[i].id], b = P[ps[j].id], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy); if (dd >= 30 || dd < 0.01) continue;
-        const k = (30 - dd) / 2 / dd; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; a.v *= 0.985; b.v *= 0.985;
+        const pa = ps[i], pb = ps[j], a = P[pa.id], b = P[pb.id], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy); if (dd >= 30 || dd < 0.01) continue;
+        const k = (30 - dd) / 2 / dd;
+        for (const [q, s2, sx, sy] of [[pa, a, -dx * k, -dy * k], [pb, b, dx * k, dy * k]]) {
+          if (q.bot) { s2.x += sx; s2.y += sy; s2.v *= 0.985; }
+          else if (now - s2.bumpAt > 160) { s2.bumpAt = now; tell(q, { bx: Math.round(sx * 10) / 10, by: Math.round(sy * 10) / 10 }); }
+        }
       }
       d.order = ps.slice().sort((a, b) => (P[b.id].fin ? 1e9 - P[b.id].fin : P[b.id].prog) - (P[a.id].fin ? 1e9 - P[a.id].fin : P[a.id].prog)).map((p) => p.id);
     };
     await tick(dur, (dt, el) => {
-      now = el; d.left = dur - el; sliced(dt, step);
+      now = el; d.now = el; d.left = dur - el; sliced(dt, step);
+      // every phone gets every car: place, heading, flags, lap. And its own place in the race
+      if (el - lastCast >= 90) {
+        lastCast = el;
+        const rows = ps.map((p) => { const s = P[p.id]; return [Math.round(s.x * 10), Math.round(s.y * 10), Math.round(s.h * 100), (s.boost > 0 ? 1 : 0) | (s.spin > 0 ? 2 : 0) | (s.fin ? 4 : 0), s.lap]; });
+        for (const p of ps) if (!p.bot) cast(p, { c: rows, r: d.order.indexOf(p.id) + 1, l: Math.round((dur - el) * SPEED) });
+      }
       if (o.lobby) return o.done();
-      return ps.every((p) => P[p.id].fin) || (firstFin && el - firstFin > 10000);
+      return ps.every((p) => P[p.id].fin) || (firstFin && el - firstFin > 12000);
     }, 16);
     onInput(null);
-    const lap = (s) => Math.min(LAPS, Math.max(1, Math.floor(s.prog / N) + 1));
+    const lap = (s) => Math.min(LAPS, Math.max(1, lapOf(s)));
     return { scores: Object.fromEntries(ps.map((p) => [p.id, P[p.id].fin ? 1e7 - P[p.id].fin : P[p.id].prog])), labels: labelsOf(ps, (p) => (P[p.id].fin ? (P[p.id].fin / 1000).toFixed(1) + ' s' : 'lap ' + lap(P[p.id]))) };
   },
 };
@@ -231,10 +249,11 @@ const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; 
 export function shelves(r, lobby) {
   if (r <= 0) return r === 0 ? [[0, FLOOD.W]] : [];
   if (lobby && r > FLOOD.TOP) return [];
-  // Even rows have four shelves, one in each quarter. Odd rows have three, shifted half a step,
-  // like bricks. So the next shelf up is always in reach, but rarely straight above you.
-  const odd = r % 2 === 1, n = odd ? 3 : 4, slot = FLOOD.W / 4, out = [];
-  for (let i = 0; i < n; i++) { const w = 108 + rnd(r, 20 + i) * 70, x = (i + (odd ? 0.5 : 0)) * slot + rnd(r, 30 + i) * (slot - w); out.push([x, x + w]); }
+  // Even rows have three shelves, one in each third. Odd rows have two, in the gaps between them, like bricks.
+  // (Playtest 3: four and three made a ladder, so holding JUMP straight up climbed it.) The next shelf up is always
+  // within one jump to the side, but never straight above you: you have to aim.
+  const odd = r % 2 === 1, n = odd ? 2 : 3, out = [];
+  for (let i = 0; i < n; i++) { const w = 104 + rnd(r, 20 + i) * 46, c = FLOOD.W * (odd ? (i + 1) / 3 : (2 * i + 1) / 6) + (rnd(r, 30 + i) - 0.5) * 60; out.push([c - w / 2, c + w / 2]); }
   return out;
 }
 const flood = {
@@ -268,14 +287,15 @@ const flood = {
             if (ai.tx != null) { const dx = ai.tx - s.x; ix = clamp(dx / 30, -1, 1); ai.wait -= dt; if (Math.abs(dx) < 8 && ai.wait <= 0) { press = true; ai.air = ai.goal; ai.tx = null; } }
             else if (still) ix = Math.sin(now / 700 + s.x) * 0.6;
           } else if (ai.air) ix = clamp((clamp(s.x, ai.air[0], ai.air[1]) - s.x) / 20, -1, 1);
-        } else { const inp = I[p.id]; ix = inp.x; press = inp.hit || inp.a; inp.hit = false; } // only JUMP jumps. Stick-up jumping fired on every upward lean (playtest), so the button did nothing
+        } else { const inp = I[p.id]; ix = inp.x; press = inp.hit; inp.hit = false; } // only a fresh press of JUMP jumps. Holding it down bunny-hopped up the shelves (playtest 3)
         if (s.stun > 0) { ix *= 0.3; press = false; }
         if (Math.abs(ix) > 0.15) s.face = ix > 0 ? 1 : -1;
         s.x = clamp(s.x + ix * 245 * dt, 16, W - 16);
-        if (press && s.ground) { s.vh = 640; s.ground = false; sfx('step'); }
+        s.land = Math.max(0, (s.land || 0) - dt);
+        if (press && s.ground && s.land <= 0) { s.vh = 640; s.ground = false; sfx('step'); }
         if (!s.ground || !shelves(Math.round(s.h / ROW), still).some(([a, b]) => s.x >= a - 10 && s.x <= b + 10)) {
           s.ground = false; s.vh -= 1500 * dt; const nh = s.h + s.vh * dt;
-          if (s.vh <= 0) for (let r = Math.floor(s.h / ROW); r >= Math.max(0, Math.ceil(nh / ROW)); r--) { if (shelves(r, still).some(([a, b]) => s.x >= a - 10 && s.x <= b + 10)) { s.h = r * ROW; s.vh = 0; s.ground = true; break; } }
+          if (s.vh <= 0) for (let r = Math.floor(s.h / ROW); r >= Math.max(0, Math.ceil(nh / ROW)); r--) { if (shelves(r, still).some(([a, b]) => s.x >= a - 10 && s.x <= b + 10)) { s.h = r * ROW; s.vh = 0; s.ground = true; s.land = 0.12; break; } } // a short landing: mashing JUMP is not faster than timing it
           if (!s.ground) s.h = nh;
         }
         if (s.h < d.soup - 4) { s.out = now || 1; sfx('gulp'); tell(p, { off: 1, msg: 'SPLASH! You are out.', buzz: [80, 40, 160], flash: '#f0902a' }); if (!still) { bench(p, 'SPLASH! Heckle the dry ones.'); const left = alive.filter((q) => !P[q.id].out).length; quip(left === 2 ? `${p.name} is under. Two blobs left.` : one([`${p.name} went under.`, `${p.name} went for a swim.`, `${p.name} is out. ${left} still dry.`])); } }

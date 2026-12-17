@@ -5,16 +5,16 @@
 //   menu     Hosto's lot at night. Four places, each with its own host, like Mario Party 4's rooms and 8's tents:
 //            the Main Stage (a show), the Rehearsal Hall (free play), the Booth (options), the Back Alley (extras)
 // The room and its code exist the whole time (game.js opens it as the page loads). The menu decides what it is for.
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawSandwich, drawZimblort } from './draw.js?v=12161704';
-import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12161704';
-import * as A from './audio.js?v=12161704';
-import * as Game from './game.js?v=12161704';
-import { hand, livingRoom, couch, lighting, tvSet, staticNoise, bars, news, hostoShow, SEAT_Y, SEATS, TVX, TVY, TVW, TVH } from './room.js?v=12161704';
-import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12161704';
-import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12161704';
-import { drawGhost } from './tv_board.js?v=12161704';
-import { rollAt, markSeen, FUN, wasSeen, seenCount } from './fun.js?v=12161704';
-import { drawIntern, drawPigeon, drawUmbrella, drawZamblort, drawCarl, drawDuck, drawFamous } from './fun_draw.js?v=12161704';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawSandwich, drawZimblort } from './draw.js?v=12171110';
+import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12171110';
+import * as A from './audio.js?v=12171110';
+import * as Game from './game.js?v=12171110';
+import { hand, livingRoom, couch, lighting, tvSet, staticNoise, bars, news, hostoShow, SEAT_Y, SEATS, TVX, TVY, TVW, TVH } from './room.js?v=12171110';
+import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12171110';
+import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12171110';
+import { drawGhost } from './tv_board.js?v=12171110';
+import { rollAt, markSeen, FUN, wasSeen, seenCount } from './fun.js?v=12171110';
+import { drawIntern, drawPigeon, drawUmbrella, drawZamblort, drawCarl, drawDuck, drawFamous } from './fun_draw.js?v=12171110';
 
 const FRONT_KEY = 'boardom_front';
 export const prefs = { opening: true };
@@ -37,6 +37,13 @@ export function toMenu(mode) {
   F.sel = mode === 'free' ? 1 : 0; F.selAt = 0; F.said = 0; // the place you came out of is the one picked
   curtain(true); A.play('back');
   setTimeout(() => { F.kind = 'menu'; F.panel = null; F.menuAge = 0; F.skipped = true; Game.rollMenu(); rollFun(); curtain(false); }, 650);
+}
+// The VIP's phone picked a place on the main menu (playtest 3): the same as walking up to it and pressing ENTER.
+export function chooseMode(mode) {
+  if (F.kind === 'gate' || F.kind === 'opening') skip(); // the VIP's phone skips the opening too
+  if (F.kind !== 'menu' || F.leaving) return;
+  F.panel = null; const i = PLACES.findIndex((p) => p.id === mode); if (i < 0) return;
+  F.sel = i; choose(i);
 }
 export const frontMusic = () => (F.kind === 'tree' || F.kind === 'tape' ? null : F.kind === 'menu' || (F.kind === 'opening' && F.age >= T.tunnel) ? 'title' : null);
 
@@ -570,7 +577,8 @@ const TALK = [['open', 'OPEN'], ['mod', 'FILTERED'], ['strict', 'STRICT'], ['off
 function panelRows() {
   if (F.panel === 'scrap') { const r = [{ label: 'BACK', act: () => { F.panel = 'extras'; F.row = 3; A.play('back'); } }]; r[0].y0 = 640; r[0].y1 = 690; return r; }
   const o = Game.opts, rows = F.panel === 'opts' ? [
-    { label: 'SOUND', value: A.soundLabel(), opts: true, act: (d) => A.setSound(((['ALL ON', 'NO MUSIC', 'OFF'].indexOf(A.soundLabel()) + d) % 3 + 3) % 3) },
+    // four volumes, 0 to 10 (playtest 3). The VIP's phone has the same four
+    ...[['all', 'VOLUME'], ['music', 'MUSIC'], ['fx', 'EFFECTS'], ['voice', 'VOICES']].map(([k, label]) => ({ label, value: volBar(o.vol[k]), opts: true, act: (d) => { A.unlock(); Game.setOpt('vol', { [k]: o.vol[k] + (d < 0 ? -1 : 1) }); } })),
     { label: 'FLASHES AND SHAKE', value: o.calm ? 'OFF' : 'ON', opts: true, act: () => Game.setOpt('calm', !o.calm) },
     { label: 'TIME TO ANSWER', value: o.slow ? 'LONG' : 'NORMAL', opts: true, act: () => Game.setOpt('slow', !o.slow) },
     { label: 'ROOM CODE ON THE TV', value: o.hide ? 'HIDDEN' : 'SHOWN', opts: true, act: () => Game.setOpt('hide', !o.hide) },
@@ -589,6 +597,7 @@ function panelRows() {
   rows.forEach((r, i) => { r.y0 = top + 60 + i * 54; r.y1 = r.y0 + 50; });
   return rows;
 }
+const volBar = (n) => (n <= 0 ? 'OFF' : n >= 10 ? 'MAX' : String(n));
 function close() { if (F.panel === 'scrap') { F.panel = 'extras'; F.row = 3; A.play('back'); return; } F.panel = null; A.play('back'); }
 // Every option on the setting almost nobody picks
 const rarest = () => A.soundLabel() === 'OFF' && Game.opts.calm && Game.opts.slow && Game.opts.hide && Game.opts.talk === 'off' && !prefs.opening;

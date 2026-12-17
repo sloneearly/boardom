@@ -4,9 +4,9 @@
 //   PROPS DEPARTMENT    one seeker, everyone else is a prop
 //   CATCH THE INTERN    one runner who sees the whole maze, hunters who only get a distance meter
 // As in Blob Ops, each phone moves its own body and reports where it is. The TV is the referee and runs the bots.
-import { tick, sfx, say, setView, onInput, cast, SPEED, pick, shuffle } from './game.js?v=12161704';
-import * as OPS from './ops.js?v=12161704';
-import { sliced } from './biggames.js?v=12161704';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED, pick, shuffle } from './game.js?v=12171110';
+import * as OPS from './ops.js?v=12171110';
+import { sliced } from './biggames.js?v=12171110';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -160,18 +160,35 @@ const ctf = {
 const KINDS = [1, 2, 3, 4, 5, 6, 7], KIND_NAME = { 1: 'lamp', 2: 'soup can', 3: 'crate', 4: 'cone', 5: 'plant', 6: 'barrel', 7: 'cardboard host' };
 const props = {
   id: 'props', name: 'PROPS DEPARTMENT', tag: '1 VS ALL', color: '#c9965a', min: 2, format: 'solo', big: true,
-  desc: ['One seeker. Everyone else is a prop in the warehouse.', 'Seeker: shoot the props that are people. A wrong shot jams the blaster and costs time. Props: LOCK to stand still.'],
+  desc: ['One seeker. Everyone else is a prop in the warehouse. Up to three rounds, a new seeker each time.', 'Seeker: shoot the props that are people. A wrong shot jams the blaster and costs time. Props: LOCK to stand still.'],
+  // Playtest 3: more rounds (a new seeker each round, up to three) and more to hide among.
   async run(d, ps, o) {
+    const real = !o.lobby && !o.practice, first = ps.find((p) => p.id === o.solo) || ps[0];
+    const order = [first, ...shuffle(ps.filter((p) => p !== first))].slice(0, real ? Math.min(3, ps.length) : 1);
+    const total = zero(ps), seekLab = {}, hid = zero(ps), caught = zero(ps);
+    d.rounds = order.length;
+    for (let ri = 0; ri < order.length; ri++) {
+      d.round = ri + 1;
+      if (ri > 0) { onInput(null); d.phase = 'swap'; d.msg = 'ROUND ' + (ri + 1); for (const p of ps) if (!p.bot) setView(p, waitView(p === order[ri] ? 'You are the seeker this round.' : 'Round ' + (ri + 1) + '. Get ready to hide.')); say(`Round ${ri + 1}. ${order[ri].name} is the seeker.`); sfx('round'); await sleep(2600, true); d.msg = ''; }
+      const r = await propsRound(d, ps, o, order[ri], order.length > 1);
+      for (const p of ps) { total[p.id] += r.scores[p.id]; if (p === order[ri]) seekLab[p.id] = r.got + ' of ' + r.of; else if (r.found[p.id] == null) hid[p.id]++; else caught[p.id]++; }
+    }
+    return { scores: total, labels: labelsOf(ps, (p) => (order.length === 1 ? (p === order[0] ? `found ${seekLab[p.id]}` : hid[p.id] ? 'never found' : 'found') : `${seekLab[p.id] ? 'found ' + seekLab[p.id] + ', ' : ''}hid ${plural(hid[p.id], 'round')}`)) };
+  },
+};
+// One round of PROPS DEPARTMENT with boss as the seeker.
+async function propsRound(d, ps, o, boss, many) {
+  {
     OPS.useMap('props');
-    const real = !o.lobby && !o.practice, HIDE = o.lobby ? 0 : o.practice ? 4000 : 9000, HUNT = o.lobby ? o.dur : o.practice ? 22000 : 60000;
-    const boss = ps.find((p) => p.id === o.solo) || ps[0], R = d.role = {};
+    const real = !o.lobby && !o.practice, HIDE = o.lobby ? 0 : o.practice ? 5000 : 12000, HUNT = o.lobby ? o.dur : o.practice ? 22000 : many ? 50000 : 60000;
+    const R = d.role = {};
     ps.forEach((p) => { R[p.id] = p === boss ? 'seek' : 'hide'; });
     // junk on the warehouse floor, a different heap every time
-    const things = d.things = shuffle(OPS.openCells.filter(([x, y]) => Math.hypot(x - 8, y - 4) > 1.6)).slice(0, 22).map(([x, y]) => ({ x: x + 0.3 + Math.random() * 0.4, y: y + 0.3 + Math.random() * 0.4, k: pick(KINDS), gone: false }));
+    const things = d.things = shuffle(OPS.openCells.filter(([x, y]) => Math.hypot(x - 8, y - 4) > 1.6)).slice(0, 34).map(([x, y]) => ({ x: x + 0.3 + Math.random() * 0.4, y: y + 0.3 + Math.random() * 0.4, k: pick(KINDS), gone: false }));
     const P = fpPlayers(d, ps, (p) => (p === boss ? OPS.SPAWNS[0] : OPS.SPAWNS[1 + ps.filter((q) => q !== boss).indexOf(p) % 7]));
     for (const p of ps) if (p !== boss) P[p.id].look = pick(KINDS);
     Object.assign(d, { map: 'props', seeker: boss.id, found: {}, finds: zero(ps), phase: HIDE ? 'hide' : 'hunt', duration: HUNT, left: HUNT, lobby: !!o.lobby, feed: [], cut: 0, hideLeft: HIDE, total: ps.length - 1 });
-    let now = 0, lastCast = -999, hEl = 0, nextTaunt = 9000;
+    let now = 0, lastCast = -999, hEl = 0, nextTaunt = 12000;
     const hiders = () => ps.filter((p) => R[p.id] === 'hide'), seekers = () => ps.filter((p) => R[p.id] === 'seek');
     const note = (text) => { d.feed.push({ text, at: now }); if (d.feed.length > 4) d.feed.shift(); };
     const view = (p) => (R[p.id] === 'seek'
@@ -248,35 +265,39 @@ const props = {
     const left = d.left; d.left = 0;
     const got = Object.keys(d.found).length, all = d.total > 0 && got >= d.total, scores = {};
     for (const p of ps) scores[p.id] = p === boss ? (d.total ? Math.round(60 * got / d.total) : 0) + (all ? 30 + Math.round(left / 1000) : 0) : d.found[p.id] == null ? 90 : Math.round(d.found[p.id] / 1000) + d.finds[p.id] * 8;
-    return { scores, labels: labelsOf(ps, (p) => (p === boss ? `found ${got} of ${d.total}` : d.found[p.id] == null ? 'never found' : `hid ${Math.round(d.found[p.id] / 1000)} s` + (d.finds[p.id] ? `, found ${d.finds[p.id]}` : ''))) };
-  },
-};
+    return { scores, got, of: d.total, found: { ...d.found } };
+  }
+}
 
 // ---------------------------------------------------------------- CATCH THE INTERN
+// Playtest 3: everyone just watched the TV, which showed the Intern now and then. Now the TV never shows where the
+// Intern is. The clues are on the hunters' phones: footprints in the grass, cue-card scraps the Intern drops (step
+// on one and your phone points the way for a few seconds), and a ping now and then that points everyone the way.
 const intern = {
   id: 'intern', name: 'CATCH THE INTERN', tag: '1 VS ALL', color: '#5aa84f', min: 2, format: 'solo', big: true,
-  desc: ['The Intern ran into the hedge maze with three cue cards, and can see the whole maze.', 'Everyone else only gets a distance meter. Touch the Intern to take a card.'],
+  desc: ['The Intern ran into the hedge maze with three cue cards, and can see the whole maze. The TV cannot.', 'Hunters: follow the footprints on your phone. Step on a dropped scrap and your phone points the way. Touch the Intern to take a card.'],
   async run(d, ps, o) {
     OPS.useMap('maze');
     const dur = o.lobby ? o.dur : o.practice ? 22000 : 60000, it = ps.find((p) => p.id === o.solo) || ps[0], hunters = ps.filter((p) => p !== it), CARDS = 3;
     const speed = Math.min(1.24, 0.98 + 0.035 * hunters.length); // the more hunters, the faster the Intern
     const P = fpPlayers(d, ps, (p) => (p === it ? OPS.SPAWNS[4] : OPS.SPAWNS[[0, 1, 2, 3, 7, 6, 5][hunters.indexOf(p) % 7]]));
-    Object.assign(d, { map: 'maze', it: it.id, cards: CARDS, tags: zero(ps), reveal: 0, decoys: 2, fake: null, freeze: 2, feed: [], duration: dur, left: dur, lobby: !!o.lobby, nextReveal: 8000 });
+    Object.assign(d, { map: 'maze', it: it.id, cards: CARDS, tags: zero(ps), reveal: 0, decoys: 2, fake: null, freeze: 2, feed: [], duration: dur, left: dur, lobby: !!o.lobby, nextReveal: 9000, prints: [], scraps: [], tagAt: -9999 });
     const I = P[it.id]; I.inv = 2500;
-    let now = 0, lastCast = -999, over = false;
+    let now = 0, lastCast = -999, over = false, lastPrint = { x: I.x, y: I.y, at: 0 }, nextScrap = 7000, scrapId = 0;
+    const point = {}; // hunter id -> until when their phone points at the Intern (after stepping on a scrap)
     const note = (text) => { d.feed.push({ text, at: now }); if (d.feed.length > 4) d.feed.shift(); };
     const decoy = () => { if (d.decoys <= 0 || d.fake) return; const far = OPS.openCells.filter((c) => Math.hypot(c[0] + 0.5 - I.x, c[1] + 0.5 - I.y) > 6); if (!far.length) return; const c = pick(far); d.decoys--; d.fake = { x: c[0] + 0.5, y: c[1] + 0.5, t: 5 }; tell(it, { sn: 'ok' }); };
     const tag = (h) => {
-      d.tags[h.id]++; if (!o.lobby) d.cards--; sfx('frag'); note(`${h.name} took a card`); tell(h, { fl: '#ffe08a', bz: [60, 40, 120] }); tell(it, { fl: '#d9463b', bz: 200 });
+      d.tags[h.id]++; if (!o.lobby) d.cards--; d.tagAt = now; sfx('frag'); note(`${h.name} took a card`); tell(h, { fl: '#ffe08a', bz: [60, 40, 120] }); tell(it, { fl: '#d9463b', bz: 200 });
       if (!o.lobby) quip(d.cards > 0 ? `${h.name} takes a cue card. ${plural(d.cards, 'card')} left.` : `${h.name} takes the last card!`);
       if (!o.lobby && d.cards <= 0) { over = true; return; }
       const c = farCell(hunters.map((q) => P[q.id])); Object.assign(I, { x: c[0] + 0.5, y: c[1] + 0.5, sp: I.sp + 1, inv: 2500 }); if (I.ai) I.ai.goal = null;
-      d.freeze = 1.6; d.fake = null;
+      d.freeze = 1.6; d.fake = null; d.prints = []; d.scraps = []; lastPrint = { x: I.x, y: I.y, at: now };
     };
     fpInput(ps, P, o, (p, m, s) => { if (p === it && m.b2 > (s.b2 || 0)) { s.b2 = m.b2; decoy(); } });
     ps.forEach((p) => setView(p, p === it
       ? { screen: 'fpmap', map: 'maze', me: ps.indexOf(p), names: ps.map((q) => q.name), chars: ps.map((q) => q.char), hats: ps.map((q) => q.hat || 'none'), spawn: [I.x, I.y], sp: I.sp, speed, btn: 'DECOY', uses: d.decoys, score: 'CARDS', k0: CARDS, msg: 'RUN!', duration: dur * SPEED, ready: !!o.lobby }
-      : fpView(ps, p, P, { map: 'maze', mode: 'hunt', score: 'TAGS', k0: 0, duration: dur * SPEED, ready: !!o.lobby })));
+      : fpView(ps, p, P, { map: 'maze', mode: 'hunt', score: 'TAGS', k0: 0, prints: true, duration: dur * SPEED, ready: !!o.lobby })));
     sfx('opsstart');
     await tick(dur, (dt, el) => {
       now = el; d.left = dur - el; d.now = el;
@@ -284,9 +305,14 @@ const intern = {
       if (d.freeze > 0) d.freeze -= dt;
       for (const h of hunters) P[h.id].hold = d.freeze > 0;
       if (d.fake) { d.fake.t -= dt; if (d.fake.t <= 0) d.fake = null; }
-      // now and then the TV shows where the Intern is, more often as time runs down
+      // the Intern leaves footprints, and drops a cue-card scrap now and then
+      if (Math.hypot(I.x - lastPrint.x, I.y - lastPrint.y) > 0.45) { d.prints.push({ x: I.x, y: I.y, a: Math.atan2(I.y - lastPrint.y, I.x - lastPrint.x), at: el }); lastPrint = { x: I.x, y: I.y, at: el }; if (d.prints.length > 60) d.prints.shift(); }
+      while (d.prints.length && el - d.prints[0].at > 9000) d.prints.shift();
+      if (el >= nextScrap && d.scraps.length < 3 && I.inv <= 0) { d.scraps.push({ x: I.x, y: I.y, id: scrapId++ }); nextScrap = el + 8000 + Math.random() * 4000; tell(it, { sn: 'tap' }); }
+      for (const h of hunters) { const s = P[h.id]; const k = d.scraps.findIndex((q) => dist(q, s) < 0.6); if (k >= 0) { d.scraps.splice(k, 1); point[h.id] = el + 4500; sfx('pick'); tell(h, { fl: '#fff4d6', bz: [30, 30, 30], sn: 'ok' }); note(`${h.name} found a scrap`); } }
+      // a ping: every hunter's phone points at the Intern for a moment. More often as time runs down
       if (d.reveal > 0) d.reveal -= dt;
-      if (el >= d.nextReveal) { d.reveal = 2; d.nextReveal = el + (el < dur * 0.4 ? 12000 : el < dur * 0.75 ? 9000 : 6000); sfx('sparkle'); }
+      if (el >= d.nextReveal) { d.reveal = 2.5; d.nextReveal = el + (el < dur * 0.4 ? 13000 : el < dur * 0.75 ? 10000 : 7000); sfx('sparkle'); for (const h of hunters) tell(h, { bz: [40, 30, 40] }); }
       // bots: the Intern runs for whichever nearby spot is farthest from the hunters. Hunters half know where to go
       if (I.ai) {
         const ai = I.ai; ai.t -= dt;
@@ -305,10 +331,13 @@ const intern = {
       if (el - lastCast >= 130) {
         lastCast = el;
         const rows = ps.map((p) => fpRow(P[p.id], now)), f = d.feed.filter((x) => now - x.at < 4000).map((x) => x.text), l = Math.round((dur - el) * SPEED);
+        const scrapRows = d.scraps.map((q) => [Math.round(q.x * 100), Math.round(q.y * 100), 12]);
         for (const p of ps) {
           if (p.bot) continue;
-          if (p === it) cast(p, { p: rows, k: d.cards, l, u: d.decoys, fk: d.fake ? [d.fake.x, d.fake.y] : null, msg: I.inv > 0 ? 'RUN!' : '' });
-          else cast(p, { p: rows, k: d.tags[p.id], l, f, mt: Math.round(dist(P[p.id], lure) * 2), fz: d.freeze > 0 ? 1 : 0, msg: d.freeze > 0 ? 'WAIT...' : '' });
+          if (p === it) { cast(p, { p: rows, k: d.cards, l, u: d.decoys, fk: d.fake ? [d.fake.x, d.fake.y] : null, msg: I.inv > 0 ? 'RUN!' : d.reveal > 0 ? 'PING! THEY KNOW WHERE YOU ARE' : '' }); continue; }
+          const s = P[p.id], pointing = d.reveal > 0 || (point[p.id] || 0) > el;
+          const near = d.prints.filter((q) => dist(q, s) < 9).map((q) => [Math.round(q.x * 100), Math.round(q.y * 100), Math.round(q.a * 100), Math.round((el - q.at) / 100)]);
+          cast(p, { p: rows, k: d.tags[p.id], l, f, mt: Math.round(dist(s, lure) * 2), t: scrapRows, fp: near, cmp: pointing ? [lure.x, lure.y, 'INTERN'] : null, fz: d.freeze > 0 ? 1 : 0, msg: d.freeze > 0 ? 'WAIT...' : d.reveal > 1.5 ? 'PING!' : (point[p.id] || 0) > el && (point[p.id] - el) > 3000 ? 'A SCRAP! FOLLOW THE ARROW' : '' });
         }
       }
       return over || (o.lobby && o.done());
@@ -324,11 +353,13 @@ const intern = {
 // A camera flash does not hurt it. It catches it on film: stunned, and on the TV for everyone to see.
 const ghost = {
   id: 'ghost', name: 'GHOST IN THE MACHINE ROOM', tag: '1 VS ALL', color: '#7a5bd1', min: 2, format: 'solo', big: true,
-  desc: ['The Tax Ghost is invisible and sees the whole room. Everyone else has machines to restart.', 'Stand by a machine to start it. FLASH catches the ghost on film and stuns it. The meter says how close it is.'],
+  desc: ['The Tax Ghost is invisible and sees the whole room. Everyone else has machines to restart, in the dark.', 'Stand by a machine to start it. FLASH catches the ghost on film and stuns it. The meter and your heartbeat say how close it is.'],
   async run(d, ps, o) {
     OPS.useMap('props');
     const dur = o.lobby ? o.dur : o.practice ? 24000 : 75000, it = ps.find((p) => p.id === o.solo) || ps[0], crew = ps.filter((p) => p !== it), real = !o.lobby && !o.practice;
-    const N = crew.length <= 2 ? 3 : crew.length >= 6 ? 5 : 4, WORK = 7 + 3 * crew.length, speed = Math.min(1.3, 1.02 + 0.04 * crew.length);
+    // Playtest 3: one ghost against two was too hard on the two. A small crew gets fewer machines, quicker ones, a
+    // slower ghost, a faster camera, and loses less when taxed. Seven still have a fair fight on their hands.
+    const k = crew.length, small = k <= 2, N = k <= 2 ? 2 : k === 3 ? 3 : k <= 5 ? 4 : 5, WORK = 5 + 2.5 * k, speed = Math.min(1.3, 0.9 + 0.055 * k), FLASH_CD = small ? 3500 : 5000, TAX_LOSS = small ? 0.1 : 0.2;
     const P = fpPlayers(d, ps, (p) => (p === it ? OPS.SPAWNS[4] : OPS.SPAWNS[[0, 1, 2, 3, 7, 6, 5][crew.indexOf(p) % 7]]));
     const G = P[it.id];
     // machines: spread out as far from each other, and from where people start, as the room allows
@@ -340,7 +371,7 @@ const ghost = {
     const note = (text) => { d.feed.push({ text, at: now }); if (d.feed.length > 4) d.feed.shift(); };
     const surge = () => { if (d.surges <= 0 || d.surge > 0 || d.stun > 0) return; d.surges--; d.surge = 3; sfx('zap'); note('The lights are out'); tell(it, { sn: 'ok' }); if (real) quip('The ghost pulls a fuse. Lights out.'); };
     const flash = (h) => { // a hit needs the ghost close, in view, and in front of the camera
-      const s = P[h.id]; if (now - flashAt[h.id] < 5000 || s.hold || d.surge > 0) return;
+      const s = P[h.id]; if (now - flashAt[h.id] < FLASH_CD || s.hold || d.surge > 0) return;
       flashAt[h.id] = now; d.flashes[h.id]++; sfx('draw'); tell(h, { fl: '#ffffff', bz: 30 });
       const dd = dist(s, G), ang = Math.abs(OPS.wrap(Math.atan2(G.y - s.y, G.x - s.x) - s.a));
       if (d.stun > 0 || dd > 3.4 || ang > 0.6 || !OPS.los(s.x, s.y, G.x, G.y)) return;
@@ -349,15 +380,15 @@ const ghost = {
     };
     const tax = (h) => {
       const s = P[h.id], far = OPS.SPAWNS.slice().sort((a, b) => Math.hypot(b[0] - G.x, b[1] - G.y) - Math.hypot(a[0] - G.x, a[1] - G.y)), sp = pick(far.filter((q) => Math.hypot(q[0] - G.x, q[1] - G.y) > 5).slice(0, 4)) || far[0]; // back to a door that is not next to the ghost
-      const near = machines.find((mc) => !mc.on && dist(s, mc) < 1.6); if (near) near.prog = Math.max(0, near.prog - 0.2); // taxed at a machine: it loses some of its charge
+      const near = machines.find((mc) => !mc.on && dist(s, mc) < 1.6); if (near) near.prog = Math.max(0, near.prog - TAX_LOSS); // taxed at a machine: it loses some of its charge
       d.taxes++; d.taxed[h.id]++; d.seen = Math.max(d.seen, 1.2); Object.assign(s, { x: sp[0], y: sp[1], a: sp[2] || 0, sp: s.sp + 1, inv: 2500 }); if (s.ai) s.ai.goal = null;
-      sfx('ghost'); note(`The ghost taxed ${h.name}`); tell(h, { fl: '#b9a7ff', bz: [120, 60, 200] }); tell(it, { bz: 40 });
+      sfx('ghost'); sfx('scream'); d.scareAt = now; d.scareWho = h.id; note(`The ghost got ${h.name}`); tell(h, { scare: 1 }); tell(it, { bz: 40 }); // a scare on their phone, and on the TV
       if (!o.lobby) quip(one3([`The ghost taxes ${h.name}. Back to the door.`, `${h.name} pays up.`, `Audited. ${h.name} starts again.`]));
     };
     fpInput(ps, P, o, (p, m, s) => { if (p === it) { if (m.b2 > (s.b2 || 0)) { s.b2 = m.b2; surge(); } } else if (m.b1) flash(p); });
     ps.forEach((p) => setView(p, p === it
       ? { screen: 'fpmap', map: 'props', me: ps.indexOf(p), names: ps.map((q) => q.name), chars: ps.map((q) => q.char), hats: ps.map((q) => q.hat || 'none'), spawn: [G.x, G.y], sp: G.sp, speed, btn: 'LIGHTS', uses: d.surges, score: 'TAXED', k0: 0, msg: 'TOUCH THEM', msgTop: true, duration: dur * SPEED, ready: !!o.lobby }
-      : fpView(ps, p, P, { map: 'props', mode: 'hunt', btn: 'FLASH', score: 'ON', k0: `0/${N}`, duration: dur * SPEED, ready: !!o.lobby })));
+      : fpView(ps, p, P, { map: 'props', mode: 'hunt', btn: 'FLASH', score: 'ON', k0: `0/${N}`, horror: true, duration: dur * SPEED, ready: !!o.lobby })));
     sfx('opsstart');
     await tick(dur, (dt, el) => {
       now = el; d.left = dur - el; d.now = el;
@@ -379,7 +410,7 @@ const ghost = {
         const s = P[h.id], ai = s.ai; if (!ai) continue;
         const mc = machines.filter((q) => !q.on).sort((a, b) => dist(a, s) - dist(b, s))[0];
         if (mc && dist(s, mc) > 0.8) sliced(dt, (q) => botWalk(s, [mc.x, mc.y], q, 1.05));
-        if (dist(s, G) < 3 && now - flashAt[h.id] >= 5000 && d.stun <= 0 && OPS.los(s.x, s.y, G.x, G.y) && Math.random() < dt * 1.2) { if (Math.random() < 0.3) s.a = Math.atan2(G.y - s.y, G.x - s.x); flash(h); }
+        if (dist(s, G) < 3 && now - flashAt[h.id] >= FLASH_CD && d.stun <= 0 && OPS.los(s.x, s.y, G.x, G.y) && Math.random() < dt * 1.2) { if (Math.random() < 0.3) s.a = Math.atan2(G.y - s.y, G.x - s.x); flash(h); }
       }
       if (G.ai && d.stun <= 0) {
         const ai = G.ai; ai.t -= dt;
@@ -397,7 +428,9 @@ const ghost = {
           if (p.bot) continue;
           if (p === it) { cast(p, { p: rows, k: d.taxes, l, u: d.surges, mk: machines.map((mc) => [Math.round(mc.x * 100), Math.round(mc.y * 100), mc.on ? 1 : 0, Math.round(mc.prog * 100)]), fz: d.stun > 0 ? 1 : 0, msg: d.stun > 0 ? 'CAUGHT ON FILM' : busy ? 'A MACHINE IS STARTING' : '' }); continue; }
           const s = P[p.id], mc = machines.filter((q) => !q.on).sort((a, b) => dist(a, s) - dist(b, s))[0], at = mc && dist(s, mc) <= 1.15;
-          cast(p, { p: hid, k: `${d.on}/${N}`, l, f, t: tm, mt: Math.round(dist(s, G) * 2), cmp: mc && !at ? [mc.x, mc.y, 'MACHINE'] : null, bl: d.surge > 0 ? 1 : 0, msg: d.surge > 0 ? 'LIGHTS OUT' : at ? `STARTING ${Math.round(mc.prog * 100)}%` : now - flashAt[p.id] < 5000 ? '' : 'FLASH READY' });
+          // now and then, close up, the ghost lets you see it for a moment (gl: which body to draw as a pale shape)
+          const gl = d.seen <= 0 && dist(s, G) < 3.2 && Math.random() < 0.14 ? gi : null;
+          cast(p, { p: hid, k: `${d.on}/${N}`, l, f, t: tm, mt: Math.round(dist(s, G) * 2), gl, cmp: mc && !at ? [mc.x, mc.y, 'MACHINE'] : null, bl: d.surge > 0 ? 1 : 0, msg: d.surge > 0 ? 'LIGHTS OUT' : at ? `STARTING ${Math.round(mc.prog * 100)}%` : now - flashAt[p.id] < FLASH_CD ? '' : 'FLASH READY' });
         }
       }
       return over || (o.lobby && o.done());
