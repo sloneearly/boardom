@@ -4,5 +4,7 @@
 import { RALLY_GAMES } from './rally.js?v=12171110';
 //   THE FIX IS IN (fix.js, tv_fix.js)   a horse race with secret orders, on the first-person racer
 import { SWORD_GAMES } from './swords.js?v=12171110';
+//   BLACK MARKET (market.js, tv_market.js, market_art.js)   trade blind for nine of a kind and ring the bell
 import { FIX_GAMES } from './fix.js?v=12171110';
-export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES];
+import { MARKET_GAMES } from './market.js?v=12171110';
+export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES];

@@ -2,4 +2,5 @@
 import { RALLYDRAW } from './tv_rally.js?v=12171110';
 import { SWORDDRAW } from './tv_swords.js?v=12171110';
 import { FIXDRAW } from './tv_fix.js?v=12171110';
-export const BIGDRAW5 = { ...RALLYDRAW, ...SWORDDRAW, ...FIXDRAW };
+import { MARKETDRAW } from './tv_market.js?v=12171110';
+export const BIGDRAW5 = { ...RALLYDRAW, ...SWORDDRAW, ...FIXDRAW, ...MARKETDRAW };

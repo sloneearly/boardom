@@ -4,7 +4,7 @@
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
 import * as Game from './game.js?v=12171110';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12171110';
+import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES } from './content.js?v=12171110';
 import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12171110';
 import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12171110';
 import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12171110';
@@ -350,7 +350,7 @@ function drawCaption() {
 function drawFull(dt) {
   const m = S.mg;
   if (S.phase === 'mg_cut') drawCut((Game.gnow() - m.cutAt) / Game.SPEED / 1000);
-  else if (S.phase === 'mg_intro') { if (m.lobby) drawReadyUp(HOW, CONTROLS); else drawHow(HOW); }
+  else if (S.phase === 'mg_intro') { if (m.lobby) drawReadyUp(HOW, CONTROLS, RULES); else drawHow(HOW); }
   else if (S.phase === 'mg' && m.countdown != null) { drawSet(setOf(m.id)); drawCast(); drawCountdown(); }
   else if (S.phase === 'mg') { drawSet(setOf(m.id), 0.2); ctx.save(); ctx.translate(OX, 0); drawMg(); ctx.restore(); }
   else if (S.phase === 'mg_replay') { if (!drawReplay()) { drawSet(setOf(m.id), 0.2); ctx.save(); ctx.translate(OX, 0); drawMg(); ctx.restore(); } }

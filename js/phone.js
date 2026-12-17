@@ -8,7 +8,7 @@ import { CREDIT_ROWS } from './credits.js?v=12171110';
 import { CHARACTERS } from './content.js?v=12171110';
 import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12171110';
 import { kartScreen } from './phone_kart.js?v=12171110';
-import { padScreen } from './phone_big5.js?v=12171110';
+import { padScreen, marketScreen } from './phone_big5.js?v=12171110';
 import { drawPhoto, drawCow } from './fun_draw.js?v=12171110';
 
 const $ = (id) => document.getElementById(id);
@@ -1214,6 +1214,7 @@ const SCREENS = {
   kart(v) { kartScreen(v, { ...fpEnv(), isHeld: () => document.body.classList.contains('held'), roomH }); },
   fpmap(v) { mapScreen(v, fpEnv()); },
   pad(v) { padScreen(v, { ...fpEnv(), roomH, probe, me: () => me }); },
+  market(v) { marketScreen(v, fpEnv()); },
   standoff(v) { standoffScreen({ ...v, warm: warm > 0 }, fpEnv()); },
   gp(v) {
     // A gamepad for the big games. Thumb stick on the left, one button on the right. The game is on the TV.

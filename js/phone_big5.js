@@ -6,6 +6,7 @@ import { drawBlob, useCtx, setFrame } from './draw.js?v=12171110';
 import { CHARACTERS } from './content.js?v=12171110';
 import { padKeys } from './phone_fp.js?v=12171110';
 import { swordView } from './sword_view.js?v=12171110';
+import { goodIcon, kindName } from './market_art.js?v=12171110';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
@@ -125,4 +126,49 @@ export function padScreen(v, env) {
   cleanups.push(() => cancelAnimationFrame(raf));
   if (v.ready && v.lobbyMs) startTimerBar(v.lobbyMs);
   main.append(cvs);
+}
+
+// ---------------------------------------------------------------- BLACK MARKET: your hand, your offer, and the floor
+// The TV sends { mk: { hand, offer, kinds, vals, others: [[id, name, char, their number]], bell, live, msg } }.
+// This page sends { type: 'g', act: 'offer', kind, k } / 'cancel' / 'take', pid / 'bell'.
+export function marketScreen(v, env) {
+  const { main, el, send, snd, buzz, flash, onMg, unlock } = env;
+  let st = null, sel = null, msg = 'The cards are being dealt.';
+  const wrap = el('div', { class: 'mkt' }); main.append(wrap);
+  const icon = (kind, size = 34) => { const c = el('canvas', { width: size * 2, height: size * 2, style: `width:${size}px;height:${size}px;flex:none` }); goodIcon(c.getContext('2d'), kind, size, size, size * 1.8); return c; };
+  const btn = (label, fn, cls = 'btn small', kids = []) => { const b = el('button', { class: cls, text: label }, kids); b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (b.disabled) return; unlock(); snd('tap'); buzz(8); fn(b); }); return b; };
+  const face = (cid) => { const c = el('canvas', { width: 64, height: 64, style: 'width:30px;height:30px;flex:none' }); if (cid) { const old = useCtx(c.getContext('2d')); try { drawBlob(32, 60, 54, cid, {}); } catch (e) {} useCtx(old); } return c; };
+  setFrame(0, { characters: CHARACTERS, players: [] });
+  const draw = () => {
+    wrap.innerHTML = '';
+    if (!st) { wrap.append(el('h2', { text: 'BLACK MARKET' }), el('p', { class: 'mkmsg', text: msg })); return; }
+    const hand = st.hand || {}, keys = [...st.kinds.filter((k) => hand[k] > 0), ...['Z', 'T'].filter((k) => hand[k] > 0)];
+    wrap.append(el('p', { class: 'mkmsg', text: msg }));
+    // the hand: a tile for every kind held. Tap one to choose what to get rid of
+    const tiles = el('div', { class: 'mktiles' });
+    for (const k of keys) {
+      const bad = k === 'Z' || k === 'T', best = st.best && st.best[0] === k;
+      const b = btn('', () => { sel = sel === k ? null : k; draw(); }, 'mktile' + (sel === k ? ' sel' : '') + (best ? ' best' : '') + (bad ? ' bad' : ''), [icon(k, 30), el('b', { text: 'x' + hand[k] }), el('small', { text: bad ? (k === 'Z' ? 'ZIMBLORT -3' : 'TAX GHOST -4') : `${kindName(k)} ${st.vals[k] || ''}` })]);
+      b.setAttribute('aria-label', `${kindName(k)}, ${hand[k]} cards`); b.disabled = !st.live || !!st.offer; tiles.append(b);
+    }
+    wrap.append(tiles);
+    if (st.bell) wrap.append(btn('RING THE BELL!', () => { send({ type: 'g', act: 'bell' }); snd('ok'); buzz([40, 40, 80]); }, 'btn mkbell'));
+    else if (st.offer) {
+      wrap.append(el('div', { class: 'mkrow' }, [el('span', { class: 'mkoffer', text: `YOUR OFFER: ${st.offer} card${st.offer === 1 ? '' : 's'}` }), btn('TAKE IT BACK', () => send({ type: 'g', act: 'cancel' }))]));
+    } else if (sel != null && hand[sel] > 0) {
+      const row = el('div', { class: 'mkrow' }, [el('span', { class: 'mkoffer', text: 'OFFER HOW MANY?' })]);
+      for (let k = 1; k <= Math.min(4, hand[sel]); k++) row.append(btn(String(k), () => { send({ type: 'g', act: 'offer', kind: sel, k }); sel = null; snd('ok'); }, 'btn small mknum'));
+      wrap.append(row);
+    } else wrap.append(el('p', { class: 'mkhint', text: st.live ? 'Tap a pile you do not want.' : 'Wait for the bell to open the market.' }));
+    // the floor: everyone else, and the number each is offering
+    const floor = el('div', { class: 'mkfloor' });
+    for (const [id, name, cid, k] of st.others || []) {
+      const match = st.offer && k === st.offer;
+      const b = btn('', () => { if (match) { send({ type: 'g', act: 'take', pid: id }); snd('ok'); } else { msg = k ? (st.offer ? `They offer ${k}. You offer ${st.offer}. The numbers must match.` : `Offer ${k} yourself first, then tap them.`) : `${name} is not offering anything yet.`; draw(); } }, 'mkwho' + (match ? ' match' : '') + (k ? '' : ' none'), [face(cid), el('span', { text: name }), el('b', { text: k ? String(k) : '-' }), el('small', { text: match ? 'TAP: SWAP' : '' })]);
+      b.setAttribute('aria-label', `${name} offers ${k || 'nothing'}`); floor.append(b);
+    }
+    wrap.append(floor);
+  };
+  onMg((m) => { if (m.mk) { st = m.mk; if (st.msg) msg = st.msg; else if (st.live && /dealt|Round over|RANG|Wait/.test(msg)) msg = 'Collect 9 of one kind.'; if (sel != null && !(st.hand[sel] > 0)) sel = null; draw(); } if (m.buzz) buzz(m.buzz); if (m.flash) flash(m.flash); });
+  draw();
 }

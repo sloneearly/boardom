@@ -57,7 +57,11 @@ export const HOW = {
   ghost: 'START THE MACHINES. FLASH THE GHOST',
   charts: 'TAKE THE CROWN, KEEP THE CROWN', cops: 'ROBBERS GRAB CASH, COPS TAG ROBBERS', tanks: 'SHOTS BOUNCE TWICE', extras: 'STAY OUT OF REACH, PICK UP FRIENDS', balloons: 'LAND ON THEIR BALLOONS',
   ctf: 'CARRY THEIR SOUP HOME', props: 'SHOOT THE PROPS THAT ARE PEOPLE', intern: 'FOLLOW THE CLUES ON YOUR PHONE', lava: 'KEEP MOVING', pyro: 'BLAST THE CRATES, NOT YOURSELF', standoff: 'HOLD. WAIT FOR DRAW. DRAG UP.',
-  rally: 'RUN TO THE BALL. TAP A SHOT WHEN IT IS CLOSE', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
+  rally: 'RUN TO THE BALL. TAP A SHOT WHEN IT IS CLOSE', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
+};
+// A game whose rules need spelling out: the warm-up screen lists these, numbered, in place of the controls.
+export const RULES = {
+  market: ['Collect 9 cards of ONE kind.', 'Tap a pile you do not want. Offer 1 to 4 cards from it.', 'Everyone sees your NUMBER. Nobody sees the kind.', 'Tap a player offering the SAME number. You swap, blind.', '9 of a kind: RING THE BELL. You win the round.', 'Hold the ZIMBLORT card at the bell: minus 3.'],
 };
 // What each control does in the big games, for the warm-up screen. First word is the picture: stick, drag or btn.
 export const CONTROLS = {

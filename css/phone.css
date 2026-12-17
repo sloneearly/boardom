@@ -226,3 +226,26 @@ body.hot { background-color: #6a1f12; }
 /* a waiting screen during a warm-up has the READY bar above it: a smaller blob and tighter gaps, so it still fits */
 body.warming[data-screen="wait"] #main > .myblob { width: 56px; }
 body.warming[data-screen="wait"] #main { gap: 7px; padding-top: 6px; padding-bottom: 6px; }
+/* BLACK MARKET: the hand, the offer and the floor */
+.mkt { display: flex; flex-direction: column; gap: 10px; }
+.mkmsg { margin: 0; text-align: center; font-size: 16px; color: #ffe08a; text-shadow: 2px 2px 0 #2a160c; min-height: 20px; }
+.mkhint { margin: 0; text-align: center; font-size: 15px; color: #e9dcff; }
+.mktiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mktile, .mkwho { font-family: VCR, monospace; border: 4px solid #2a160c; border-radius: 12px; background: #fff4d6; color: #2a160c; box-shadow: 0 4px 0 #2a160c; padding: 6px 4px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 6px; min-height: 58px; cursor: pointer; }
+.mktile b { font-size: 22px; } .mktile small { flex-basis: 100%; font-size: 11px; line-height: 1; }
+.mktile.sel { background: #ffb09a; transform: translateY(3px); box-shadow: 0 1px 0 #2a160c; }
+.mktile.best { background: #c9f0b0; } .mktile.best.sel { background: #ffb09a; }
+.mktile.bad { background: #d6c9e8; }
+.mktile:disabled { opacity: .6; }
+.mkrow { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.mkoffer { font-size: 17px; color: #fff4d6; text-shadow: 2px 2px 0 #2a160c; }
+.mkrow .mknum { min-width: 52px; font-size: 22px; }
+.mkbell { background: #ffe08a; font-size: 28px; animation: mkbell .5s infinite alternate; }
+@keyframes mkbell { from { transform: scale(1); } to { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .mkbell { animation: none; } }
+.mkfloor { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mkwho { justify-content: flex-start; padding: 6px 8px; min-height: 50px; flex-wrap: nowrap; }
+.mkwho span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; text-align: left; }
+.mkwho b { font-size: 26px; } .mkwho small { font-size: 10px; }
+.mkwho.none { opacity: .6; }
+.mkwho.match { background: #7dff8a; animation: mkbell .4s infinite alternate; }

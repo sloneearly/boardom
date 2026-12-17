@@ -503,7 +503,7 @@ function killCam(d, ps) {
   if (hit) wobText('SPLAT!', x0 + w / 2, y0 + 70, 46, '#ffe08a', 8, 5);
 }
 // The warm-up before a big game: the game running for practice on the left, the controls and who is ready on the right.
-export function drawReadyUp(HOW, CONTROLS) {
+export function drawReadyUp(HOW, CONTROLS, RULES) {
   const m = S.mg, ps = parts(), n = ps.length, fx = 36, fy = 96, fw = 730, k = fw / 950, fh = Math.round(570 * k);
   drawSet(setOf(m.id), 0.55);
   wobText(m.name, fx + fw / 2, 52, 46, m.color, 8, 4, 700);
@@ -522,10 +522,12 @@ export function drawReadyUp(HOW, CONTROLS) {
   const one = m.solo && playerById(m.solo); // one against everyone: say who
   if (m.duel || m.teams || one) { panel(fx + fw - 236, fy + 10, 222, 36, m.duel ? '#d9463b' : m.teams ? '#4a6fd1' : '#8a5bd1', 705); txtFit(m.duel ? `WINNER TAKES ${m.duel.pot}` : m.teams ? 'RED vs BLUE' : one.name + ' vs ALL', fx + fw - 125, fy + 29, 200, 18, '#fff', 'center'); }
   // controls: a row for each stick and button in the big games, a picture of the phone for the rest
-  const rx = 800, rw = 444, rows = CONTROLS[m.id] || [], rh = 54, ch = rows.length ? rows.length * rh + 52 : 222;
+  const rules = (RULES && RULES[m.id]) || null; // rules spelled out, one numbered line each (Black Market)
+  const rx = 800, rw = 444, rows = rules ? [] : CONTROLS[m.id] || [], rh = 54, ch = rules ? rules.length * 50 + 44 : rows.length ? rows.length * rh + 52 : 222;
   panel(rx, 96, rw, ch, PAPER, 703);
-  txt(rows.length ? 'CONTROLS' : 'ON YOUR PHONE', rx + 20, 122, 20, '#8a5bd1');
-  if (!rows.length) {
+  txt(rules ? 'THE RULES' : rows.length ? 'CONTROLS' : 'ON YOUR PHONE', rx + 20, 122, 20, '#8a5bd1');
+  if (rules) rules.forEach((line, i) => { const y = 162 + i * 50; quiet(() => { ctx.beginPath(); ctx.arc(rx + 34, y, 16, 0, 7); fillStroke(i === rules.length - 1 ? '#7dff8a' : '#ffe08a', 3.5); }); txt(String(i + 1), rx + 34, y + 1, 20, INK, 'center'); txtMid(line, rx + 62, y, rw - 78, 18, 2, INK); });
+  else if (!rows.length) {
     quiet(() => phonePic(ctlOf(m.id), rx + 84, 214, 0.62));
     (m.desc || []).slice(0, 2).forEach((line, i) => txtMid(line, rx + 168, 178 + i * 66, rw - 190, 17, 3, i ? '#8e4a24' : INK));
   }
