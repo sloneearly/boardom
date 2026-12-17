@@ -3,21 +3,21 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12171006';
-import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12171006';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12171006';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12171006';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12171006';
-import * as A from './audio.js?v=12171006';
-import * as FX from './fx.js?v=12171006';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12171006';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12171006';
-import { SKETCHES } from './slone.js?v=12171006';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu, chooseMode } from './tv_front.js?v=12171006';
-import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12171006';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12171006';
-import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12171006';
-import { star } from './fun_draw.js?v=12171006';
+import * as Game from './game.js?v=12171110';
+import { HOST_NAME, ITEMS, HOW, CONTROLS } from './content.js?v=12171110';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12171110';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12171110';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12171110';
+import * as A from './audio.js?v=12171110';
+import * as FX from './fx.js?v=12171110';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12171110';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12171110';
+import { SKETCHES } from './slone.js?v=12171110';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu, chooseMode } from './tv_front.js?v=12171110';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12171110';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12171110';
+import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12171110';
+import { star } from './fun_draw.js?v=12171110';
 
 // /tv/?watch=CODE: this screen only watches another TV. The watch page lives with the phone page (playtest 3).
 { const w = new URLSearchParams(location.search).get('watch'); if (w) location.replace('../' + location.search); }
@@ -462,9 +462,9 @@ function drawLobby() {
   const vip = S.players.find((p) => p.vip);
   const ready = S.players.length > 0 && S.players.every((p) => p.char);
   if (vip) txtFit(S.mode === 'free' ? `VIP: ${vip.name} picks the minigames from their phone` : `VIP: ${vip.name} starts the game from their phone`, 420, 640, 760, 20, '#fff4d6', 'center', 4);
-  if (S.players.some((p) => p.bot)) txt('The VIP phone adds and removes bots. So do B and X.', 420, 612, 14, '#cdb8ee', 'center', 3);
   else if (S.players.length && ready) txt(S.mode === 'free' ? 'Press ENTER to pick a minigame' : 'Press ENTER to start', 420, 640, 20, '#fff4d6', 'center', 4);
   else txt('Waiting for players...', 420, 640, 20, '#fff4d6', 'center', 4);
+  if (S.players.some((p) => p.bot)) txt('The VIP phone adds and removes bots. So do B and X.', 420, 612, 14, '#cdb8ee', 'center', 3);
   txtFit(CREDIT_LINE, 420, 672, 780, 15, '#e0d2f7', 'center', 3);
   txt(A.ready() ? 'ESC: main menu    I: who made this    K: keys for the host' : 'Click this screen to turn on sound', 420, 698, 15, A.ready() ? '#cdb8ee' : '#ffe08a', 'center', 3);
 

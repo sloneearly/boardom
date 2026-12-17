@@ -10,15 +10,15 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12171006';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12171006';
-import { BIG } from './biggames.js?v=12171006';
-import { HOUSE_PROMPTS } from './slone.js?v=12171006';
-import { BIG2 } from './biggames2.js?v=12171006';
-import * as OPS from './ops.js?v=12171006';
-import { FPGAMES } from './fpgames.js?v=12171006';
-import { BIG3 } from './biggames3.js?v=12171006';
-import { BIG4 } from './biggames4.js?v=12171006';
+import * as C from './content.js?v=12171110';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12171110';
+import { BIG } from './biggames.js?v=12171110';
+import { HOUSE_PROMPTS } from './slone.js?v=12171110';
+import { BIG2 } from './biggames2.js?v=12171110';
+import * as OPS from './ops.js?v=12171110';
+import { FPGAMES } from './fpgames.js?v=12171110';
+import { BIG3 } from './biggames3.js?v=12171110';
+import { BIG4 } from './biggames4.js?v=12171110';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -262,7 +262,7 @@ export const MINIGAMES = [
         const early = new Set();
         const tapBy = (p) => {
           if (!d.alive.includes(p.id) || early.has(p.id) || d.sat.includes(p.id)) return;
-          if (d.state === 'music') { early.add(p.id); d.early = [...early]; sfx('bad'); setView(p, waitView('The music was still playing. You sat on the floor. Out!')); if (!o.practice) say(`${p.name} sat down too soon.`); }
+          if (d.state === 'music') { early.add(p.id); d.early = [...early]; sfx('bad'); setView(p, waitView('Sat too soon. Out!')); if (!o.practice) say(`${p.name} sat down too soon.`); }
           else if (d.state === 'stop') { d.sat.push(p.id); sfx('pick'); setView(p, waitView(d.sat.length <= d.stools ? 'You got a stool!' : 'No stool left...')); }
         };
         onInput((p, m) => { if (m.type === 'tap') tapBy(p); });

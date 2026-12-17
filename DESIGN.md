@@ -471,7 +471,7 @@ Three people played every minigame in free play, no board. Slone's notes, and wh
 
 Three people is a small table. Some of these numbers are now set by crew size (the ghost game) so that 8 still works.
 
-Tested: `test/playtest3.py` (new), plus the earlier suites. See the PR for the counts.
+Tested: `test/playtest3.py` (new, 29 of 29, with a live picture over WebRTC against a local signaling server), `front.py` 34 of 34, `andrea.py` 8 of 8, `playtest1.py` 17 of 17, `video1.py` 8 of 8, `music.py` 43 of 43, `eggs.py` 39 of 39, `fun.py` 40 of 40, `routes.py` 5 of 5, the layout check across all 42 games at 1280 x 720 (one overlap in the lobby, three in the reworked games, all fixed and rechecked) and the changed games at 1920 x 1080 (no problems), and a bot sweep of every changed game at 1 to 8 players (no crashes). `robust.py` is 18 of 19 and `peer.py` 20 of 24 here, the same as `main` in this sandbox.
 
 ### Rules for minigames, from playtests
 

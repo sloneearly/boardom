@@ -1,14 +1,14 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12171006';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12171006';
-import * as OPS from './ops.js?v=12171006';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12171006';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12171006';
-import { CREDIT_ROWS } from './credits.js?v=12171006';
-import { CHARACTERS } from './content.js?v=12171006';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12171006';
-import { kartScreen } from './phone_kart.js?v=12171006';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12171006';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12171110';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12171110';
+import * as OPS from './ops.js?v=12171110';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12171110';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12171110';
+import { CREDIT_ROWS } from './credits.js?v=12171110';
+import { CHARACTERS } from './content.js?v=12171110';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12171110';
+import { kartScreen } from './phone_kart.js?v=12171110';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12171110';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -277,7 +277,7 @@ const ownReady = () => view && ['gp', 'ops', 'ready', 'fp', 'fpmap'].includes(vi
 const fpEnv = () => ({ main, el, send, snd, synth, isCalm: () => calm, buzz, flash, cleanups, onMg: (fn) => { mgHandler = fn; }, startTimerBar, isPaused: () => $('paused').style.display === 'flex', unlock, myColor: () => (me ? me.color : '#e8553a') });
 function drawWarm() {
   const w = $('warm'), on = warm > 0 && !ownReady();
-  w.style.display = on ? 'flex' : 'none'; if (!on) return;
+  w.style.display = on ? 'flex' : 'none'; document.body.classList.toggle('warming', on); if (!on) return;
   w.className = warm === 2 ? 'set' : '';
   w.innerHTML = '';
   w.append(el('span', { text: warm === 2 ? 'READY! Waiting for the rest.' : 'PRACTICE. Nothing counts yet.' }));

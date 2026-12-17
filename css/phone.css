@@ -223,3 +223,6 @@ body[data-screen="watch"] #main > * { max-width: 1280px; }
 @media (max-height: 620px) { .pickpic { width: 46px; height: 50px; } .char { font-size: 12px; padding: 3px 2px; } .hats .btn { padding: 2px 1px 3px; } }
 body.hot { background-color: #6a1f12; }
 .btn.cold { opacity: .45; }
+/* a waiting screen during a warm-up has the READY bar above it: a smaller blob and tighter gaps, so it still fits */
+body.warming[data-screen="wait"] #main > .myblob { width: 56px; }
+body.warming[data-screen="wait"] #main { gap: 7px; padding-top: 6px; padding-bottom: 6px; }

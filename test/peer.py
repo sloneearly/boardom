@@ -45,6 +45,8 @@ async def main():
         check('wrong code shows a clear error', got); await bad.screenshot(path=f'{OUT}/wrong_code.png'); await c3.close()
         s = await st(); check('TV shows 2 connected players', len(s['players']) == 2 and all(p['connected'] for p in s['players']))
         await tv.keyboard.press('b'); await tv.keyboard.press('b')
+        # the TV is still on its opening, so the VIP phone offers the menu's places first (playtest 3)
+        if await phs[0][1].locator('text=START A SHOW').count(): await phs[0][1].click('text=START A SHOW')
         await phs[0][1].click('button:has-text("QUICK")')
         s = await wait_for(lambda: tv.evaluate("['intro', 'board'].includes(window.__state().phase) && window.__state()"), 40)
         check('game started and reached the board', s)

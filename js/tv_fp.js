@@ -1,9 +1,9 @@
 // How the first-person minigames (fpgames.js) look on the TV: the room from above, and a panel that says who is doing what.
 // The phones have the close-up. The TV is where the whole room sees the story.
-import * as OPS from './ops.js?v=12171006';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12171006';
-import { paintProp, TEAM_COL, drawScary, ghostSheet } from './phone_fp.js?v=12171006';
-import { SOUPMAP } from './fpgames.js?v=12171006';
+import * as OPS from './ops.js?v=12171110';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12171110';
+import { paintProp, TEAM_COL, drawScary, ghostSheet } from './phone_fp.js?v=12171110';
+import { SOUPMAP } from './fpgames.js?v=12171110';
 
 const WALLC = { 1: '#8a5bd1', 2: '#e0b070', 3: '#d9463b', 4: '#3fb0a8', 5: '#ff8f7a', 6: '#7fa2f0', 7: '#5aa84f', 9: '#f0b429' };
 const pics = {}, propPic = (k) => pics[k] || (pics[k] = (() => { const c = document.createElement('canvas'); c.width = 140; c.height = 170; paintProp(c.getContext('2d'), k); return c; })());
@@ -87,8 +87,9 @@ function drawProps(d, ps) {
   const boss = ps.find((p) => p.id === d.seeker), hiding = ps.filter((p) => role[p.id] === 'hide').length, found = ps.filter((p) => p.id !== d.seeker && role[p.id] === 'seek');
   if (d.msg) wobText(d.msg, 361, 360, 54, '#d9463b', 9, 3, 600); // between rounds
   panel(704, 136, 216, 108, PAPER, 5);
-  txt(d.rounds > 1 ? `SEEKER  ROUND ${d.round || 1}/${d.rounds}` : 'SEEKER', 812, 154, 15, '#8e4a24', 'center');
+  txt('SEEKER', 812, 154, 16, '#8e4a24', 'center');
   if (boss) { drawBlob(736, 204, 40, boss.char, {}); txtFit(boss.name, 764, 190, 146, 18, INK); }
+  if (d.rounds > 1) txt(`ROUND ${d.round || 1} OF ${d.rounds}`, 764, 222, 14, '#8e4a24');
   panel(704, 256, 216, 74, PAPER, 6);
   txt(d.lobby ? 'WARM UP' : 'STILL HIDING', 812, 276, 16, '#8e4a24', 'center');
   txt(d.lobby ? '' : `${hiding} of ${d.total || 0}`, 812, 306, 28, hiding ? '#2faa4a' : '#d9463b', 'center');
@@ -170,7 +171,8 @@ function drawGhost(d, ps) {
   panel(704, 298, 216, crew.length * step + 44, PAPER, 6);
   txt('THE CREW', 812, 316, 16, '#8e4a24', 'center');
   crew.forEach((p, i) => { const y = 344 + i * step; drawBlob(726, y + 10, Math.min(26, step * 0.7), p.char, {}); txtFit(p.name, 746, y, 126, 15, INK); txt(String((d.stuns || {})[p.id] || 0), 908, y, 18, '#5a3fa8', 'right'); });
-  feedLine(d);
+  const scareAge = ((d.now || 0) - (d.scareAt == null ? -1e9 : d.scareAt)) / 1000;
+  if (d.lobby || scareAge < 0 || scareAge >= 1.1) feedLine(d); // under the scare the caption is the ghost's
   // the scare: for a moment the whole stage is the ghost's face
   { const age = ((d.now || 0) - (d.scareAt == null ? -1e9 : d.scareAt)) / 1000;
     if (age >= 0 && age < 1.1 && !d.lobby) { const who = ps.find((p) => p.id === d.scareWho);

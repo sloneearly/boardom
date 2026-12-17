@@ -1,8 +1,8 @@
 // How the fourth batch of big minigames looks on the TV. The rules are in biggames4.js.
-import { FIELD } from './biggames2.js?v=12171006';
-import { CHARTS, COPS, TANKS, TANK_MAZES, EXTRAS, BALLOON } from './biggames4.js?v=12171006';
-import { colorOf, frame, clip, strip, streaks } from './tv_big2.js?v=12171006';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, wobText, drawBlob, quiet } from './draw.js?v=12171006';
+import { FIELD } from './biggames2.js?v=12171110';
+import { CHARTS, COPS, TANKS, TANK_MAZES, EXTRAS, BALLOON } from './biggames4.js?v=12171110';
+import { colorOf, frame, clip, strip, streaks } from './tv_big2.js?v=12171110';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, wobText, drawBlob, quiet } from './draw.js?v=12171110';
 
 const { X0, Y0, W, H } = FIELD;
 const TEAM = ['#d9463b', '#4a6fd1'];

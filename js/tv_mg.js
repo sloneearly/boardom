@@ -1,11 +1,11 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12171006';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12171006';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12171006';
-import { BIGDRAW, MGDRAW } from './tv_big.js?v=12171006';
-import * as OPS from './ops.js?v=12171006';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12171006';
+import { gnow, SPEED } from './game.js?v=12171110';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12171110';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12171110';
+import { BIGDRAW, MGDRAW } from './tv_big.js?v=12171110';
+import * as OPS from './ops.js?v=12171110';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12171110';
 
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
 // The players taking part (everyone, or just the two in a duel).
@@ -196,7 +196,7 @@ export function drawMg() {
       const x = cx(i), dn = d.done && d.done[p.id], th = d.throws && d.throws[p.id], w = (d.wins || {})[p.id] || 0, h = (d.hw || {})[p.id] || 0;
       const line = voting ? (d.votes && d.votes[p.id] ? 'VOTED' : '...') : agreed ? fmt(d.votes[p.id] || d.bo) : dn > 0 ? `BEAT HIM ${w}-${h}` : dn < 0 ? `LOST ${w}-${h}` : th && d.zthrow ? ICON[th] : th ? 'LOCKED' : '...';
       txtFit(line, x, 424, rowW(n) / n - 8, 16, dn < 0 ? '#d9463b' : dn > 0 ? '#2faa4a' : INK, 'center');
-      if (!voting && !agreed && d.bo > 1 && !dn) txtFit(`${w} - ${h}`, x, 446, rowW(n) / n - 8, 14, '#8e4a24', 'center');
+      if (!voting && !agreed && d.bo > 1 && !dn) txtFit(`YOU ${w} - ${h} HOSTO`, x, 402, rowW(n) / n - 8, 13, '#8e4a24', 'center');
       drawBlob(x, 510, 44, p.char, { alpha: dn < 0 ? 0.35 : 1, mood: dn < 0 ? 'sad' : '', hop: dn > 0 || (!dn && !th && !voting) });
       nameUnder(p, x, 534, n, i);
     });
