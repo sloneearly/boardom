@@ -5,6 +5,7 @@
 import { drawBlob, useCtx, setFrame } from './draw.js?v=12171110';
 import { CHARACTERS } from './content.js?v=12171110';
 import { padKeys } from './phone_fp.js?v=12171110';
+import { swordView } from './sword_view.js?v=12171110';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
@@ -12,7 +13,10 @@ const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = (v) => Mat
 export const outlined = (g, s, x, y, size, color = CREAM, align = 'center', lw = 4) => { g.font = size + 'px VCR, monospace'; g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = INK; g.fillStyle = color; g.strokeText(s, x, y); g.fillText(s, x, y); };
 
 // Private strips: HUDS[name](g, box, state, now, view). state is everything the TV has sent in { h: {...} } so far.
-export const HUDS = {};
+export const HUDS = {
+  // PROP SWORD DUEL: the view from behind your sword
+  sword(g, box, st, now, v, status) { const oc = CHARACTERS.find((c) => c.id === st.oc); swordView(g, box.x, box.y, box.w, box.h, st.me ? st : null, now, { myColor: st.myColor, opColor: oc ? oc.color : '#c9a35a', idle: status }); g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(box.x, box.y, box.w, box.h); },
+};
 
 // v: title, btns [[label, color, small]], stick ('RUN' or null), ready, lobbyMs, hud (a name in HUDS), keys
 export function padScreen(v, env) {
@@ -31,7 +35,7 @@ export function padScreen(v, env) {
   const spr = document.createElement('canvas'); spr.width = 140; spr.height = 170;
   if (env.me && env.me() && env.me().char) { const old = useCtx(spr.getContext('2d')); try { drawBlob(70, 160, 104, env.me().char, {}); } catch (e) {} useCtx(old); }
   let stick = null, status = v.ready ? 'Try the controls. Tap READY when set.' : v.status || 'Watch the TV', ready = false, lastSent = 0, lx = 0, ly = 0, lb = 0, n = 0, q = [], raf = 0, dirty = false, off = false, tag = null, glowAt = -9, glowCol = '#ffe08a';
-  const hud = {};
+  const hud = { myColor: env.myColor ? env.myColor() : '#e8553a' };
   const rb = v.ready ? { x: cw / 2 - 116, y: land ? 8 : top - 70, w: 232, h: 56 } : null;
   if (env.probe) env.probe(() => ({ kind: 'pad', cw, ch, sx, py, SR, rb, ready, off, btns: B.map((b) => ({ x: b.x, y: b.y, r: BR, label: b.label })), hud }));
   const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
@@ -73,7 +77,7 @@ export function padScreen(v, env) {
     if (m.lab) B.forEach((b, i) => { if (m.lab[i]) b.label = m.lab[i]; });
     if (m.glow) { glowAt = performance.now(); glowCol = m.glow; }
     if (m.serve != null) hud.serve = m.serve;
-    if (m.h) Object.assign(hud, m.h);
+    if (m.h) { Object.assign(hud, m.h); hud.rx = performance.now(); }
     if (m.snd) snd(m.snd);
   });
   const loop = (now) => {
@@ -82,14 +86,14 @@ export function padScreen(v, env) {
     g.clearRect(0, 0, cw, ch); g.textAlign = 'center'; g.lineJoin = 'round';
     const ga = Math.max(0, 1 - (now - glowAt) / 500); if (ga > 0) { g.fillStyle = glowCol; g.globalAlpha = ga * 0.35; g.fillRect(0, 0, cw, ch); g.globalAlpha = 1; }
     if (!land) {
-      if (v.hud && HUDS[v.hud]) { try { HUDS[v.hud](g, { x: 8, y: 6, w: cw - 16, h: top - (rb ? 84 : 14) }, hud, now, v, status); } catch (e) { console.error(e); } }
+      if (v.hud && HUDS[v.hud]) { const bh = top - (rb ? 84 : 34); try { HUDS[v.hud](g, { x: 8, y: 6, w: cw - 16, h: bh }, hud, now, v, status); } catch (e) { console.error(e); } if (!rb) outlined(g, status, cw / 2, bh + 26, status.length > 30 ? 13 : 16, '#ffe08a', 'center', 4); }
       else {
         g.drawImage(spr, cw / 2 - 52, 8, 104, 126);
         outlined(g, v.title || '', cw / 2, 162, 26, CREAM, 'center', 6);
         outlined(g, status, cw / 2, 190, status.length > 30 ? 13 : 16, hud.serve ? '#7dff8a' : '#ffe08a', 'center', 4);
         if (v.sub && !rb) outlined(g, v.sub, cw / 2, 214, 13, '#cdb8ee', 'center', 3);
       }
-    } else outlined(g, status, cw / 2, ch - 12, 15, '#ffe08a', 'center', 4);
+    } else { if (v.hud && HUDS[v.hud]) { try { HUDS[v.hud](g, { x: cw * 0.34, y: 6, w: cw * 0.32, h: ch * 0.52 }, hud, now, v, status); } catch (e) { console.error(e); } } outlined(g, status, cw / 2, ch - 12, 15, '#ffe08a', 'center', 4); }
     if (rb) {
       g.fillStyle = INK; rr(g, rb.x, rb.y + 6, rb.w, rb.h, 16); g.fill();
       g.fillStyle = ready ? '#5bb04a' : CREAM; g.strokeStyle = INK; g.lineWidth = 4; rr(g, rb.x, rb.y + (ready ? 4 : 0), rb.w, rb.h, 16); g.fill(); g.stroke();
@@ -100,7 +104,7 @@ export function padScreen(v, env) {
       const bxs = stick ? stick.x0 : sx, bys = stick ? stick.y0 : py, [vx, vy] = vec();
       g.strokeStyle = CREAM; g.lineWidth = 5; g.fillStyle = 'rgba(255,244,214,.12)'; g.beginPath(); g.arc(bxs, bys, SR, 0, 7); g.fill(); g.stroke();
       g.fillStyle = stick ? '#ffe08a' : CREAM; g.strokeStyle = INK; g.beginPath(); g.arc(bxs + vx * SR * 0.8, bys + vy * SR * 0.8, SR * 0.46, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = '#e9dcff'; g.font = '15px VCR, monospace'; g.fillText(v.stick || 'MOVE', Math.max(60, bxs), Math.min(ch - 8, bys + SR + 28));
+      g.fillStyle = '#e9dcff'; g.font = '15px VCR, monospace'; { const lab = v.stick || 'MOVE', lw2 = g.measureText(lab).width / 2 + 6; g.fillText(lab, Math.max(lw2, Math.min(cw - lw2, bxs)), Math.min(ch - (tag ? 42 : 8), bys + SR + 28)); }
     }
     B.forEach((b) => {
       const down = b.id != null, cool = Math.max(0, (b.cdEnd - now) / b.cdLen), dull = cool > 0 || b.dim;

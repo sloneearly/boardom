@@ -1,4 +1,6 @@
 // BOARDOM big minigames, fifth batch on. Each of these has its own files: the rules, and how the TV draws it.
 //   RALLY (rally.js, tv_rally.js)     tennis in the Backlot. A duel, and doubles when four play
+//   PROP SWORD DUEL (swords.js, tv_swords.js, sword_view.js)   fencing in three lines. A duel, or a bracket with bets
 import { RALLY_GAMES } from './rally.js?v=12171110';
-export const BIG5 = [...RALLY_GAMES];
+import { SWORD_GAMES } from './swords.js?v=12171110';
+export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES];
