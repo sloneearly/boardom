@@ -5,14 +5,14 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12171110';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12171110';
-import * as B from './board.js?v=12171110';
-import { MINIGAMES } from './minigames.js?v=12171110';
-import { blocked } from './words.js?v=12171110';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12171110';
-import * as FUN from './fun.js?v=12171110';
-import { HOSTO } from './slone.js?v=12171110';
+import * as C from './content.js?v=12171656';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12171656';
+import * as B from './board.js?v=12171656';
+import { MINIGAMES } from './minigames.js?v=12171656';
+import { blocked } from './words.js?v=12171656';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12171656';
+import * as FUN from './fun.js?v=12171656';
+import { HOSTO } from './slone.js?v=12171656';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -545,7 +545,7 @@ function handlePhone(p, m) {
   if (m.type === 'sync') { if (G.show && G.show.pid === p.id && G.show.stop == null && G.show.val == null) { G.show.t0 = gnow(); touch(); } return; } // the phone's needle just started: the TV's starts with it
   if (m.type === 'deal') { try { handleDeal(p, m); } catch (e) { console.error('deal failed', e); } return; }
   if (m.type === 'input') { if (p.pending && m.token === p.pending.token) p.pending.fin(m.value); return; }
-  if (m.type === 'tap' || m.type === 'score' || m.type === 'stick' || m.type === 'pad' || m.type === 'ops' || m.type === 'joy' || m.type === 'kart') { if (G.mgInput) G.mgInput(p, m); return; }
+  if (m.type === 'tap' || m.type === 'score' || m.type === 'stick' || m.type === 'pad' || m.type === 'ops' || m.type === 'joy' || m.type === 'kart' || m.type === 'g') { if (G.mgInput) G.mgInput(p, m); return; }
   if (m.type === 'award') { if (G.phase !== 'end' && G.phase !== 'silly') { p.award = safeText(clean(m.text, 24).toUpperCase(), ''); sendView(p); toast(p, p.award ? `Award saved: ${p.award}` : 'Award cleared.', true); } return; }
   if (m.type === 'vote') { if (G.vote && G.vote.open && G.vote.opts.includes(m.pid) && m.pid !== p.id && !G.vote.votes[p.id]) { G.vote.votes[p.id] = m.pid; sfx('pick'); setView(p, waitView('Vote in. Look at the TV.')); touch(); } return; }
   if (m.type === 'skip' && isVip(p)) { if (G.mg && G.mg.replay) G.mg.replay.skip = true; if (G.ad) G.ad.skip = true; return; }
@@ -1115,7 +1115,8 @@ async function wheel(p) {
 }
 
 // A duel stops the turn order, so it is always a short game.
-const duelGames = () => MINIGAMES.filter((m) => m.duel && !m.big && m.id !== 'steer' && !opts.off.includes(m.id));
+// ring: a big game that was built to be a duel too (Rally, Prop Sword Duel)
+const duelGames = () => MINIGAMES.filter((m) => m.duel && (!m.big || m.ring) && m.id !== 'steer' && !opts.off.includes(m.id));
 // Two players put coins in a pot and a minigame decides who takes it.
 async function fight(p, rival) {
   const stake = Math.min(10, p.coins, rival.coins);
@@ -1483,7 +1484,7 @@ function payByRank(scores, higherBetter = true) {
   return deltas;
 }
 // Games that ask for the same thing from your thumbs. The picker avoids two from one family in a row.
-const FAMILY = { ghost: 'seek', charts: 'brawl', cops: 'chase', extras: 'horde', mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains', favorite: 'pick', hotsoup: 'pick', bumper: 'brawl', ball: 'brawl', derby: 'race', steer: 'race', ops: 'fps', ctf: 'fps', props: 'seek', intern: 'seek' };
+const FAMILY = { alley: 'bowl', market: 'trade', fix: 'race', swords: 'fence', rally: 'racket', ghost: 'seek', charts: 'brawl', cops: 'chase', extras: 'horde', mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains', favorite: 'pick', hotsoup: 'pick', bumper: 'brawl', ball: 'brawl', derby: 'race', steer: 'race', ops: 'fps', ctf: 'fps', props: 'seek', intern: 'seek' };
 let lastFam = null;
 // How big a game is. Big ones last about a minute and need real play. Small ones are one or two taps.
 const SMALL_TAGS = ['SIMPLE', 'LUCK', 'PURE NONSENSE', 'FUNNY'];
@@ -1492,7 +1493,7 @@ const SIZE_W = { big: 5, mid: 1, small: 0.4 };
 let bigRun = 0; // big games played since the last one that was not big
 let duelBag = []; // the last few duel games
 function nextMinigame(n) {
-  const fits = (m) => n >= (m.min || 1) && n <= (m.max || 8) && !opts.off.includes(m.id);
+  const fits = (m) => n >= (m.min || 1) && n <= (m.max || 8) && (!m.sizes || m.sizes.includes(n)) && !opts.off.includes(m.id); // sizes: only these headcounts (Rally: 2 or 4)
   const took = (m) => { lastFam = FAMILY[m.id] || m.id; bigRun = sizeOf(m) === 'big' ? bigRun + 1 : 0; G.bag = [...G.bag.filter((id) => id !== m.id), m.id].slice(-7); return m; };
   const forced = G.forcedMg || ONLY; G.forcedMg = null;
   if (forced) { const m = MINIGAMES.find((x) => x.id === forced); if (m) return took(m); }
@@ -1530,10 +1531,13 @@ async function runMinigame(o = {}) {
   let ps = o.ps || G.players.slice();
   const mg = o.mg || nextMinigame(ps.length);
   // A game queued by hand can seat fewer than the room (Standoff seats two). Draw who plays; the rest watch.
-  if (ps.length > (mg.max || MAX_PLAYERS)) { const drawn = shuffle(ps).slice(0, mg.max); ps = ps.filter((p) => drawn.includes(p)); }
+  // seats(n): how many of n play (Rally seats 2, or 4 when there are 4 or more).
+  const cap = mg.seats ? mg.seats(ps.length) : mg.max || MAX_PLAYERS;
+  if (ps.length > cap) { const drawn = shuffle(ps).slice(0, cap); ps = ps.filter((p) => drawn.includes(p)); }
   const firstTime = !G.b.seen.includes(mg.id);
-  const teams = mg.format === 'teams' ? makeTeams(ps) : null;
-  const solo = mg.format === 'solo' ? pickSolo(ps, o.solo) : null; // one against everyone: this is the one
+  const fmt = typeof mg.format === 'function' ? mg.format(ps.length) : mg.format; // a game can be teams at one size and not at another
+  const teams = fmt === 'teams' ? makeTeams(ps) : null;
+  const solo = fmt === 'solo' ? pickSolo(ps, o.solo) : null; // one against everyone: this is the one
   // A duel cuts into somebody's turn. Anyone in the middle of the round's bet question gets it back afterwards.
   const stash = o.duel ? G.players.filter((p) => p.pending && p.pending.soft).map((p) => [p, p.pending, p.view]) : [];
   if (!o.duel && !o.arcade) { closeBets(); for (const of of G.b.deals.offers.slice()) endOffer(of, false); }
@@ -1975,7 +1979,7 @@ function adminState() {
   return {
     type: 'admin_state', code: G.code, phase: G.phase, turn: G.turn, maxTurns: G.maxTurns, step: G.step, paused: G.paused, net: G.net,
     players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, dirty: Math.min(p.dirty || 0, p.coins), bot: p.bot, connected: p.connected, via: p.via || '', vip: isVip(p), waiting: !!p.pending && !p.pending.soft })),
-    minigames: MINIGAMES.map((m) => ({ id: m.id, name: m.name, tag: m.tag, size: sizeOf(m), min: m.min || 1, max: m.max || MAX_PLAYERS, format: m.format || 'ffa', duel: !!m.duel, how: C.HOW[m.id] || m.desc[0] })), forcedMg: G.forcedMg, arcade: !!arcade,
+    minigames: MINIGAMES.map((m) => ({ id: m.id, name: m.name, tag: m.tag, size: sizeOf(m), min: m.min || 1, max: m.max || MAX_PLAYERS, format: (typeof m.format === 'function' ? m.format(4) : m.format) || 'ffa', duel: !!m.duel, how: C.HOW[m.id] || m.desc[0] })), forcedMg: G.forcedMg, arcade: !!arcade,
     spaces: B.ORDER.map((id) => ({ id, label: B.label(id) })), items: Object.entries(C.ITEMS).map(([id, it]) => ({ id, name: it.name })),
     soups: G.b.soups, cur: cur ? cur.id : null, mg: G.mg ? G.mg.name : null, undo: Math.max(0, G.history.length - 1), say: G.sayText, opts,
   };

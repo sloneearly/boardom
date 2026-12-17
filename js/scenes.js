@@ -2,10 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12171110';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12171110';
-import { play, crowd } from './audio.js?v=12171110';
-import { drawIntern } from './fun_draw.js?v=12171110';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12171656';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12171656';
+import { play, crowd } from './audio.js?v=12171656';
+import { drawIntern } from './fun_draw.js?v=12171656';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -23,6 +23,7 @@ export const META = {
   ctf: { set: 'arena', ctl: 'twin', tune: 'action' }, props: { set: 'arena', ctl: 'twin', tune: 'sly' }, intern: { set: 'yard', ctl: 'twin', tune: 'sly' },
   ghost: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, charts: { set: 'club', ctl: 'twin', tune: 'action' }, cops: { set: 'vault', ctl: 'twin', tune: 'sly' }, tanks: { set: 'site', ctl: 'twin', tune: 'action' }, extras: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, balloons: { set: 'sky', ctl: 'twin', tune: 'action' },
   lava: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, pyro: { set: 'site', ctl: 'twin', tune: 'action' }, standoff: { set: 'western', ctl: 'tap', tune: 'sly' },
+  rally: { set: 'yard', ctl: 'twin', tune: 'action' }, swords: { set: 'throne', ctl: 'twin', tune: 'action' }, fix: { set: 'road', ctl: 'steer', tune: 'sly' }, market: { set: 'vault', ctl: 'pick', tune: 'sly' }, alley: { set: 'club', ctl: 'twin', tune: 'show' },
 };
 const metaOf = (id) => META[id] || { set: 'club', ctl: 'tap', tune: 'show' };
 

@@ -120,6 +120,14 @@ There are 42 in the code and 35 switched on. The seven that are off each shared 
 | Night of the Living Extras | Zombie extras walk on in waves. You shoot by yourself, so staying out of reach is the game. Pick up fallen friends. Stay down and you join the extras |
 | Balloon Brawl | Three balloons each. FLAP to rise and land on a rival to pop one of theirs. The water rises and a fish jumps. With no balloons you throw darts from the shore. Three rounds |
 
+| Rally | Tennis on a court taped out in the Backlot. Run with the stick, aim with it, and pick one of four shots: TOPSPIN (safe), FLAT (fast, risky), SLICE (slow, skids), DROP (short). Two players play a tiebreak to 5. Four players play doubles to 7, win by 2. Hosto umpires and the crowd watches the ball |
+| Prop Sword Duel | Foam swords. Hold your guard HIGH, MID or LOW with the stick, STRIKE swings where your guard is, and a blocked swing leaves the attacker stunned. Two players: first to 3 hits. Three or more: a knock-out bracket drawn on the TV, one bout at a time, and everyone else bets on each bout. The TV shows both fighters' phone screens on two old TV sets |
+| The Fix Is In | A horse race on the first-person racer. Every phone gets a secret order before the gate opens: win, finish last, finish in an exact place, or finish ahead of or behind somebody. Do it to score. Afterwards everyone guesses one rival's order, and the stewards open every envelope |
+| Black Market | Trade cards blind to collect nine of a kind. Offer 1 to 4 cards of one kind: everyone sees the number, nobody sees the kind. Tap a player offering the same number to swap. Nine of a kind rings the bell. The Zimblort card costs whoever holds it. Three rounds. The warm-up screen lists the rules by number |
+| Blob Alley | One player bowls and everyone else is a pin. The bowler aims, holds THROW for power, then bends the ball with the stick. Pins waddle and can HOP once a ball. Wooden pins fill the triangle. Everyone bowls once |
+
+The five games above are the first of the "production" batch: they paint the whole screen and use the show kit in `js/show.js` (expressive faces, crowds that watch, dust, bursts, old TV sets). Rally breaks the one-stick-one-button rule on purpose.
+
 The first-person games (Blob Ops, Capture the Soup, Props Department, the hunters in Catch the Intern and the crew in Ghost in the Machine Room), Blob Derby and Inebriated Steering are played on your own phone screen. In every other big game the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. A quick tap on the stick side also presses the button, so one thumb is enough for most of them.
 
 One more new game is not big: **Standoff**, a duel for two. Keep a thumb on the holster, wait for the host to say DRAW (he says other words first), then drag up to your rival and let go. Both players pick one round, best of 3 or best of 5 first. If they pick differently, a coin flip on the TV decides. It turns up as a duel game, and as the round's minigame in a two-player show.
@@ -230,6 +238,9 @@ To watch eight AI players play a whole show and report back: `python bench/playt
 | `js/game.js` | Rules, turns, items, bots, saving, admin commands |
 | `js/board.js` | The Backlot map: spaces, paths, forks. Edit to change the board |
 | `js/minigames.js` | The small and mid-size minigames. Add a new one here |
+| `js/biggames5.js`, `js/tv_big5.js` | The list of the newest big games. Each has its own rules file and TV file: `rally.js` + `tv_rally.js`, `swords.js` + `tv_swords.js` + `sword_view.js`, `fix.js` + `tv_fix.js`, `market.js` + `tv_market.js` + `market_art.js`, `alley.js` + `tv_alley.js` + `alley_view.js` |
+| `js/show.js`, `js/kit.js` | The show kit: blobs that react, crowds, particles, bursts, old TV sets, title boards. And small helpers the new games share |
+| `js/phone_big5.js` | Phone screens for the newest games: a pad with a stick and up to four named buttons and a private strip above it, and Black Market's hand |
 | `js/biggames.js`, `js/tv_big.js` | The first four gamepad games: the rules, and how they look on the TV |
 | `js/biggames2.js`, `js/tv_big2.js` | Meatbrawl, Red Carpet, Putt Luck and Vault Heist |
 | `js/fpgames.js`, `js/tv_fp.js`, `js/phone_fp.js` | Capture the Soup, Props Department, Catch the Intern and Ghost in the Machine Room: the rules, the TV map view, and the phone screens (first person, maze map, Standoff) |

@@ -167,6 +167,8 @@ export function drawBlob(x, y, s, cid, o = {}) {
   if (c.shape === 'potato') fn = (a) => 1 + 0.07 * Math.sin(a * 3 + 1) + 0.05 * Math.cos(a * 2);
   if (c.shape === 'tri') fn = (a) => 1 + 0.14 * Math.cos(3 * (a + Math.PI / 2)); // a soft triangle, point up
   ry *= sq; rx /= sq;
+  if (o.sx) rx *= o.sx; if (o.sy) ry *= o.sy; // squash and stretch
+  const M = o.mood || '';
   box('gfx', x - rx, y - 2 * ry - s * 0.3, x + rx, y, 'blob ' + cid);
   boxSkip++;
   ctx.save();
@@ -175,6 +177,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   ctx.fillStyle = 'rgba(20,8,30,.3)'; ctx.beginPath(); ctx.ellipse(x, y + 2, rx * 0.9, s * 0.1, 0, 0, Math.PI * 2); ctx.fill();
   const frame = o.walk ? Math.floor(t * 7) % 2 : -1;
   if (o.walk) { hop = frame ? s * 0.1 : 0; ctx.translate(x, y); ctx.rotate(frame ? 0.17 : -0.17); ctx.translate(-x, -y); }
+  if (o.rot) { ctx.translate(x, y); ctx.rotate(o.rot); ctx.translate(-x, -y); } // lean, from the feet
   const cy = y - ry - hop;
   // feet
   ctx.fillStyle = INK;
@@ -187,6 +190,15 @@ export function drawBlob(x, y, s, cid, o = {}) {
   const kind = c.eye || 'round', two = c.eyes === 2, three = c.eyes === 3;
   const eyes = three ? [-0.42, 0, 0.42] : two ? (kind === 'wide' ? [-0.46, 0.46] : [-0.32, 0.32]) : [0];
   const er0 = s * (three ? 0.12 : two ? 0.15 : 0.22) * (kind === 'big' ? 1.18 : 1), elw = Math.max(1.5, s * 0.04);
+  // brows: down in the middle for angry and effort, up in the middle for sad and scared
+  const brow = (exx, eyy, ew, eh, ex) => {
+    const dn = M === 'angry' || M === 'effort', up = M === 'sad' || M === 'scared' || M === 'worry'; if (!dn && !up) return;
+    const side = ex === 0 ? 0 : Math.sign(ex), by0 = eyy - eh * 1.25, k = (dn ? 1 : -1) * eh * 0.55;
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.06); ctx.lineCap = 'round'; ctx.beginPath();
+    if (side === 0) { ctx.moveTo(exx - ew * 1.1, by0 - k * 0.5); ctx.lineTo(exx, by0 + k * 0.5); ctx.lineTo(exx + ew * 1.1, by0 - k * 0.5); }
+    else { ctx.moveTo(exx - side * ew * 1.1, by0 + k * 0.6); ctx.lineTo(exx + side * ew * 1.1, by0 - k * 0.6); }
+    ctx.stroke(); ctx.lineCap = 'butt';
+  };
   eyes.forEach((ex, ei) => {
     const exx = x + ex * rx, eyy = cy - ry * 0.18 - (three && ei === 1 ? s * 0.09 : 0);
     let ew = er0, eh = er0, pr = 0.5, px = 0.1, py = 0.1;
@@ -195,8 +207,16 @@ export function drawBlob(x, y, s, cid, o = {}) {
     if (kind === 'uneven') { const k = ei ? 0.7 : 1.2; ew *= k; eh *= k; }
     if (kind === 'wide') { ew *= 0.8; eh *= 0.8; pr = 0.4; px = ei ? -0.3 : 0.3; }
     if (kind === 'big') { pr = 0.42; px = 0.18; py = 0.14; }
-    if (blink) { ctx.strokeStyle = INK; ctx.lineWidth = s * 0.05; ctx.beginPath(); ctx.moveTo(exx - ew, eyy); ctx.lineTo(exx + ew, eyy + (hash(seed, ei) - 0.5) * s * 0.03); ctx.stroke(); return; }
-    if (kind === 'dot') { wobPath(exx, eyy, ew * 0.42, eh * 0.5, seed + 20 + ei, 0.1, 9); ctx.fillStyle = INK; ctx.fill(); return; } // no whites: two ink dots
+    // moods change the eyes: shut and smiling, crossed out, wide, or half shut
+    if (M === 'cheer' || M === 'happy') { ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.055); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(exx, eyy + eh * 0.35, ew * 0.85, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke(); ctx.lineCap = 'butt'; return; }
+    if (M === 'ko' || M === 'dizzy') { ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.055); ctx.lineCap = 'round'; const q = ew * 0.75, sp = M === 'dizzy' ? t * 6 + ei : 0.78; ctx.beginPath(); ctx.moveTo(exx - Math.cos(sp) * q, eyy - Math.sin(sp) * q); ctx.lineTo(exx + Math.cos(sp) * q, eyy + Math.sin(sp) * q); ctx.moveTo(exx + Math.sin(sp) * q, eyy - Math.cos(sp) * q); ctx.lineTo(exx - Math.sin(sp) * q, eyy + Math.cos(sp) * q); ctx.stroke(); ctx.lineCap = 'butt'; return; }
+    if (M === 'shock' || M === 'scared') { ew *= 1.28; eh *= 1.34; pr = 0.26; px = 0; py = 0; }
+    if (M === 'smug') { eh *= 0.62; py = 0.05; }
+    if (M === 'angry' || M === 'effort') { eh *= 0.8; }
+    if (o.look) { px = Math.max(-1, Math.min(1, o.look[0])) * 0.42; py = Math.max(-1, Math.min(1, o.look[1])) * 0.36; }
+    const noBlink = M === 'shock' || M === 'scared' || M === 'angry' || M === 'effort';
+    if (blink && !noBlink) { ctx.strokeStyle = INK; ctx.lineWidth = s * 0.05; ctx.beginPath(); ctx.moveTo(exx - ew, eyy); ctx.lineTo(exx + ew, eyy + (hash(seed, ei) - 0.5) * s * 0.03); ctx.stroke(); return; }
+    if (kind === 'dot' && M !== 'shock' && M !== 'scared') { wobPath(exx + (o.look ? px * ew * 0.9 : 0), eyy + (o.look ? py * eh * 0.9 : 0), ew * 0.42, eh * 0.5, seed + 20 + ei, 0.1, 9); ctx.fillStyle = INK; ctx.fill(); brow(exx, eyy, ew, eh, ex); return; } // no whites: two ink dots
     wobPath(exx, eyy, ew, eh, seed + 20 + ei, 0.06, 12); fillStroke('#fff', elw);
     wobPath(exx + ew * px, eyy + eh * py, Math.min(ew, eh) * pr, Math.min(ew, eh) * pr, seed + 30 + ei, 0.1, 9); ctx.fillStyle = INK; ctx.fill();
     if (kind === 'big') { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(exx + ew * 0.02, eyy - eh * 0.12, ew * 0.13, 0, 7); ctx.fill(); }
@@ -206,12 +226,19 @@ export function drawBlob(x, y, s, cid, o = {}) {
       ctx.strokeStyle = INK; ctx.lineWidth = elw; ctx.beginPath(); ctx.moveTo(exx - ew, eyy - eh * 0.12); ctx.lineTo(exx + ew, eyy - eh * 0.18); ctx.stroke();
       wobPath(exx, eyy, ew, eh, seed + 20 + ei, 0.06, 12); ctx.lineWidth = elw; ctx.strokeStyle = INK; ctx.stroke();
     }
+    brow(exx, eyy, ew, eh, ex);
   });
   // mouth. Each character has its own (c.mouth). A sad mood overrides it.
   const my = cy + ry * 0.27, mw = s * 0.15, mh = s * 0.17, mk = c.mouth || 'grin';
   ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.045); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const openMouth = (w, h) => { ctx.beginPath(); ctx.moveTo(x - w, my); ctx.quadraticCurveTo(x, my + s * 0.04, x + w, my); ctx.bezierCurveTo(x + w * 0.95, my + h * 1.15, x - w * 0.95, my + h * 1.15, x - w, my); ctx.closePath(); };
-  if (o.mood === 'sad') { ctx.beginPath(); ctx.arc(x, my + s * 0.16, s * 0.11, 1.2 * Math.PI, 1.8 * Math.PI); ctx.stroke(); }
+  if (M === 'sad' || M === 'worry') { ctx.beginPath(); ctx.arc(x, my + s * 0.16, s * 0.11, 1.2 * Math.PI, 1.8 * Math.PI); ctx.stroke(); }
+  else if (M === 'shock') { wobPath(x, my + s * 0.09, s * 0.085, s * 0.11, seed + 40, 0.08, 10); fillStroke('#4a1020', ctx.lineWidth); }
+  else if (M === 'scared' || M === 'dizzy') { ctx.beginPath(); ctx.moveTo(x - mw * 1.1, my + s * 0.08); for (let i = 1; i <= 6; i++) ctx.lineTo(x - mw * 1.1 + (i / 6) * mw * 2.2, my + s * 0.08 + (i % 2 ? -1 : 1) * s * 0.035); ctx.stroke(); }
+  else if (M === 'angry' || M === 'effort') { ctx.beginPath(); ctx.moveTo(x - mw * 1.05, my + s * 0.02); ctx.lineTo(x + mw * 1.05, my + s * 0.02); ctx.lineTo(x + mw * 0.95, my + mh * 0.75); ctx.lineTo(x - mw * 0.95, my + mh * 0.75); ctx.closePath(); fillStroke('#fff', ctx.lineWidth); ctx.lineWidth = Math.max(1, s * 0.025); for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x + i * mw * 0.55, my + s * 0.02); ctx.lineTo(x + i * mw * 0.55, my + mh * 0.75); ctx.stroke(); } ctx.lineWidth = Math.max(1.5, s * 0.045); }
+  else if (M === 'smug') { ctx.beginPath(); ctx.moveTo(x - mw * 0.7, my + s * 0.07); ctx.quadraticCurveTo(x + mw * 0.2, my + s * 0.13, x + mw * 0.95, my - s * 0.01); ctx.stroke(); }
+  else if (M === 'ko') { ctx.beginPath(); ctx.moveTo(x - mw * 0.9, my + s * 0.05); ctx.lineTo(x + mw * 0.9, my + s * 0.05); ctx.stroke(); wobPath(x + mw * 0.3, my + s * 0.13, s * 0.06, s * 0.09, seed + 41, 0.06, 10); fillStroke('#e8324a', ctx.lineWidth * 0.8); }
+  else if (M === 'cheer' || M === 'happy') { openMouth(mw * 1.25, mh * (M === 'cheer' ? 1.35 : 1)); ctx.fillStyle = '#4a1020'; ctx.fill(); ctx.save(); openMouth(mw * 1.25, mh * 1.2); ctx.clip(); ctx.fillStyle = '#e8324a'; ctx.beginPath(); ctx.ellipse(x + s * 0.02, my + mh * 1.1, mw * 0.75, mh * 0.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); openMouth(mw * 1.25, mh * (M === 'cheer' ? 1.35 : 1)); ctx.stroke(); }
   else if (mk === 'flat') { ctx.beginPath(); ctx.moveTo(x - mw * 0.8, my + s * 0.05); ctx.lineTo(x + mw * 0.8, my + s * 0.035); ctx.stroke(); }
   else if (mk === 'o') { wobPath(x, my + s * 0.07, s * 0.055, s * 0.07, seed + 40, 0.08, 10); fillStroke('#4a1020', ctx.lineWidth); }
   else if (mk === 'smirk') { ctx.beginPath(); ctx.moveTo(x - mw * 0.7, my + s * 0.07); ctx.quadraticCurveTo(x + mw * 0.2, my + s * 0.13, x + mw * 0.95, my - s * 0.01); ctx.stroke(); }
@@ -227,6 +254,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
     openMouth(mw, mh); ctx.stroke();
   }
   ctx.lineCap = 'butt';
+  if (M === 'effort' || M === 'scared' || M === 'worry') { const k = (t * 1.6 + seed * 0.37) % 1, dx = x + rx * 0.78, dy = cy - ry * 0.55 + k * ry * 0.7, r = s * 0.06 * (1 - k * 0.4); ctx.globalAlpha *= 1 - k * 0.7; ctx.beginPath(); ctx.moveTo(dx, dy - r * 2); ctx.quadraticCurveTo(dx + r * 1.3, dy + r * 0.4, dx, dy + r); ctx.quadraticCurveTo(dx - r * 1.3, dy + r * 0.4, dx, dy - r * 2); fillStroke('#8fd3ff', Math.max(1.5, s * 0.03)); ctx.globalAlpha /= 1 - k * 0.7; }
   const hy = cy - ry * (fn ? fn(-Math.PI / 2) : 1) + s * 0.015; // pear, bean and square bodies are lower at the top than a round one
   if (FUNV.wind) { ctx.save(); ctx.translate(x, hy); ctx.rotate(0.12 + Math.sin(t * 5 + seed) * 0.16); ctx.translate(-x, -hy); }
   drawHat(o.hat || HATS[cid] || c.hat, x, hy, s, seed);
