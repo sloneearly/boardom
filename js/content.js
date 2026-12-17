@@ -57,6 +57,7 @@ export const HOW = {
   ghost: 'START THE MACHINES. FLASH THE GHOST',
   charts: 'TAKE THE CROWN, KEEP THE CROWN', cops: 'ROBBERS GRAB CASH, COPS TAG ROBBERS', tanks: 'SHOTS BOUNCE TWICE', extras: 'STAY OUT OF REACH, PICK UP FRIENDS', balloons: 'LAND ON THEIR BALLOONS',
   ctf: 'CARRY THEIR SOUP HOME', props: 'SHOOT THE PROPS THAT ARE PEOPLE', intern: 'FOLLOW THE CLUES ON YOUR PHONE', lava: 'KEEP MOVING', pyro: 'BLAST THE CRATES, NOT YOURSELF', standoff: 'HOLD. WAIT FOR DRAW. DRAG UP.',
+  rally: 'RUN TO THE BALL. TAP A SHOT WHEN IT IS CLOSE',
 };
 // What each control does in the big games, for the warm-up screen. First word is the picture: stick, drag or btn.
 export const CONTROLS = {
@@ -80,6 +81,7 @@ export const CONTROLS = {
   extras: [['stick', 'MOVE', 'you shoot by yourself'], ['btn', 'DASH', 'out of a tight spot']],
   balloons: [['stick', 'DRIFT', 'left and right'], ['btn', 'FLAP', 'tap, tap, tap to rise']],
   pyro: [['stick', 'MOVE', 'left thumb'], ['btn', 'LIGHT', 'drops a firework']],
+  rally: [['stick', 'RUN, AND AIM', 'where the stick points is where it goes'], ['btn', 'TOPSPIN / FLAT', 'safe and high / fast and risky'], ['btn2', 'SLICE / DROP', 'slow and low / short and soft'], ['btn', 'SERVE', 'tap to toss, tap again at the top']],
 };
 
 // code = the 3 letters shown on the TV sidebar. use = can be played before a roll.

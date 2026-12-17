@@ -3,7 +3,7 @@
 // phone when a player locks it or switches apps. It never changes the game.
 (() => {
   if (window.__bench) return;
-  const REALTIME = ['gp', 'ops', 'fp', 'fpmap', 'standoff', 'mash', 'tap', 'whack', 'pads', 'stack', 'steer', 'timing'];
+  const REALTIME = ['gp', 'pad', 'ops', 'fp', 'fpmap', 'standoff', 'mash', 'tap', 'whack', 'pads', 'stack', 'steer', 'timing'];
   const WATCH = ['wait', 'big', 'connecting'];
   const vis = (e) => { if (!e || !e.isConnected) return false; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const cs = getComputedStyle(e); return cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05; };
   const slug = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28) || 'x';
@@ -35,7 +35,7 @@
           const c = e.className || '';
           if (/dicecv/.test(c) && scr === 'dice') { const h = main.querySelector('h1'); if (!h || /TAP TO ROLL/i.test(h.textContent)) add(e, 'canvas', 'the die', 'main'); return; } // once it is rolling there is nothing to tap
           const p = window.__probe && window.__probe();
-          if (p && (p.kind === 'gp' || p.kind === 'ops') && p.rb && !(p.ready || p.rdy)) { const r = e.getBoundingClientRect(), k = r.width / p.cw; out.push({ id: 'ready-on-pad', kind: 'canvas', label: 'READY (on the controller)', group: 'main', x: Math.round(r.left + (p.rb.x + p.rb.w / 2) * k), y: Math.round(r.top + (p.rb.y + p.rb.h / 2) * k) }); }
+          if (p && (p.kind === 'gp' || p.kind === 'pad' || p.kind === 'ops') && p.rb && !(p.ready || p.rdy)) { const r = e.getBoundingClientRect(), k = r.width / p.cw; out.push({ id: 'ready-on-pad', kind: 'canvas', label: 'READY (on the controller)', group: 'main', x: Math.round(r.left + (p.rb.x + p.rb.w / 2) * k), y: Math.round(r.top + (p.rb.y + p.rb.h / 2) * k) }); }
           return;
         }
         if (e.classList.contains('hole')) return; // whack-a-mole holes: the hands play those

@@ -19,6 +19,7 @@ import * as OPS from './ops.js?v=12171110';
 import { FPGAMES } from './fpgames.js?v=12171110';
 import { BIG3 } from './biggames3.js?v=12171110';
 import { BIG4 } from './biggames4.js?v=12171110';
+import { BIG5 } from './biggames5.js?v=12171110';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -695,4 +696,4 @@ export const MINIGAMES = [
     },
   },
 ];
-MINIGAMES.push(...BIG, ...BIG2, ...FPGAMES, ...BIG3, ...BIG4);
+MINIGAMES.push(...BIG, ...BIG2, ...FPGAMES, ...BIG3, ...BIG4, ...BIG5);

@@ -1,0 +1,124 @@
+// Phone screens for the newer big minigames.
+//   padScreen     a thumb stick and up to four named buttons, with a strip of private information above them (HUDS)
+// The TV runs every game. This page sends { type: 'g', x, y, b, n, k, q } (see wires in kit.js) and draws what it is told.
+// A laptop works too: WASD or the arrows are the stick, J K L I (or 1 2 3 4) are the buttons, ENTER is READY.
+import { drawBlob, useCtx, setFrame } from './draw.js?v=12171110';
+import { CHARACTERS } from './content.js?v=12171110';
+import { padKeys } from './phone_fp.js?v=12171110';
+
+const INK = '#2a160c', CREAM = '#fff4d6';
+const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
+const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+export const outlined = (g, s, x, y, size, color = CREAM, align = 'center', lw = 4) => { g.font = size + 'px VCR, monospace'; g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = INK; g.fillStyle = color; g.strokeText(s, x, y); g.fillText(s, x, y); };
+
+// Private strips: HUDS[name](g, box, state, now, view). state is everything the TV has sent in { h: {...} } so far.
+export const HUDS = {};
+
+// v: title, btns [[label, color, small]], stick ('RUN' or null), ready, lobbyMs, hud (a name in HUDS), keys
+export function padScreen(v, env) {
+  const { main, el, send, snd, buzz, flash, cleanups, onMg, startTimerBar, unlock } = env;
+  const cw = Math.max(260, main.clientWidth), ch = Math.max(300, innerHeight - 76), land = innerWidth > innerHeight;
+  const btns = (v.btns || [['GO', '#e8553a']]).slice(0, 4), nb = btns.length, hasStick = v.stick !== null && v.stick !== false;
+  const cvs = el('canvas', { width: cw, height: ch, class: 'opscv gpcv', 'aria-label': (hasStick ? 'Left side: thumb stick. ' : '') + 'Buttons: ' + btns.map((b) => b[0]).join(', ') });
+  const g = cvs.getContext('2d');
+  const top = land ? 0 : Math.round(ch * (v.hud ? 0.46 : 0.4)), py = land ? ch * 0.58 : top + (ch - top) * 0.5;
+  const sx = cw * (land ? 0.2 : 0.25), SR = Math.min(58, cw * 0.16);
+  // where the buttons sit: one big one, two on a slant, three in a triangle, four in a diamond
+  const bcx = hasStick ? cw * (land ? 0.8 : nb === 4 ? 0.735 : 0.73) : cw / 2, BR = nb === 1 ? Math.min(76, cw * 0.2) : nb === 2 ? Math.min(54, cw * 0.14) : Math.min(nb === 3 ? 46 : 40, cw * (hasStick ? (nb === 3 ? 0.108 : 0.098) : 0.13)), gap = BR * (nb === 4 ? 1.5 : 1.28);
+  const spots = nb === 1 ? [[0, 0]] : nb === 2 ? [[-gap * 0.9, gap * 0.45], [gap * 0.9, -gap * 0.45]] : nb === 3 ? [[-gap, gap * 0.6], [gap, gap * 0.6], [0, -gap * 0.9]] : [[0, -gap], [gap, 0], [-gap, 0], [0, gap]];
+  const B = btns.map((b, i) => ({ label: b[0], col: b[1] || '#e8553a', x: bcx + spots[i][0], y: py + spots[i][1], id: null, cdEnd: 0, cdLen: 1, dim: false }));
+  setFrame(0, { characters: CHARACTERS, players: [] });
+  const spr = document.createElement('canvas'); spr.width = 140; spr.height = 170;
+  if (env.me && env.me() && env.me().char) { const old = useCtx(spr.getContext('2d')); try { drawBlob(70, 160, 104, env.me().char, {}); } catch (e) {} useCtx(old); }
+  let stick = null, status = v.ready ? 'Try the controls. Tap READY when set.' : v.status || 'Watch the TV', ready = false, lastSent = 0, lx = 0, ly = 0, lb = 0, n = 0, q = [], raf = 0, dirty = false, off = false, tag = null, glowAt = -9, glowCol = '#ffe08a';
+  const hud = {};
+  const rb = v.ready ? { x: cw / 2 - 116, y: land ? 8 : top - 70, w: 232, h: 56 } : null;
+  if (env.probe) env.probe(() => ({ kind: 'pad', cw, ch, sx, py, SR, rb, ready, off, btns: B.map((b) => ({ x: b.x, y: b.y, r: BR, label: b.label })), hud }));
+  const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
+  const bits = () => B.reduce((a, b, i) => a | (b.id != null ? 1 << i : 0), 0);
+  const KEYS = v.keys || ['i', 'l', 'j', 'k'], NUM = ['1', '2', '3', '4'];
+  const press = (i, id) => { const b = B[i]; if (!b || b.id != null) return; b.id = id; n++; q.push(i); if (q.length > 4) q.shift(); buzz(12); snd('tap'); push(true); };
+  const release = (i) => { const b = B[i]; if (b && b.id != null) { b.id = null; push(true); } };
+  const setReady = () => { if (!rb || ready) return; ready = true; status = 'Ready! Keep practicing.'; send({ type: 'g', x: lx, y: ly, b: lb, n, rdy: 1 }); snd('ok'); buzz(30); };
+  const held = padKeys(cleanups, (k) => {
+    const one = nb === 1 && k === ' ' ? 0 : KEYS.indexOf(k) >= 0 ? KEYS.indexOf(k) : NUM.indexOf(k) >= 0 ? NUM.indexOf(k) : k === ' ' ? (nb === 4 ? 1 : 0) : -1;
+    if (one >= 0 && one < nb) press(one, 'k' + k); if (k === 'Enter') setReady();
+  });
+  const keyVec = () => { let x = (held.d || held.ArrowRight ? 1 : 0) - (held.a || held.ArrowLeft ? 1 : 0), y = (held.s || held.ArrowDown ? 1 : 0) - (held.w || held.ArrowUp ? 1 : 0); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } return [x, y]; };
+  const vec = () => { if (!hasStick) return [0, 0]; if (!stick) return keyVec(); let dx = (stick.x - stick.x0) / (SR * 0.8), dy = (stick.y - stick.y0) / (SR * 0.8); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } return [dx, dy]; };
+  function push(force) {
+    const [x, y] = vec(), b = bits(), now = performance.now();
+    if (!force && Math.abs(x - lx) < 0.04 && Math.abs(y - ly) < 0.04 && b === lb) { dirty = false; return; }
+    if (!force && now - lastSent < 55) { dirty = true; return; }
+    lastSent = now; lx = x; ly = y; lb = b; dirty = false;
+    send({ type: 'g', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, b, n, q: q.slice() });
+  }
+  cvs.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); unlock(); const [x, y] = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
+    if (rb && !ready && x > rb.x && x < rb.x + rb.w && y > rb.y - 8 && y < rb.y + rb.h + 8) { setReady(); return; }
+    // the nearest button, if the thumb landed on or near one
+    let best = -1, bd = 1e9; B.forEach((b, i) => { const dd = Math.hypot(x - b.x, y - b.y); if (dd < bd) { bd = dd; best = i; } });
+    if (best >= 0 && bd < BR * (nb === 1 ? 1.5 : 1.18) && (!hasStick || x > cw * 0.42 || bd < BR)) { press(best, e.pointerId); return; }
+    if (hasStick && x < cw * 0.5 && !stick) stick = { id: e.pointerId, x0: x, y0: y, x, y };
+    else if (!hasStick && nb === 1) press(0, e.pointerId);
+  });
+  cvs.addEventListener('pointermove', (e) => { if (stick && stick.id === e.pointerId) { const [x, y] = pos(e); stick.x = x; stick.y = y; push(false); } });
+  const up = (e) => { if (stick && stick.id === e.pointerId) { stick = null; push(true); } B.forEach((b, i) => { if (b.id === e.pointerId) release(i); }); };
+  cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
+  onMg((m) => {
+    if (m.tag !== undefined) tag = m.tag; if (m.off != null) off = !!m.off; if (m.msg != null) status = m.msg; if (m.buzz) buzz(m.buzz); if (m.flash) flash(m.flash);
+    if (m.cd) for (const b of B) { b.cdLen = m.cd * 1000; b.cdEnd = performance.now() + b.cdLen; }
+    if (m.cdb) { const b = B[m.cdb[0]]; if (b) { b.cdLen = m.cdb[1] * 1000; b.cdEnd = performance.now() + b.cdLen; } }
+    if (m.dim) B.forEach((b, i) => { b.dim = !!m.dim[i]; });
+    if (m.lab) B.forEach((b, i) => { if (m.lab[i]) b.label = m.lab[i]; });
+    if (m.glow) { glowAt = performance.now(); glowCol = m.glow; }
+    if (m.serve != null) hud.serve = m.serve;
+    if (m.h) Object.assign(hud, m.h);
+    if (m.snd) snd(m.snd);
+  });
+  const loop = (now) => {
+    for (let i = 0; i < nb; i++) { const b = B[i]; if (typeof b.id === 'string' && !held[b.id.slice(1)]) release(i); }
+    if (dirty || (hasStick && !stick)) push(false);
+    g.clearRect(0, 0, cw, ch); g.textAlign = 'center'; g.lineJoin = 'round';
+    const ga = Math.max(0, 1 - (now - glowAt) / 500); if (ga > 0) { g.fillStyle = glowCol; g.globalAlpha = ga * 0.35; g.fillRect(0, 0, cw, ch); g.globalAlpha = 1; }
+    if (!land) {
+      if (v.hud && HUDS[v.hud]) { try { HUDS[v.hud](g, { x: 8, y: 6, w: cw - 16, h: top - (rb ? 84 : 14) }, hud, now, v, status); } catch (e) { console.error(e); } }
+      else {
+        g.drawImage(spr, cw / 2 - 52, 8, 104, 126);
+        outlined(g, v.title || '', cw / 2, 162, 26, CREAM, 'center', 6);
+        outlined(g, status, cw / 2, 190, status.length > 30 ? 13 : 16, hud.serve ? '#7dff8a' : '#ffe08a', 'center', 4);
+        if (v.sub && !rb) outlined(g, v.sub, cw / 2, 214, 13, '#cdb8ee', 'center', 3);
+      }
+    } else outlined(g, status, cw / 2, ch - 12, 15, '#ffe08a', 'center', 4);
+    if (rb) {
+      g.fillStyle = INK; rr(g, rb.x, rb.y + 6, rb.w, rb.h, 16); g.fill();
+      g.fillStyle = ready ? '#5bb04a' : CREAM; g.strokeStyle = INK; g.lineWidth = 4; rr(g, rb.x, rb.y + (ready ? 4 : 0), rb.w, rb.h, 16); g.fill(); g.stroke();
+      g.fillStyle = ready ? '#fff' : INK; g.font = '26px VCR, monospace'; g.fillText(ready ? 'READY!' : 'TAP: READY', cw / 2, rb.y + 37 + (ready ? 4 : 0));
+    }
+    g.globalAlpha = off ? 0.3 : 1;
+    if (hasStick) {
+      const bxs = stick ? stick.x0 : sx, bys = stick ? stick.y0 : py, [vx, vy] = vec();
+      g.strokeStyle = CREAM; g.lineWidth = 5; g.fillStyle = 'rgba(255,244,214,.12)'; g.beginPath(); g.arc(bxs, bys, SR, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = stick ? '#ffe08a' : CREAM; g.strokeStyle = INK; g.beginPath(); g.arc(bxs + vx * SR * 0.8, bys + vy * SR * 0.8, SR * 0.46, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#e9dcff'; g.font = '15px VCR, monospace'; g.fillText(v.stick || 'MOVE', Math.max(60, bxs), Math.min(ch - 8, bys + SR + 28));
+    }
+    B.forEach((b) => {
+      const down = b.id != null, cool = Math.max(0, (b.cdEnd - now) / b.cdLen), dull = cool > 0 || b.dim;
+      g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = shade(b.col, 0.55); g.beginPath(); g.arc(b.x, b.y + 7, BR, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = dull ? shade(b.col, 0.72) : down ? shade(b.col, 1.25) : b.col; g.globalAlpha = (off ? 0.3 : 1) * (b.dim ? 0.55 : 1); g.beginPath(); g.arc(b.x, b.y + (down ? 5 : 0), BR, 0, 7); g.fill(); g.stroke();
+      if (cool > 0) { g.fillStyle = 'rgba(42,22,12,.35)'; g.beginPath(); g.moveTo(b.x, b.y); g.arc(b.x, b.y, BR - 3, -Math.PI / 2, -Math.PI / 2 + cool * Math.PI * 2); g.closePath(); g.fill(); }
+      const words = b.label.split(' '), fs = Math.max(11, Math.min(26, BR * (b.label.length > 7 ? 0.36 : b.label.length > 4 ? 0.44 : 0.56)));
+      g.fillStyle = CREAM; g.font = fs + 'px VCR, monospace'; g.lineWidth = 3; g.strokeStyle = INK;
+      if (words.length > 1 && b.label.length > 7) { g.strokeText(words[0], b.x, b.y - fs * 0.15 + (down ? 5 : 0)); g.fillText(words[0], b.x, b.y - fs * 0.15 + (down ? 5 : 0)); const rest = words.slice(1).join(' '); g.strokeText(rest, b.x, b.y + fs * 0.95 + (down ? 5 : 0)); g.fillText(rest, b.x, b.y + fs * 0.95 + (down ? 5 : 0)); }
+      else { g.strokeText(b.label, b.x, b.y + fs * 0.36 + (down ? 5 : 0)); g.fillText(b.label, b.x, b.y + fs * 0.36 + (down ? 5 : 0)); }
+      g.globalAlpha = off ? 0.3 : 1;
+    });
+    g.globalAlpha = 1;
+    if (tag) { g.fillStyle = tag.c || INK; g.fillRect(0, ch - 34, cw, 34); g.fillStyle = CREAM; g.font = (tag.text.length > 26 ? 15 : 20) + 'px VCR, monospace'; g.fillText(tag.text, cw / 2, ch - 10); }
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+  cleanups.push(() => cancelAnimationFrame(raf));
+  if (v.ready && v.lobbyMs) startTimerBar(v.lobbyMs);
+  main.append(cvs);
+}
