@@ -12,9 +12,10 @@ import { padKeys } from './phone_fp.js?v=12171110';
 const INK = '#2a160c', CREAM = '#fff4d6';
 // the map the road is drawn from, made once per phone
 const MAP = { x0: 0, y0: 90, w: 960, h: 560 };
-let mapPix = null;
-function trackMap() {
-  if (mapPix) return mapPix;
+const mapPix = {};
+// horse: the same loop as a dirt race course with white rails (THE FIX IS IN)
+function trackMap(horse) {
+  const key = horse ? 'h' : 'k'; if (mapPix[key]) return mapPix[key];
   const { N, pts, HW } = TRACK, c = document.createElement('canvas'); c.width = MAP.w; c.height = MAP.h;
   const g = c.getContext('2d'), at = (i) => pts[((i % N) + N) % N];
   g.translate(-MAP.x0, -MAP.y0);
@@ -22,21 +23,22 @@ function trackMap() {
   const road = () => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
   g.lineJoin = 'round';
   road(); g.strokeStyle = INK; g.lineWidth = HW * 2 + 16; g.stroke();
-  road(); g.strokeStyle = '#d9463b'; g.lineWidth = HW * 2 + 10; g.stroke(); // red and white curbs
+  road(); g.strokeStyle = horse ? CREAM : '#d9463b'; g.lineWidth = HW * 2 + 10; g.stroke(); // red and white curbs, or a white rail
   road(); g.strokeStyle = CREAM; g.lineWidth = HW * 2 + 10; g.setLineDash([12, 12]); g.stroke(); g.setLineDash([]);
-  road(); g.strokeStyle = '#6a6480'; g.lineWidth = HW * 2 - 2; g.stroke();
-  road(); g.strokeStyle = 'rgba(255,244,214,.7)'; g.lineWidth = 3; g.setLineDash([14, 18]); g.stroke(); g.setLineDash([]);
+  road(); g.strokeStyle = horse ? '#b98a55' : '#6a6480'; g.lineWidth = HW * 2 - 2; g.stroke();
+  if (horse) for (const [w2, c2] of [[HW * 1.3, '#c2955f'], [HW * 0.5, '#b08050']]) { road(); g.strokeStyle = c2; g.lineWidth = w2; g.setLineDash([30, 22]); g.stroke(); g.setLineDash([]); } // raked dirt
+  road(); g.strokeStyle = horse ? 'rgba(90,58,34,.35)' : 'rgba(255,244,214,.7)'; g.lineWidth = 3; g.setLineDash([14, 18]); g.stroke(); g.setLineDash([]);
   { // the checkered line: a lap counts here
     const [x, y] = at(0), [x2, y2] = at(1), h = Math.atan2(y2 - y, x2 - x);
     g.save(); g.translate(x, y); g.rotate(h);
     for (let i = 0; i < 10; i++) for (let j = 0; j < 3; j++) { g.fillStyle = (i + j) % 2 ? INK : CREAM; g.fillRect(-12 + j * 8, -HW + i * HW * 2 / 10, 8, HW * 2 / 10); }
     g.restore();
   }
-  for (const k of TRACK.slicks) { const [x, y] = at(k); g.fillStyle = '#211a2b'; g.beginPath(); g.ellipse(x, y, 20, 13, 0.3, 0, 7); g.fill(); g.fillStyle = 'rgba(180,140,255,.35)'; g.beginPath(); g.ellipse(x - 5, y - 3, 7, 3, 0.3, 0, 7); g.fill(); }
+  for (const k of TRACK.slicks) { const [x, y] = at(k); g.fillStyle = horse ? '#5a3a22' : '#211a2b'; g.beginPath(); g.ellipse(x, y, 20, 13, 0.3, 0, 7); g.fill(); g.fillStyle = horse ? 'rgba(140,100,60,.6)' : 'rgba(180,140,255,.35)'; g.beginPath(); g.ellipse(x - 5, y - 3, 7, 3, 0.3, 0, 7); g.fill(); }
   for (const k of TRACK.pads) { const [x, y] = at(k), [x2, y2] = at(k + 1); g.save(); g.translate(x, y); g.rotate(Math.atan2(y2 - y, x2 - x)); g.fillStyle = '#ff8a3a'; g.fillRect(-16, -18, 34, 36); for (const dx of [-12, 0]) { g.beginPath(); g.moveTo(dx, -14); g.lineTo(dx + 14, 0); g.lineTo(dx, 14); g.strokeStyle = '#ffe08a'; g.lineWidth = 5; g.stroke(); } g.restore(); }
   const img = g.getImageData(0, 0, MAP.w, MAP.h);
-  mapPix = new Uint32Array(img.data.buffer);
-  return mapPix;
+  mapPix[key] = new Uint32Array(img.data.buffer);
+  return mapPix[key];
 }
 const GRASS = (() => { const b = new Uint8ClampedArray([0x52, 0xa0, 0x43, 255]); return new Uint32Array(b.buffer)[0]; })();
 
@@ -51,11 +53,14 @@ export function kartScreen(v, env) {
   const g = cvs.getContext('2d');
   // the ground is drawn small and blown up: chunky pixels, and cheap
   const RW = 168, RH = Math.max(40, Math.round(RW * (VH - HOR) / cw)), low = document.createElement('canvas'); low.width = RW; low.height = RH;
-  const lg = low.getContext('2d'), limg = lg.createImageData(RW, RH), lpix = new Uint32Array(limg.data.buffer), tex = trackMap();
+  const lg = low.getContext('2d'), limg = lg.createImageData(RW, RH), lpix = new Uint32Array(limg.data.buffer), tex = trackMap(!!v.horse);
   setFrame(0, { characters: CHARACTERS, players: [] });
   // everyone else as a blob in a kart, seen from behind
-  const kartPic = (cid) => { const c = document.createElement('canvas'); c.width = 160; c.height = 170; const k = c.getContext('2d'), old = useCtx(k); try { drawBlob(80, 120, 96, cid, {}); } catch (e) {} useCtx(old); const col = (CHARACTERS.find((q) => q.id === cid) || {}).color || '#888'; k.lineWidth = 6; k.strokeStyle = INK; k.fillStyle = col; k.beginPath(); k.roundRect ? k.roundRect(16, 102, 128, 50, 14) : k.rect(16, 102, 128, 50); k.fill(); k.stroke(); k.fillStyle = INK; k.fillRect(8, 136, 30, 30); k.fillRect(122, 136, 30, 30); k.fillStyle = '#ffe08a'; k.fillRect(56, 116, 48, 10); return c; };
-  const spr = (v.chars || []).map(kartPic);
+  const HORSE = !!v.horse, COATS = ['#8a5a3a', '#5a3a22', '#c9a35a', '#3b2a1a', '#a8703a', '#d9c7a0', '#6a4a3a', '#2a2233'];
+  // a blob on a horse, seen from behind
+  const horsePic = (cid, i) => { const c = document.createElement('canvas'); c.width = 160; c.height = 170; const k = c.getContext('2d'), coat = COATS[i % COATS.length], col = (CHARACTERS.find((q) => q.id === cid) || {}).color || '#888'; k.lineWidth = 6; k.strokeStyle = INK; k.lineJoin = 'round'; k.fillStyle = INK; k.fillRect(40, 138, 16, 30); k.fillRect(104, 138, 16, 30); k.fillStyle = coat; k.beginPath(); k.ellipse(80, 118, 50, 38, 0, 0, 7); k.fill(); k.stroke(); k.strokeStyle = '#2a160c'; k.lineWidth = 9; k.lineCap = 'round'; k.beginPath(); k.moveTo(80, 104); k.quadraticCurveTo(96, 130, 84, 160); k.stroke(); k.lineWidth = 6; k.lineCap = 'butt'; const old = useCtx(k); try { drawBlob(80, 96, 78, cid, {}); } catch (e) {} useCtx(old); k.fillStyle = col; k.strokeStyle = INK; k.fillRect(46, 92, 68, 16); k.strokeRect(46, 92, 68, 16); k.fillStyle = CREAM; k.font = '14px VCR, monospace'; k.textAlign = 'center'; k.fillText(String(i + 1), 80, 105); return c; };
+  const kartPic0 = (cid) => { const c = document.createElement('canvas'); c.width = 160; c.height = 170; const k = c.getContext('2d'), old = useCtx(k); try { drawBlob(80, 120, 96, cid, {}); } catch (e) {} useCtx(old); const col = (CHARACTERS.find((q) => q.id === cid) || {}).color || '#888'; k.lineWidth = 6; k.strokeStyle = INK; k.fillStyle = col; k.beginPath(); k.roundRect ? k.roundRect(16, 102, 128, 50, 14) : k.rect(16, 102, 128, 50); k.fill(); k.stroke(); k.fillStyle = INK; k.fillRect(8, 136, 30, 30); k.fillRect(122, 136, 30, 30); k.fillStyle = '#ffe08a'; k.fillRect(56, 116, 48, 10); return c; };
+  const spr = (v.chars || []).map((c, i) => (HORSE ? horsePic(c, i) : kartPic0(c)));
   const gate = (() => { const c = document.createElement('canvas'); c.width = 320; c.height = 200; const k = c.getContext('2d'); k.lineWidth = 8; k.strokeStyle = INK; k.fillStyle = '#c8803a'; k.fillRect(10, 30, 22, 170); k.strokeRect(10, 30, 22, 170); k.fillRect(288, 30, 22, 170); k.strokeRect(288, 30, 22, 170); for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) { k.fillStyle = (i + j) % 2 ? INK : CREAM; k.fillRect(10 + i * 25, 8 + j * 14, 25, 14); } k.fillStyle = '#d9463b'; k.fillRect(10, 36, 300, 44); k.strokeRect(10, 8, 300, 72); k.fillStyle = CREAM; k.font = '34px VCR, monospace'; k.textAlign = 'center'; k.fillText('LAP LINE', 160, 70); return c; })();
 
   const st = { x: v.spawn[0], y: v.spawn[1], h: v.spawn[2] || 0, v: 0, idx: v.spawn[3] || 0, prog: (v.spawn[3] || 0) - N, boosts: 3, boost: 0, spin: 0, off: false, lap: 0, fin: 0 };
@@ -65,23 +70,29 @@ export function kartScreen(v, env) {
   const say = (t, ms = 1600) => { msg = t; msgUntil = performance.now() + ms; };
   const bx = land ? cw * 0.86 : cw * 0.78, by = land ? ch - 78 : VH + (ch - VH) / 2, BR = Math.min(52, cw * 0.14);
   const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
+  const BOOST = v.boostName || 'BOOST'; let whoa = null, note = v.note || null, noteOk = null;
+  const WR = Math.min(32, cw * 0.085);
+  const whoaAt = () => (land ? [cw * 0.7, ch - 78] : [bx, Math.max(VH + WR + 4, by - BR - WR - 6)]);
   const boostNow = () => { if (st.boosts <= 0 || st.boost > 0 || st.fin) { snd('no'); return; } st.boosts--; st.boost = 1.3; snd('respawn'); buzz(40); flash('#ff8a3a'); };
   cvs.addEventListener('pointerdown', (e) => {
     e.preventDefault(); unlock(); const [x, y] = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
+    if (v.brake) { const [wx, wy] = whoaAt(); if (Math.hypot(x - wx, y - wy) < WR + 8) { whoa = e.pointerId; buzz(10); return; } }
     if (Math.hypot(x - bx, y - by) < BR + 16) { lastBoostPress = performance.now(); boostNow(); return; }
     if (!drag) drag = { id: e.pointerId, x0: x, x };
   });
   cvs.addEventListener('pointermove', (e) => { if (drag && drag.id === e.pointerId) drag.x = pos(e)[0]; });
-  const up = (e) => { if (drag && drag.id === e.pointerId) drag = null; };
+  const up = (e) => { if (drag && drag.id === e.pointerId) drag = null; if (whoa === e.pointerId) whoa = null; };
   cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
   const held = padKeys(cleanups, (k) => { if (k === ' ') boostNow(); });
-  const report = () => { sent = performance.now(); send({ type: 'kart', x: Math.round(st.x * 10) / 10, y: Math.round(st.y * 10) / 10, h: Math.round(st.h * 100) / 100, v: Math.round(st.v), b: st.boost > 0 ? 1 : 0, sp: st.spin > 0 ? 1 : 0 }); };
+  const report = () => { sent = performance.now(); send({ type: 'kart', x: Math.round(st.x * 10) / 10, y: Math.round(st.y * 10) / 10, h: Math.round(st.h * 100) / 100, v: Math.round(st.v), b: st.boost > 0 ? 1 : 0, sp: st.spin > 0 ? 1 : 0, br: whoa != null ? 1 : 0 }); };
   const lapSay = (lap) => { if (lap < 1) return; if (laps && lap > laps) return; if (laps && lap === laps && laps > 1) { say('FINAL LAP!', 2200); snd('turn'); buzz([60, 40, 60]); } else { say('LAP ' + lap + (laps ? ' OF ' + laps : ''), 1800); snd('ok'); buzz(30); } flash('#ffe08a'); };
   onMg((m) => {
     if (m.c) m.c.forEach((a, i) => { if (i === ME) return; const o = oth[i]; o.tx = a[0] / 10; o.ty = a[1] / 10; o.h = a[2] / 100; o.fl = a[3]; o.lap = a[4]; if (!o.seen || Math.hypot(o.x - o.tx, o.y - o.ty) > 80) { o.x = o.tx; o.y = o.ty; o.seen = true; } });
     if (m.r) rank = m.r;
     if (m.l != null) left = m.l;
     if (m.bx != null) { st.x += m.bx; st.y += m.by; st.v *= 0.9; buzz(20); }
+    if (m.whip) { st.boosts += m.whip; say('+1 ' + BOOST, 1500); snd('ok'); buzz(40); }
+    if (m.note !== undefined) note = m.note; if (m.ok !== undefined) noteOk = m.ok;
     if (m.fin) { st.fin = m.fin; say('FINISHED! ' + ord(m.fin), 6000); snd('youwin'); buzz([60, 40, 120]); flash('#ffe08a'); }
     if (m.buzz) buzz(m.buzz); if (m.flash) flash(m.flash);
   });
@@ -90,9 +101,11 @@ export function kartScreen(v, env) {
   // the camera: CAMH above the road, looking straight ahead. FS is the focal length in screen pixels
   const FS = cw / 2 / Math.tan(0.62), CAMH = 24, GH = VH - HOR, SKY = ['#3a2166', '#8a5bd1'];
 
+  const born = performance.now();
   const loop = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const stop = isPaused() || isHeld() || left <= 0;
+    const gateLeft = v.gate ? v.gate - (now - born) : 0;
+    const stop = isPaused() || isHeld() || left <= 0 || gateLeft > 0;
     // ---- this car
     let want = 0;
     if (!stop) {
@@ -101,7 +114,8 @@ export function kartScreen(v, env) {
       st.boost -= dt; padCool -= dt;
       if (st.spin > 0) { st.spin -= dt; st.h += 11 * dt; }
       else st.h += steer * 2.7 * dt * Math.max(0.35, Math.min(1, st.v / 140));
-      want = (st.fin ? 60 : 218) * (st.boost > 0 ? 1.55 : 1) * (st.off ? 0.45 : 1) * (st.spin > 0 ? 0.5 : 1);
+      const braking = v.brake && (whoa != null || held.s || held.ArrowDown);
+      want = (st.fin ? 60 : 218) * (st.boost > 0 ? 1.55 : 1) * (st.off ? 0.45 : 1) * (st.spin > 0 ? 0.5 : 1) * (braking && st.boost <= 0 ? 0.42 : 1);
       st.v += (want - st.v) * Math.min(1, dt * (want < st.v ? 3.5 : 2.2));
       st.x = Math.max(50, Math.min(900, st.x + Math.cos(st.h) * st.v * dt)); st.y = Math.max(146, Math.min(578, st.y + Math.sin(st.h) * st.v * dt));
       const sp = trackSpot(st.idx, st.x, st.y); st.prog += sp.moved; st.idx = sp.idx; st.off = sp.off > HW + 4;
@@ -150,6 +164,16 @@ export function kartScreen(v, env) {
       if (h2 > 18) text(v.names[it.i], px, ground - h2 - 6, Math.max(9, Math.min(15, h2 * 0.18)), CREAM, 'center', 3);
     }
     // ---- my own kart: the hood and a steering wheel in my color
+    if (HORSE) { // the back of my horse's head: a neck, two ears and a mane, bobbing at a gallop
+      const bob = Math.sin(engine * 1.6) * Math.min(7, 2 + st.v / 40), hy = VH - Math.min(92, VH * 0.24) + bob, coat = COATS[ME % COATS.length], hw = Math.min(64, cw * 0.17);
+      g.save(); g.translate(cw / 2, VH + 6); g.rotate(steer * 0.12); g.translate(-cw / 2, -VH - 6);
+      g.fillStyle = coat; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(cw / 2 - hw * 1.5, VH + 6); g.quadraticCurveTo(cw / 2 - hw * 0.8, hy + 30, cw / 2 - hw * 0.62, hy); g.quadraticCurveTo(cw / 2, hy - hw * 0.5, cw / 2 + hw * 0.62, hy); g.quadraticCurveTo(cw / 2 + hw * 0.8, hy + 30, cw / 2 + hw * 1.5, VH + 6); g.closePath(); g.fill(); g.stroke();
+      for (const d2 of [-1, 1]) { g.beginPath(); g.moveTo(cw / 2 + d2 * hw * 0.56, hy + 4); g.lineTo(cw / 2 + d2 * hw * 0.7, hy - hw * 0.62); g.lineTo(cw / 2 + d2 * hw * 0.2, hy - hw * 0.22); g.closePath(); g.fill(); g.stroke(); }
+      g.strokeStyle = '#2a160c'; g.lineWidth = hw * 0.3; g.lineCap = 'round'; g.beginPath(); g.moveTo(cw / 2, hy - hw * 0.1); g.quadraticCurveTo(cw / 2 + Math.sin(engine) * 4, hy + 30, cw / 2, VH + 4); g.stroke(); g.lineCap = 'butt';
+      g.strokeStyle = CREAM; g.lineWidth = 3; g.beginPath(); g.moveTo(cw / 2 - hw * 0.5, hy + 18); g.quadraticCurveTo(cw * 0.2, VH - 6, cw * 0.1, VH + 4); g.moveTo(cw / 2 + hw * 0.5, hy + 18); g.quadraticCurveTo(cw * 0.8, VH - 6, cw * 0.9, VH + 4); g.stroke(); // the reins
+      g.restore();
+      if (st.boost > 0) { g.fillStyle = 'rgba(255,224,138,.2)'; g.fillRect(0, 0, cw, VH); for (let q = 0; q < 8; q++) { const a = (q / 8) * Math.PI * 2 + now / 90; g.strokeStyle = 'rgba(255,244,214,.6)'; g.lineWidth = 3; g.beginPath(); g.moveTo(cw / 2 + Math.cos(a) * cw * 0.3, HOR + Math.sin(a) * VH * 0.25); g.lineTo(cw / 2 + Math.cos(a) * cw * 0.55, HOR + Math.sin(a) * VH * 0.45); g.stroke(); } }
+    } else
     { const hy = VH - Math.min(70, VH * 0.18) + Math.sin(engine) * 1.5, myc = (CHARACTERS.find((q) => q.id === v.chars[ME]) || {}).color || '#e8553a';
       g.fillStyle = myc; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(cw * 0.12, VH + 4); g.quadraticCurveTo(cw / 2, hy - 18, cw * 0.88, VH + 4); g.closePath(); g.fill(); g.stroke();
       g.save(); g.translate(cw / 2, hy + 22); g.rotate(steer * 0.6 + (st.spin > 0 ? Math.sin(now / 50) : 0)); g.lineWidth = 9; g.strokeStyle = INK; g.beginPath(); g.arc(0, 0, Math.min(46, cw * 0.12), Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.lineWidth = 5; g.strokeStyle = '#3b2a5a'; g.stroke(); g.restore();
@@ -183,7 +207,24 @@ export function kartScreen(v, env) {
       g.globalAlpha = land ? 0.75 : 1; g.lineWidth = 5; g.strokeStyle = INK;
       g.fillStyle = '#8f4a12'; g.beginPath(); g.arc(bx, by + 6, BR, 0, 7); g.fill(); g.stroke();
       g.fillStyle = dull ? '#a8908a' : on ? '#ffb27a' : '#ff8a3a'; g.beginPath(); g.arc(bx, by + (on ? 4 : 0), BR, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = CREAM; g.font = '17px VCR, monospace'; g.fillText('BOOST', bx, by + 2); g.font = '13px VCR, monospace'; g.fillText(st.boosts + ' LEFT', bx, by + 20); g.globalAlpha = 1;
+      g.fillStyle = CREAM; g.font = '17px VCR, monospace'; g.fillText(BOOST, bx, by + 2); g.font = '13px VCR, monospace'; g.fillText(st.boosts + ' LEFT', bx, by + 20); g.globalAlpha = 1;
+    }
+    if (v.brake) { const [wx, wy] = whoaAt(); const on = whoa != null || held.s || held.ArrowDown; g.globalAlpha = land ? 0.75 : 1; g.lineWidth = 4; g.strokeStyle = INK; g.fillStyle = '#2f4f9a'; g.beginPath(); g.arc(wx, wy + 5, WR, 0, 7); g.fill(); g.stroke(); g.fillStyle = on ? '#9ab8ff' : '#4a6fd1'; g.beginPath(); g.arc(wx, wy + (on ? 4 : 0), WR, 0, 7); g.fill(); g.stroke(); g.fillStyle = CREAM; g.font = '13px VCR, monospace'; g.textAlign = 'center'; g.fillText('WHOA', wx, wy + 5 + (on ? 4 : 0)); g.globalAlpha = 1; }
+    if (v.gate && born + v.gate - now > 0 && note) { // in the gate: the order, big, and how long until the off
+      const lines = String(note).split('|'), gl = Math.ceil((born + v.gate - now) / 1000);
+      g.fillStyle = 'rgba(20,8,30,.72)'; g.fillRect(0, 0, cw, VH);
+      const pw = Math.min(cw - 30, 340), px0 = cw / 2 - pw / 2, py0 = VH * 0.16, ph = 110 + lines.length * 30;
+      g.fillStyle = CREAM; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.roundRect ? g.roundRect(px0, py0, pw, ph, 12) : g.rect(px0, py0, pw, ph); g.fill(); g.stroke();
+      g.fillStyle = '#d9463b'; g.font = '18px VCR, monospace'; g.textAlign = 'center'; g.fillText('YOUR SECRET ORDER', cw / 2, py0 + 30);
+      g.fillStyle = INK; g.font = (lines.some((l) => l.length > 16) ? 20 : 26) + 'px VCR, monospace'; lines.forEach((l, i) => g.fillText(l, cw / 2, py0 + 66 + i * 30));
+      g.fillStyle = '#8e4a24'; g.font = '14px VCR, monospace'; g.fillText('Do it and you score. Tell nobody.', cw / 2, py0 + ph - 16);
+      text('GATE OPENS IN ' + gl, cw / 2, py0 + ph + 40, 22, '#ffe08a', 'center', 5);
+    } else
+    if (note) { // the secret order: only this phone has it
+      const lines = String(note).split('|'), nx = Math.min(110, cw * 0.28) + 22, nw = cw - nx - 8, ny = 62, nh = 20 + lines.length * 17;
+      g.fillStyle = noteOk === true ? '#c9f0b0' : noteOk === false ? '#ffd0c4' : CREAM; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.roundRect ? g.roundRect(nx, ny, nw, nh, 8) : g.rect(nx, ny, nw, nh); g.fill(); g.stroke();
+      g.fillStyle = '#d9463b'; g.font = '11px VCR, monospace'; g.textAlign = 'center'; g.fillText('SECRET ORDER' + (noteOk === true ? ': ON TRACK' : noteOk === false ? ': NOT YET' : ''), nx + nw / 2, ny + 14);
+      g.fillStyle = INK; g.font = (lines.some((l) => l.length > 22) ? 12 : 14) + 'px VCR, monospace'; lines.forEach((l, i) => g.fillText(l, nx + nw / 2, ny + 30 + i * 17));
     }
     raf = requestAnimationFrame(loop);
   };
