@@ -1,7 +1,7 @@
 // BOARDOM big minigames: real-time games that last about a minute.
 // The TV runs the whole game and draws it (tv_big.js). Every phone is a gamepad: one thumb stick and one button.
 // In the ready-up lobby (o.lobby) the game runs with nothing at stake until o.done() says everyone is ready.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12142352';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12161704';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
@@ -268,7 +268,7 @@ const flood = {
             if (ai.tx != null) { const dx = ai.tx - s.x; ix = clamp(dx / 30, -1, 1); ai.wait -= dt; if (Math.abs(dx) < 8 && ai.wait <= 0) { press = true; ai.air = ai.goal; ai.tx = null; } }
             else if (still) ix = Math.sin(now / 700 + s.x) * 0.6;
           } else if (ai.air) ix = clamp((clamp(s.x, ai.air[0], ai.air[1]) - s.x) / 20, -1, 1);
-        } else { const inp = I[p.id]; ix = inp.x; press = inp.hit || inp.a || inp.y < -0.62; inp.hit = false; } // flicking the stick up jumps too, so one thumb can play
+        } else { const inp = I[p.id]; ix = inp.x; press = inp.hit || inp.a; inp.hit = false; } // only JUMP jumps. Stick-up jumping fired on every upward lean (playtest), so the button did nothing
         if (s.stun > 0) { ix *= 0.3; press = false; }
         if (Math.abs(ix) > 0.15) s.face = ix > 0 ? 1 : -1;
         s.x = clamp(s.x + ix * 245 * dt, 16, W - 16);

@@ -1,13 +1,13 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12142352';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12142352';
-import * as OPS from './ops.js?v=12142352';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12142352';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12142352';
-import { CREDIT_ROWS } from './credits.js?v=12142352';
-import { CHARACTERS } from './content.js?v=12142352';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12142352';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12142352';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12161704';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12161704';
+import * as OPS from './ops.js?v=12161704';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12161704';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12161704';
+import { CREDIT_ROWS } from './credits.js?v=12161704';
+import { CHARACTERS } from './content.js?v=12161704';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12161704';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12161704';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
