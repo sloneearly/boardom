@@ -47,10 +47,10 @@ function course(d, m) {
   });
   // the tote board
   quiet(() => { wobRect(350, 286, 250, 124, 12, 2); fillStroke('#17121f', 5); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(380, 410); ctx.lineTo(380, 430); ctx.moveTo(570, 410); ctx.lineTo(570, 430); ctx.stroke(); });
+  if (d.phase !== 'race' && d.phase !== 'photo' && !d.lobby) return; // an overlay is up: the board's words would sit under its words
   txt('HOSTO DOWNS', 475, 304, 16, '#ffe08a', 'center');
   const lead = d.order && d.pl[d.order[0]], lap = lead ? clamp(Math.floor(lead.prog / N) + 1, 1, d.laps) : 1;
   if (d.lobby) { txt('WARM UP', 475, 346, 30, '#7dff8a', 'center'); txt('gallop about', 475, 380, 15, '#cdb8ee', 'center'); }
-  else if (d.phase === 'brief') { txt('GATE OPENS', 475, 336, 18, '#cdb8ee', 'center'); txt(String(Math.max(0, Math.ceil(d.gate / 1000))), 475, 376, 46, '#ff9a8a', 'center'); }
   else if (d.tail > 0 && d.phase === 'race') { txt('STRAGGLERS', 475, 336, 18, '#ff9a8a', 'center'); txt(String(Math.ceil(d.tail / 1000)), 475, 376, 46, Math.floor(t * 4) % 2 ? '#ff9a8a' : '#ffe08a', 'center'); }
   else { txt(d.final ? 'FINAL LAP' : 'LAP', 475, 336, 18, d.final ? '#ff9a8a' : '#cdb8ee', 'center'); txt(`${lap} / ${d.laps}`, 475, 376, 44, '#ffe08a', 'center'); }
 }
@@ -80,7 +80,7 @@ function tower(d, ps, m) { // the running order, down the left edge of the scree
   quiet(() => { wobRect(x - 6, y - 40, w + 12, ps.length * rh + 52, 30, 2); fillStroke('#17121f', 5); });
   txt(d.phase === 'race' || d.phase === 'brief' ? 'RUNNING ORDER' : 'OFFICIAL RESULT', x + w / 2, y - 22, 15, '#ffe08a', 'center');
   (d.order || []).forEach((id, i) => {
-    const p = ps.find((q) => q.id === id); if (!p) return; const ty = y + i * rh, yy = m.rowY[id] = m.rowY[id] == null ? ty : lerp(m.rowY[id], ty, 0.2), s = d.pl[id];
+    const p = ps.find((q) => q.id === id); if (!p) return; const ty = y + i * rh, yy = m.rowY[id] = m.rowY[id] == null || Math.abs(m.rowY[id] - ty) < 3 ? ty : lerp(m.rowY[id], ty, 0.4), s = d.pl[id];
     quiet(() => { wobRect(x, yy, w, rh - 5, 31 + i, 1); fillStroke(s.fin ? '#c9f0b0' : PAPER, 3); wobRect(x, yy, 30, rh - 5, 41 + i, 1); fillStroke(col(p), 3); drawBlob(x + 48, yy + rh - 8, Math.min(30, rh * 0.7), p.char, {}); });
     txt(String(i + 1), x + 15, yy + (rh - 5) / 2 + 1, 18, '#fff', 'center', 4); txtFit(p.name, x + 66, yy + (rh - 5) / 2 + 1, w - 72, 14, INK);
   });
@@ -121,6 +121,7 @@ function brief(d, ps, m) { // before the off: every jockey is handed an envelope
     txtFit(p.name, x, 456, 100, 15, '#fff4d6', 'center', 4);
   });
   txt('READ YOUR PHONE. DO WHAT IT SAYS. TELL NOBODY.', 475, 510, 22, '#fff4d6', 'center', 5);
+  txt('GATE OPENS IN ' + Math.max(0, Math.ceil(d.gate / 1000)), 475, 600, 30, '#ff9a8a', 'center', 6);
   txt('Then guess what the others were up to.', 475, 544, 18, '#cdb8ee', 'center', 4);
 }
 
@@ -190,8 +191,8 @@ export function drawFix(d, ps) {
   if (d.lobby) ps.forEach((p) => { const s = d.pl[p.id]; txtFit(p.name, s.x, s.y + 30, 96, 12, '#fff4d6', 'center', 3); });
   drawFx();
   marquee('THE FIX IS IN', '#7dff8a');
-  if (!d.lobby) { tower(d, ps, m); if (d.phase === 'race') jockeyCam(d, ps); }
-  ticker(d, m);
+  if (!d.lobby && (d.phase === 'race' || d.phase === 'photo' || d.phase === 'brief')) { tower(d, ps, m); if (d.phase === 'race') jockeyCam(d, ps); }
+  if (d.phase === 'race' || d.phase === 'photo' || d.lobby) ticker(d, m);
   if (d.phase === 'brief') brief(d, ps, m);
   if (d.phase === 'photo') { const a = clamp(1 - (t - m.flashAt) / 0.5); if (a > 0) full(() => { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, 0, 1280, 720); }); }
   if (d.phase === 'guess' || d.phase === 'inquiry') inquiry(d, ps, m);

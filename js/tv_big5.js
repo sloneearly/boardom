@@ -3,4 +3,7 @@ import { RALLYDRAW } from './tv_rally.js?v=12171110';
 import { SWORDDRAW } from './tv_swords.js?v=12171110';
 import { FIXDRAW } from './tv_fix.js?v=12171110';
 import { MARKETDRAW } from './tv_market.js?v=12171110';
-export const BIGDRAW5 = { ...RALLYDRAW, ...SWORDDRAW, ...FIXDRAW, ...MARKETDRAW };
+import { ALLEYDRAW } from './tv_alley.js?v=12171110';
+// These paint the whole screen and put up their own name board, so the usual title and time bar stay off.
+export const BIGDRAW5 = { ...RALLYDRAW, ...SWORDDRAW, ...FIXDRAW, ...MARKETDRAW, ...ALLEYDRAW };
+export const OWN_STAGE = new Set(Object.keys(BIGDRAW5));

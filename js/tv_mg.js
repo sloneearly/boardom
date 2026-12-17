@@ -3,7 +3,7 @@
 import { gnow, SPEED } from './game.js?v=12171110';
 import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12171110';
 import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12171110';
-import { BIGDRAW, MGDRAW } from './tv_big.js?v=12171110';
+import { BIGDRAW, MGDRAW, OWN_STAGE } from './tv_big.js?v=12171110';
 import * as OPS from './ops.js?v=12171110';
 import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12171110';
 
@@ -51,7 +51,7 @@ function timeBar(left, dur, y) {
 }
 export function drawMg() {
   const m = S.mg, d = m.data || {};
-  if (!m.lobby) txt(m.name, 475, 84, 22, m.color, 'center', 4, INK);
+  if (!m.lobby && !OWN_STAGE.has(m.id)) txt(m.name, 475, 84, 22, m.color, 'center', 4, INK);
   const ps = parts(), n = ps.length;
   const cx = (i) => colX(i, n);
 
@@ -361,7 +361,7 @@ export function drawMg() {
   }
   if (m.id === 'steer') drawSteer(d, ps, n);
   if (m.id === 'ops') drawOps(d, ps);
-  if (BIGDRAW[m.id]) { if (!m.lobby) timeBar(d.left ?? 0, d.duration || 1, 114); BIGDRAW[m.id](d, ps); }
+  if (BIGDRAW[m.id]) { if (!m.lobby && !OWN_STAGE.has(m.id)) timeBar(d.left ?? 0, d.duration || 1, 114); BIGDRAW[m.id](d, ps); }
   if (MGDRAW[m.id]) MGDRAW[m.id](d, ps);
   if (m.id === 'orderup') {
     const len = (d.order || []).length, cw = Math.min(140, 760 / Math.max(1, len));

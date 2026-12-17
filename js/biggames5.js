@@ -6,5 +6,7 @@ import { RALLY_GAMES } from './rally.js?v=12171110';
 import { SWORD_GAMES } from './swords.js?v=12171110';
 //   BLACK MARKET (market.js, tv_market.js, market_art.js)   trade blind for nine of a kind and ring the bell
 import { FIX_GAMES } from './fix.js?v=12171110';
+//   BLOB ALLEY (alley.js, tv_alley.js, alley_view.js)   one bowls, the rest are pins that can waddle and hop
 import { MARKET_GAMES } from './market.js?v=12171110';
-export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES];
+import { ALLEY_GAMES } from './alley.js?v=12171110';
+export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES, ...ALLEY_GAMES];

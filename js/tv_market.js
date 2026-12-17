@@ -9,7 +9,7 @@ import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSl
 const BX = 475, BY = 392;
 const mems = new WeakMap();
 const memOf = (d) => { let m = mems.get(d); if (!m) { m = { fly: [], bellAt: -9, dealAt: -9, offerAt: {}, openAt: -9 }; mems.set(d, m); } return m; };
-const seat = (i, n) => { const a = Math.PI * (0.5 + (i + 0.5) / n * 2), rx = 350, ry = 128; return [BX + Math.cos(a) * rx, BY + 62 + Math.sin(a) * ry]; };
+const seat = (i, n) => { const a = Math.PI * (0.5 + (i + 0.5) / n * 2), rx = 350, ry = 120; return [BX + Math.cos(a) * rx, BY + 46 + Math.sin(a) * ry]; };
 
 function alley() {
   sky(0, 720, ['#1a1030', '#2a1b52', '#3a2a4a']);
@@ -45,9 +45,11 @@ export function drawMarket(d, ps) {
   full(alley);
   const bell = d.phase === 'bell' ? d.bell : null;
   // the price board: what nine of each is worth this round
-  quiet(() => { wobRect(14, 120, 188, 34 + d.kinds.length * 26, 10, 2); fillStroke('#2f5d46', 5); });
-  txt(d.lobby ? 'PRACTICE' : `ROUND ${d.round} OF ${d.rounds}`, 108, 138, 15, '#ffe08a', 'center'); 
-  d.kinds.forEach((k, i) => { const y = 164 + i * 26; quiet(() => goodIcon(ctx, k, 40, y, 22)); txt(GOODS[k], 60, y + 1, 14, '#fff4d6'); txt(String(d.vals[k] || '-'), 186, y + 1, 16, '#ffe08a', 'right'); });
+  { const nk = d.kinds.length, cw2 = Math.min(104, 800 / nk), x0 = 475 - (nk * cw2) / 2;
+    quiet(() => { wobRect(x0 - 96, 612, nk * cw2 + 104, 36, 10, 2); fillStroke('#2f5d46', 5); });
+    txt('NINE PAY', x0 - 48, 631, 14, '#ffe08a', 'center');
+    d.kinds.forEach((k, i) => { const x = x0 + i * cw2 + 20; quiet(() => goodIcon(ctx, k, x, 630, 24)); txt(String(d.vals[k] || '-'), x + 20, 631, 18, '#fff4d6'); }); }
+  quiet(() => { wobRect(14, 108, 170, 30, 11, 1.5); fillStroke('#17121f', 4); }); txt(d.lobby ? 'PRACTICE' : `ROUND ${d.round} OF ${d.rounds}`, 99, 124, 15, '#ffe08a', 'center');
   // the bell, on a post in the middle
   quiet(() => {
     const sw = t - m.bellAt < 1.6 ? Math.sin((t - m.bellAt) * 22) * 0.5 * (1 - (t - m.bellAt) / 1.6) : Math.sin(t * 1.2) * 0.03;

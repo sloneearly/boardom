@@ -7,6 +7,7 @@ import { CHARACTERS } from './content.js?v=12171110';
 import { padKeys } from './phone_fp.js?v=12171110';
 import { swordView } from './sword_view.js?v=12171110';
 import { goodIcon, kindName } from './market_art.js?v=12171110';
+import { bowlView } from './alley_view.js?v=12171110';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
@@ -15,6 +16,8 @@ export const outlined = (g, s, x, y, size, color = CREAM, align = 'center', lw =
 
 // Private strips: HUDS[name](g, box, state, now, view). state is everything the TV has sent in { h: {...} } so far.
 export const HUDS = {
+  // BLOB ALLEY: the lane from behind the ball
+  bowl(g, box, st, now, v, status) { bowlView(g, box.x, box.y, box.w, box.h, st.pins ? st : null, now, { ballColor: st.myColor, idle: status }); g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(box.x, box.y, box.w, box.h); },
   // PROP SWORD DUEL: the view from behind your sword
   sword(g, box, st, now, v, status) { const oc = CHARACTERS.find((c) => c.id === st.oc); swordView(g, box.x, box.y, box.w, box.h, st.me ? st : null, now, { myColor: st.myColor, opColor: oc ? oc.color : '#c9a35a', idle: status }); g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(box.x, box.y, box.w, box.h); },
 };
