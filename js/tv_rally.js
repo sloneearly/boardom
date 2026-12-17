@@ -1,9 +1,9 @@
 // RALLY on the TV: a tennis court taped out on the asphalt of the Backlot at golden hour.
 // The court runs left to right and the camera stands a little to one side, so the net has a face.
 // Hosto is in the umpire's chair. Everyone not playing is in the stands, and they all watch the ball.
-import { COURT, SHOTS } from './rally.js?v=12171110';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel } from './draw.js?v=12171110';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, spectators, fan, cone, cstand, crate, marquee, shake, clamp, lerp, colorOf } from './show.js?v=12171110';
+import { COURT, SHOTS } from './rally.js?v=12171656';
+import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel } from './draw.js?v=12171656';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, spectators, fan, cone, cstand, crate, marquee, shake, clamp, lerp, colorOf } from './show.js?v=12171656';
 
 const { LX, LY, SVC, NET } = COURT;
 const CX = 475, GY = 424, KX = 1.3, KY = 0.84, SKEW = 0.3;

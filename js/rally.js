@@ -7,9 +7,9 @@
 // Two players (a duel, or a room of two): a tiebreak to 5, so 4-4 is sudden death.
 // Four players: doubles. A tiebreak to 7, win by 2. Serves go round like a real tiebreak: one, then two each.
 // The court runs left to right. Side 0 is the left half (x < 0). y is across the court, z is up.
-import { tick, sfx, say, setView, SPEED, onInput } from './game.js?v=12171110';
-import { tell, quip, sliced, labelsOf } from './biggames.js?v=12171110';
-import { clamp, gauss, emitter, wires } from './kit.js?v=12171110';
+import { tick, sfx, say, setView, SPEED, onInput } from './game.js?v=12171656';
+import { tell, quip, sliced, labelsOf } from './biggames.js?v=12171656';
+import { clamp, gauss, emitter, wires } from './kit.js?v=12171656';
 
 export const COURT = { LX: 280, LY: 104, LYD: 134, SVC: 146, NET: 27, REACH: 46, RUN: 250 };
 export const SHOTS = [

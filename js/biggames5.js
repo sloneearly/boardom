@@ -1,12 +1,12 @@
 // BOARDOM big minigames, fifth batch on. Each of these has its own files: the rules, and how the TV draws it.
 //   RALLY (rally.js, tv_rally.js)     tennis in the Backlot. A duel, and doubles when four play
 //   PROP SWORD DUEL (swords.js, tv_swords.js, sword_view.js)   fencing in three lines. A duel, or a bracket with bets
-import { RALLY_GAMES } from './rally.js?v=12171110';
+import { RALLY_GAMES } from './rally.js?v=12171656';
 //   THE FIX IS IN (fix.js, tv_fix.js)   a horse race with secret orders, on the first-person racer
-import { SWORD_GAMES } from './swords.js?v=12171110';
+import { SWORD_GAMES } from './swords.js?v=12171656';
 //   BLACK MARKET (market.js, tv_market.js, market_art.js)   trade blind for nine of a kind and ring the bell
-import { FIX_GAMES } from './fix.js?v=12171110';
+import { FIX_GAMES } from './fix.js?v=12171656';
 //   BLOB ALLEY (alley.js, tv_alley.js, alley_view.js)   one bowls, the rest are pins that can waddle and hop
-import { MARKET_GAMES } from './market.js?v=12171110';
-import { ALLEY_GAMES } from './alley.js?v=12171110';
+import { MARKET_GAMES } from './market.js?v=12171656';
+import { ALLEY_GAMES } from './alley.js?v=12171656';
 export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES, ...ALLEY_GAMES];
