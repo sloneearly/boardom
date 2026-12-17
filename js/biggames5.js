@@ -9,4 +9,8 @@ import { FIX_GAMES } from './fix.js?v=12171656';
 //   BLOB ALLEY (alley.js, tv_alley.js, alley_view.js)   one bowls, the rest are pins that can waddle and hop
 import { MARKET_GAMES } from './market.js?v=12171656';
 import { ALLEY_GAMES } from './alley.js?v=12171656';
-export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES, ...ALLEY_GAMES];
+// Production batch 2 (batch6a.js, tv_batch6a.js): PAPARAZZI, RUNAWAY TRAM, HOSTO'S TURNTABLE
+import { BATCH6A } from './batch6a.js?v=12171656';
+// (batch6b.js, tv_batch6b.js): PIE FIGHT, SOUP STORM, DEMOLITION DERBY
+import { BATCH6B } from './batch6b.js?v=12171656';
+export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES, ...ALLEY_GAMES, ...BATCH6A, ...BATCH6B];

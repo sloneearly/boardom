@@ -24,6 +24,8 @@ export const META = {
   ghost: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, charts: { set: 'club', ctl: 'twin', tune: 'action' }, cops: { set: 'vault', ctl: 'twin', tune: 'sly' }, tanks: { set: 'site', ctl: 'twin', tune: 'action' }, extras: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, balloons: { set: 'sky', ctl: 'twin', tune: 'action' },
   lava: { set: 'dungeon', ctl: 'twin', tune: 'spooky' }, pyro: { set: 'site', ctl: 'twin', tune: 'action' }, standoff: { set: 'western', ctl: 'tap', tune: 'sly' },
   rally: { set: 'yard', ctl: 'twin', tune: 'action' }, swords: { set: 'throne', ctl: 'twin', tune: 'action' }, fix: { set: 'road', ctl: 'steer', tune: 'sly' }, market: { set: 'vault', ctl: 'pick', tune: 'sly' }, alley: { set: 'club', ctl: 'twin', tune: 'show' },
+  papz: { set: 'club', ctl: 'twin', tune: 'sly' }, tram: { set: 'road', ctl: 'twin', tune: 'drive' }, turn: { set: 'club', ctl: 'twin', tune: 'show' },
+  pies: { set: 'kitchen', ctl: 'twin', tune: 'action' }, storm: { set: 'kitchen', ctl: 'twin', tune: 'action' }, demo: { set: 'road', ctl: 'twin', tune: 'drive' },
 };
 const metaOf = (id) => META[id] || { set: 'club', ctl: 'tap', tune: 'show' };
 

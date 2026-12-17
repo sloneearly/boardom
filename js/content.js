@@ -57,7 +57,9 @@ export const HOW = {
   ghost: 'START THE MACHINES. FLASH THE GHOST',
   charts: 'TAKE THE CROWN, KEEP THE CROWN', cops: 'ROBBERS GRAB CASH, COPS TAG ROBBERS', tanks: 'SHOTS BOUNCE TWICE', extras: 'STAY OUT OF REACH, PICK UP FRIENDS', balloons: 'LAND ON THEIR BALLOONS',
   ctf: 'CARRY THEIR SOUP HOME', props: 'SHOOT THE PROPS THAT ARE PEOPLE', intern: 'FOLLOW THE CLUES ON YOUR PHONE', lava: 'KEEP MOVING', pyro: 'BLAST THE CRATES, NOT YOURSELF', standoff: 'HOLD. WAIT FOR DRAW. DRAG UP.',
-  rally: 'RUN TO THE BALL. TAP A SHOT WHEN IT IS CLOSE', alley: 'ONE BOWLS. THE REST ARE THE PINS', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
+  rally: 'RUN TO THE BALL. TAP A SHOT WHEN IT IS CLOSE', alley: 'ONE BOWLS. THE REST ARE THE PINS',
+  papz: 'BE IN THE PICTURE. OR TAKE IT', tram: 'JUMP THE SIGNS. DUCK THE BEAMS', turn: 'RED BAR: JUMP. BLUE BAR: DUCK',
+  pies: 'THROW PIES. DO NOT GET HIT', storm: 'STAY OUT OF THE SOUP. LAST BLOB WINS', demo: 'RAM THEIR SIDES. LAST CAR RUNNING WINS', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
 };
 // A game whose rules need spelling out: the warm-up screen lists these, numbered, in place of the controls.
 export const RULES = {
@@ -87,6 +89,12 @@ export const CONTROLS = {
   pyro: [['stick', 'MOVE', 'left thumb'], ['btn', 'LIGHT', 'drops a firework']],
   swords: [['stick', 'GUARD', 'up = HIGH, middle = MID, down = LOW'], ['btn', 'STRIKE', 'swings at the line your guard is on'], ['stick', 'FEINT', 'move the stick while you wind up'], ['btn2', 'BLOCK', 'match their line and they are stunned']],
   fix: [['drag', 'STEER', 'drag left and right. The horse runs by itself'], ['btn', 'WHIP', '3 a race. Fast'], ['btn2', 'WHOA', 'hold it to slow down. So does the grass'], ['btn', 'SECRET ORDER', 'top of your phone. Do it to score']],
+  pies: [['stick', 'MOVE, AND AIM', 'you throw the way you face'], ['btn', 'THROW', 'three pies. Racks in the corners have more'], ['btn2', 'CATCH', 'tap just before a pie lands on you']],
+  storm: [['stick', 'MOVE', 'stay on the dry ground'], ['btn', 'USE', 'slap, chicken, plunger or banana'], ['stick', 'CRATES', 'walk into one for a weapon']],
+  demo: [['stick', 'STEER', 'the car goes where the stick points'], ['btn', 'REVERSE', 'hold it to back up'], ['stick', 'AIM FOR', 'their sides and tails, not their nose']],
+  papz: [['stick', 'MOVE', 'the photographer moves the camera'], ['btn', 'SNAP', 'photographer: it takes a moment to fire'], ['btn2', 'DASH', 'everyone else: get in the picture']],
+  tram: [['stick', 'RUN', 'hold it DOWN to duck a beam'], ['btn', 'JUMP', 'over the yellow signs'], ['btn2', 'SHOVE', 'pushes whoever you face']],
+  turn: [['stick', 'MOVE', 'stay off the rim'], ['btn', 'JUMP', 'over the RED bar'], ['btn2', 'DUCK', 'hold it under the BLUE bar']],
   alley: [['stick', 'BOWLER: AIM', 'left and right. After the throw it bends the ball'], ['btn', 'BOWLER: THROW', 'hold for power, let go'], ['stick', 'PINS: WADDLE', 'get out of the way'], ['btn2', 'PINS: HOP', 'over the ball. Once a ball']],
   rally: [['stick', 'RUN, AND AIM', 'where the stick points is where it goes'], ['btn', 'TOPSPIN / FLAT', 'safe and high / fast and risky'], ['btn2', 'SLICE / DROP', 'slow and low / short and soft'], ['btn', 'SERVE', 'tap to toss, tap again at the top']],
 };

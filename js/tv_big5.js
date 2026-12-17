@@ -5,5 +5,7 @@ import { FIXDRAW } from './tv_fix.js?v=12171656';
 import { MARKETDRAW } from './tv_market.js?v=12171656';
 import { ALLEYDRAW } from './tv_alley.js?v=12171656';
 // These paint the whole screen and put up their own name board, so the usual title and time bar stay off.
-export const BIGDRAW5 = { ...RALLYDRAW, ...SWORDDRAW, ...FIXDRAW, ...MARKETDRAW, ...ALLEYDRAW };
+import { DRAW6A } from './tv_batch6a.js?v=12171656';
+import { DRAW6B } from './tv_batch6b.js?v=12171656';
+export const BIGDRAW5 = { ...RALLYDRAW, ...SWORDDRAW, ...FIXDRAW, ...MARKETDRAW, ...ALLEYDRAW, ...DRAW6A, ...DRAW6B };
 export const OWN_STAGE = new Set(Object.keys(BIGDRAW5));
