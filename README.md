@@ -125,8 +125,14 @@ There are 42 in the code and 35 switched on. The seven that are off each shared 
 | The Fix Is In | A horse race on the first-person racer. Every phone gets a secret order before the gate opens: win, finish last, finish in an exact place, or finish ahead of or behind somebody. Do it to score. Afterwards everyone guesses one rival's order, and the stewards open every envelope |
 | Black Market | Trade cards blind to collect nine of a kind. Offer 1 to 4 cards of one kind: everyone sees the number, nobody sees the kind. Tap a player offering the same number to swap. Nine of a kind rings the bell. The Zimblort card costs whoever holds it. Three rounds. The warm-up screen lists the rules by number |
 | Blob Alley | One player bowls and everyone else is a pin. The bowler aims, holds THROW for power, then bends the ball with the stick. Pins waddle and can HOP once a ball. Wooden pins fill the triangle. Everyone bowls once |
+| Paparazzi | One player holds the camera and has six photos to get Zimblort in the frame, alone (3 points). The shutter takes a moment to fire and everyone can see it charging. Everyone else scores for being in the picture when the flash goes. The camera changes hands. Every photo is kept, and the best ones are shown at the end |
+| Runaway Tram | On the roof of the tour tram, from the side. JUMP the yellow signs, hold the stick down to duck the blue beams, SHOVE rivals toward the back. The back car breaks off every ten seconds. Fall off and you are a pigeon who can drop things on people |
+| Hosto's Turntable | A round stage with two bars sweeping it. JUMP the red bar, hold DUCK under the blue one. A hit knocks you toward the rim. Three lives. The bars speed up and change direction, and later slices of the floor drop out. Out players get a lever that reverses the bars |
+| Pie Fight | Three cream pies each, in the canteen. THROW goes the way you face and a hit puts you out of the round. CATCH at the right moment and the pie is yours. Racks in the corners have more. Rounds two and three switch on conveyor belts. Out players lob spare pies in from the side |
+| Soup Storm | A battle royale on the lot with one life. Crates hold a rubber chicken, plungers or bananas. The soup closes in from every side and burns. Out players become soup bubbles that can bump people |
+| Demolition Derby | Your car never stops: point the stick where you want to go, hold REVERSE to back up. The nose is armoured, so ram a side or a tail. Smoke, fire, wreck. A ring of fire closes after 30 seconds. Wrecked drivers drop oil from a blimp |
 
-The five games above are the first of the "production" batch: they paint the whole screen and use the show kit in `js/show.js` (expressive faces, crowds that watch, dust, bursts, old TV sets). Rally breaks the one-stick-one-button rule on purpose.
+The eleven games above are the "production" batches: they paint the whole screen and use the show kit in `js/show.js` (expressive faces, crowds that watch, dust, bursts, old TV sets). Rally breaks the one-stick-one-button rule on purpose. In every one of them a player who is out keeps a job.
 
 The first-person games (Blob Ops, Capture the Soup, Props Department, the hunters in Catch the Intern and the crew in Ghost in the Machine Room), Blob Derby and Inebriated Steering are played on your own phone screen. In every other big game the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. A quick tap on the stick side also presses the button, so one thumb is enough for most of them.
 
@@ -239,6 +245,7 @@ To watch eight AI players play a whole show and report back: `python bench/playt
 | `js/board.js` | The Backlot map: spaces, paths, forks. Edit to change the board |
 | `js/minigames.js` | The small and mid-size minigames. Add a new one here |
 | `js/biggames5.js`, `js/tv_big5.js` | The list of the newest big games. Each has its own rules file and TV file: `rally.js` + `tv_rally.js`, `swords.js` + `tv_swords.js` + `sword_view.js`, `fix.js` + `tv_fix.js`, `market.js` + `tv_market.js` + `market_art.js`, `alley.js` + `tv_alley.js` + `alley_view.js` |
+| `js/batch6a.js`, `js/batch6b.js`, `js/tv_batch6a.js`, `js/tv_batch6b.js`, `js/arena.js` | Production batch 2 (three games a file) and the floor-and-pad helpers they share |
 | `js/show.js`, `js/kit.js` | The show kit: blobs that react, crowds, particles, bursts, old TV sets, title boards. And small helpers the new games share |
 | `js/phone_big5.js` | Phone screens for the newest games: a pad with a stick and up to four named buttons and a private strip above it, and Black Market's hand |
 | `js/biggames.js`, `js/tv_big.js` | The first four gamepad games: the rules, and how they look on the TV |

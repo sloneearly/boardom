@@ -16,7 +16,7 @@ The host can tick any of these back on: admin page, minigame list. To change whi
 | Rigged Wheel | Pick what nobody else picks, same as Greed Machine. The TV never showed a wheel | Greed Machine |
 | Order Up | Memorize a sequence, same as Copy Blob | Copy Blob |
 
-That leaves 40 games on: 26 big ones and 14 smaller ones.
+That leaves 46 games on: 32 big ones and 14 smaller ones.
 
 ## Renamed
 

@@ -59,7 +59,8 @@ export const HOW = {
   ctf: 'CARRY THEIR SOUP HOME', props: 'SHOOT THE PROPS THAT ARE PEOPLE', intern: 'FOLLOW THE CLUES ON YOUR PHONE', lava: 'KEEP MOVING', pyro: 'BLAST THE CRATES, NOT YOURSELF', standoff: 'HOLD. WAIT FOR DRAW. DRAG UP.',
   rally: 'RUN TO THE BALL. TAP A SHOT WHEN IT IS CLOSE', alley: 'ONE BOWLS. THE REST ARE THE PINS',
   papz: 'BE IN THE PICTURE. OR TAKE IT', tram: 'JUMP THE SIGNS. DUCK THE BEAMS', turn: 'RED BAR: JUMP. BLUE BAR: DUCK',
-  pies: 'THROW PIES. DO NOT GET HIT', storm: 'STAY OUT OF THE SOUP. LAST BLOB WINS', demo: 'RAM THEIR SIDES. LAST CAR RUNNING WINS', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
+  pies: 'THROW PIES. DO NOT GET HIT', storm: 'STAY OUT OF THE SOUP. LAST BLOB WINS', demo: 'RAM THEIR SIDES. LAST CAR RUNNING WINS',
+  quiz: 'WATCH THE SCREEN. STAND ON THE ANSWER', mecha: 'STOP A REEL ON YOUR SYMBOL', moon: 'LAND SOFT. YOUR PHONE HAS THE DIALS', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
 };
 // A game whose rules need spelling out: the warm-up screen lists these, numbered, in place of the controls.
 export const RULES = {
@@ -89,6 +90,9 @@ export const CONTROLS = {
   pyro: [['stick', 'MOVE', 'left thumb'], ['btn', 'LIGHT', 'drops a firework']],
   swords: [['stick', 'GUARD', 'up = HIGH, middle = MID, down = LOW'], ['btn', 'STRIKE', 'swings at the line your guard is on'], ['stick', 'FEINT', 'move the stick while you wind up'], ['btn2', 'BLOCK', 'match their line and they are stunned']],
   fix: [['drag', 'STEER', 'drag left and right. The horse runs by itself'], ['btn', 'WHIP', '3 a race. Fast'], ['btn2', 'WHOA', 'hold it to slow down. So does the grass'], ['btn', 'SECRET ORDER', 'top of your phone. Do it to score']],
+  quiz: [['stick', 'MOVE', 'be on a tile when the clock runs out'], ['btn', 'SHOVE', 'pushes whoever you face'], ['btn2', 'YOUR HINT', 'on your phone. One hint a game is a lie']],
+  mecha: [['stick', 'MOVE', 'walk over chips to pick them up'], ['btn', 'THROW', 'stops the reel you stand under'], ['btn2', 'YOUR SYMBOL', 'on your phone. It changes']],
+  moon: [['stick', 'LEAN', 'left and right'], ['btn', 'THRUST', 'hold it. Fuel is short'], ['btn2', 'DIALS', 'falling, fuel and lean are on your phone']],
   pies: [['stick', 'MOVE, AND AIM', 'you throw the way you face'], ['btn', 'THROW', 'three pies. Racks in the corners have more'], ['btn2', 'CATCH', 'tap just before a pie lands on you']],
   storm: [['stick', 'MOVE', 'stay on the dry ground'], ['btn', 'USE', 'slap, chicken, plunger or banana'], ['stick', 'CRATES', 'walk into one for a weapon']],
   demo: [['stick', 'STEER', 'the car goes where the stick points'], ['btn', 'REVERSE', 'hold it to back up'], ['stick', 'AIM FOR', 'their sides and tails, not their nose']],

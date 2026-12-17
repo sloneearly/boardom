@@ -48,7 +48,6 @@ function drawPies(d, ps) {
     }
     for (const q of d.pies) { ctx.fillStyle = 'rgba(20,8,30,.25)'; ctx.beginPath(); ctx.ellipse(q.x, q.y + 14, 12, 5, 0, 0, 7); ctx.fill(); pie(q.x, q.y - 8, 13, t * 14); }
   });
-  ps.forEach((p) => { const s = d.pl[p.id]; if (!s.out) txtFit(p.name, s.x, s.y + 30, 90, 11, INK, 'center'); });
   drawFx(); marquee('PIE FIGHT', '#ffe08a');
   txt(d.lobby ? 'WARM UP' : `ROUND ${d.round} OF ${d.rounds}`, 110, 132, 16, INK, 'center'); strip(ps, (p) => d.pts[p.id] || 0, 612, d.winner);
   drawSlam();
@@ -101,8 +100,7 @@ function drawStorm(d, ps) {
     }
     for (const q of d.shots) { ctx.save(); ctx.translate(q.x, q.y - 10); ctx.rotate(Math.atan2(q.vy, q.vx) + (q.w === 'banana' ? t * 14 : 0)); if (q.w === 'plunger') { ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(6, 0); ctx.stroke(); ctx.beginPath(); ctx.arc(10, 0, 9, -1.57, 1.57); ctx.closePath(); fillStroke('#d9463b', 3); } else { ctx.beginPath(); ctx.arc(0, 4, 12, 3.5, 5.9); ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = '#f0c22a'; ctx.lineWidth = 5; ctx.stroke(); } ctx.restore(); }
   });
-  ps.forEach((p) => { const s = d.pl[p.id]; if (!s.out) txtFit(p.name, s.x, s.y + 30, 90, 11, '#fff4d6', 'center', 3); });
-  drawFx(); marquee('SOUP STORM', '#ffd08a');
+  drawFx(); marquee('SOUP STORM', '#ffd08a'); strip(ps, (p) => (d.pl[p.id].out ? 'OUT' : Math.max(0, Math.round(d.pl[p.id].hp))), 612, d.winner);
   quiet(() => { wobRect(20, 108, 150, 34, 60, 1.5); fillStroke('#17121f', 4); }); txt(d.lobby ? 'WARM UP' : `${d.alive} LEFT`, 95, 126, 18, '#ffe08a', 'center');
   drawSlam();
 }
@@ -153,8 +151,7 @@ function drawDemo(d, ps) {
     // the blimps: a shadow on the dirt, and the thing itself high above it
     for (const p of ps) { const s = d.pl[p.id]; if (!s.out) continue; const b = s.blimp; ctx.fillStyle = 'rgba(20,8,30,.3)'; ctx.beginPath(); ctx.ellipse(b.x, b.y, 30, 12, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(b.x, b.y - 80 + Math.sin(t * 2 + b.x) * 4, 40, 18, 0, 0, 7); fillStroke(col(p), 4); wobRect(b.x - 12, b.y - 66 + Math.sin(t * 2 + b.x) * 4, 24, 12, 3, 1); fillStroke('#fffaf0', 3); drawBlob(b.x, b.y - 54 + Math.sin(t * 2 + b.x) * 4, 18, p.char, {}); if (b.cd <= 0) { ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, 7); ctx.strokeStyle = '#cdb8ee'; ctx.lineWidth = 3; ctx.stroke(); } }
   });
-  ps.forEach((p) => { const s = d.pl[p.id]; if (!s.out) txtFit(p.name, s.x, s.y + 30, 90, 11, '#fff4d6', 'center', 3); });
-  drawFx(); marquee('DEMOLITION DERBY', '#ff9a8a');
+  drawFx(); marquee('DEMOLITION DERBY', '#ff9a8a'); strip(ps, (p) => (d.pl[p.id].out ? 'OUT' : Math.max(0, Math.round(d.pl[p.id].hp))), 612, d.winner);
   quiet(() => { wobRect(20, 108, 150, 34, 60, 1.5); fillStroke('#17121f', 4); }); txt(d.lobby ? 'WARM UP' : `${d.alive} RUNNING`, 95, 126, 17, '#ffe08a', 'center');
   if (d.k < 1 && !d.lobby) txt('THE FIRE IS CLOSING', 820, 126, 16, '#ff8a3a', 'center', 4);
   drawSlam();

@@ -1484,7 +1484,7 @@ function payByRank(scores, higherBetter = true) {
   return deltas;
 }
 // Games that ask for the same thing from your thumbs. The picker avoids two from one family in a row.
-const FAMILY = { pies: 'brawl', storm: 'brawl', demo: 'crash', papz: 'photo', tram: 'hurdle', turn: 'hurdle', alley: 'bowl', market: 'trade', fix: 'race', swords: 'fence', rally: 'racket', ghost: 'seek', charts: 'brawl', cops: 'chase', extras: 'horde', mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains', favorite: 'pick', hotsoup: 'pick', bumper: 'brawl', ball: 'brawl', derby: 'race', steer: 'race', ops: 'fps', ctf: 'fps', props: 'seek', intern: 'seek' };
+const FAMILY = { quiz: 'brains', mecha: 'boss', moon: 'land', pies: 'brawl', storm: 'brawl', demo: 'crash', papz: 'photo', tram: 'hurdle', turn: 'hurdle', alley: 'bowl', market: 'trade', fix: 'race', swords: 'fence', rally: 'racket', ghost: 'seek', charts: 'brawl', cops: 'chase', extras: 'horde', mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains', favorite: 'pick', hotsoup: 'pick', bumper: 'brawl', ball: 'brawl', derby: 'race', steer: 'race', ops: 'fps', ctf: 'fps', props: 'seek', intern: 'seek' };
 let lastFam = null;
 // How big a game is. Big ones last about a minute and need real play. Small ones are one or two taps.
 const SMALL_TAGS = ['SIMPLE', 'LUCK', 'PURE NONSENSE', 'FUNNY'];

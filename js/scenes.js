@@ -26,6 +26,7 @@ export const META = {
   rally: { set: 'yard', ctl: 'twin', tune: 'action' }, swords: { set: 'throne', ctl: 'twin', tune: 'action' }, fix: { set: 'road', ctl: 'steer', tune: 'sly' }, market: { set: 'vault', ctl: 'pick', tune: 'sly' }, alley: { set: 'club', ctl: 'twin', tune: 'show' },
   papz: { set: 'club', ctl: 'twin', tune: 'sly' }, tram: { set: 'road', ctl: 'twin', tune: 'drive' }, turn: { set: 'club', ctl: 'twin', tune: 'show' },
   pies: { set: 'kitchen', ctl: 'twin', tune: 'action' }, storm: { set: 'kitchen', ctl: 'twin', tune: 'action' }, demo: { set: 'road', ctl: 'twin', tune: 'drive' },
+  quiz: { set: 'class', ctl: 'twin', tune: 'sly' }, mecha: { set: 'vault', ctl: 'twin', tune: 'action' }, moon: { set: 'sky', ctl: 'twin', tune: 'spooky' },
 };
 const metaOf = (id) => META[id] || { set: 'club', ctl: 'tap', tune: 'show' };
 

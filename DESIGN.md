@@ -284,6 +284,12 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 54 | The Fix Is In | Mind games, big | FFA with secret orders | 3-8 | Horse race on the first-person racer, 3 laps. Secret orders dealt so some clash. Order done = 10. A whip on the last lap for anyone off their order. 15 s for stragglers after the first horse. Then a guess (4) and the reveal. **In** |
 | 55 | Black Market | Talking, big | FFA | 3-8 | Pit. Nine of each kind, one kind a player. Offers show a number only. Same number = blind swap. Bell at nine of a kind scores 8 to 15. Others score cards past five. Zimblort card -3, Tax Ghost card -4 from round 2. Three rounds of up to 60 s. **In** |
 | 56 | Blob Alley | Skill, big | Rotating 1 vs all | 2-8 | Bowling. Bowler: aim, hold for power, bend with the stick. Pins: waddle, one HOP a ball. Wooden pins fill the rack and knocked pins knock neighbours. Bowler 2 a pin and 4 for a strike, a standing blob 1 a ball. Two balls a frame, one at 6 or more. **In** |
+| 57 | Paparazzi | Mind games, big | Rotating 1 vs all | 2-8 | New premise (the old one was Slaparazzi's). The photographer moves a frame and has 6 photos a turn, each with a 0.75 s charge everyone sees. Zimblort alone 3, Zimblort with photobombers 1. Photobombers 1 a photo, 2 with Zimblort in it. Up to 4 photographers. A contact sheet at the end. **In** |
+| 58 | Runaway Tram | Skill, big | FFA | 2-8 | Side view. Signs (JUMP) and beams (stick down) at a rising pace, SHOVE, the back car goes every 10 s, then a rising wind on the last car. Out = a pigeon. 2 rounds, 3 with four or fewer. **In** |
+| 59 | Hosto's Turntable | Skill, big | FFA | 1-8 | Two bars at different speeds. Red is low (JUMP), blue is high (hold DUCK). 3 lives, 75 s. Direction flips, floor slices drop from 34 s. Out = a lever. **In** |
+| 60 | Pie Fight | Skill, big | FFA | 2-8 | Top down. 3 pies, THROW and CATCH (0.34 s window), racks refill, conveyor belts in rounds 2 and 3. Hit 2, catch 1, last one clean 3. Out = lob spare pies. 3 rounds. **In** |
+| 61 | Soup Storm | Skill, big | FFA | 2-8 | One life, 100 health. Slap 7, chicken 17 with a long reach, plunger 11 and a slow, banana peel 10 and a slide. Soup closes over 70 s and does 18 a second. Out = a bubble that shoves. **In** |
+| 62 | Demolition Derby | Skill, big | FFA | 2-8 | Top down. Car always drives, turns toward the stick, REVERSE. Damage by closing speed, a quarter of it on the nose. Fire ring from 30 s. Out = oil from a blimp. **In** |
 
 ### Rendering
 

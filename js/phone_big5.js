@@ -16,6 +16,21 @@ export const outlined = (g, s, x, y, size, color = CREAM, align = 'center', lw =
 
 // Private strips: HUDS[name](g, box, state, now, view). state is everything the TV has sent in { h: {...} } so far.
 export const HUDS = {
+  // MOON LANDING: the only place your speed is shown. Three dials: how fast you are falling, fuel, lean
+  lander(g, box, st, now, v, status) {
+    const { x, y, w, h } = box, vy = st.v || 0, lean = st.a || 0, fuel = st.f == null ? 100 : st.f, okV = vy < 46, okA = Math.abs(lean) < 17, okX = Math.abs(st.vx || 0) < 44;
+    g.fillStyle = '#11101f'; g.fillRect(x, y, w, h); g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(x, y, w, h);
+    const bar = (bx, label, k, good, txt2) => { const bw = w * 0.2, bh = h * 0.56, by = y + h * 0.2; g.fillStyle = '#2a2233'; g.fillRect(bx, by, bw, bh); g.fillStyle = good ? '#7dff8a' : '#ff5a3a'; g.fillRect(bx, by + bh * (1 - Math.max(0, Math.min(1, k))), bw, bh * Math.max(0, Math.min(1, k))); g.strokeStyle = CREAM; g.lineWidth = 3; g.strokeRect(bx, by, bw, bh); outlined(g, label, bx + bw / 2, by - 8, Math.max(10, h * 0.065), CREAM, 'center', 3); outlined(g, txt2, bx + bw / 2, by + bh + h * 0.1, Math.max(11, h * 0.075), good ? '#7dff8a' : '#ff9a8a', 'center', 3); };
+    bar(x + w * 0.06, 'FALLING', vy / 110, okV, okV ? 'SAFE' : 'TOO FAST');
+    { const bx = x + w * 0.06, bw = w * 0.2, by = y + h * 0.2 + h * 0.56 * (1 - 46 / 110); g.strokeStyle = '#ffe08a'; g.lineWidth = 3; g.beginPath(); g.moveTo(bx - 5, by); g.lineTo(bx + bw + 5, by); g.stroke(); }
+    bar(x + w * 0.74, 'FUEL', fuel / 100, fuel > 20, Math.round(fuel) + '%');
+    // lean: a little lander that tips as you do
+    const cx = x + w / 2, cy = y + h * 0.46; g.save(); g.translate(cx, cy); g.rotate(lean / 57); g.fillStyle = '#d6d2e0'; g.strokeStyle = INK; g.lineWidth = 4; g.fillRect(-26, -22, 52, 38); g.strokeRect(-26, -22, 52, 38); g.beginPath(); g.moveTo(-18, 16); g.lineTo(-32, 34); g.moveTo(18, 16); g.lineTo(32, 34); g.stroke(); g.restore();
+    g.strokeStyle = okA ? '#7dff8a' : '#ff5a3a'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, Math.min(w * 0.2, h * 0.3), -Math.PI / 2 - 0.3, -Math.PI / 2 + 0.3); g.stroke();
+    outlined(g, okA ? 'STRAIGHT' : 'LEANING', cx, y + h * 0.2 - 8, Math.max(10, h * 0.065), okA ? '#7dff8a' : '#ff9a8a', 'center', 3);
+    outlined(g, st.st === 'down' ? 'LANDED!' : st.st === 'crash' ? 'CRASHED' : st.st === 'tip' ? 'TIPPED OVER' : `${Math.max(0, st.alt || 0)} up` + (okX ? '' : '  SLIDING'), cx, y + h * 0.86, Math.max(12, h * 0.085), st.st === 'down' ? '#7dff8a' : st.st === 'fly' ? '#ffe08a' : '#ff9a8a', 'center', 4);
+    void now; void v; void status;
+  },
   // BLOB ALLEY: the lane from behind the ball
   bowl(g, box, st, now, v, status) { bowlView(g, box.x, box.y, box.w, box.h, st.pins ? st : null, now, { ballColor: st.myColor, idle: status }); g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(box.x, box.y, box.w, box.h); },
   // PROP SWORD DUEL: the view from behind your sword

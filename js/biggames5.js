@@ -13,4 +13,6 @@ import { ALLEY_GAMES } from './alley.js?v=12171656';
 import { BATCH6A } from './batch6a.js?v=12171656';
 // (batch6b.js, tv_batch6b.js): PIE FIGHT, SOUP STORM, DEMOLITION DERBY
 import { BATCH6B } from './batch6b.js?v=12171656';
-export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES, ...ALLEY_GAMES, ...BATCH6A, ...BATCH6B];
+// Production batch 3 (batch7a.js, tv_batch7a.js): DEADLY QUIZ SHOW, MECHA ZIMBLORT, MOON LANDING TAKE 3
+import { BATCH7A } from './batch7a.js?v=12171656';
+export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES, ...ALLEY_GAMES, ...BATCH6A, ...BATCH6B, ...BATCH7A];
