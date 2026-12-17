@@ -1,10 +1,10 @@
 // The TV side of the things that should not be here (see odd.js): the last show's ending, free play's unnamed game,
 // the tree room, TAPE 0, and the egg.
-import { ctx, W, H, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, drawBlob, drawHosto } from './draw.js?v=12171110';
-import { CREDIT_ROWS } from './credits.js?v=12171110';
-import * as A from './audio.js?v=12171110';
-import { ODD, saveOdd } from './odd.js?v=12171110';
-import { staticNoise, hand } from './room.js?v=12171110';
+import { ctx, W, H, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, drawBlob, drawHosto } from './draw.js?v=12171616';
+import { CREDIT_ROWS } from './credits.js?v=12171616';
+import * as A from './audio.js?v=12171616';
+import { ODD, saveOdd } from './odd.js?v=12171616';
+import { staticNoise, hand } from './room.js?v=12171616';
 
 const seg = (k, a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
 const lerp = (a, b, k) => a + (b - a) * k;

@@ -1,14 +1,14 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12171110';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12171110';
-import * as OPS from './ops.js?v=12171110';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12171110';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12171110';
-import { CREDIT_ROWS } from './credits.js?v=12171110';
-import { CHARACTERS } from './content.js?v=12171110';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12171110';
-import { kartScreen } from './phone_kart.js?v=12171110';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12171110';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12171616';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12171616';
+import * as OPS from './ops.js?v=12171616';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12171616';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12171616';
+import { CREDIT_ROWS } from './credits.js?v=12171616';
+import { CHARACTERS } from './content.js?v=12171616';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12171616';
+import { kartScreen } from './phone_kart.js?v=12171616';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12171616';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -1170,7 +1170,7 @@ const SCREENS = {
       g.font = '18px VCR, monospace'; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = INK; g.fillStyle = '#fff4d6';
       g.strokeText('SPLATS ' + kills, 10, 24); g.fillText('SPLATS ' + kills, 10, 24);
       g.textAlign = 'right'; const secs = Math.max(0, Math.ceil(left / 1000)); g.strokeText(String(secs), cw - 10, 24); g.fillText(String(secs), cw - 10, 24);
-      g.font = '12px VCR, monospace'; g.textAlign = 'center'; feed.slice(-2).forEach((f, i) => { g.strokeText(f, cw / 2, 20 + i * 15); g.fillText(f, cw / 2, 20 + i * 15); });
+      g.font = '12px VCR, monospace'; g.textAlign = 'center'; const fy = rb ? rb.y + rb.h + 16 : 20; feed.slice(-2).forEach((f, i) => { g.strokeText(f, cw / 2, fy + i * 15); g.fillText(f, cw / 2, fy + i * 15); }); // under the READY box while it is up
       g.fillStyle = INK; g.fillRect(10, VH - 24, 124, 14); g.fillStyle = st.hp > 40 ? '#5bb04a' : '#d9463b'; g.fillRect(12, VH - 22, 120 * st.hp / 100, 10);
       if (rb) { g.fillStyle = rdy ? '#5bb04a' : '#fff4d6'; g.strokeStyle = INK; g.lineWidth = 4; g.fillRect(rb.x, rb.y, rb.w, rb.h); g.strokeRect(rb.x, rb.y, rb.w, rb.h); g.fillStyle = rdy ? '#fff' : INK; g.font = '20px VCR, monospace'; g.textAlign = 'center'; g.fillText(rdy ? 'READY!' : 'TAP: READY', cw / 2, rb.y + 27); }
       if (st.dead || left <= 0) {
@@ -1218,12 +1218,32 @@ const SCREENS = {
     const cw = Math.max(260, main.clientWidth), ch = Math.max(300, innerHeight - 76), land = innerWidth > innerHeight, INK = '#2a160c';
     const cvs = el('canvas', { width: cw, height: ch, class: 'opscv gpcv', 'aria-label': 'Left side: thumb stick. Right side: ' + (v.btn || 'button') });
     const g = cvs.getContext('2d');
-    const top = land ? 0 : Math.round(ch * 0.4), py = land ? ch * 0.6 : top + (ch - top) * 0.52, sx = cw * 0.27, bx = cw * 0.74, BR = Math.min(76, cw * 0.2), SR = Math.min(60, cw * 0.17);
+    const sx = cw * 0.27, bx = cw * 0.74, BR = Math.min(76, cw * 0.2), SR = Math.min(60, cw * 0.17), TAG = 34, RBH = 60;
+    // Portrait is laid out top to bottom so nothing lands on anything else on any phone height: blob, title,
+    // two lines of status, the READY slot, then the stick and the button, with the team band kept clear at the bottom.
+    // The READY slot is kept in the real game too, so the controls sit where they were in the warm-up.
+    // Short phones get a smaller blob, or none.
+    const ctrlH = BR + Math.max(BR + 8, SR + 30) + 8, textH = 82, slotH = 6 + RBH + 6 + 12;
+    const fitH = Math.min(126, ch - TAG - ctrlH - slotH - textH - 8), spH = land || fitH < 48 ? 0 : fitH;
+    const titleY = 8 + spH + 30, stY = titleY + 26, textBot = 8 + spH + textH;
+    const ctrlTop = textBot + slotH, py = land ? ch * 0.6 : ctrlTop + BR + 4 + Math.max(0, ch - TAG - ctrlTop - ctrlH) / 2;
     setFrame(0, { characters: CHARACTERS, players: [] });
     const spr = document.createElement('canvas'); spr.width = 140; spr.height = 170;
     if (me && me.char) { const old = useCtx(spr.getContext('2d')); try { drawBlob(70, 160, 104, me.char, {}); } catch (e) {} useCtx(old); }
     let stick = null, btnId = null, status = v.ready ? 'Try the controls. Tap READY when set.' : 'Watch the TV', ready = false, cdEnd = 0, cdLen = 1, lastSent = 0, lx = 0, ly = 0, la = 0, raf = 0, dirty = false, off = false;
-    const rb = v.ready ? { x: cw / 2 - 116, y: land ? 10 : top - 76, w: 232, h: 60 } : null;
+    const rb = v.ready ? { x: cw / 2 - 116, y: land ? 10 : textBot + 6, w: 232, h: RBH } : null;
+    // Text that has to fit the phone's width: shrink it, and let the status take a second line.
+    const fitText = (t, px, min) => { for (; px > min; px -= 2) { g.font = px + 'px VCR, monospace'; if (g.measureText(t).width <= cw - 20) break; } return px; };
+    const wrap = (t) => {
+      let out = [], px = 16;
+      for (; px >= 12; px -= 2) {
+        g.font = px + 'px VCR, monospace'; out = []; let line = '';
+        for (const w of String(t).split(' ')) { const next = line ? line + ' ' + w : w; if (line && g.measureText(next).width > cw - 24) { out.push(line); line = w; } else line = next; }
+        if (line) out.push(line);
+        if (out.length <= 2 && out.every((l) => g.measureText(l).width <= cw - 24)) break;
+      }
+      return { px: Math.max(12, px), lines: out.slice(0, 2) };
+    };
     probe(() => ({ kind: 'gp', cw, ch, sx, py, bx, SR, BR, rb, ready, off, cool: Math.max(0, cdEnd - performance.now()) }));
     const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
     // A laptop works too: WASD or the arrow keys are the stick, SPACE is the button, ENTER is READY.
@@ -1256,9 +1276,10 @@ const SCREENS = {
       g.clearRect(0, 0, cw, ch);
       g.textAlign = 'center'; g.lineJoin = 'round';
       if (!land) {
-        g.drawImage(spr, cw / 2 - 52, 8, 104, 126);
-        g.font = '26px VCR, monospace'; g.lineWidth = 6; g.strokeStyle = INK; g.fillStyle = '#fff4d6'; g.strokeText(v.title || '', cw / 2, 162); g.fillText(v.title || '', cw / 2, 162);
-        g.font = '16px VCR, monospace'; g.fillStyle = '#ffe08a'; g.lineWidth = 4; g.strokeText(status, cw / 2, 190); g.fillText(status, cw / 2, 190);
+        if (spH) g.drawImage(spr, cw / 2 - spH * 52 / 126, 8, spH * 104 / 126, spH);
+        g.font = fitText(v.title || '', 26, 16) + 'px VCR, monospace'; g.lineWidth = 6; g.strokeStyle = INK; g.fillStyle = '#fff4d6'; g.strokeText(v.title || '', cw / 2, titleY); g.fillText(v.title || '', cw / 2, titleY);
+        const st = wrap(status); g.font = st.px + 'px VCR, monospace'; g.fillStyle = '#ffe08a'; g.lineWidth = 4;
+        st.lines.forEach((l, i) => { g.strokeText(l, cw / 2, stY + i * 20); g.fillText(l, cw / 2, stY + i * 20); });
       }
       if (rb) {
         g.fillStyle = INK; g.beginPath(); g.roundRect ? g.roundRect(rb.x, rb.y + 6, rb.w, rb.h, 16) : g.rect(rb.x, rb.y + 6, rb.w, rb.h); g.fill();
@@ -1270,7 +1291,7 @@ const SCREENS = {
       const bxs = stick ? stick.x0 : sx, bys = stick ? stick.y0 : py, [vx, vy] = vec();
       g.strokeStyle = '#fff4d6'; g.lineWidth = 5; g.fillStyle = 'rgba(255,244,214,.12)'; g.beginPath(); g.arc(bxs, bys, SR, 0, 7); g.fill(); g.stroke();
       g.fillStyle = stick ? '#ffe08a' : '#fff4d6'; g.strokeStyle = INK; g.beginPath(); g.arc(bxs + vx * SR * 0.8, bys + vy * SR * 0.8, SR * 0.46, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = '#e9dcff'; g.font = '15px VCR, monospace'; g.fillText(`${v.stick || 'MOVE'}. TAP = ${v.btn || 'GO'}`, Math.max(92, bxs), Math.min(ch - 8, bys + SR + 30)); // under the stick, wherever the thumb put it
+      g.fillStyle = '#e9dcff'; g.font = '15px VCR, monospace'; g.fillText(`${v.stick || 'MOVE'}. TAP = ${v.btn || 'GO'}`, Math.max(92, bxs), Math.min(ch - (land ? 8 : TAG + 6), bys + SR + 30)); // under the stick, wherever the thumb put it
       // the button
       const down = btnId != null, cool = Math.max(0, (cdEnd - now) / cdLen);
       g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = '#8f2b22'; g.beginPath(); g.arc(bx, py + 8, BR, 0, 7); g.fill(); g.stroke();
