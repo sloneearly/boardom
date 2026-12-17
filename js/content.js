@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171616';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171709';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -57,6 +57,11 @@ export const HOW = {
   ghost: 'START THE MACHINES. FLASH THE GHOST',
   charts: 'TAKE THE CROWN, KEEP THE CROWN', cops: 'ROBBERS GRAB CASH, COPS TAG ROBBERS', tanks: 'SHOTS BOUNCE TWICE', extras: 'STAY OUT OF REACH, PICK UP FRIENDS', balloons: 'LAND ON THEIR BALLOONS',
   ctf: 'CARRY THEIR SOUP HOME', props: 'SHOOT THE PROPS THAT ARE PEOPLE', intern: 'FOLLOW THE CLUES ON YOUR PHONE', lava: 'KEEP MOVING', pyro: 'BLAST THE CRATES, NOT YOURSELF', standoff: 'HOLD. WAIT FOR DRAW. DRAG UP.',
+  rally: 'RUN TO THE BALL. TAP A SHOT WHEN IT IS CLOSE', alley: 'ONE BOWLS. THE REST ARE THE PINS', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
+};
+// A game whose rules need spelling out: the warm-up screen lists these, numbered, in place of the controls.
+export const RULES = {
+  market: ['Collect 9 cards of ONE kind.', 'Tap a pile you do not want. Offer 1 to 4 cards from it.', 'Everyone sees your NUMBER. Nobody sees the kind.', 'Tap a player offering the SAME number. You swap, blind.', '9 of a kind: RING THE BELL. You win the round.', 'Hold the ZIMBLORT card at the bell: minus 3.'],
 };
 // What each control does in the big games, for the warm-up screen. First word is the picture: stick, drag or btn.
 export const CONTROLS = {
@@ -80,6 +85,10 @@ export const CONTROLS = {
   extras: [['stick', 'MOVE', 'you shoot by yourself'], ['btn', 'DASH', 'out of a tight spot']],
   balloons: [['stick', 'DRIFT', 'left and right'], ['btn', 'FLAP', 'tap, tap, tap to rise']],
   pyro: [['stick', 'MOVE', 'left thumb'], ['btn', 'LIGHT', 'drops a firework']],
+  swords: [['stick', 'GUARD', 'up = HIGH, middle = MID, down = LOW'], ['btn', 'STRIKE', 'swings at the line your guard is on'], ['stick', 'FEINT', 'move the stick while you wind up'], ['btn2', 'BLOCK', 'match their line and they are stunned']],
+  fix: [['drag', 'STEER', 'drag left and right. The horse runs by itself'], ['btn', 'WHIP', '3 a race. Fast'], ['btn2', 'WHOA', 'hold it to slow down. So does the grass'], ['btn', 'SECRET ORDER', 'top of your phone. Do it to score']],
+  alley: [['stick', 'BOWLER: AIM', 'left and right. After the throw it bends the ball'], ['btn', 'BOWLER: THROW', 'hold for power, let go'], ['stick', 'PINS: WADDLE', 'get out of the way'], ['btn2', 'PINS: HOP', 'over the ball. Once a ball']],
+  rally: [['stick', 'RUN, AND AIM', 'where the stick points is where it goes'], ['btn', 'TOPSPIN / FLAT', 'safe and high / fast and risky'], ['btn2', 'SLICE / DROP', 'slow and low / short and soft'], ['btn', 'SERVE', 'tap to toss, tap again at the top']],
 };
 
 // code = the 3 letters shown on the TV sidebar. use = can be played before a roll.
