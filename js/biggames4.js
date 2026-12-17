@@ -4,9 +4,9 @@
 //   PROP TANKS                  toy tanks in a crate maze. Shots bounce off two walls
 //   NIGHT OF THE LIVING EXTRAS  zombie extras in waves. Go down and stay down, and you join them
 //   BALLOON BRAWL               three balloons each. Land on a rival's balloons to pop them
-import { tick, sleep, sfx, say, onInput, shuffle } from './game.js?v=12161704';
-import { pads, tell, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12161704';
-import { FIELD, dist, aim, input } from './biggames2.js?v=12161704';
+import { tick, sleep, sfx, say, onInput, shuffle } from './game.js?v=12171006';
+import { pads, tell, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12171006';
+import { FIELD, dist, aim, input } from './biggames2.js?v=12171006';
 
 const { W, H } = FIELD;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -328,7 +328,7 @@ const balloons = {
   id: 'balloons', name: 'BALLOON BRAWL', tag: 'FLAP', color: '#e86fa8', min: 2, duel: true, big: true,
   desc: ['Three balloons each. FLAP to rise. Land on a rival to pop one of theirs.', 'No balloons, and you are in the drink. From the shore you throw darts.'],
   async run(d, ps, o) {
-    const { R, TOP } = BALLOON, rounds = o.lobby || o.practice ? 1 : 2, len = lenOf(o, 42000, 22000), real = !o.lobby && !o.practice;
+    const { R, TOP } = BALLOON, rounds = o.lobby || o.practice ? 1 : 3, len = lenOf(o, 42000, 22000), real = !o.lobby && !o.practice;
     const I = pads(ps, { title: 'BALLOON BRAWL', btn: 'FLAP' }, o), P = d.pl = {}, pts = d.pts = zero(ps), pops = d.pops = zero(ps), darts = d.darts = [];
     Object.assign(d, { duration: len, left: len, lobby: !!o.lobby, round: 1, rounds, water: H - 26, fish: null });
     const wrapDx = (a, b) => { let dx = b - a; if (dx > W / 2) dx -= W; if (dx < -W / 2) dx += W; return dx; };

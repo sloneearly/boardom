@@ -24,7 +24,7 @@ Hosto's lot at night, with four places on it, each with its own host:
 | --- | --- | --- |
 | Main Stage: START A SHOW | Hosto Mosto | The board game |
 | Rehearsal Hall: MINIGAMES | Grub | Free play. Everyone joins as usual, then the VIP's phone becomes a remote for a list of every minigame on the TV. Any game plays with whoever is in the room, and stand-in bots fill a game's minimum. Nothing counts. After the results it comes back to the list |
-| The Booth: OPTIONS | The Tax Ghost | Sound, flashes and shake, answer time, room code on the TV, shout box filter, and whether the opening plays |
+| The Booth: OPTIONS | The Tax Ghost | Volume (all, music, effects, voices), flashes and shake, answer time, room code on the TV, shout box filter, and whether the opening plays |
 | Back Alley: EXTRAS | Zimblort | Who made this, the opening again, the TV keys |
 
 Arrow keys or WASD move, Enter picks, Esc goes back. A mouse or a gamepad works too. **Esc in the lobby goes back to the menu.** The room, its code and everyone in it stay put, so you can switch between a show and free play.
@@ -46,7 +46,9 @@ Each turn:
 
 While the host is quiet, a **legend** under the board says what every kind of space does.
 
-The **VIP** (the first person in) can pause the game from their phone at any time. So can Space on the TV and the admin page.
+The **VIP** (the first person in) can pause the game from their phone at any time. So can Space on the TV and the admin page. The VIP's pause screen is also the way out: quit a free play minigame, end the show, or go back to the lobby. **VIP MENU** on the VIP's phone hands VIP to anyone, sets the TV's four volumes (all, music, effects, voices), adds and removes bots (tap a bot's name to take it out) and sends the TV back to the main menu.
+
+**Just watching:** on the join page, type the code and tap **JUST WATCH**, or open `sloneearly.github.io/boardom/tv/?watch=CODE` on another laptop or TV. It shows a live picture of the TV, with sound. It needs the TV and the watcher to reach each other directly (most home Wi-Fi does).
 
 ### Bets
 
@@ -97,28 +99,28 @@ There are 42 in the code and 35 switched on. The seven that are off each shared 
 | Big game | What you do |
 | --- | --- |
 | Blob Ops | A first-person shooter. Your phone is your own view: left thumb moves, right thumb looks, FIRE shoots, SCOPE zooms in. A streak of two or more gets a kill cam replay on the TV |
-| Bumper Blobs | Shove everyone off a shrinking plate. Stick moves, DASH hits hard. Two rounds |
+| Bumper Blobs | Shove everyone off a shrinking plate. Stick moves, DASH hits hard. Three rounds |
 | Paint the Set | Roll around to paint the floor your color. SPLAT paints a big circle. Most floor wins |
-| Blob Derby | A five-lap race seen from above. Point the stick where you want to go. Three boosts |
-| Kitchen Flood | The kitchen floods. Jump from shelf to shelf. Last dry blob wins |
+| Blob Derby | A five-lap race from the driver's seat: your phone is the windshield. Drag to steer, the car goes by itself, three boosts. A lap counts at the checkered gate. The TV shows the race from above |
+| Kitchen Flood | The kitchen floods. Jump from shelf to shelf, never straight up. Last dry blob wins |
 | Inebriated Steering | Drive home through town without hitting anything. Your phone is the windshield. The host calls the crashes |
 | Meatbrawl | Red against blue and one giant meatball. Shove it into the other team's bowl |
-| Red Carpet | You never stop rolling and you unroll a carpet behind you. Touch a carpet or the wall and you are out. HOP jumps one. Three rounds |
-| Putt Luck | Mini golf, everybody at once on the same hole. Aim, hold for power, let go. Three holes |
+| Red Carpet | You never stop rolling and you unroll a carpet behind you. Touch a carpet and you are out. Roll off one side and you come back on the other. HOP jumps one. Three rounds |
+| Putt Luck | Mini golf, everybody at once on the same hole. Aim, hold for power, let go. Three holes, picked at random from seven |
 | Vault Heist | Grab chips off the vault floor. A guard's flashlight freezes you and you drop half. DASH knocks chips out of a rival |
 | Capture the Soup | Blob Ops in two teams. Carry the other team's Golden Soup back to your own. A shutter down the middle opens at half time |
-| Props Department | One seeker, everyone else is a prop in a prop room full of real props. Shoot a real prop and you lose time. Found players join the hunt |
-| Catch the Intern | One player is the Intern and sees the whole maze on their phone. Everyone else hunts in first person with only a distance meter. Touch him three times |
-| Lava Lamp Floor | Three floors of tiles. A tile drops a moment after you step on it. Last one above the lava. Fallen players pop tiles from below. Two rounds |
-| Pyrotechnics | A crate maze. LIGHT drops a firework that blasts in a cross. Blast crates for pick-ups, do not stand in your own blast. Out players lob fireworks from a cart. Two rounds |
-| Ghost in the Machine Room | One player is the invisible Tax Ghost and sees the whole room. Everyone else restarts machines in first person. FLASH catches the ghost on film and stuns it. A meter says how close it is |
+| Props Department | One seeker, everyone else is a prop in a prop room full of real props. Shoot a real prop and you lose time. Found players join the hunt. Up to three rounds, a new seeker each time |
+| Catch the Intern | One player is the Intern and sees the whole maze on their phone. Everyone else hunts in first person. The TV never shows the Intern: the clues are on the hunters' phones (footprints, dropped cue-card scraps that point the way, and pings). Touch him three times |
+| Lava Lamp Floor | Three floors of tiles. A tile drops a moment after you step on it. Last one above the lava. Fallen players pop tiles from below. Three rounds |
+| Pyrotechnics | A crate maze. LIGHT drops a firework that blasts in a cross. Blast crates for pick-ups, do not stand in your own blast. Out players lob fireworks from a cart. Three rounds |
+| Ghost in the Machine Room | One player is the invisible Tax Ghost and sees the whole room. Everyone else restarts machines in first person, in the dark. FLASH catches the ghost on film and stuns it. A meter and a heartbeat say how close it is. Getting caught is a jump scare |
 | King of the Charts | A stepped stage that tips toward the crowded side. Whoever is nearest the middle of the top step wears the crown and scores. Shove them off. Hold the button to dig in |
 | Cops and Robbers | Two teams. Robbers grab cash, cops tag robbers into jail, a free robber at the jail door lets the crew out. The teams swap sides at half time |
 | Prop Tanks | Toy tanks in a crate maze. A shot bounces off two walls, and it can come back for you. A new maze at half time |
 | Night of the Living Extras | Zombie extras walk on in waves. You shoot by yourself, so staying out of reach is the game. Pick up fallen friends. Stay down and you join the extras |
-| Balloon Brawl | Three balloons each. FLAP to rise and land on a rival to pop one of theirs. The water rises and a fish jumps. With no balloons you throw darts from the shore. Two rounds |
+| Balloon Brawl | Three balloons each. FLAP to rise and land on a rival to pop one of theirs. The water rises and a fish jumps. With no balloons you throw darts from the shore. Three rounds |
 
-The first-person games (Blob Ops, Capture the Soup, Props Department, the hunters in Catch the Intern and the crew in Ghost in the Machine Room) and Inebriated Steering are played on your own phone screen. In every other big game the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. A quick tap on the stick side also presses the button, so one thumb is enough for most of them.
+The first-person games (Blob Ops, Capture the Soup, Props Department, the hunters in Catch the Intern and the crew in Ghost in the Machine Room), Blob Derby and Inebriated Steering are played on your own phone screen. In every other big game the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. A quick tap on the stick side also presses the button, so one thumb is enough for most of them.
 
 One more new game is not big: **Standoff**, a duel for two. Keep a thumb on the holster, wait for the host to say DRAW (he says other words first), then drag up to your rival and let go. Both players pick one round, best of 3 or best of 5 first. If they pick differently, a coin flip on the TV decides. It turns up as a duel game, and as the round's minigame in a two-player show.
 
@@ -135,7 +137,7 @@ Every big game except Blob Ops and Inebriated Steering, and Standoff, has only b
 | Enter | Start a 10-turn game from the lobby (in free play: open the list) |
 | Esc | From the lobby: back to the main menu |
 | B / X | Add / remove a bot in the lobby |
-| V | Pass VIP to the next person in the lobby. The admin PIN changes when you do |
+| V | Pass VIP to the next person in the lobby (the VIP menu on the phone can pick anyone, any time). The admin PIN changes when you do |
 | P | Show the admin address. The PIN is on the VIP's phone, never on the TV |
 | I | Who made this |
 | K | Shows this list of keys on the TV |

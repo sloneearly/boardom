@@ -3,16 +3,16 @@
 //   mapScreen  the room from above with a thumb stick, for the one player who gets to see everything.
 // Each phone moves its own body and tells the TV where it is. The TV is the referee.
 // A laptop can play too: WASD moves, the arrow keys (or Q and E) turn, SPACE is the red button, F the blue one.
-import * as OPS from './ops.js?v=12161704';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12161704';
-import { CHARACTERS } from './content.js?v=12161704';
+import * as OPS from './ops.js?v=12171006';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12171006';
+import { CHARACTERS } from './content.js?v=12171006';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'], 5: ['#ff8f7a', '#e8735e'], 6: ['#7fa2f0', '#6587d6'], 7: ['#5aa84f', '#478f3f'], 9: ['#f0b429', '#cf9a1e'] };
 export const TEAM_COL = ['#d9463b', '#4a6fd1'];
 // The things a hider can be, and the junk lying around the warehouse. 10 and 11 are the red and the blue team's Golden Soup.
 export const PROP_NAMES = { 1: 'LAMP', 2: 'SOUP CAN', 3: 'CRATE', 4: 'CONE', 5: 'PLANT', 6: 'BARREL', 7: 'CARDBOARD HOSTO' };
-const PROP_H = { 1: 0.9, 2: 0.5, 3: 0.6, 4: 0.55, 5: 0.75, 6: 0.65, 7: 0.95, 10: 0.6, 11: 0.6 };
+const PROP_H = { 1: 0.9, 2: 0.5, 3: 0.6, 4: 0.55, 5: 0.75, 6: 0.65, 7: 0.95, 10: 0.6, 11: 0.6, 12: 0.3 };
 
 // Draws one prop on a 140 x 170 picture, standing on the bottom edge.
 export function paintProp(g, k) {
@@ -41,12 +41,38 @@ export function paintProp(g, k) {
     g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(70, 90, 34, 0, 7); g.fill(); g.stroke();
     g.fillStyle = INK; g.beginPath(); g.arc(58, 84, 5, 0, 7); g.arc(82, 84, 5, 0, 7); g.fill();
     g.lineWidth = 5; g.beginPath(); g.moveTo(52, 100); g.quadraticCurveTo(70, 114, 88, 100); g.stroke();
+  } else if (k === 12) { // a scrap of a cue card, dropped by the Intern
+    g.save(); g.translate(70, 150); g.rotate(-0.25); box(-46, -22, 92, 40, CREAM); g.lineWidth = 4; g.beginPath(); g.moveTo(-34, -8); g.lineTo(30, -8); g.moveTo(-34, 4); g.lineTo(12, 4); g.stroke();
+    g.strokeStyle = '#d9463b'; g.beginPath(); g.moveTo(-34, 14); g.lineTo(20, 14); g.stroke(); g.restore();
   } else { // Golden Soup on a team-colored stand
     box(30, 140, 80, 24, TEAM_COL[k === 11 ? 1 : 0]);
     g.fillStyle = 'rgba(255,224,138,.5)'; g.beginPath(); g.arc(70, 96, 62, 0, 7); g.fill();
     box(40, 70, 60, 70, '#f0c22a'); box(40, 90, 60, 26, CREAM);
     g.fillStyle = '#ffe9a0'; g.beginPath(); g.ellipse(70, 70, 30, 9, 0, 0, 7); g.fill(); g.stroke();
   }
+}
+
+// GHOST IN THE MACHINE ROOM's scares (playtest 3: "make getting got by the ghost scary"). A face that fills the
+// screen, and a pale shape for the half second the ghost lets you see it. g is any 2D canvas context.
+export function drawScary(g, cx, cy, r, t) {
+  const j = (k) => Math.sin(t * 37 + k * 2.3) * r * 0.03;
+  g.save(); g.translate(cx + j(1), cy + j(2));
+  g.fillStyle = '#e9e4f2'; g.strokeStyle = '#120a1e'; g.lineWidth = Math.max(3, r * 0.04);
+  g.beginPath(); for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, w = 1 + Math.sin(a * 5 + t * 9) * 0.04 + (Math.sin(a) > 0.2 ? 0.18 * Math.sin(a) : 0); const x = Math.cos(a) * r * 0.78 * w, y = Math.sin(a) * r * w; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#120a1e';
+  for (const d of [-1, 1]) { g.beginPath(); g.ellipse(d * r * 0.3 + j(3 + d), -r * 0.22, r * 0.17, r * 0.26, d * 0.25, 0, 7); g.fill(); }
+  g.beginPath(); g.ellipse(j(6), r * 0.42, r * 0.2, r * 0.42 + Math.sin(t * 23) * r * 0.05, 0, 0, 7); g.fill(); // the mouth, much too long
+  g.fillStyle = '#ff2a2a'; for (const d of [-1, 1]) { g.beginPath(); g.arc(d * r * 0.3 + j(7 + d), -r * 0.2, r * 0.035, 0, 7); g.fill(); }
+  g.restore();
+}
+let sheetPic = null;
+export function ghostSheet() {
+  if (sheetPic) return sheetPic;
+  const c = document.createElement('canvas'); c.width = 140; c.height = 170; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(233,228,242,.92)'; g.strokeStyle = '#120a1e'; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(22, 168); g.lineTo(22, 70); g.bezierCurveTo(22, 4, 118, 4, 118, 70); g.lineTo(118, 168); for (let i = 0; i < 5; i++) g.lineTo(118 - (i + 0.5) * 19.2, 150 + (i % 2) * 18); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#120a1e'; g.beginPath(); g.ellipse(52, 64, 11, 17, 0, 0, 7); g.ellipse(88, 64, 11, 17, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(70, 104, 10, 18, 0, 0, 7); g.fill();
+  sheetPic = c; return c;
 }
 
 // Keys held on a keyboard, for anyone playing from a laptop.
@@ -61,9 +87,11 @@ function keyboard(cleanups, onDown) {
 export const padKeys = keyboard;
 
 export function fpScreen(v, env) {
-  const { main, el, send, snd, buzz, flash, cleanups, onMg, startTimerBar, isPaused, unlock, myColor } = env;
+  const { main, el, send, snd, buzz, flash, cleanups, onMg, startTimerBar, isPaused, unlock, myColor } = env, synth = env.synth || (() => {});
   OPS.useMap(v.map);
-  const ME = v.me, dur = v.duration || 80000, gun = v.mode === 'gun', prop = v.mode === 'prop', team = v.team || null;
+  const ME = v.me, dur = v.duration || 80000, gun = v.mode === 'gun', prop = v.mode === 'prop', team = v.team || null, horror = !!v.horror;
+  let prints = [], scareT = 0, flickT = 0, nextBeat = 0, nextWhisper = performance.now() + 9000, glimpse = -1;
+  if (/[?&](bench|local)\b/.test(location.search)) window.__fp = { scare: () => scareT, prints: () => prints.length, glimpse: () => glimpse, cmp: () => cmp, dyn: () => dyn.length }; // test hooks
   const cw = Math.max(260, main.clientWidth), ch = Math.max(300, innerHeight - 76), land = innerWidth > innerHeight;
   if (v.chars && v.hats) setHats(Object.fromEntries(v.chars.map((c, i) => [c, v.hats[i]])));
   const VH = land ? ch : Math.round(ch * 0.6), COLW = 3, NC = Math.ceil(cw / COLW), zb = new Float32Array(NC), PK = Math.tan(OPS.FOV / 2);
@@ -112,7 +140,8 @@ export function fpScreen(v, env) {
     });
     if (m.k !== undefined) { if (typeof m.k === 'number' && m.k > score) { snd('frag'); flash('#ffe08a'); } score = m.k; }
     if (m.l != null) left = m.l;
-    if (m.p) { feed = m.f || []; msg = m.msg || ''; cmp = m.cmp || null; meter = m.mt == null ? null : m.mt; black = !!m.bl; frozen = !!m.fz; dyn = m.t || []; } // only a full update carries these
+    if (m.p) { feed = m.f || []; msg = m.msg || ''; cmp = m.cmp || null; meter = m.mt == null ? null : m.mt; black = !!m.bl; frozen = !!m.fz; dyn = m.t || []; prints = m.fp || []; glimpse = m.gl == null ? -1 : m.gl; } // only a full update carries these
+    if (m.scare) { scareT = 1.6; synth('scream'); buzz([300, 60, 400]); flash('#d9463b'); }
     if (m.g) for (const i of m.g) if (things[i]) things[i].gone = true;
     if (m.dr != null && !!m.dr !== OPS.doorsOpen()) { OPS.setDoors(m.dr); snd('land'); }
     if (m.jam) jamUntil = performance.now() + m.jam;
@@ -164,9 +193,18 @@ export function fpScreen(v, env) {
       if (!edge && r.type === 7 && Math.floor(r.frac * 6 + r.side) % 2) { g.fillStyle = 'rgba(20,60,20,.2)'; g.fillRect(c * COLW, y0, COLW, h); }
       g.fillStyle = INK; g.fillRect(c * COLW, y0, COLW, lw); g.fillRect(c * COLW, y0 + h - lw, COLW, lw);
     }
+    // ---- footprints on the floor (CATCH THE INTERN): darker the fresher, gone after nine seconds
+    for (const q of prints) {
+      const dx = q[0] / 100 - st.x, dy = q[1] / 100 - st.y, depth = dx * Math.cos(st.a) + dy * Math.sin(st.a); if (depth < 0.25) continue;
+      const lat = -dx * Math.sin(st.a) + dy * Math.cos(st.a), sx = cw / 2 + lat / depth * (cw / 2) / pk, cc = Math.floor(sx / COLW); if (cc < 0 || cc >= NC || depth >= zb[cc]) continue;
+      const fy = mid + VH / depth * 0.475 * zm, sz = Math.max(2, VH / depth * 0.06 * zm), fade = Math.max(0, 1 - q[3] / 90);
+      g.fillStyle = `rgba(60,34,12,${0.25 + 0.6 * fade})`; g.beginPath(); g.ellipse(sx, fy, sz, sz * 0.4, 0, 0, 7); g.fill();
+      if (q[3] < 15) { g.strokeStyle = 'rgba(255,224,138,.8)'; g.lineWidth = 2; g.stroke(); }
+    }
     // ---- everything standing in the room, far things first
     const vis = [], see = (x, y, o) => { const dx = x - st.x, dy = y - st.y, depth = dx * Math.cos(st.a) + dy * Math.sin(st.a); if (depth > 0.15) vis.push([depth, -dx * Math.sin(st.a) + dy * Math.cos(st.a), o]); };
     oth.forEach((o, i) => { if (i !== ME && o.seen && !o.dead) see(o.x, o.y, { img: o.look ? propOf(o.look) : spr[i], hk: o.look ? PROP_H[o.look] : 1, pl: o, i }); });
+    if (horror && glimpse >= 0 && oth[glimpse] && Math.random() < 0.7) see(oth[glimpse].tx, oth[glimpse].ty, { img: ghostSheet(), hk: 1.1 }); // the ghost lets you see it, for a moment
     things.forEach((th) => { if (!th.gone) see(th.x, th.y, { img: propOf(th.k), hk: PROP_H[th.k] || 0.6 }); });
     for (const a of dyn) see(a[0] / 100, a[1] / 100, { img: propOf(a[2]), hk: PROP_H[a[2]] || 0.6, shine: true });
     vis.sort((a, b) => b[0] - a[0]);
@@ -228,6 +266,15 @@ export function fpScreen(v, env) {
     }
     if (hitT > 0) { const r = 14 + (1 - hitT) * 10; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { g.moveTo(cw / 2 + a * r, VH / 2 + b * r); g.lineTo(cw / 2 + a * (r + 9), VH / 2 + b * (r + 9)); } g.stroke(); hitT = Math.max(0, hitT - dt * 5); }
     if (hurt > 0) { g.fillStyle = `rgba(217,70,59,${0.45 * hurt})`; g.fillRect(0, 0, cw, VH); hurt = Math.max(0, hurt - dt * 2.5); }
+    if (horror) { // the machine room with the lights half dead: a torch in the middle, dark at the edges, flickers, a heartbeat
+      const near = meter != null && meter < 10;
+      const vg = g.createRadialGradient(cw / 2, VH * 0.55, Math.min(cw, VH) * 0.12, cw / 2, VH * 0.55, Math.max(cw, VH) * 0.62); vg.addColorStop(0, 'rgba(8,4,20,.15)'); vg.addColorStop(1, 'rgba(8,4,20,.93)'); g.fillStyle = vg; g.fillRect(0, 0, cw, VH);
+      if (flickT <= 0 && !(env.isCalm && env.isCalm()) && Math.random() < (near ? 0.03 : 0.004)) { flickT = 0.06 + Math.random() * (near ? 0.25 : 0.12); if (near) synth('buzz'); }
+      if (flickT > 0) { flickT -= dt; g.fillStyle = 'rgba(4,2,10,.92)'; g.fillRect(0, 0, cw, VH); }
+      if (near) { g.fillStyle = `rgba(120,0,20,${0.08 + 0.12 * Math.max(0, 1 - meter / 10)})`; g.fillRect(0, 0, cw, VH); for (let q = 0; q < 40; q++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.12})`; g.fillRect(Math.random() * cw, Math.random() * VH, 2 + Math.random() * 30, 2); } }
+      if (near && now > nextBeat && !halt) { nextBeat = now + 260 + meter * 75; synth('heart'); buzz(20); }
+      if (now > nextWhisper && !halt) { nextWhisper = now + 11000 + Math.random() * 12000; synth('whisper'); }
+    }
     if (black) { g.fillStyle = '#160c2b'; g.fillRect(0, 0, cw, VH); }
     // ---- HUD: score, clock, where to go, how close
     if (team) { g.fillStyle = TEAM_COL[team[ME]]; g.fillRect(0, 0, cw, 6); }
@@ -240,11 +287,17 @@ export function fpScreen(v, env) {
       text(`${cmp[2] || ''} ${Math.round(Math.hypot(cmp[0] - st.x, cmp[1] - st.y) * 2)} m`, cw / 2, cy + 34, 14, '#ffe08a');
     }
     if (meter != null && !st.dead && !black) {
-      const hot = meter < 6, cy = rb && !rdy ? 116 : 76;
+      const hot = meter < 6, cy = (rb && !rdy ? 116 : 76) + (cmp ? 74 : 0); // under the arrow and its words when there is one
       text(meter + ' m', cw / 2, cy, 40, hot ? '#ff7a5a' : meter < 14 ? '#ffe08a' : '#a9c0ff', 'center', 7);
       if (hot && now - lastBuzz > 500) { lastBuzz = now; buzz(30); }
     }
-    if (msg) text(msg, cw / 2, VH * (black ? 0.5 : 0.34), black ? 24 : 20, '#ffe08a', 'center', 5);
+    if (msg) text(msg, cw / 2, black ? VH * 0.5 : meter != null && !st.dead ? Math.max(VH * 0.34, (rb && !rdy ? 116 : 76) + (cmp ? 74 : 0) + 38) : VH * 0.34, black ? 24 : 20, '#ffe08a', 'center', 5);
+    if (scareT > 0) {
+      const a = 1.6 - scareT; scareT -= dt;
+      g.fillStyle = '#05020a'; g.fillRect(0, 0, cw, VH);
+      if (a < 0.9) { const k = Math.min(1, a / 0.18), R = Math.min(cw, VH) * (0.15 + 0.75 * k); drawScary(g, cw / 2, VH / 2, R, now / 1000); }
+      else { for (let q = 0; q < 160; q++) { g.fillStyle = `rgba(${150 + Math.random() * 105},${Math.random() * 40},${Math.random() * 40},${Math.random()})`; g.fillRect(Math.random() * cw, Math.random() * VH, 3 + Math.random() * 60, 2 + Math.random() * 3); } text('TAXED', cw / 2, VH / 2, 44, '#ff5a4a', 'center', 7); text('back to the door', cw / 2, VH / 2 + 34, 16, CREAM); }
+    }
     if (gun) { g.fillStyle = INK; g.fillRect(10, VH - 24, 124, 14); g.fillStyle = st.hp > 40 ? '#5bb04a' : '#d9463b'; g.fillRect(12, VH - 22, 120 * st.hp / 100, 10); }
     if (rb) { g.fillStyle = rdy ? '#5bb04a' : CREAM; g.strokeStyle = INK; g.lineWidth = 4; g.fillRect(rb.x, rb.y, rb.w, rb.h); g.strokeRect(rb.x, rb.y, rb.w, rb.h); g.fillStyle = rdy ? '#fff' : INK; g.font = '20px VCR, monospace'; g.textAlign = 'center'; g.fillText(rdy ? 'READY!' : 'TAP: READY', cw / 2, rb.y + 27); }
     if (st.dead || left <= 0) {

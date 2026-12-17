@@ -2,9 +2,9 @@
 //   LAVA LAMP FLOOR   three floors of tiles that drop a moment after you step on them
 //   PYROTECHNICS      fireworks in a grid of crates. Blow up the crates, do not stand in the blast
 //   STANDOFF          a duel. Thumb on the holster until the host says DRAW
-import { tick, sleep, sfx, say, setView, onInput, ask, gnow, pick, shuffle, rand } from './game.js?v=12161704';
-import { HOUSE_FAKE_DRAWS } from './slone.js?v=12161704';
-import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12161704';
+import { tick, sleep, sfx, say, setView, onInput, ask, gnow, pick, shuffle, rand } from './game.js?v=12171006';
+import { HOUSE_FAKE_DRAWS } from './slone.js?v=12171006';
+import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12171006';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -17,7 +17,7 @@ const lava = {
   id: 'lava', name: 'LAVA LAMP FLOOR', tag: 'SURVIVAL', color: '#e86fa8', min: 2, duel: true, big: true,
   desc: ['Three floors of tiles. A tile drops a moment after anyone steps on it.', 'Keep moving. HOP clears a gap. Fall through all three floors and you are out.'],
   async run(d, ps, o) {
-    const { COLS, ROWS, TW, TH, X0, Y0, LAYERS } = LAVA, N = COLS * ROWS, rounds = o.lobby || o.practice ? 1 : 2, roundMs = lenOf(o, 50000, 20000);
+    const { COLS, ROWS, TW, TH, X0, Y0, LAYERS } = LAVA, N = COLS * ROWS, rounds = o.lobby || o.practice ? 1 : 3, roundMs = lenOf(o, 42000, 20000); // three shorter rounds, not two (playtest 3)
     const I = pads(ps, { title: 'LAVA LAMP FLOOR', btn: 'HOP' }, o), P = d.pl = {}, pts = d.pts = zero(ps), life = zero(ps), T = d.T = [];
     const XA = X0 + 12, XB = X0 + COLS * TW + TW / 2 - 12, YA = Y0 + 10, YB = Y0 + ROWS * TH - 10;
     Object.assign(d, { rounds, duration: roundMs, lobby: !!o.lobby, bub: [], msg: '' });
@@ -100,7 +100,7 @@ const pyro = {
   id: 'pyro', name: 'PYROTECHNICS', tag: 'BLAST', color: '#f0902a', min: 2, duel: true, big: true,
   desc: ['Fireworks in a room full of crates. LIGHT drops one where you stand.', 'It blows in a cross. Blast the crates and each other. Do not be standing in it.'],
   async run(d, ps, o) {
-    const { COLS, ROWS } = PYRO, N = COLS * ROWS, rounds = o.lobby || o.practice ? 1 : 2, roundMs = lenOf(o, 75000, 20000), CLOSE_AT = 36000;
+    const { COLS, ROWS } = PYRO, N = COLS * ROWS, rounds = o.lobby || o.practice ? 1 : 3, roundMs = lenOf(o, 60000, 20000), CLOSE_AT = 28000; // three shorter rounds (playtest 3)
     const I = pads(ps, { title: 'PYROTECHNICS', btn: 'LIGHT' }, o), P = d.pl = {}, pts = d.pts = zero(ps), life = zero(ps), revenge = zero(ps);
     const SP = [[0, 0], [12, 8], [12, 0], [0, 8], [6, 0], [6, 8], [0, 4], [12, 4]], at = (c, r) => r * COLS + c, inside = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS;
     const spiral = PYRO_SPIRAL;

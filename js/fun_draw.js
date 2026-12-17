@@ -1,6 +1,6 @@
 // Drawings for the fun events (fun.js): the cast who only turn up now and then, and their props.
 // All in the same thick wobbly ink as everything else. (x, y) is where the feet touch the ground unless it says otherwise.
-import { ctx, t, S, INK, PAPER, hash, wobPath, wobRect, fillStroke, txt, txtFit, drawBlob, drawZimblort, useCtx, setFrame } from './draw.js?v=12161704';
+import { ctx, t, S, INK, PAPER, hash, wobPath, wobRect, fillStroke, txt, txtFit, drawBlob, drawZimblort, useCtx, setFrame } from './draw.js?v=12171006';
 
 const lw = (s) => Math.max(2, s * 0.055);
 

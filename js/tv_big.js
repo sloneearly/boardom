@@ -1,8 +1,8 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12161704';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12161704';
-import { drawDuck } from './fun_draw.js?v=12161704';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12171006';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12171006';
+import { drawDuck } from './fun_draw.js?v=12171006';
 
 const colorOf = (p) => charById(p.char).color;
 
@@ -36,7 +36,7 @@ function drawBumper(d, ps) {
   });
   const rows = ps.map((p) => ({ p, v: (d.pts && d.pts[p.id]) || 0, s: d.pl && d.pl[p.id] })).sort((a, b) => b.v - a.v), step = Math.min(46, 340 / rows.length);
   panel(704, 136, 216, rows.length * step + 62, PAPER, 5);
-  txt(d.lobby ? 'WARM UP' : `ROUND ${d.round || 1} / ${d.rounds || 2}`, 812, 160, 18, '#d9463b', 'center');
+  txt(d.lobby ? 'WARM UP' : `ROUND ${d.round || 1} / ${d.rounds || 3}`, 812, 160, 18, '#d9463b', 'center');
   rows.forEach((r, i) => {
     const y = 198 + i * step, out = r.s && r.s.out;
     ctx.globalAlpha = out ? 0.4 : 1; drawBlob(728, y + 12, Math.min(28, step * 0.6), r.p.char, { mood: out ? 'sad' : '' }); ctx.globalAlpha = 1;
@@ -112,8 +112,10 @@ function drawDerby(d, ps) {
     { // start line
       const [x, y] = at(0), [x2, y2] = at(1), h = Math.atan2(y2 - y, x2 - x);
       ctx.save(); ctx.translate(x, y); ctx.rotate(h);
-      for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? INK : '#fff4d6'; ctx.fillRect(-8 + j * 8, -HW + 4 + i * (HW * 2 - 8) / 8, 8, (HW * 2 - 8) / 8); }
+      for (let i = 0; i < 10; i++) for (let j = 0; j < 3; j++) { ctx.fillStyle = (i + j) % 2 ? INK : '#fff4d6'; ctx.fillRect(-12 + j * 8, -HW + i * HW * 2 / 10, 8, HW * 2 / 10); }
       ctx.restore();
+      // the lap line has a sign, so nobody has to guess where a lap ends (playtest 3)
+      wobRect(x - 52, y + HW + 12, 104, 26, 655, 1); fillStroke('#d9463b', 3); txt('LAP LINE', x, y + HW + 25, 14, '#fff4d6', 'center');
     }
     for (const k of TRACK.slicks) { const [x, y] = at(k); ctx.beginPath(); ctx.ellipse(x, y, 19, 12, 0.3, 0, 7); fillStroke('#2a2033', 3); ctx.beginPath(); ctx.ellipse(x - 5, y - 3, 6, 3, 0.3, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fill(); }
     for (const k of TRACK.pads) { const [x, y] = at(k), [x2, y2] = at(k + 1); ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(y2 - y, x2 - x)); for (const dx of [-10, 2]) { ctx.beginPath(); ctx.moveTo(dx, -13); ctx.lineTo(dx + 12, 0); ctx.lineTo(dx, 13); ctx.strokeStyle = Math.floor(t * 6) % 2 ? '#ffe08a' : '#ff8a3a'; ctx.lineWidth = 6; ctx.stroke(); } ctx.restore(); }
@@ -126,6 +128,14 @@ function drawDerby(d, ps) {
       ctx.restore();
       drawBlob(s.x, s.y + 6, 27, p.char, { mood: s.spin > 0 ? 'sad' : '' });
     }
+    // LAP 2, LAP 3, FINAL LAP over a car as it crosses the line
+    for (const q of d.pops || []) {
+      const age = ((d.now || 0) - q.at) / 1000, s = d.pl && d.pl[q.pid]; if (age > 1.6 || !s) continue;
+      const k = Math.min(1, age * 6), y = s.y - 34 - age * 26;
+      ctx.globalAlpha = Math.max(0, Math.min(1, (1.6 - age) * 3)); ctx.save(); ctx.translate(s.x, y); ctx.scale(k, k);
+      wobRect(-50, -14, 100, 28, 657, 1); fillStroke(q.text === 'FINAL LAP' ? '#d9463b' : '#ffe08a', 3); txt(q.text, 0, 1, 15, q.text === 'FINAL LAP' ? '#fff4d6' : INK, 'center');
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
     if (S && S.mg && S.mg.fun && S.mg.fun.skin) { // a rare night: a rubber duck has entered the race. It is not in the results
       const u = (t * 5.2) % N, i = Math.floor(u), f = u - i, [x1, y1] = at(i), [x2, y2] = at(i + 1);
       drawDuck(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, 30, Math.atan2(y2 - y1, x2 - x1));
@@ -133,14 +143,15 @@ function drawDerby(d, ps) {
     ctx.restore();
   });
   // the running order sits on the infield
-  const order = (d.order || []).map((id) => ps.find((p) => p.id === id)).filter(Boolean), rowsN = Math.ceil(order.length / 2), rh = Math.min(30, 118 / Math.max(1, rowsN));
-  panel(255, 268, 440, rowsN * rh + 22, PAPER, 660);
+  const order = (d.order || []).map((id) => ps.find((p) => p.id === id)).filter(Boolean), rowsN = Math.ceil(order.length / 2), rh = Math.min(28, 110 / Math.max(1, rowsN));
+  panel(255, 292, 440, rowsN * rh + 22, PAPER, 660);
   order.forEach((p, i) => {
-    const s = d.pl[p.id], col = i < rowsN ? 0 : 1, x = 272 + col * 216, y = 290 + (i - col * rowsN) * rh;
+    const s = d.pl[p.id], col = i < rowsN ? 0 : 1, x = 272 + col * 216, y = 314 + (i - col * rowsN) * rh;
     txt(String(i + 1), x, y, 17, '#d9463b');
-    txtFit(p.name, x + 22, y, 118, 15, INK);
-    txt(s.fin ? 'DONE' : d.lobby ? '' : 'L' + Math.min(TRACK.LAPS, Math.max(1, Math.floor(s.prog / N) + 1)), x + 196, y, 14, s.fin ? '#2faa4a' : '#8e4a24', 'right');
+    txtFit(p.name, x + 22, y, 104, 15, INK);
+    txt(s.fin ? 'DONE' : d.lobby ? '' : `LAP ${Math.min(TRACK.LAPS, Math.max(1, Math.floor(s.prog / N) + 1))}/${TRACK.LAPS}`, x + 196, y, 14, s.fin ? '#2faa4a' : '#8e4a24', 'right');
   });
+  if (d.msg) wobText(d.msg, 475, 236, 54, '#d9463b', 9, 3, 600);
 }
 
 // ---------------------------------------------------------------- SOUP'S UP: climb the shelves, the soup rises
@@ -181,10 +192,10 @@ function drawFlood(d, ps) {
   txt(d.lobby ? 'WARM UP' : `DRY: ${dry}   UP: ${Math.round(lead / ROW)}`, X0 + 117, Y0 + 30, 17, INK, 'center');
 }
 
-import { BIGDRAW2 } from './tv_big2.js?v=12161704';
-import { FPDRAW } from './tv_fp.js?v=12161704';
-import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12161704';
-import { BIGDRAW4 } from './tv_big4.js?v=12161704';
+import { BIGDRAW2 } from './tv_big2.js?v=12171006';
+import { FPDRAW } from './tv_fp.js?v=12171006';
+import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12171006';
+import { BIGDRAW4 } from './tv_big4.js?v=12171006';
 export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2, ...FPDRAW, ...BIGDRAW3, ...BIGDRAW4 };
 // games that are drawn here but are not big ones with a clock (no time bar)
 export const MGDRAW = { ...MGDRAW3 };

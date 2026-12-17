@@ -189,8 +189,8 @@ async def main():
         # 8. TAPE 0: every option on its rarest setting
         ctx, tv, errs = await tv_page(b, '?local=1&fresh=1&intro=menu')
         await tv.keyboard.press('ArrowRight'); await tv.keyboard.press('ArrowRight'); await tv.keyboard.press('Enter'); await tv.wait_for_timeout(300)
-        # SOUND off (two steps), shake off, long, hidden, shout box off, opening skip
-        for k in ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown']: await tv.keyboard.press(k)
+        # VOLUME all the way down, past MUSIC, EFFECTS and VOICES (playtest 3), shake off, long, hidden, shout box off, opening skip
+        for k in ['ArrowLeft'] * 10 + ['ArrowDown'] * 4 + ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown']: await tv.keyboard.press(k)
         for _ in range(4):
             if await st(tv, "s.opts.talk === 'off'"): break
             await tv.keyboard.press('ArrowRight')

@@ -31,6 +31,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.6 | Maintenance pass while waiting on a playtest: every minigame swept at 1 to 8 players, game-night failure tests, loop and loudness fixes for the music, seven new tracks, cutscene gags for the 14 big games that had none, a 1080p cap and fewer draw calls on the TV | **Done** |
 | 3.7 | BOARDOM's own music: a theme, a board theme, a Back Room theme, a last-turns remix, a winner sting, then results music, end music, eleven jingles and five minigame songs, all from one motif, made in Bosca Ceoil Blue on Slone's computer (`dev/music/`) | **In review** (nobody has listened in the game yet) |
 | 3.8 | Fixes from the first AI playtest (eight AI players, one full show, `claude/boardom-playtest-1.md` in the project docs): a status line on every waiting phone, one walk-past duel a round, controls that stay up through the countdown, a team tie that says so, and smaller fixes to the Back Room, bets, steering and the lobby | **Done** |
+| 3.10 | Slone's third playtest (three people, every minigame): a live TV picture for watchers, a VIP menu, a searchable free play list, seven more blobs, volume controls, and changes to fourteen minigames, including first-person Blob Derby and a scary ghost game. See below | **In review** |
 
 ## What milestone 1 built
 
@@ -439,6 +440,55 @@ Tested: `test/video1.py` (new, 8 of 8), the layout check across all 42 games (81
 - Several players spent long stretches at 3 coins or less, which means 1-coin duels and no bets. The last 20 minutes then flooded with coins.
 - With one soup on the board, reaching it decided the game far more than having the money: three players ended with 86 to 100 coins and 0 or 1 soups.
 
+## Slone's third playtest (milestone 3.10)
+
+Three people played every minigame in free play, no board. Slone's notes, and what each one became:
+
+| Note | What changed |
+| --- | --- |
+| Join as a spectator, see the TV on another screen | **JUST WATCH** on the join page, and `/tv/?watch=CODE` (or `/?watch=CODE`) on any laptop or TV. The TV sends a live picture of itself and its sound over WebRTC. Nobody takes a seat. The TV lobby counts the watchers. Needs the direct route: the relay cannot carry video |
+| VIP cannot change blob in free play | BLOB on the remote, and blob and outfit in the VIP menu |
+| More blobs | Seven more, 15 in all: Mochi, Pip, Cumulo, Spud, Zappa (three eyes), Nana (glasses), Trix. New body shapes, a new mouth, and six new hats that any blob can wear |
+| Make minigames searchable in free play | The remote lists every game with a search box. Tap to pick, tap again to play. The list updates in place, so the search box keeps its text |
+| Prop hunt: more places to hide, more rounds | Up to three rounds with a new seeker each time, 34 props on the floor instead of 22, 12 s to hide instead of 9 |
+| Room code hard to find in free play | A join bar across the top of the free play screen: the address and the code |
+| VIP transferable at any time | VIP MENU on the VIP's phone (lobby, free play, and the pause screen during a show): GIVE VIP TO any person |
+| Color Panic: drop the shapes, throw in an honest word | No shapes beside the word or on the buttons. One or two questions a game print the word in its own color |
+| Kitchen game: fewer shelves, jump spam | Three shelves and two in alternate rows (was four and three), always one jump to the side, never straight up. Only a fresh press jumps, with a short landing |
+| Musical Stools: "DANCE..." confusing | One SIT button the whole round, same color before and after. Sit while the music plays and you are out. Listen to the TV |
+| Hot Pot: keep the pass buttons on screen | Everyone still in sees the names the whole time. A tap counts only while you hold the pot |
+| VIP should cancel a minigame in free play | Pause (II), then QUIT THIS MINIGAME |
+| Red Carpet: wrap round the walls, easier, longer jump | The edges wrap. Turns faster, starts slower, tops out lower. HOP lasts 0.85 s (was 0.5) |
+| Putt Luck: different random maps | Seven holes, three picked at random each game |
+| Catch the Intern: everyone watched the TV | The TV never shows the Intern. Hunters get footprints, cue-card scraps (step on one and the phone points the way) and pings on their phones |
+| Ghost: too hard for two, make it scary | Fewer and quicker machines, a slower ghost and a faster camera for a small crew. The crew's view is dark with a torch, the lights flicker, a heartbeat starts when the ghost is close, and now and then it lets you see it. Getting caught is a jump scare on your phone and on the TV, with a scream |
+| Easy to remove bots | Every bot is a button on the VIP phone, in the lobby and on the remote: tap it to take it out. The TV lobby tags bots BOT |
+| More volume controls | Four volumes, 0 to 10: all, music, effects, voices. In the Booth and in the VIP menu. Each phone has its own sound switch too |
+| Janken: best of 3, best of 5 | Everyone votes first: one round, best of 3 or best of 5, like Standoff. Then each player plays their own match against Hosto |
+| Best-of-2 games to best of 3 | Bumper Blobs, Lava Lamp Floor, Pyrotechnics, Balloon Brawl and Safe Landing play three rounds. Lava and Pyrotechnics rounds are shorter to make room |
+| Blob Derby: first person, clear laps | Each phone is the windshield: the road in perspective, the lap line as a gate with a sign, LAP 2 OF 5 and FINAL LAP on the phone and over the car on the TV. Each phone drives its own car, so steering never waits on the network |
+| Clearer exits | The VIP's pause screen has the way out (quit the minigame, end the show, back to the lobby). MAIN MENU on the VIP phone. The TV says ESC in the lobby and in free play |
+
+Three people is a small table. Some of these numbers are now set by crew size (the ghost game) so that 8 still works.
+
+Tested: `test/playtest3.py` (new), plus the earlier suites. See the PR for the counts.
+
+### Rules for minigames, from playtests
+
+Every new minigame gets checked against these before it ships:
+
+1. **Give people a reason to look at their phone.** If the TV shows everything, nobody looks down (Catch the Intern). Put information only the phone has on the phone.
+2. **No spam wins.** Holding or mashing a button must never beat timing it (Kitchen Flood). Only fresh presses count for jumps and shots.
+3. **Do not give the answer away on the phone.** A button that changes color when it is time to act is the cue, not the TV (Musical Stools). Keep the controls the same and let the room watch and listen.
+4. **Controls stay on screen.** Buttons do not appear and disappear with your turn (Hot Pot). Grey them out instead.
+5. **Odd numbers of rounds.** Best of 3, not best of 2. Let players vote on length where it fits (Standoff, Janken).
+6. **Randomize the layout.** A fixed map gets solved after one play (Putt Luck). Keep a pool and pick from it.
+7. **Balance by headcount.** A 1-vs-all game must work at 1 vs 2 as well as 1 vs 7. Scale timers, speeds and goals by the size of each side.
+8. **First person where it adds something.** A racer or a shooter on your own phone; the TV keeps the overview.
+9. **Say what counts.** Laps, rounds and points are shown where the action is (a gate on the road, LAP 2 OF 5 on the phone and over the car).
+10. **Horror means sound and timing, not just a dark color.** Heartbeat, flicker, a glimpse, then the scare. Respect calm mode.
+11. **Every game can be quit by the VIP** from the pause screen.
+
 ## Open questions for Slone
 
 1. Is "BOARDOM" the real name?
@@ -448,6 +498,7 @@ Tested: `test/video1.py` (new, 8 of 8), the layout check across all 42 games (81
 
 ## Playtest checklist
 
+- New in 3.10: does anyone use JUST WATCH, and is the picture smooth on your Wi-Fi? Can the VIP find the pause menu's QUIT? Is first-person Blob Derby fun or just hard? Did the ghost scare make anyone jump? Does the honest word in Color Panic catch people?
 - New in 3.9: do shouts at the sides of the TV get noticed during minigames? Does an 8-player bet slip fit on the smallest phone at the table? Did anyone tie a team game, and did getting the bet back feel fair?
 - New in 3.8: does the line at the top of a waiting phone get read, or ignored? Is one walk-past duel a round too few or right? Do people use the Back Room more now that it shows prices?
 - New in 3.7: could anyone hum the theme afterwards? Does the board music grate after an hour? Is the chip lead too sharp on the TV? Does any tune remind someone of a song they know? Did the winner sting feel like a win?

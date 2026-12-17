@@ -5,10 +5,10 @@
 //   blip(who, ch)     talking noises: a short sample per letter, a different voice per character
 //   music(track)      looping background music with a short crossfade
 //   crowd(kind)       clap, cheer, aww, gasp, laugh
-import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12161704';
-import { RECORDINGS } from './slone.js?v=12161704';
+import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12171006';
+import { RECORDINGS } from './slone.js?v=12171006';
 
-let AC = null, master = null, bus = {};
+let AC = null, master = null, bus = {}, comp = null, sdest = null;
 const buf = {};            // file name -> decoded sound
 const loading = {};
 export const ready = () => !!AC;
@@ -36,9 +36,10 @@ function fireBuf(b, o = {}) {
 export function unlock() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   AC = new (window.AudioContext || window.webkitAudioContext)();
-  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4; comp.attack.value = 0.004;
+  comp = AC.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4; comp.attack.value = 0.004;
   master = AC.createGain(); master.gain.value = 0.9; master.connect(comp).connect(AC.destination);
-  for (const [k, v] of [['sfx', 1], ['voice', 0.9], ['music', MUSIC_VOL], ['crowd', 0.8]]) { bus[k] = AC.createGain(); bus[k].gain.value = v; bus[k].connect(master); }
+  for (const k of ['sfx', 'voice', 'music', 'crowd']) { bus[k] = AC.createGain(); bus[k].connect(master); }
+  applyVol();
   // effects first (small), then the music
   const files = new Set();
   for (const s of Object.values(SFX)) s.f.forEach((f) => files.add(f));
@@ -50,12 +51,29 @@ export function unlock() {
   (async () => { for (const f of new Set(Object.values(MUSIC))) await fetchMusic(f); })();
 }
 const MUSIC_VOL = 0.38;
-// M on the TV steps through: everything on, no music, everything off.
-let soundMode = 0;
+// Volume, 0 to 10 each: everything, the music, the effects (and the crowd), the voices. Set from the Booth, the VIP's
+// phone or M on the TV (playtest 3: one ON / NO MUSIC / OFF switch was not enough). Kept in game.js's room settings.
+const BASE = { music: MUSIC_VOL, sfx: 1, crowd: 0.8, voice: 0.9 };
+let vol = { all: 8, music: 7, fx: 8, voice: 8 }, volKey = '';
+const level = (n) => Math.pow(Math.max(0, Math.min(10, n)) / 10, 1.6); // an even step for the ear, not for the number
+const musicLevel = () => BASE.music * level(vol.music);
+function applyVol() {
+  if (!AC) return;
+  master.gain.value = 0.9 * level(vol.all) / level(8); // 8 of 10 is the old full level, 10 is a little louder
+  for (const k of ['sfx', 'crowd']) bus[k].gain.value = BASE[k] * level(vol.fx) / level(8);
+  bus.voice.gain.value = BASE.voice * level(vol.voice) / level(8);
+  bus.music.gain.cancelScheduledValues(AC.currentTime); bus.music.gain.value = musicLevel() / level(7);
+}
+export function setVols(v) {
+  if (!v || typeof v !== 'object') return;
+  const k = JSON.stringify(v); if (k === volKey) return; volKey = k;
+  vol = { ...vol, ...v }; applyVol();
+}
+export const vols = () => ({ ...vol });
+// M on the TV steps through: everything on, no music, everything off. Hands back the new settings to save.
 export function cycleSound() {
-  soundMode = (soundMode + 1) % 3;
-  if (master) { master.gain.value = soundMode === 2 ? 0 : 0.9; bus.music.gain.cancelScheduledValues(AC.currentTime); bus.music.gain.value = soundMode === 0 ? MUSIC_VOL : 0; }
-  return ['SOUND ON', 'MUSIC OFF', 'SOUND OFF'][soundMode];
+  const i = (['ALL ON', 'NO MUSIC', 'OFF'].indexOf(soundLabel()) + 1) % 3;
+  return [{ all: 8, music: 7 }, { all: 8, music: 0 }, { all: 0, music: 0 }][i];
 }
 
 // Three notes on the bell. Falling: something just went wrong for good. Rising: it went back.
@@ -63,8 +81,7 @@ export function chime(down) { for (let i = 0; i < 3; i++) play('bell', { delay: 
 // The crowd can be told to say nothing at all.
 let hush = false;
 export function setHush(b) { hush = !!b; }
-export const soundLabel = () => ['ALL ON', 'NO MUSIC', 'OFF'][soundMode];
-export function setSound(i) { soundMode = (((i - 1) % 3) + 3) % 3; return cycleSound(); }
+export const soundLabel = () => (vol.all <= 0 ? 'OFF' : vol.music <= 0 ? 'NO MUSIC' : 'ALL ON');
 // Fetch a track's bytes ahead of time, so it starts on the beat it was cued for. Needs no sound to be on yet.
 export function preload(name) { if (MUSIC[name]) fetchMusic(MUSIC[name]); }
 function fire(file, o = {}) {
@@ -94,7 +111,7 @@ export function play(name, o = {}) {
 }
 // A sting that owns its moment: the music steps aside for it and comes back when it has rung out.
 function duckMusic(sec, delay, to = 0) {
-  const g = bus.music.gain, t = AC.currentTime + delay, back = soundMode === 0 ? MUSIC_VOL : 0;
+  const g = bus.music.gain, t = AC.currentTime + delay, back = musicLevel() / level(7);
   g.cancelScheduledValues(t); g.setTargetAtTime(Math.max(0.0001, back * to), t, 0.04); g.setTargetAtTime(back, t + sec, 0.3);
 }
 SFX.drum = { f: SFX.roll.f };
@@ -212,4 +229,26 @@ export function toy(kind) {
   else if (kind === 'AIR HORN') for (const f of [440, 554, 659]) { tone('sawtooth', f, f * 0.98, 0.35, 0.1, 0); tone('sawtooth', f, f * 0.98, 0.8, 0.1, 0.45); }
   else if (kind === 'SLOW CLAP') for (let i = 0; i < 4; i++) play('clap', { delay: i * 0.55, vol: 2.4, rate: 0.9 });
   else if (kind === 'TOOT!') { tone('square', 520, 880, 0.45, 0.08, 0); play('sparkle', { delay: 0.1 }); }
+}
+
+// The TV's sound as a stream, for screens that only watch (playtest 3). Null until the sound is on.
+export function streamAudio() {
+  if (!AC || !comp) return null;
+  if (!sdest) { try { sdest = AC.createMediaStreamDestination(); comp.connect(sdest); } catch (e) { return null; } }
+  return sdest.stream;
+}
+
+// GHOST IN THE MACHINE ROOM: the TV screams too when the ghost gets someone (playtest 3). Made on the spot.
+export function scream() {
+  if (!AC || hush) return;
+  const t0 = AC.currentTime, len = Math.ceil(AC.sampleRate * 1.3), b = AC.createBuffer(1, len, AC.sampleRate), dd = b.getChannelData(0);
+  for (let i = 0; i < len; i++) dd[i] = Math.random() * 2 - 1;
+  const n = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = b; bp.type = 'bandpass'; bp.Q.value = 2.5;
+  bp.frequency.setValueAtTime(2600, t0); bp.frequency.exponentialRampToValueAtTime(450, t0 + 1.2);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.8, t0 + 0.03); g.gain.setValueAtTime(0.8, t0 + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.25);
+  n.connect(bp).connect(g).connect(bus.sfx); n.start(t0);
+  const o = AC.createOscillator(), og = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(1000, t0); o.frequency.exponentialRampToValueAtTime(150, t0 + 1.2); lfo.frequency.value = 21; lg.gain.value = 55; lfo.connect(lg).connect(o.frequency);
+  og.gain.setValueAtTime(0.0001, t0); og.gain.exponentialRampToValueAtTime(0.3, t0 + 0.03); og.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.2);
+  o.connect(og).connect(bus.sfx); o.start(t0); lfo.start(t0); o.stop(t0 + 1.3); lfo.stop(t0 + 1.3);
 }

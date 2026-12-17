@@ -1,14 +1,14 @@
 // How the third batch of big minigames looks on the TV. The rules are in biggames3.js.
-import { LAVA, lavaAt, PYRO, PYRO_SPIRAL, cartSpot } from './biggames3.js?v=12161704';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, drawHosto, quiet, hash } from './draw.js?v=12161704';
-import { gnow, SPEED } from './game.js?v=12161704';
+import { LAVA, lavaAt, PYRO, PYRO_SPIRAL, cartSpot } from './biggames3.js?v=12171006';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, drawHosto, quiet, hash } from './draw.js?v=12171006';
+import { gnow, SPEED } from './game.js?v=12171006';
 
 const colorOf = (p) => charById(p.char).color;
 // the scoreboard down the right of the stage: round, then one row per player
 function board(d, ps, mark) {
   const rows = ps.map((p) => ({ p, v: (d.pts && d.pts[p.id]) || 0, s: d.pl && d.pl[p.id] })).sort((a, b) => b.v - a.v), step = Math.min(46, 340 / rows.length);
   panel(704, 136, 216, rows.length * step + 62, PAPER, 5);
-  txt(d.lobby ? 'WARM UP' : `ROUND ${d.round || 1} / ${d.rounds || 2}`, 812, 160, 18, '#d9463b', 'center');
+  txt(d.lobby ? 'WARM UP' : `ROUND ${d.round || 1} / ${d.rounds || 3}`, 812, 160, 18, '#d9463b', 'center');
   rows.forEach((r, i) => {
     const y = 198 + i * step, out = r.s && r.s.out;
     ctx.globalAlpha = out ? 0.4 : 1; drawBlob(728, y + 12, Math.min(28, step * 0.6), r.p.char, { mood: out ? 'sad' : '' }); ctx.globalAlpha = 1;

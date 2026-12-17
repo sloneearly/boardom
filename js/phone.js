@@ -1,13 +1,14 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12161704';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12161704';
-import * as OPS from './ops.js?v=12161704';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12161704';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12161704';
-import { CREDIT_ROWS } from './credits.js?v=12161704';
-import { CHARACTERS } from './content.js?v=12161704';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12161704';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12161704';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12171006';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12171006';
+import * as OPS from './ops.js?v=12171006';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12171006';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12171006';
+import { CREDIT_ROWS } from './credits.js?v=12171006';
+import { CHARACTERS } from './content.js?v=12171006';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12171006';
+import { kartScreen } from './phone_kart.js?v=12171006';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12171006';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -27,11 +28,13 @@ const store = {
 let link = null, code = '', wantName = '', joined = false, triedJoin = false, sawRoom = false;
 let view = null, me = null, renderedKey = '';
 let timerRAF = null, localTimers = [], cleanups = [];
+let remoteUI = null; // the free play remote, while it is on screen
 let diceUI = null, lastCoins = null, lastSoups = null;
 let mgHandler = null;     // the screen on show can listen for small real-time messages from the TV
 let warm = 0;             // 1: a warm-up is on and we have not tapped READY. 2: we have. 0: no warm-up
 let askSeen = null, lastHk = null; // the last question token seen, the last heckle buttons the TV sent
-let deals = null, dealsOn = false, dealStep = {}; // the back room: what the TV last told us, whether the panel is open, where we are in it
+let deals = null, dealsOn = false, dealStep = {};
+let vipOpen = false, vipActs = [], lastBots = [], sure = ''; // the VIP menu (playtest 3): open or not, the actions for where we are, the bots in the room // the back room: what the TV last told us, whether the panel is open, where we are in it
 
 // ---------------------------------------------------------------- feedback: every touch makes a sound and a flash
 // (iPhones cannot vibrate from a web page, so sound and motion carry it there.)
@@ -46,13 +49,30 @@ function unlock() {
 }
 document.addEventListener('pointerdown', unlock, true);
 // Real recorded sounds (see js/sounds.js). rate changes the pitch.
+// This phone's own sound: ON, LOW or OFF (playtest 3). Kept on the phone.
+let phoneVol = (() => { const r = store.get('pvol'); const v = r == null ? 1 : Number(r); return [1, 0.4, 0].includes(v) ? v : 1; })();
+const phoneVolLabel = () => (phoneVol >= 1 ? 'ON' : phoneVol > 0 ? 'LOW' : 'OFF');
 function snd(n, rate = 1, vol = 1) {
-  const b = pbuf[n]; if (!AC || !b) return;
+  const b = pbuf[n]; if (!AC || !b || !phoneVol) return; vol *= phoneVol;
   const s = AC.createBufferSource(), g = AC.createGain();
   s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol;
   s.connect(g).connect(AC.destination); s.start();
 }
 const buzz = (ms) => { if (navigator.vibrate) navigator.vibrate(ms); };
+// Sounds made on the spot for GHOST IN THE MACHINE ROOM (playtest 3): a heartbeat, a scream, a whisper, a light buzzing.
+function synth(kind) {
+  if (!AC || !phoneVol) return;
+  const t0 = AC.currentTime, out = AC.createGain(); out.gain.value = phoneVol; out.connect(AC.destination);
+  const noise = (dur) => { const b = AC.createBuffer(1, Math.ceil(AC.sampleRate * dur), AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = AC.createBufferSource(); n.buffer = b; return n; };
+  const env = (g, at, peak, hold, end) => { g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(peak, t0 + at + 0.02); g.gain.setValueAtTime(peak, t0 + at + hold); g.gain.exponentialRampToValueAtTime(0.0001, t0 + end); };
+  if (kind === 'heart') for (const [at, f] of [[0, 58], [0.17, 48]]) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; env(g, at, 0.9, 0.03, at + 0.18); o.connect(g).connect(out); o.start(t0 + at); o.stop(t0 + at + 0.22); }
+  if (kind === 'scream') {
+    const n = noise(1.3), bp = AC.createBiquadFilter(), g = AC.createGain(); bp.type = 'bandpass'; bp.Q.value = 2.5; bp.frequency.setValueAtTime(2600, t0); bp.frequency.exponentialRampToValueAtTime(500, t0 + 1.2); env(g, 0, 0.9, 0.5, 1.25); n.connect(bp).connect(g).connect(out); n.start(t0);
+    const o = AC.createOscillator(), og = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(1100, t0); o.frequency.exponentialRampToValueAtTime(170, t0 + 1.2); lfo.frequency.value = 23; lg.gain.value = 60; lfo.connect(lg).connect(o.frequency); env(og, 0, 0.35, 0.45, 1.2); o.connect(og).connect(out); o.start(t0); lfo.start(t0); o.stop(t0 + 1.3); lfo.stop(t0 + 1.3);
+  }
+  if (kind === 'whisper') { const n = noise(1.8), bp = AC.createBiquadFilter(), g = AC.createGain(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 4; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.12, t0 + 0.7); g.gain.linearRampToValueAtTime(0.0001, t0 + 1.7); n.connect(bp).connect(g).connect(out); n.start(t0); }
+  if (kind === 'buzz') { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = 60; env(g, 0, 0.08, 0.12, 0.2); o.connect(g).connect(out); o.start(t0); o.stop(t0 + 0.25); }
+}
 let calm = false; // the host can turn off flashes for the whole room
 function flash(color) {
   const f = document.getElementById('flash'); if (!f || calm) return;
@@ -105,7 +125,8 @@ function onMsg(m) {
     if (me && me.char) setHats({ [me.char]: me.hat });
     showPaused(m.paused);
     store.set('seen', String(Date.now()));
-    drawHeader(); drawWarm(); drawDeals(); render();
+    if (view && view.botList) lastBots = view.botList;
+    drawHeader(); drawWarm(); drawDeals(); render(); drawVip();
   }
 }
 
@@ -191,12 +212,69 @@ function startTimerBar(duration) {
 }
 
 // ---------------------------------------------------------------- pause, warm-up bar, private messages
-function showPaused(on) { $('paused').style.display = on ? 'flex' : 'none'; $('resumeBtn').style.display = on && me && me.vip ? '' : 'none'; }
+function showPaused(on) {
+  $('paused').style.display = on ? 'flex' : 'none'; $('resumeBtn').style.display = on && me && me.vip ? '' : 'none';
+  const pm = $('pmenu'); pm.innerHTML = ''; if (!on) return;
+  // The VIP's pause menu (playtest 3): the way out of a minigame or a show is here, plus the VIP menu.
+  if (me && me.vip) { for (const b of [...placeActs(), ['VIP MENU', () => openVip()]].map(actBtn)) pm.append(b); }
+  pm.append(phoneSoundBtn());
+}
+// What the VIP can do from here: quit a free play minigame, or end the show.
+function placeActs() {
+  if (!me || !me.vip) return [];
+  if (me.arcade) return [['QUIT THIS MINIGAME', () => send({ type: 'quitmg' }), 'warn']];
+  if (me.inGame) return [['END THE SHOW NOW', () => send({ type: 'endshow', how: 'results' }), 'warn', true], ['BACK TO THE LOBBY', () => send({ type: 'endshow', how: 'lobby' }), 'warn', true]];
+  return [['MAIN MENU', () => send({ type: 'menu' })]];
+}
+// [label, fn, class, ask first]. A button that cannot be undone asks for a second tap.
+function actBtn([label, fn, cls, ask]) {
+  const b = tapBtn(sure === label ? 'SURE? TAP AGAIN' : label, () => {
+    if (ask && sure !== label) { sure = label; b.textContent = 'SURE? TAP AGAIN'; setTimeout(() => { if (sure === label) { sure = ''; b.textContent = label; } }, 3000); return; }
+    sure = ''; vipOpen = false; drawVip(); fn();
+  }, 'btn' + (cls ? ' ' + cls : ''));
+  return b;
+}
+function phoneSoundBtn() {
+  const b = tapBtn('PHONE SOUND: ' + phoneVolLabel(), () => { phoneVol = phoneVol >= 1 ? 0.4 : phoneVol > 0 ? 0 : 1; store.set('pvol', String(phoneVol)); b.textContent = 'PHONE SOUND: ' + phoneVolLabel(); snd('ok'); }, 'btn small');
+  return b;
+}
+// ---------------------------------------------------------------- the VIP menu
+// One sheet for everything the VIP can do that is not the game itself: hand over VIP, the TV's volume, bots, the way out.
+function openVip(acts) { vipOpen = true; vipActs = acts || placeActs(); sure = ''; drawVip(); }
+function drawVip() {
+  const box = $('vipmenu');
+  if (!vipOpen || !me || !me.vip) { vipOpen = false; box.style.display = 'none'; box.innerHTML = ''; return; }
+  const top = box.scrollTop; box.innerHTML = ''; box.style.display = 'flex';
+  box.append(el('h2', { text: 'VIP MENU' }));
+  for (const a of vipActs) box.append(actBtn(a));
+  box.append(el('h3', { text: 'TV SOUND' }));
+  const vol = me.vol || {};
+  for (const [k, label] of [['all', 'VOLUME'], ['music', 'MUSIC'], ['fx', 'EFFECTS'], ['voice', 'VOICES']]) {
+    const n = Number(vol[k]) || 0, set = (v) => { send({ type: 'vol', k, v: Math.max(0, Math.min(10, v)) }); };
+    box.append(el('div', { class: 'volrow' }, [el('span', { text: label }), tapBtn('-', () => set(n - 1), 'btn small'), el('b', { text: n <= 0 ? 'OFF' : String(n) }), tapBtn('+', () => set(n + 1), 'btn small')]));
+  }
+  box.append(el('h3', { text: 'GIVE VIP TO' }));
+  const people = me.people || [];
+  if (!people.length) box.append(el('p', { text: 'Nobody else is here yet.' }));
+  else { const g = el('div', { class: 'chips' }); for (const q of people) { const b = tapBtn(q.name, () => { send({ type: 'givevip', to: q.id }); vipOpen = false; drawVip(); }); if (q.char) b.prepend(faceOf(q.char, q.hat)); g.append(b); } box.append(g); }
+  if (!me.inGame) { box.append(el('h3', { text: 'BOTS' })); box.append(botChips()); }
+  box.append(el('h3', { text: 'THIS PHONE' }), phoneSoundBtn());
+  if (!me.inGame) box.append(el('div', { class: 'row' }, [tapBtn('Change blob', () => { vipOpen = false; send({ type: 'pickchar', char: null }); }, 'btn small'), tapBtn('Change outfit', () => { vipOpen = false; send({ type: 'pickhat', hat: null }); }, 'btn small')]));
+  box.append(tapBtn('CLOSE', () => { vipOpen = false; drawVip(); }));
+  box.scrollTop = top;
+}
+// + BOT, then every bot by name. Tap a bot to take it out (playtest 3: - BOT took out a bot you could not see).
+function botChips() {
+  const g = el('div', { class: 'chips' }), full = !!view && view.count >= (view.max || 8);
+  const add = tapBtn('+ BOT', () => send({ type: 'addbot' })); add.disabled = full; g.append(add);
+  for (const q of lastBots) { const b = tapBtn(q.name, () => send({ type: 'rmbot', pid: q.id }), 'btn x'); b.setAttribute('aria-label', 'Remove the bot ' + q.name); if (q.char) b.prepend(faceOf(q.char, null)); g.append(b); }
+  return g;
+}
 for (const id of ['pauseBtn', 'resumeBtn']) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); snd('tap'); send({ type: 'pause' }); });
 // The warm-up bar sits under the header during practice. The gamepad, Blob Ops and the rule card have their own READY.
 const ownReady = () => view && ['gp', 'ops', 'ready', 'fp', 'fpmap'].includes(view.screen);
 // What the first-person screens (phone_fp.js) need from this page.
-const fpEnv = () => ({ main, el, send, snd, buzz, flash, cleanups, onMg: (fn) => { mgHandler = fn; }, startTimerBar, isPaused: () => $('paused').style.display === 'flex', unlock, myColor: () => (me ? me.color : '#e8553a') });
+const fpEnv = () => ({ main, el, send, snd, synth, isCalm: () => calm, buzz, flash, cleanups, onMg: (fn) => { mgHandler = fn; }, startTimerBar, isPaused: () => $('paused').style.display === 'flex', unlock, myColor: () => (me ? me.color : '#e8553a') });
 function drawWarm() {
   const w = $('warm'), on = warm > 0 && !ownReady();
   w.style.display = on ? 'flex' : 'none'; if (!on) return;
@@ -298,8 +376,40 @@ function showJoin(err) {
   nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   main.append(el('h1', { text: 'BOARDOM' }));
   if (err) main.append(el('p', { class: 'err', text: err }));
-  main.append(el('p', { text: 'Room code from the TV:' }), codeIn, el('p', { text: 'Your name:' }), nameIn, tapBtn('JOIN', go), whoBtn());
+  const watch = () => { const c = cleanCode(codeIn.value); if (c.length !== 4) return codeIn.focus(); showWatch(c); };
+  main.append(el('p', { text: 'Room code from the TV:' }), codeIn, el('p', { text: 'Your name:' }), nameIn, tapBtn('JOIN', go), tapBtn('JUST WATCH', watch, 'btn small'), whoBtn());
 }
+// ---------------------------------------------------------------- just watching (playtest 3)
+// No seat, no blob: a live picture of the TV, for a second screen or for somebody sitting this one out.
+// ?watch=CODE opens it straight away (the TV's /tv/?watch=CODE comes here too).
+let watching = null;
+function showWatch(c) {
+  if (link) link.close(); link = null; code = c;
+  clearScreen(); $('hdr').style.display = 'none'; document.body.dataset.screen = 'watch';
+  const vid = el('video', { class: 'watchvid', autoplay: '', playsinline: '', muted: '' }); vid.muted = true;
+  const info = el('p', { class: 'small', text: `Asking room ${c} for the picture...` });
+  const sound = tapBtn('TAP FOR SOUND', () => { vid.muted = !vid.muted; sound.textContent = vid.muted ? 'TAP FOR SOUND' : 'SOUND ON'; vid.play().catch(() => {}); }, 'btn small');
+  const full = tapBtn('FULL SCREEN', () => { const f = vid.requestFullscreen || vid.webkitEnterFullscreen || vid.webkitRequestFullscreen; if (f) try { f.call(vid); } catch (e) {} }, 'btn small');
+  main.append(el('h2', { text: `WATCHING ${c}` }), vid, info, el('div', { class: 'row' }, [sound, full]), tapBtn('Play instead', () => { stopWatch(); showJoin(); }, 'btn small'));
+  let myId = null, got = false;
+  const ask = () => { if (myId && watching && watching.link) watching.link.send({ type: 'peer', peer: myId }); };
+  const lk = joinRoom(c, {
+    onOpen: () => { lk.send({ type: 'hello', role: 'watch', peer: myId }); },
+    onMsg: (m) => { if (!m) return; if (m.type === 'watching' && !got) info.textContent = myId ? 'Connected. The picture is on its way...' : 'Connected.'; if (m.type === 'nopic') info.textContent = 'The TV could not send a picture on this network. Try the same Wi-Fi as the TV.'; },
+    onStatus: (st) => { if (st === 'noroom' && !got) info.textContent = `Can't find room ${c}. Check the code on the TV.`; },
+  });
+  const pr = watchPeer({
+    onId: (id) => { myId = id; ask(); },
+    onStream: (stream) => { got = true; vid.srcObject = stream; vid.play().catch(() => {}); info.textContent = 'Live from the TV.'; },
+    onEnd: () => { got = false; info.textContent = 'The picture stopped. Asking again...'; setTimeout(ask, 1500); },
+    onFail: () => { info.textContent = 'The live picture needs the online version of the game.'; },
+  });
+  watching = { link: lk, peer: pr };
+  // ask again now and then until a picture arrives (the TV may not have been on the signaling server yet)
+  localTimers.push(setInterval(() => { if (!got) ask(); }, 6000));
+  cleanups.push(stopWatch);
+}
+function stopWatch() { if (!watching) return; const w = watching; watching = null; try { w.link.close(); } catch (e) {} try { w.peer.close(); } catch (e) {} }
 function showConnecting(c) {
   clearScreen(); $('hdr').style.display = 'none'; document.body.dataset.screen = 'connecting';
   const info = el('p', { class: 'small', text: '' });
@@ -316,6 +426,7 @@ function showInProgress() {
     el('p', { class: 'small', text: 'Were you in this game? Type the exact name you used to get your seat back.' }),
     nameIn,
     tapBtn('GET MY SEAT BACK', () => { const n = nameIn.value.trim(); if (!n) return nameIn.focus(); store.set('name', n); send({ type: 'join', name: n }); }),
+    tapBtn('JUST WATCH', () => showWatch(code), 'btn small'),
     tapBtn('Use a different code', () => { if (link) link.close(); link = null; code = ''; showJoin(); }, 'btn small'),
   );
 }
@@ -329,6 +440,7 @@ function render() {
   renderedKey = key;
   // the dice keep tumbling on screen until the TV sends back what they landed on
   if (view.screen === 'dice' && view.vals && diceUI && diceUI.alive) return diceUI.land(view.vals);
+  if (view.screen === 'remote' && remoteUI && remoteUI.alive) return remoteUI.update(view); // keeps the search box and the list's scroll
   clearScreen();
   document.body.dataset.screen = view.screen || 'wait'; // the stylesheet gives each kind of screen its own material
   if (view.vibrate) { buzz([60, 40, 60]); snd('turn'); flash('#ffe08a'); }
@@ -391,7 +503,7 @@ const SCREENS = {
     if (v.final) main.append(el('h2', { text: `You placed #${v.final}` }));
     if (v.photo) main.append(photoBox(v.photo)); else { const mb = myBlob(); if (mb) main.append(mb); }
     main.append(el('p', { text: v.msg || 'Look at the TV.' }));
-    if (v.canRepick) main.append(el('div', { class: 'row' }, [tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Change outfit', () => send({ type: 'pickhat', hat: null }), 'btn small')]));
+    if (v.canRepick) main.append(el('div', { class: 'row3' }, [tapBtn('Blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Outfit', () => send({ type: 'pickhat', hat: null }), 'btn small'), tapBtn('Sound: ' + phoneVolLabel(), (b) => { phoneVol = phoneVol >= 1 ? 0.4 : phoneVol > 0 ? 0 : 1; store.set('pvol', String(phoneVol)); b.textContent = 'Sound: ' + phoneVolLabel(); snd('ok'); }, 'btn small')]));
     crowdTools(v);
     if (!v.final) main.append(awardBox());
     if (v.canRepick || v.final) main.append(whoBtn());
@@ -540,17 +652,21 @@ const SCREENS = {
     main.append(el('h2', { text: 'Pick your blob' }), grid);
   },
   vip(v) {
-    main.append(el('h2', { text: 'You are the VIP' }), el('p', { text: `${v.count} player${v.count === 1 ? '' : 's'} in${v.bots ? ` (${v.bots} bot${v.bots === 1 ? '' : 's'})` : ''}. ${v.allPicked ? 'Start when everyone is here.' : `Still picking a blob: ${(v.picking || []).join(', ')}. Start anyway and the show picks for them.`}` }));
-    if (v.mode === 'free') { const b = tapBtn('PICK A MINIGAME', () => send({ type: 'freeplay' })); main.append(b); }
-    else for (const [turns, label] of [[5, 'QUICK: 5 turns'], [10, 'NORMAL: 10 turns'], [15, 'LONG: 15 turns']]) {
-      const b = tapBtn(label, () => send({ type: 'start', turns })); main.append(b);
+    if (v.menu) { // the TV is on its main menu: the VIP can pick a place from here
+      main.append(el('h2', { text: 'The TV is on the main menu' }), el('p', { text: 'Where to?' }));
+      const a = tapBtn('START A SHOW', () => send({ type: 'place', mode: 'show' }), 'btn big'); colorBig(a);
+      main.append(a, tapBtn('MINIGAME FREE PLAY', () => send({ type: 'place', mode: 'free' })), tapBtn('VIP MENU', () => openVip([]), 'btn small'));
+      return;
     }
-    const row = el('div', { class: 'row' });
-    const add = tapBtn('+ BOT', () => send({ type: 'addbot' }), 'btn small'); add.disabled = v.count >= v.max;
-    const rm = tapBtn('- BOT', () => send({ type: 'rmbot' }), 'btn small'); rm.disabled = !v.bots;
-    row.append(add, rm);
-    const comfort = el('div', { class: 'row' }, [tapBtn(v.calm ? 'Flashes, shake: OFF' : 'Flashes, shake: on', () => send({ type: 'opt', k: 'calm', v: !v.calm }), 'btn small' + (v.calm ? ' picked' : '')), tapBtn(v.slow ? 'Answer time: LONG' : 'Answer time: normal', () => send({ type: 'opt', k: 'slow', v: !v.slow }), 'btn small' + (v.slow ? ' picked' : ''))]);
-    main.append(row, comfort, el('div', { class: 'row' }, [tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Change outfit', () => send({ type: 'pickhat', hat: null }), 'btn small')]));
+    main.append(el('h2', { text: 'You are the VIP' }), el('p', { text: `${v.count} player${v.count === 1 ? '' : 's'} in${v.bots ? ` (${v.bots} bot${v.bots === 1 ? '' : 's'})` : ''}. ${v.allPicked ? 'Start when everyone is here.' : `Still picking a blob: ${(v.picking || []).join(', ')}. Start anyway and the show picks for them.`}` }));
+    if (v.mode === 'free') { const b = tapBtn('PICK A MINIGAME', () => send({ type: 'freeplay' }), 'btn big'); colorBig(b); main.append(b); }
+    else {
+      const r = el('div', { class: 'row3' });
+      for (const [turns, label] of [[5, 'QUICK'], [10, 'NORMAL'], [15, 'LONG']]) { const b = tapBtn(label, () => send({ type: 'start', turns })); b.append(el('small', { text: turns + ' turns' })); r.append(b); }
+      main.append(el('p', { class: 'small', text: 'Start the show:' }), r);
+    }
+    main.append(el('p', { class: 'small', text: v.bots ? 'Bots. Tap one to take it out:' : 'Short on people? Add a bot:' }), botChips());
+    main.append(el('div', { class: 'row3' }, [tapBtn('BLOB', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('MAIN MENU', () => send({ type: 'menu' }), 'btn small'), tapBtn('VIP MENU', () => openVip(), 'btn small')]));
     if (me && me.pin) main.append(el('p', { class: 'small', text: `Admin page PIN: ${me.pin} (only you see this)` }));
   },
   // Things that should not be here (odd.js). No words on any of these.
@@ -583,15 +699,50 @@ const SCREENS = {
     const id = setTimeout(() => { const b = tapBtn('...', () => send({ type: 'void' }), 'btn small'); b.style.opacity = '.35'; b.style.marginTop = '60vh'; main.append(b); }, 20000);
     cleanups.push(() => clearTimeout(id));
   },
-  // Free play: the VIP's phone is a remote for the minigame list on the TV.
+  // Free play: the VIP's phone is a remote for the minigame list on the TV. The list is here too, with a search box
+  // (playtest 3). Picking a game only moves the highlight, so this screen updates in place and the search box keeps its text.
   remote(v) {
-    const name = el('h1', { class: 'mid', text: v.name });
-    name.style.color = v.color;
-    main.append(el('p', { class: 'small', text: `MINIGAME ${v.at} OF ${v.of}` }), name);
-    const nav = el('div', { class: 'row' }, [tapBtn('UP', () => send({ type: 'free', act: 'up' })), tapBtn('DOWN', () => send({ type: 'free', act: 'down' }))]);
-    const play = tapBtn('PLAY IT', () => send({ type: 'free', act: 'play' }), 'btn big');
-    colorBig(play);
-    main.append(nav, play, tapBtn('Back to the lobby', () => send({ type: 'free', act: 'back' }), 'btn small')); // bots are added in the lobby. A game short of players gets stand-ins
+    const info = el('p', { class: 'small' }), name = el('h1', { class: 'mid' }), q = el('input', { type: 'text', class: 'search', placeholder: 'SEARCH...', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Search the minigames' });
+    const list = el('div', { class: 'flist' }), bots = el('div', { class: 'minibots' });
+    const play = tapBtn('PLAY IT', () => send({ type: 'free', act: 'play' }), 'btn play'); colorBig(play);
+    let cur = v;
+    const fill = () => {
+      const want = q.value.trim().toUpperCase(); list.innerHTML = '';
+      (cur.list || []).forEach(([nm, col, big], i) => {
+        if (want && !nm.toUpperCase().includes(want)) return;
+        const b = tapBtn('', () => send({ type: 'free', act: i === cur.at - 1 ? 'play' : 'sel', i }), 'btn' + (i === cur.at - 1 ? ' sel' : ''));
+        b.append(el('span', { text: nm })); if (big) b.append(el('i', { text: 'BIG' })); b.style.borderLeft = '10px solid ' + col; list.append(b);
+      });
+      if (!list.children.length) list.append(el('p', { class: 'small', text: 'No minigame by that name.' }));
+    };
+    const update = (nv) => {
+      const moved = !cur || cur.at !== nv.at; cur = nv;
+      info.textContent = `MINIGAME ${nv.at} OF ${nv.of}. TAP AGAIN TO PLAY`; name.textContent = nv.name; name.style.color = nv.color;
+      fill(); bots.innerHTML = ''; bots.append(botChips());
+      if (moved) { const s2 = list.querySelector('.sel'); if (s2) s2.scrollIntoView({ block: 'nearest' }); }
+    };
+    q.addEventListener('input', fill);
+    main.append(info, name, play, q, list, bots, el('div', { class: 'row3' }, [tapBtn('BLOB', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('LOBBY', () => send({ type: 'free', act: 'back' }), 'btn small'), tapBtn('VIP MENU', () => openVip([['MAIN MENU', () => send({ type: 'menu' })], ['BACK TO THE LOBBY', () => send({ type: 'free', act: 'back' })]]), 'btn small')]));
+    const ui = remoteUI = { alive: true, update };
+    cleanups.push(() => { ui.alive = false; if (remoteUI === ui) remoteUI = null; });
+    update(v);
+  },
+  // HOT POT: the names to pass to stay on screen the whole time (playtest 3). Only the holder's taps count.
+  pot(v) {
+    const head = el('h1', { class: 'mid' }), box = el('div', { class: (v.names.length > 3 ? 'grid' : 'list') + (v.names.length > 6 ? ' tight' : '') });
+    let hold = !!v.hold;
+    const show = () => {
+      head.textContent = hold ? 'YOU HAVE THE POT!' : 'NOT YOU. YET.'; head.style.color = hold ? '#ff8a6a' : '#f3ead2';
+      document.body.classList.toggle('hot', hold); box.querySelectorAll('button').forEach((b) => b.classList.toggle('cold', !hold));
+    };
+    v.names.forEach((o, i) => {
+      const b = tapBtn(o.label, () => { if (!hold) { buzz(15); return; } send({ type: 'pad', i }); hold = false; show(); flash('#ff8a6a'); });
+      if (o.char) b.prepend(faceOf(o.char, o.hat)); box.append(b);
+    });
+    mgHandler = (d) => { if (d.hold == null) return; const was = hold; hold = !!d.hold; if (hold && !was) { buzz([80, 40, 80]); snd('turn'); flash('#ffe08a'); } show(); };
+    cleanups.push(() => document.body.classList.remove('hot'));
+    main.append(head, el('p', { text: 'Pass it to:' }), box); show();
+    if (hold) buzz([80, 40, 80]);
   },
   button(v) {
     if (v.sub) main.append(el('p', { text: v.sub }));
@@ -634,6 +785,7 @@ const SCREENS = {
     main.append(num, b);
   },
   tap(v) {
+    if (v.sub) main.append(el('p', { class: 'mid', text: v.sub }));
     const b = el('button', { class: 'btn big', text: v.label });
     b.style.background = v.color || '#7a4a2a';
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); send({ type: 'tap' }); b.classList.add('down'); snd('ok'); flash('#fff'); buzz(20); });
@@ -1058,6 +1210,7 @@ const SCREENS = {
     main.append(cvs);
   },
   fp(v) { fpScreen(v, fpEnv()); },
+  kart(v) { kartScreen(v, { ...fpEnv(), isHeld: () => document.body.classList.contains('held'), roomH }); },
   fpmap(v) { mapScreen(v, fpEnv()); },
   standoff(v) { standoffScreen({ ...v, warm: warm > 0 }, fpEnv()); },
   gp(v) {
@@ -1176,6 +1329,8 @@ function photoBox(photo) {
 // ---------------------------------------------------------------- start
 (function start() {
   const urlCode = cleanCode(params.get('c') || location.hash.slice(1) || (location.search.match(/^\?([A-Za-z]{4})$/) || [])[1] || '');
+  const watchCode = cleanCode(params.get('watch') || '');
+  if (watchCode.length === 4) return showWatch(watchCode); // a screen that only watches
   if (LOCAL) { code = LOCAL_CODE; if (AUTO) { store.set('name', AUTO); showConnecting(code); return connect(code, AUTO); } }
   const savedCode = store.get('code'), fresh = Date.now() - Number(store.get('seen') || 0) < 6 * 3600e3;
   const tryCode = urlCode || (fresh ? savedCode : '') || (LOCAL ? LOCAL_CODE : '');

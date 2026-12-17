@@ -1,9 +1,9 @@
 // How the first-person minigames (fpgames.js) look on the TV: the room from above, and a panel that says who is doing what.
 // The phones have the close-up. The TV is where the whole room sees the story.
-import * as OPS from './ops.js?v=12161704';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12161704';
-import { paintProp, TEAM_COL } from './phone_fp.js?v=12161704';
-import { SOUPMAP } from './fpgames.js?v=12161704';
+import * as OPS from './ops.js?v=12171006';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12171006';
+import { paintProp, TEAM_COL, drawScary, ghostSheet } from './phone_fp.js?v=12171006';
+import { SOUPMAP } from './fpgames.js?v=12171006';
 
 const WALLC = { 1: '#8a5bd1', 2: '#e0b070', 3: '#d9463b', 4: '#3fb0a8', 5: '#ff8f7a', 6: '#7fa2f0', 7: '#5aa84f', 9: '#f0b429' };
 const pics = {}, propPic = (k) => pics[k] || (pics[k] = (() => { const c = document.createElement('canvas'); c.width = 140; c.height = 170; paintProp(c.getContext('2d'), k); return c; })());
@@ -85,8 +85,9 @@ function drawProps(d, ps) {
   });
   if (hide) wobText(`HIDE!  ${Math.ceil((d.hideLeft || 0) / 1000)}`, 361, 160, 40, '#d9463b', 9, 3, 600);
   const boss = ps.find((p) => p.id === d.seeker), hiding = ps.filter((p) => role[p.id] === 'hide').length, found = ps.filter((p) => p.id !== d.seeker && role[p.id] === 'seek');
+  if (d.msg) wobText(d.msg, 361, 360, 54, '#d9463b', 9, 3, 600); // between rounds
   panel(704, 136, 216, 108, PAPER, 5);
-  txt('SEEKER', 812, 154, 16, '#8e4a24', 'center');
+  txt(d.rounds > 1 ? `SEEKER  ROUND ${d.round || 1}/${d.rounds}` : 'SEEKER', 812, 154, 15, '#8e4a24', 'center');
   if (boss) { drawBlob(736, 204, 40, boss.char, {}); txtFit(boss.name, 764, 190, 146, 18, INK); }
   panel(704, 256, 216, 74, PAPER, 6);
   txt(d.lobby ? 'WARM UP' : 'STILL HIDING', 812, 276, 16, '#8e4a24', 'center');
@@ -101,9 +102,10 @@ function drawProps(d, ps) {
 }
 
 // ---------------------------------------------------------------- CATCH THE INTERN
-// The TV shows the hunters all the time and the Intern only now and then. The Intern's own phone has the full map.
+// Playtest 3: the TV never shows where the Intern is (only in the warm-up, and in a flash when somebody tags them).
+// The clues are on the hunters' phones. The TV shows the hunters, the cards, and when a ping goes out.
 function drawIntern(d, ps) {
-  const it = ps.find((p) => p.id === d.it), show = d.lobby || d.reveal > 0, now = d.now || 0;
+  const it = ps.find((p) => p.id === d.it), now = d.now || 0, tagged = now - (d.tagAt == null ? -1e9 : d.tagAt) < 900, show = d.lobby || tagged;
   quiet(() => {
     const M = plan('#d8c690');
     ps.forEach((p) => {
@@ -114,13 +116,15 @@ function drawIntern(d, ps) {
       ctx.strokeStyle = '#d9463b'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, M.CS * (0.9 + 0.25 * Math.sin(t * 9)), 0, 7); ctx.stroke();
       body(p, s, M, { ring: '#ffe08a' });
     });
+    if (d.reveal > 0 && !d.lobby) { ctx.fillStyle = 'rgba(255,224,138,.12)'; ctx.fillRect(M.X(0), M.Y(0), M.CS * OPS.MW, M.CS * OPS.MH); }
   });
-  if (d.reveal > 0 && !d.lobby) wobText('THERE!', 361, 160, 40, '#d9463b', 9, 3, 600);
+  if (d.reveal > 0 && !d.lobby) wobText('PING! LOOK AT YOUR PHONE', 361, 160, 34, '#d9463b', 9, 3, 620);
+  else if (tagged && !d.lobby) wobText('TAGGED!', 361, 160, 40, '#d9463b', 9, 3, 600);
   panel(704, 136, 216, 150, PAPER, 5);
   txt('THE INTERN', 812, 154, 16, '#8e4a24', 'center');
   if (it) { drawBlob(736, 204, 40, it.char, {}); txtFit(it.name, 764, 190, 146, 18, INK); }
   quiet(() => { for (let i = 0; i < 3; i++) { wobRect(742 + i * 50, 232, 38, 26, 520 + i, 1); fillStroke(d.lobby || i < (d.cards || 0) ? '#fff4d6' : '#c9b9a0', 3); if (d.lobby || i < (d.cards || 0)) { ctx.fillStyle = INK; ctx.fillRect(749 + i * 50, 240, 24, 3); ctx.fillRect(749 + i * 50, 247, 16, 3); } } });
-  txtFit(d.lobby ? 'WARM UP' : d.reveal > 0 ? 'ON CAMERA!' : `ON CAMERA IN ${Math.max(1, Math.ceil(((d.nextReveal || 0) - now) / 1000))}`, 812, 272, 196, 15, d.reveal > 0 ? '#d9463b' : '#8e4a24', 'center');
+  txtFit(d.lobby ? 'WARM UP' : d.reveal > 0 ? 'PING!' : `NEXT PING IN ${Math.max(1, Math.ceil(((d.nextReveal || 0) - now) / 1000))}`, 812, 272, 196, 15, d.reveal > 0 ? '#d9463b' : '#8e4a24', 'center');
   const hunters = ps.filter((p) => p.id !== d.it), step = Math.min(38, 250 / Math.max(1, hunters.length));
   panel(704, 298, 216, hunters.length * step + 44, PAPER, 6);
   txt('HUNTERS', 812, 316, 16, '#8e4a24', 'center');
@@ -149,8 +153,14 @@ function drawGhost(d, ps) {
     });
     if (d.surge > 0) { ctx.fillStyle = 'rgba(8,4,20,.55)'; ctx.fillRect(M.X(0), M.Y(0), M.CS * OPS.MW, M.CS * OPS.MH); }
   });
+  // the room is dark: a heavy edge all round, and the lights stutter when the ghost is close to somebody (playtest 3)
+  { const G = d.pl && d.pl[d.it], close = !!G && crew.some((p) => { const s = d.pl[p.id]; return s && Math.hypot(s.x - G.x, s.y - G.y) < 3; });
+    const vg = ctx.createRadialGradient(361, 364, 120, 361, 364, 420); vg.addColorStop(0, 'rgba(8,4,20,0)'); vg.addColorStop(1, 'rgba(8,4,20,.75)'); ctx.fillStyle = vg; ctx.fillRect(30, 130, 664, 470);
+    if (close && !d.lobby && !(S && S.opts && S.opts.calm) && Math.sin(t * 31) * Math.sin(t * 7.3) > 0.82) { ctx.fillStyle = 'rgba(4,2,10,.8)'; ctx.fillRect(30, 130, 664, 470); }
+    if (close && !d.lobby) quiet(() => { ctx.globalAlpha = 0.18 + 0.1 * Math.sin(t * 9); ctx.drawImage(ghostSheet(), 300 + Math.sin(t * 1.3) * 200, 200 + Math.sin(t * 0.7) * 60, 120, 146); ctx.globalAlpha = 1; }); }
   if (d.stun > 0 && !d.lobby) wobText('ON FILM!', 361, 160, 40, '#b9a7ff', 9, 3, 600);
   else if (d.surge > 0) wobText('LIGHTS OUT', 361, 160, 40, '#ffd23f', 9, 3, 600);
+
   panel(704, 136, 216, 150, PAPER, 5);
   txt('THE GHOST', 812, 154, 16, '#5a3fa8', 'center');
   if (it) { drawBlob(736, 204, 40, it.char, {}); txtFit(it.name, 764, 190, 146, 18, INK); }
@@ -161,6 +171,12 @@ function drawGhost(d, ps) {
   txt('THE CREW', 812, 316, 16, '#8e4a24', 'center');
   crew.forEach((p, i) => { const y = 344 + i * step; drawBlob(726, y + 10, Math.min(26, step * 0.7), p.char, {}); txtFit(p.name, 746, y, 126, 15, INK); txt(String((d.stuns || {})[p.id] || 0), 908, y, 18, '#5a3fa8', 'right'); });
   feedLine(d);
+  // the scare: for a moment the whole stage is the ghost's face
+  { const age = ((d.now || 0) - (d.scareAt == null ? -1e9 : d.scareAt)) / 1000;
+    if (age >= 0 && age < 1.1 && !d.lobby) { const who = ps.find((p) => p.id === d.scareWho);
+      ctx.fillStyle = `rgba(5,2,10,${age < 0.8 ? 0.94 : 0.94 * (1.1 - age) / 0.3})`; ctx.fillRect(-500, -200, 2000, 1200); // past the stage's edges: the whole screen
+      if (age < 0.8) quiet(() => drawScary(ctx, 475, 360, 150 + Math.min(1, age / 0.15) * 170, t));
+      if (who && age > 0.35) wobText(`GOT ${who.name}`, 475, 640, 44, '#ff5a4a', 9, 3, 800); } }
 }
 
 export const FPDRAW = { ctf: drawCtf, props: drawProps, intern: drawIntern, ghost: drawGhost };

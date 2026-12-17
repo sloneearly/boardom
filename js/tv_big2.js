@@ -1,8 +1,8 @@
 // How the second batch of big minigames looks on the TV. The rules are in biggames2.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12161704';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12161704';
-import { googly } from './fun_draw.js?v=12161704';
+import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12171006';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12171006';
+import { googly } from './fun_draw.js?v=12171006';
 
 const { X0, Y0, W, H } = FIELD;
 const colorOf = (p) => charById(p.char).color;
@@ -83,19 +83,23 @@ function drawCarpet(d, ps) {
       for (const [w, pick] of [[15, () => INK], [10, (p) => colorOf(p)], [2.5, () => 'rgba(255,244,214,.55)']]) for (const [p, s] of list) {
         // a carpet left by a blob that is out still trips you: it stays bright, and its stripe turns into dashes
         const dead = s.out > 0.9 && !d.lobby; ctx.setLineDash(dead && w < 5 ? [12, 12] : []);
-        ctx.strokeStyle = dead && w < 5 ? '#fff4d6' : pick(p); ctx.lineWidth = dead && w < 5 ? 4 : w; ctx.beginPath(); s.trail.forEach(([x, y], i) => (i ? ctx.lineTo(X0 + x, Y0 + y) : ctx.moveTo(X0 + x, Y0 + y))); if (!s.out) ctx.lineTo(X0 + s.x, Y0 + s.y); ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]);
+        ctx.strokeStyle = dead && w < 5 ? '#fff4d6' : pick(p); ctx.lineWidth = dead && w < 5 ? 4 : w; ctx.beginPath(); let gap = true; for (const pt of s.trail) { if (!pt) { gap = true; continue; } if (gap) ctx.moveTo(X0 + pt[0], Y0 + pt[1]); else ctx.lineTo(X0 + pt[0], Y0 + pt[1]); gap = false; } if (!s.out && !gap) ctx.lineTo(X0 + s.x, Y0 + s.y); ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]);
       }
       ctx.lineCap = 'butt';
+      // the edges wrap round (playtest 3): a dashed gold edge with little arrows says "keep going"
+      ctx.setLineDash([14, 12]); ctx.lineDashOffset = -t * 30; ctx.strokeStyle = 'rgba(255,224,138,.55)'; ctx.lineWidth = 4; ctx.strokeRect(X0 + 3, Y0 + 3, W - 6, H - 6); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      ctx.fillStyle = 'rgba(255,224,138,.45)';
+      for (const [ax, ay, rot] of [[X0 + 14, Y0 + H / 2, Math.PI], [X0 + W - 14, Y0 + H / 2, 0], [X0 + W / 2, Y0 + 14, -Math.PI / 2], [X0 + W / 2, Y0 + H - 14, Math.PI / 2]]) { ctx.save(); ctx.translate(ax, ay); ctx.rotate(rot); ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, -9); ctx.lineTo(-6, 9); ctx.closePath(); ctx.fill(); ctx.restore(); }
       for (const [p, s] of list.sort((a, b) => a[1].y - b[1].y)) {
         const k = s.out ? Math.min(1, s.out / 0.5) : 0; if (k >= 1) continue;
-        const x = X0 + s.x, y = Y0 + s.y, up = s.air > 0 ? Math.sin((1 - s.air / 0.5) * Math.PI) * 26 : 0;
+        const x = X0 + s.x, y = Y0 + s.y, up = s.air > 0 ? Math.sin((1 - s.air / CARPET.AIR) * Math.PI) * 34 : 0;
         if (up > 0) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 8, 15, 7, 0, 0, 7); ctx.fill(); }
         ctx.globalAlpha = 1 - k; ctx.save(); ctx.translate(x, y + 12 - up); ctx.rotate(k * 1.4); drawBlob(0, 0, 34 * (1 + up / 90), p.char, { mood: s.out ? 'sad' : '' }); ctx.restore(); ctx.globalAlpha = 1;
         if (!s.out && s.cd <= 0) { ctx.beginPath(); ctx.arc(x + 16, y - 26 - up, 5, 0, 7); fillStroke('#ffe08a', 2); }
       }
     });
   });
-  panel(X0 + 10, Y0 + 10, 190, 34, PAPER, 661); txt(d.lobby ? 'WARM UP' : `ROUND ${d.round || 1} / ${d.rounds || 2}`, X0 + 105, Y0 + 28, 17, '#a8243a', 'center');
+  panel(X0 + 10, Y0 + 10, 190, 34, PAPER, 661); txt(d.lobby ? 'WARM UP' : `ROUND ${d.round || 1} / ${d.rounds || 3}`, X0 + 105, Y0 + 28, 17, '#a8243a', 'center');
   strip(ps, (p) => (d.lobby ? '' : (d.pts && d.pts[p.id]) || 0), (p) => d.pl && d.pl[p.id] && d.pl[p.id].out);
   if (d.msg) wobText(d.msg, X0 + W / 2, Y0 + H / 2, 50, '#ffe08a', 9, 3, 700);
 }

@@ -30,10 +30,14 @@ PHONE_JS = """(() => {
     if (e.scrollWidth > e.clientWidth + 1 && !e.matches('.name')) out.push('text cut off: ' + e.textContent.slice(0, 30));
   }
   const kids = [...main.children].filter(e => e.offsetParent !== null);
-  const leaf = [...main.querySelectorAll('button, p, h1, h2, input, textarea, canvas, .big-num')].filter(e => e.offsetParent !== null);
+  // a list that scrolls inside the page (the free play list) clips what is in it: only the part you can see counts
+  const seen = (e) => { let r = e.getBoundingClientRect(), x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
+    for (let q = e.parentElement; q && q !== main; q = q.parentElement) { const o = getComputedStyle(q).overflowY; if (o === 'auto' || o === 'scroll') { const c = q.getBoundingClientRect(); x0 = Math.max(x0, c.left); y0 = Math.max(y0, c.top); x1 = Math.min(x1, c.right); y1 = Math.min(y1, c.bottom); } }
+    return { left: x0, top: y0, right: x1, bottom: y1 }; };
+  const leaf = [...main.querySelectorAll('button, p, h1, h2, input, textarea, canvas, .big-num')].filter(e => e.offsetParent !== null).filter(e => { const r = seen(e); return r.right - r.left > 1 && r.bottom - r.top > 1; });
   for (let i = 0; i < leaf.length; i++) for (let j = i + 1; j < leaf.length; j++) {
     if (leaf[i].contains(leaf[j]) || leaf[j].contains(leaf[i])) continue;
-    const a = leaf[i].getBoundingClientRect(), b = leaf[j].getBoundingClientRect();
+    const a = seen(leaf[i]), b = seen(leaf[j]);
     if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push('overlap: ' + leaf[i].textContent.slice(0, 20) + ' / ' + leaf[j].textContent.slice(0, 20));
   }
   if (main.scrollHeight > main.clientHeight + 1) out.push('needs scrolling: ' + (main.scrollHeight - main.clientHeight) + 'px');
@@ -47,7 +51,7 @@ ACT_JS = """(() => {
   const ta = m.querySelector('textarea');
   if (ta && !ta.value) { ta.value = 'a suspiciously long answer about soup and wet socks, okay?!'; ta.dispatchEvent(new Event('input')); return 'typed'; }
   const holes = [...m.querySelectorAll('.hole')].filter(h => h.dataset.kind === 'z');
-  const bs = [...m.querySelectorAll('button:not(:disabled)')].filter(b => !/Change blob|Change outfit|BOT|different code|QUICK|NORMAL|LONG|PLAY AGAIN|WAIT\\.\\.\\./.test(b.textContent) && !b.closest('.heckles') && !b.closest('.shoutrow'));
+  const bs = [...m.querySelectorAll('button:not(:disabled)')].filter(b => !/Change blob|Change outfit|BOT|different code|QUICK|NORMAL|LONG|PLAY AGAIN|WAIT\\.\\.\\.|MENU|BLOB|Blob|Outfit|Sound|SOUND|LOBBY|WATCH/.test(b.textContent) && !b.closest('.heckles') && !b.closest('.shoutrow') && !b.closest('.chips'));
   const cv = m.querySelector('.stackcv');
   const sc = m.querySelector('.steercv');
   if (sc) { const r = sc.getBoundingClientRect(); sc.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width * (0.35 + Math.random() * 0.3), buttons: 1 })); return 'steer'; }
@@ -113,7 +117,7 @@ async def main():
         for _ in range(6): await tv.keyboard.press('b')
         await asyncio.sleep(0.5); await snap_tv('lobby_full'); await snap_ph(phones[0][0], phones[0][1], 'vip_full')
         await tv.keyboard.press('p'); await asyncio.sleep(0.3); await snap_tv('pin'); await tv.keyboard.press('p')
-        await phones[0][0].click('text=LONG: 15 turns')
+        await phones[0][0].click('button:has-text("LONG")')
 
         async def pump(seconds, label_prefix, until=None):
             t0 = time.time(); heckled = False

@@ -1,8 +1,8 @@
 // How the fourth batch of big minigames looks on the TV. The rules are in biggames4.js.
-import { FIELD } from './biggames2.js?v=12161704';
-import { CHARTS, COPS, TANKS, TANK_MAZES, EXTRAS, BALLOON } from './biggames4.js?v=12161704';
-import { colorOf, frame, clip, strip, streaks } from './tv_big2.js?v=12161704';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, wobText, drawBlob, quiet } from './draw.js?v=12161704';
+import { FIELD } from './biggames2.js?v=12171006';
+import { CHARTS, COPS, TANKS, TANK_MAZES, EXTRAS, BALLOON } from './biggames4.js?v=12171006';
+import { colorOf, frame, clip, strip, streaks } from './tv_big2.js?v=12171006';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, wobText, drawBlob, quiet } from './draw.js?v=12171006';
 
 const { X0, Y0, W, H } = FIELD;
 const TEAM = ['#d9463b', '#4a6fd1'];
@@ -175,7 +175,7 @@ function drawBalloons(d, ps) {
       for (const [p, s] of byY(ps, d)) if (s.out) { const x = X0 + s.x; wobRect(x - 22, Y0 + wy + 2, 44, 10, 741, 1); fillStroke('#a8763a', 3); drawBlob(x, Y0 + wy + 4, 28, p.char, {}); }
     });
   });
-  panel(X0 + 10, Y0 + 10, 150, 34, PAPER, 742); txt(d.lobby ? 'WARM UP' : `ROUND ${d.round || 1} / ${d.rounds || 2}`, X0 + 85, Y0 + 28, 17, '#e86fa8', 'center');
+  panel(X0 + 10, Y0 + 10, 150, 34, PAPER, 742); txt(d.lobby ? 'WARM UP' : `ROUND ${d.round || 1} / ${d.rounds || 3}`, X0 + 85, Y0 + 28, 17, '#e86fa8', 'center');
   strip(ps, (p) => (d.pts && d.pts[p.id]) || 0, (p) => d.pl && d.pl[p.id] && d.pl[p.id].out);
 }
 

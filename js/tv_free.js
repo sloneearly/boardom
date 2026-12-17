@@ -1,9 +1,9 @@
 // Minigame free play on the TV: the list on the left, the picked game on the right, painted on its own set.
 // The VIP's phone is the remote (game.js, freeCmd). The TV's keys and mouse work too.
-import { ctx, W, H, t, S, INK, PAPER, wobRect, fillStroke, txt, txtFit, txtWrap, wobText, quiet, panel, drawBlob, drawHosto } from './draw.js?v=12161704';
-import { drawSet, setOf, phonePic, ctlOf } from './scenes.js?v=12161704';
-import { HOW } from './content.js?v=12161704';
-import * as Game from './game.js?v=12161704';
+import { ctx, W, H, t, S, INK, PAPER, wobRect, fillStroke, txt, txtFit, txtWrap, wobText, quiet, panel, drawBlob, drawHosto } from './draw.js?v=12171006';
+import { drawSet, setOf, phonePic, ctlOf } from './scenes.js?v=12171006';
+import { HOW } from './content.js?v=12171006';
+import * as Game from './game.js?v=12171006';
 
 const LX = 30, LW = 380, ROW0 = 150, RH = 44, SHOWN = 10;
 const SIZE = { big: 'BIG GAME', mid: 'MINIGAME', small: 'QUICK GAME' };
@@ -15,6 +15,7 @@ export function freeCastXY(pid) {
   const ps = S.players, i = ps.findIndex((p) => p.id === pid), n = ps.length;
   return [castX(i, n), 600];
 }
+const JOIN_URL = (location.host + location.pathname.replace(/\/tv\/?(index\.html)?$/, '')).replace(/\/$/, '');
 const castX = (i, n) => 470 + (i + 0.5) * Math.min(96, 780 / Math.max(1, n));
 
 export function drawFree(sayText, talking) {
@@ -37,6 +38,12 @@ export function drawFree(sayText, talking) {
   if (top > 0) txt('MORE', LX + LW / 2, 132, 12, '#8e4a24', 'center');
   if (top + SHOWN < list.length) txt('MORE', LX + LW / 2, ROW0 + SHOWN * RH + 6, 12, '#8e4a24', 'center');
   txt(`${sel + 1} / ${list.length}`, LX + LW / 2, 646, 15, '#8e4a24', 'center');
+
+  // how to get in, always on screen (playtest 3: the room code was hard to find in free play)
+  const hidden = S.opts && S.opts.hide;
+  panel(440, 6, 810, 46, '#fff3a8', 804);
+  txtFit(hidden ? 'JOIN: ' + JOIN_URL + '   ROOM CODE HIDDEN (H SHOWS IT)' : 'JOIN: ' + JOIN_URL, 462, 30, hidden ? 770 : 560, 18, '#4a6fd1');
+  if (!hidden) { txt('ROOM', 1060, 30, 16, '#8e4a24'); wobText(S.code || '----', 1180, 29, 34, '#d9463b', 6, 2, 130); }
 
   // the picked game
   const n = S.players.length, min = m.min || 1, max = m.max || S.maxPlayers;
@@ -63,7 +70,7 @@ function castRow(sayText, talking, n) {
   quiet(() => S.players.forEach((p, i) => drawBlob(castX(i, n), 652, 50, p.char, { hop: false })));
   S.players.forEach((p, i) => txtFit(p.name, castX(i, n), 680, Math.min(92, 780 / Math.max(1, n)) - 4, 13, '#fff4d6', 'center', 3));
   const vip = S.players.find((p) => p.vip);
-  txtFit(vip ? `${vip.name}'s phone is the remote` : 'ARROWS AND ENTER', LX + LW / 2, 698, LW, 14, '#fff4d6', 'center', 3);
+  txtFit(vip ? `${vip.name}'s phone is the remote. ESC: lobby` : 'ARROWS, ENTER. ESC: lobby', LX + LW / 2, 698, LW, 14, '#fff4d6', 'center', 3);
   void t;
 }
 // Mouse: click a game to pick it, click the picked one to play it. The wheel scrolls.
