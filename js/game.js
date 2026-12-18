@@ -5,14 +5,14 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12171709';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12171709';
-import * as B from './board.js?v=12171709';
-import { MINIGAMES } from './minigames.js?v=12171709';
-import { blocked } from './words.js?v=12171709';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12171709';
-import * as FUN from './fun.js?v=12171709';
-import { HOSTO } from './slone.js?v=12171709';
+import * as C from './content.js?v=12172113';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12172113';
+import * as B from './board.js?v=12172113';
+import { MINIGAMES } from './minigames.js?v=12172113';
+import { blocked } from './words.js?v=12172113';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12172113';
+import * as FUN from './fun.js?v=12172113';
+import { HOSTO } from './slone.js?v=12172113';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -1484,7 +1484,7 @@ function payByRank(scores, higherBetter = true) {
   return deltas;
 }
 // Games that ask for the same thing from your thumbs. The picker avoids two from one family in a row.
-const FAMILY = { alley: 'bowl', market: 'trade', fix: 'race', swords: 'fence', rally: 'racket', ghost: 'seek', charts: 'brawl', cops: 'chase', extras: 'horde', mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains', favorite: 'pick', hotsoup: 'pick', bumper: 'brawl', ball: 'brawl', derby: 'race', steer: 'race', ops: 'fps', ctf: 'fps', props: 'seek', intern: 'seek' };
+const FAMILY = { sets: 'course', chairs: 'race', getaway: 'race', rat: 'bluff', dolly: 'shoot', monster: 'boss', fingers: 'sneak', quiet: 'sneak', shop: 'fetch', room: 'carry', crew: 'carry', hit: 'hide', tour: 'gallery', crash: 'launch', fish: 'fish', air: 'talk', safe: 'dial', makeup: 'memory', climb: 'climb', cater: 'cook', dogs: 'shoot', band: 'rhythm', quiz: 'brains', mecha: 'boss', moon: 'land', pies: 'brawl', storm: 'brawl', demo: 'crash', papz: 'photo', tram: 'hurdle', turn: 'hurdle', alley: 'bowl', market: 'trade', fix: 'race', swords: 'fence', rally: 'racket', ghost: 'seek', charts: 'brawl', cops: 'chase', extras: 'horde', mash: 'mash', tug: 'mash', waiting: 'tap', quickdraw: 'tap', landing: 'tap', stack: 'tap', stools: 'tap', boxes: 'pick', greed: 'pick', janken: 'pick', trapdoor: 'pick', rigged: 'pick', copy: 'memory', orderup: 'memory', math: 'brains', colors: 'brains', favorite: 'pick', hotsoup: 'pick', bumper: 'brawl', ball: 'brawl', derby: 'race', steer: 'race', ops: 'fps', ctf: 'fps', props: 'seek', intern: 'seek' };
 let lastFam = null;
 // How big a game is. Big ones last about a minute and need real play. Small ones are one or two taps.
 const SMALL_TAGS = ['SIMPLE', 'LUCK', 'PURE NONSENSE', 'FUNNY'];

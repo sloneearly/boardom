@@ -1,15 +1,19 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12171709';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12171709';
-import * as OPS from './ops.js?v=12171709';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12171709';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12171709';
-import { CREDIT_ROWS } from './credits.js?v=12171709';
-import { CHARACTERS } from './content.js?v=12171709';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12171709';
-import { kartScreen } from './phone_kart.js?v=12171709';
-import { padScreen, marketScreen } from './phone_big5.js?v=12171709';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12171709';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12172113';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12172113';
+import * as OPS from './ops.js?v=12172113';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12172113';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12172113';
+import { CREDIT_ROWS } from './credits.js?v=12172113';
+import { CHARACTERS } from './content.js?v=12172113';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12172113';
+import { kartScreen } from './phone_kart.js?v=12172113';
+import { padScreen, marketScreen } from './phone_big5.js?v=12172113';
+import { touchScreen } from './phone_touch.js?v=12172113';
+import './phone_apps.js?v=12172113';
+import './phone_apps2.js?v=12172113';
+import './phone_apps3.js?v=12172113';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12172113';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -273,7 +277,7 @@ function botChips() {
 }
 for (const id of ['pauseBtn', 'resumeBtn']) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); snd('tap'); send({ type: 'pause' }); });
 // The warm-up bar sits under the header during practice. The gamepad, Blob Ops and the rule card have their own READY.
-const ownReady = () => view && ['gp', 'ops', 'ready', 'fp', 'fpmap', 'pad'].includes(view.screen);
+const ownReady = () => view && ['gp', 'ops', 'ready', 'fp', 'fpmap', 'pad', 'touch'].includes(view.screen);
 // What the first-person screens (phone_fp.js) need from this page.
 const fpEnv = () => ({ main, el, send, snd, synth, isCalm: () => calm, buzz, flash, cleanups, onMg: (fn) => { mgHandler = fn; }, startTimerBar, isPaused: () => $('paused').style.display === 'flex', unlock, myColor: () => (me ? me.color : '#e8553a') });
 function drawWarm() {
@@ -1215,6 +1219,7 @@ const SCREENS = {
   fpmap(v) { mapScreen(v, fpEnv()); },
   pad(v) { padScreen(v, { ...fpEnv(), roomH, probe, me: () => me }); },
   market(v) { marketScreen(v, fpEnv()); },
+  touch(v) { touchScreen(v, { ...fpEnv(), roomH, probe, me: () => me }); },
   standoff(v) { standoffScreen({ ...v, warm: warm > 0 }, fpEnv()); },
   gp(v) {
     // A gamepad for the big games. Thumb stick on the left, one button on the right. The game is on the TV.
