@@ -3,10 +3,10 @@
 //   mapScreen  the room from above with a thumb stick, for the one player who gets to see everything.
 // Each phone moves its own body and tells the TV where it is. The TV is the referee.
 // A laptop can play too: WASD moves, the arrow keys (or Q and E) turn, SPACE is the red button, F the blue one.
-import * as OPS from './ops.js?v=12172017';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12172017';
-import { CHARACTERS } from './content.js?v=12172017';
-import { drawOverlay } from './fp_overlay.js?v=12172017';
+import * as OPS from './ops.js?v=12172113';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12172113';
+import { CHARACTERS } from './content.js?v=12172113';
+import { drawOverlay } from './fp_overlay.js?v=12172113';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'], 5: ['#ff8f7a', '#e8735e'], 6: ['#7fa2f0', '#6587d6'], 7: ['#5aa84f', '#478f3f'], 9: ['#f0b429', '#cf9a1e'] };
@@ -300,18 +300,18 @@ export function fpScreen(v, env) {
     if (team) { g.fillStyle = TEAM_COL[team[ME]]; g.fillRect(0, 0, cw, 6); }
     text(`${v.score || 'SCORE'} ${score}`, 10, 26, 18, CREAM, 'left');
     text(String(Math.max(0, Math.ceil(left / 1000))), cw - 10, 26, 18, CREAM, 'right');
-    feed.slice(-2).forEach((f, i) => text(f, cw / 2, 20 + i * 15, 12, CREAM, 'center', 3));
+    feed.slice(-2).forEach((f, i) => text(f, cw / 2, (rb ? rb.y + rb.h + 16 : 20) + i * 15, 12, CREAM, 'center', 3)); // under the READY box while it is up
     if (cmp && !st.dead && !black) { // an arrow that points at where you should be going
-      const rel = OPS.wrap(Math.atan2(cmp[1] - st.y, cmp[0] - st.x) - st.a), cy = rb && !rdy ? 104 : 64;
+      const rel = OPS.wrap(Math.atan2(cmp[1] - st.y, cmp[0] - st.x) - st.a), cy = rb ? 134 : 64;
       g.save(); g.translate(cw / 2, cy); g.rotate(rel); g.fillStyle = '#ffe08a'; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -20); g.lineTo(14, 12); g.lineTo(0, 5); g.lineTo(-14, 12); g.closePath(); g.fill(); g.stroke(); g.restore();
       text(`${cmp[2] || ''} ${Math.round(Math.hypot(cmp[0] - st.x, cmp[1] - st.y) * 2)} m`, cw / 2, cy + 34, 14, '#ffe08a');
     }
     if (meter != null && !st.dead && !black) {
-      const hot = meter < 6, cy = (rb && !rdy ? 116 : 76) + (cmp ? 74 : 0); // under the arrow and its words when there is one
+      const hot = meter < 6, cy = (rb ? 146 : 76) + (cmp ? 74 : 0); // under the arrow and its words when there is one
       text(meter + ' m', cw / 2, cy, 40, hot ? '#ff7a5a' : meter < 14 ? '#ffe08a' : '#a9c0ff', 'center', 7);
       if (hot && now - lastBuzz > 500) { lastBuzz = now; buzz(30); }
     }
-    if (msg) text(msg, cw / 2, black ? VH * 0.5 : meter != null && !st.dead ? Math.max(VH * 0.34, (rb && !rdy ? 116 : 76) + (cmp ? 74 : 0) + 38) : VH * 0.34, black ? 24 : 20, '#ffe08a', 'center', 5);
+    if (msg) text(msg, cw / 2, black ? VH * 0.5 : meter != null && !st.dead ? Math.max(VH * 0.34, (rb ? 146 : 76) + (cmp ? 74 : 0) + 38) : VH * 0.34, black ? 24 : 20, '#ffe08a', 'center', 5);
     if (scareT > 0) {
       const a = 1.6 - scareT; scareT -= dt;
       g.fillStyle = '#05020a'; g.fillRect(0, 0, cw, VH);

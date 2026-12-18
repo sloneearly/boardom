@@ -1,8 +1,8 @@
 // The touch games, one small app each. phone_touch.js runs them (see the top of that file for the hooks).
 //   dial    SAFECRACKER          face    MAKEUP DEPARTMENT          climb    CLIMB THE BILLBOARD
-import { APPS } from './phone_touch.js?v=12172017';
-import { outlined } from './phone_big5.js?v=12172017';
-import { drawFace, facePart, faceBase } from './face_art.js?v=12172017';
+import { APPS } from './phone_touch.js?v=12172113';
+import { outlined } from './phone_big5.js?v=12172113';
+import { drawFace, facePart, faceBase } from './face_art.js?v=12172113';
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));

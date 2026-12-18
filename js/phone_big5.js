@@ -2,13 +2,13 @@
 //   padScreen     a thumb stick and up to four named buttons, with a strip of private information above them (HUDS)
 // The TV runs every game. This page sends { type: 'g', x, y, b, n, k, q } (see wires in kit.js) and draws what it is told.
 // A laptop works too: WASD or the arrows are the stick, J K L I (or 1 2 3 4) are the buttons, ENTER is READY.
-import { drawBlob, useCtx, setFrame } from './draw.js?v=12172017';
-import { CHARACTERS } from './content.js?v=12172017';
-import { padKeys } from './phone_fp.js?v=12172017';
-import { swordView } from './sword_view.js?v=12172017';
-import { goodIcon, kindName } from './market_art.js?v=12172017';
-import { bowlView } from './alley_view.js?v=12172017';
-import { FOOD, FOOD_COL, foodIcon } from './food_art.js?v=12172017';
+import { drawBlob, useCtx, setFrame } from './draw.js?v=12172113';
+import { CHARACTERS } from './content.js?v=12172113';
+import { padKeys } from './phone_fp.js?v=12172113';
+import { swordView } from './sword_view.js?v=12172113';
+import { goodIcon, kindName } from './market_art.js?v=12172113';
+import { bowlView } from './alley_view.js?v=12172113';
+import { FOOD, FOOD_COL, foodIcon } from './food_art.js?v=12172113';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
@@ -92,20 +92,41 @@ export function padScreen(v, env) {
   const btns = (v.btns || [['GO', '#e8553a']]).slice(0, 4), nb = btns.length, hasStick = v.stick !== null && v.stick !== false;
   const cvs = el('canvas', { width: cw, height: ch, class: 'opscv gpcv', 'aria-label': (hasStick ? 'Left side: thumb stick. ' : '') + 'Buttons: ' + btns.map((b) => b[0]).join(', ') });
   const g = cvs.getContext('2d');
-  const top = land ? 0 : Math.round(ch * (v.tall ? 0.74 : v.hud ? 0.46 : 0.4)), py = land ? ch * (v.tall ? 0.8 : 0.58) : top + (ch - top) * 0.5;
+  const top = land ? 0 : Math.round(ch * (v.tall ? 0.74 : v.hud ? 0.46 : 0.4)), RBH = 56, TAGH = 34;
+  const plain = !land && !v.tall && !(v.hud && HUDS[v.hud]); // the blob, title and status layout
   const sx = cw * (land ? 0.2 : 0.25), SR = Math.min(58, cw * 0.16);
   // where the buttons sit: one big one, two on a slant, three in a triangle, four in a diamond
   const bcx = hasStick ? cw * (land ? 0.8 : nb === 4 ? 0.735 : 0.73) : cw / 2, BR = nb === 1 ? Math.min(76, cw * 0.2) : nb === 2 ? Math.min(54, cw * 0.14) : Math.min(nb === 3 ? 46 : 40, cw * (hasStick ? (nb === 3 ? 0.108 : 0.098) : 0.13)), gap = BR * (nb === 4 ? 1.5 : 1.28);
   const spots = nb === 1 ? [[0, 0]] : nb === 2 ? [[-gap * 0.9, gap * 0.45], [gap * 0.9, -gap * 0.45]] : nb === 3 ? [[-gap, gap * 0.6], [gap, gap * 0.6], [0, -gap * 0.9]] : [[0, -gap], [gap, 0], [-gap, 0], [0, gap]];
   if (v.row) spots.forEach((sp2, i) => { sp2[0] = cw * (i + 0.5) / nb - bcx; sp2[1] = 0; }); // buttons side by side, under the lanes
   const BRr = v.row ? Math.min(BR * 1.2, (cw / nb) * 0.42, land ? ch * 0.15 : (ch - top) * 0.36) : BR;
+  // The plain layout goes top to bottom so nothing lands on anything else on any phone height: blob, title,
+  // two lines of status, the READY slot, then the stick and the buttons, with the team band kept clear at the bottom.
+  // The READY slot is kept in the real game too, so the controls sit where they were in the warm-up. Short phones get a smaller blob, or none.
+  const upY = Math.max(hasStick ? SR : 0, ...spots.map((p) => BRr - p[1])), downY = Math.max(hasStick ? SR + 32 : 0, ...spots.map((p) => p[1] + BRr + 9));
+  const ctrlH = upY + downY + 8, slotH = 6 + RBH + 6 + 12, textH = 82;
+  const fitH = Math.min(126, ch - TAGH - ctrlH - slotH - textH - 8), spH = !plain || fitH < 48 ? 0 : fitH;
+  const titleY = 8 + spH + 30, stY = titleY + 26, textBot = 8 + spH + textH, ctrlTop = textBot + slotH;
+  const py = land ? ch * (v.tall ? 0.8 : 0.58) : !plain ? top + (ch - top) * 0.5 : ctrlTop + upY + 4 + Math.max(0, ch - TAGH - ctrlTop - ctrlH) / 2;
+  // Text that has to fit the phone's width: shrink it, and let the status take a second line.
+  const fitPx = (t, px, min) => { for (; px > min; px -= 2) { g.font = px + 'px VCR, monospace'; if (g.measureText(t).width <= cw - 20) break; } return px; };
+  const wrap = (t) => {
+    let out = [], px = 16;
+    for (; px >= 12; px -= 2) {
+      g.font = px + 'px VCR, monospace'; out = []; let line = '';
+      for (const w of String(t).split(' ')) { const next = line ? line + ' ' + w : w; if (line && g.measureText(next).width > cw - 24) { out.push(line); line = w; } else line = next; }
+      if (line) out.push(line);
+      if (out.length <= 2 && out.every((l) => g.measureText(l).width <= cw - 24)) break;
+    }
+    return { px: Math.max(12, px), lines: out.slice(0, 2) };
+  };
   const B = btns.map((b, i) => ({ label: b[0], col: b[1] || '#e8553a', x: bcx + spots[i][0], y: py + spots[i][1], id: null, cdEnd: 0, cdLen: 1, dim: false }));
   setFrame(0, { characters: CHARACTERS, players: [] });
   const spr = document.createElement('canvas'); spr.width = 140; spr.height = 170;
   if (env.me && env.me() && env.me().char) { const old = useCtx(spr.getContext('2d')); try { drawBlob(70, 160, 104, env.me().char, {}); } catch (e) {} useCtx(old); }
   let stick = null, status = v.ready ? 'Try the controls. Tap READY when set.' : v.status || 'Watch the TV', ready = false, lastSent = 0, lx = 0, ly = 0, lb = 0, n = 0, q = [], raf = 0, dirty = false, off = false, tag = null, glowAt = -9, glowCol = '#ffe08a';
   const hud = { myColor: env.myColor ? env.myColor() : '#e8553a' };
-  const rb = v.ready ? { x: cw / 2 - 116, y: land ? 8 : top - 70, w: 232, h: 56 } : null;
+  const rb = v.ready ? { x: cw / 2 - 116, y: land ? 8 : plain ? textBot + 6 : top - 70, w: 232, h: RBH } : null;
   if (env.probe) env.probe(() => ({ kind: 'pad', cw, ch, sx, py, SR, rb, ready, off, btns: B.map((b) => ({ x: b.x, y: b.y, r: BRr, label: b.label })), hud }));
   const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
   const bits = () => B.reduce((a, b, i) => a | (b.id != null ? 1 << i : 0), 0);
@@ -160,10 +181,10 @@ export function padScreen(v, env) {
     if (!land) {
       if (v.hud && HUDS[v.hud]) { const bh = top - (rb ? 84 : v.tall ? 8 : 34); try { HUDS[v.hud](g, v.tall ? { x: 0, y: 6, w: cw, h: bh } : { x: 8, y: 6, w: cw - 16, h: bh }, hud, now, v, status); } catch (e) { console.error(e); } if (!rb && !v.tall) outlined(g, status, cw / 2, bh + 26, status.length > 30 ? 13 : 16, '#ffe08a', 'center', 4); }
       else {
-        g.drawImage(spr, cw / 2 - 52, 8, 104, 126);
-        outlined(g, v.title || '', cw / 2, 162, 26, CREAM, 'center', 6);
-        outlined(g, status, cw / 2, 190, status.length > 30 ? 13 : 16, hud.serve ? '#7dff8a' : '#ffe08a', 'center', 4);
-        if (v.sub && !rb) outlined(g, v.sub, cw / 2, 214, 13, '#cdb8ee', 'center', 3);
+        if (spH) g.drawImage(spr, cw / 2 - spH * 52 / 126, 8, spH * 104 / 126, spH);
+        outlined(g, v.title || '', cw / 2, titleY, fitPx(v.title || '', 26, 16), CREAM, 'center', 6);
+        const st = wrap(status); st.lines.forEach((l, i) => outlined(g, l, cw / 2, stY + i * 20, st.px, hud.serve ? '#7dff8a' : '#ffe08a', 'center', 4));
+        if (v.sub && !rb) outlined(g, v.sub, cw / 2, textBot + 24, fitPx(v.sub, 13, 11), '#cdb8ee', 'center', 3); // in the READY slot once there is no READY
       }
     } else { if (v.hud && HUDS[v.hud]) { try { HUDS[v.hud](g, v.tall ? { x: 0, y: rb && !ready ? 70 : 4, w: cw, h: ch * 0.62 - (rb && !ready ? 70 : 4) } : { x: cw * 0.34, y: 6, w: cw * 0.32, h: ch * 0.52 }, hud, now, v, status); } catch (e) { console.error(e); } } if (!v.tall) outlined(g, status, cw / 2, ch - 12, 15, '#ffe08a', 'center', 4); }
     if (rb) {
