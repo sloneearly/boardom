@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171656';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171822';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -57,7 +57,12 @@ export const HOW = {
   ghost: 'START THE MACHINES. FLASH THE GHOST',
   charts: 'TAKE THE CROWN, KEEP THE CROWN', cops: 'ROBBERS GRAB CASH, COPS TAG ROBBERS', tanks: 'SHOTS BOUNCE TWICE', extras: 'STAY OUT OF REACH, PICK UP FRIENDS', balloons: 'LAND ON THEIR BALLOONS',
   ctf: 'CARRY THEIR SOUP HOME', props: 'SHOOT THE PROPS THAT ARE PEOPLE', intern: 'FOLLOW THE CLUES ON YOUR PHONE', lava: 'KEEP MOVING', pyro: 'BLAST THE CRATES, NOT YOURSELF', standoff: 'HOLD. WAIT FOR DRAW. DRAG UP.',
-  rally: 'RUN TO THE BALL. TAP A SHOT WHEN IT IS CLOSE', alley: 'ONE BOWLS. THE REST ARE THE PINS', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
+  rally: 'RUN TO THE BALL. TAP A SHOT WHEN IT IS CLOSE', alley: 'ONE BOWLS. THE REST ARE THE PINS',
+  papz: 'BE IN THE PICTURE. OR TAKE IT', tram: 'JUMP THE SIGNS. DUCK THE BEAMS', turn: 'RED BAR: JUMP. BLUE BAR: DUCK',
+  pies: 'THROW PIES. DO NOT GET HIT', storm: 'STAY OUT OF THE SOUP. LAST BLOB WINS', demo: 'RAM THEIR SIDES. LAST CAR RUNNING WINS',
+  cater: 'COOK WHAT YOUR TICKET SAYS. SERVE CARL', dogs: 'STEER, SHOOT, STAY OUT OF THE STORM', band: 'TAP WHEN THE NOTE HITS THE LINE',
+  safe: 'TURN THE DIAL. HOLD STILL ON THE NUMBER', makeup: 'REMEMBER THE FACE. PUT IT BACK', climb: 'TAP A HOLD YOU CAN REACH',
+  quiz: 'WATCH THE SCREEN. STAND ON THE ANSWER', mecha: 'STOP A REEL ON YOUR SYMBOL', moon: 'LAND SOFT. YOUR PHONE HAS THE DIALS', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
 };
 // A game whose rules need spelling out: the warm-up screen lists these, numbered, in place of the controls.
 export const RULES = {
@@ -87,6 +92,21 @@ export const CONTROLS = {
   pyro: [['stick', 'MOVE', 'left thumb'], ['btn', 'LIGHT', 'drops a firework']],
   swords: [['stick', 'GUARD', 'up = HIGH, middle = MID, down = LOW'], ['btn', 'STRIKE', 'swings at the line your guard is on'], ['stick', 'FEINT', 'move the stick while you wind up'], ['btn2', 'BLOCK', 'match their line and they are stunned']],
   fix: [['drag', 'STEER', 'drag left and right. The horse runs by itself'], ['btn', 'WHIP', '3 a race. Fast'], ['btn2', 'WHOA', 'hold it to slow down. So does the grass'], ['btn', 'SECRET ORDER', 'top of your phone. Do it to score']],
+  quiz: [['stick', 'MOVE', 'be on a tile when the clock runs out'], ['btn', 'SHOVE', 'pushes whoever you face'], ['btn2', 'YOUR HINT', 'on your phone. One hint a game is a lie']],
+  mecha: [['stick', 'MOVE', 'walk over chips to pick them up'], ['btn', 'THROW', 'stops the reel you stand under'], ['btn2', 'YOUR SYMBOL', 'on your phone. It changes']],
+  cater: [['stick', 'MOVE', 'walk the kitchen'], ['btn', 'DO IT', 'take, put down, pick up, serve'], ['btn2', 'TICKET', 'what to cook is on your phone']],
+  dogs: [['stick', 'STEER', 'point where you want to fly'], ['btn', 'FIRE', 'shoots straight ahead']],
+  band: [['btn', '1 2 3', 'tap the lane when its note hits the line'], ['btn2', 'NOTES', 'they come down on your phone']],
+  safe: [['drag', 'TURN', 'drag round the dial. It goes stiff near a number'], ['btn', 'HOLD STILL', 'on the number, until the ring fills'], ['btn2', 'JAM', 'tap a rival after each number you find']],
+  makeup: [['drag', 'DRAG', 'the parts onto the face'], ['btn', 'SLIDER', 'sizes the part you touched last']],
+  climb: [['btn', 'TAP', 'a hold inside the dotted ring'], ['btn2', 'TOO FAR', 'is a slip. So is a loose hold']],
+  moon: [['stick', 'LEAN', 'left and right'], ['btn', 'THRUST', 'hold it. Fuel is short'], ['btn2', 'DIALS', 'falling, fuel and lean are on your phone']],
+  pies: [['stick', 'MOVE, AND AIM', 'you throw the way you face'], ['btn', 'THROW', 'three pies. Racks in the corners have more'], ['btn2', 'CATCH', 'tap just before a pie lands on you']],
+  storm: [['stick', 'MOVE', 'stay on the dry ground'], ['btn', 'USE', 'slap, chicken, plunger or banana'], ['stick', 'CRATES', 'walk into one for a weapon']],
+  demo: [['stick', 'STEER', 'the car goes where the stick points'], ['btn', 'REVERSE', 'hold it to back up'], ['stick', 'AIM FOR', 'their sides and tails, not their nose']],
+  papz: [['stick', 'MOVE', 'the photographer moves the camera'], ['btn', 'SNAP', 'photographer: it takes a moment to fire'], ['btn2', 'DASH', 'everyone else: get in the picture']],
+  tram: [['stick', 'RUN', 'hold it DOWN to duck a beam'], ['btn', 'JUMP', 'over the yellow signs'], ['btn2', 'SHOVE', 'pushes whoever you face']],
+  turn: [['stick', 'MOVE', 'stay off the rim'], ['btn', 'JUMP', 'over the RED bar'], ['btn2', 'DUCK', 'hold it under the BLUE bar']],
   alley: [['stick', 'BOWLER: AIM', 'left and right. After the throw it bends the ball'], ['btn', 'BOWLER: THROW', 'hold for power, let go'], ['stick', 'PINS: WADDLE', 'get out of the way'], ['btn2', 'PINS: HOP', 'over the ball. Once a ball']],
   rally: [['stick', 'RUN, AND AIM', 'where the stick points is where it goes'], ['btn', 'TOPSPIN / FLAT', 'safe and high / fast and risky'], ['btn2', 'SLICE / DROP', 'slow and low / short and soft'], ['btn', 'SERVE', 'tap to toss, tap again at the top']],
 };

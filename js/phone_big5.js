@@ -2,12 +2,13 @@
 //   padScreen     a thumb stick and up to four named buttons, with a strip of private information above them (HUDS)
 // The TV runs every game. This page sends { type: 'g', x, y, b, n, k, q } (see wires in kit.js) and draws what it is told.
 // A laptop works too: WASD or the arrows are the stick, J K L I (or 1 2 3 4) are the buttons, ENTER is READY.
-import { drawBlob, useCtx, setFrame } from './draw.js?v=12171656';
-import { CHARACTERS } from './content.js?v=12171656';
-import { padKeys } from './phone_fp.js?v=12171656';
-import { swordView } from './sword_view.js?v=12171656';
-import { goodIcon, kindName } from './market_art.js?v=12171656';
-import { bowlView } from './alley_view.js?v=12171656';
+import { drawBlob, useCtx, setFrame } from './draw.js?v=12171822';
+import { CHARACTERS } from './content.js?v=12171822';
+import { padKeys } from './phone_fp.js?v=12171822';
+import { swordView } from './sword_view.js?v=12171822';
+import { goodIcon, kindName } from './market_art.js?v=12171822';
+import { bowlView } from './alley_view.js?v=12171822';
+import { FOOD, FOOD_COL, foodIcon } from './food_art.js?v=12171822';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
@@ -16,6 +17,58 @@ export const outlined = (g, s, x, y, size, color = CREAM, align = 'center', lw =
 
 // Private strips: HUDS[name](g, box, state, now, view). state is everything the TV has sent in { h: {...} } so far.
 export const HUDS = {
+  // CATERING CHAOS: your ticket, what is on your tray, what is in your hands. Nobody else sees this
+  cater(g, box, st, now, v, status) {
+    const { x, y, w, h } = box, need = st.need || [], tray = (st.tray || []).slice();
+    g.fillStyle = '#fffaf0'; g.fillRect(x, y, w, h); g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(x, y, w, h);
+    g.fillStyle = '#d9463b'; g.fillRect(x, y, w, h * 0.16); g.fillStyle = CREAM; g.font = Math.max(13, h * 0.09) + 'px VCR, monospace'; g.textAlign = 'center'; g.fillText('TICKET ' + ((st.n || 0) + 1), x + w / 2, y + h * 0.115);
+    const cw2 = Math.min(w / Math.max(1, need.length) - 6, h * 0.42);
+    need.forEach((k, i) => { const cx = x + w / 2 + (i - (need.length - 1) / 2) * (cw2 + 10), cy = y + h * 0.42, j = tray.indexOf(k), got = j >= 0; if (got) tray.splice(j, 1);
+      g.fillStyle = got ? '#c9f0b0' : '#efe2c2'; g.strokeStyle = INK; g.lineWidth = 3; rr(g, cx - cw2 / 2, cy - cw2 / 2, cw2, cw2, 8); g.fill(); g.stroke(); foodIcon(g, k, cx, cy - 4, cw2 * 0.6, got);
+      g.fillStyle = INK; g.font = Math.max(9, cw2 * 0.16) + 'px VCR, monospace'; g.fillText(got ? 'GOT IT' : FOOD[k], cx, cy + cw2 / 2 - 5); });
+    const fit = (s2, yy, size, c) => { g.font = size + 'px VCR, monospace'; const tw = g.measureText(s2).width; if (tw > w - 16) g.font = Math.max(9, size * (w - 16) / tw) + 'px VCR, monospace'; g.fillStyle = c; g.fillText(s2, x + w / 2, yy); };
+    const next = tray.length >= 0 && need.find((k, i) => { const have = (st.tray || []).filter((q2) => q2 === k).length, want = need.filter((q2) => q2 === k).length; return have < want; });
+    fit(st.raw != null ? 'Put the ' + FOOD[st.raw] + ' on a board. Stand still to chop.' : next == null ? 'ALL THERE. Take it to Carl!' : 'NEXT: get ' + FOOD[next] + ' from its crate.', y + h * 0.8, Math.max(12, h * 0.075), st.raw == null && next == null ? '#2f8a2f' : INK);
+    if (v.ready) fit(status || '', y + h * 0.92, Math.max(10, h * 0.06), '#8e4a24');
+    void now; void v; void FOOD_COL;
+  },
+  // HOUSE BAND: notes come down. This phone keeps the time and does the judging
+  lanes: Object.assign((g, box, st, now, v) => {
+    const { x, y, w, h } = box, sp = v.speed || 1;
+    if (st.t0 == null) { st.t0 = now + (v.lead || 3000); st.i0 = 0; st.done = {}; st.msg = ''; st.msgAt = 0; st.combo = 0; }
+    const tau = (now - st.t0) / sp, line = y + h * 0.86, look = 1500, swap = tau >= (v.swapAt || 1e9), col = (l) => (swap ? 2 - l : l), cx = (c) => x + w * (c + 0.5) / 3, COL = ['#e8553a', '#f0c22a', '#4a8fd1'];
+    st.tau = tau; st.swap = swap;
+    g.fillStyle = '#17121f'; g.fillRect(x, y, w, h); for (let c = 0; c < 3; c++) { g.fillStyle = c % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)'; g.fillRect(x + w * c / 3, y, w / 3, h); }
+    g.fillStyle = CREAM; g.fillRect(x, line - 2, w, 4); for (let c = 0; c < 3; c++) { g.beginPath(); g.arc(cx(c), line, 17, 0, 7); g.strokeStyle = COL[c]; g.lineWidth = 4; g.stroke(); }
+    const ch = v.chart || [];
+    while (st.i0 < ch.length && ch[st.i0][0] < tau - 150) { if (!st.done[st.i0]) { st.done[st.i0] = 1; if (st.send) st.send({ type: 'g', act: 'note', q: 0 }); st.msg = 'MISS'; st.msgAt = now; st.combo = 0; } st.i0++; }
+    for (let i = st.i0; i < ch.length && ch[i][0] < tau + look; i++) { if (st.done[i]) continue; const yy = line - (ch[i][0] - tau) / look * (h * 0.86), c = col(ch[i][1]); g.beginPath(); g.arc(cx(c), yy, ch[i][2] ? 17 : 14, 0, 7); g.fillStyle = COL[c]; g.fill(); g.lineWidth = ch[i][2] ? 5 : 3; g.strokeStyle = ch[i][2] ? '#fff' : INK; g.stroke(); }
+    if (tau < 0) outlined(g, tau < -1000 ? 'YOU PLAY ' + (v.inst || '') : 'GET READY', x + w / 2, y + h * 0.4, tau < -1000 ? 18 : 28, '#ffe08a', 'center', 5);
+    else if (now - st.msgAt < 420) outlined(g, st.msg, x + w / 2, y + h * 0.3, 26, st.msg === 'PERFECT' ? '#7dff8a' : st.msg === 'GOOD' ? '#ffe08a' : '#ff9a8a', 'center', 5);
+    if (st.combo >= 4) outlined(g, st.combo + ' IN A ROW', x + w / 2, y + h * 0.3 + 30, 15, '#9ad6ff', 'center', 3);
+    if (swap && tau < (v.swapAt || 0) + 2500) outlined(g, 'LANES SWAPPED!', x + w / 2, y + h * 0.5, 20, '#ff9ad0', 'center', 4);
+    g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(x, y, w, h);
+  }, { press(i, st, now, send, v) {
+    st.send = send; if (st.t0 == null || st.tau < -200) return; const ch = v.chart || [], tau = st.tau, col = (l) => (st.swap ? 2 - l : l);
+    let best = -1, bd = 151; for (let k = st.i0; k < ch.length && ch[k][0] < tau + 160; k++) { if (st.done[k] || col(ch[k][1]) !== i) continue; const dd = Math.abs(ch[k][0] - tau); if (dd < bd) { bd = dd; best = k; } }
+    if (best >= 0) { st.done[best] = 1; const q = bd < 65 ? 2 : 1; st.combo++; st.msg = q === 2 ? 'PERFECT' : 'GOOD'; st.msgAt = now; send({ type: 'g', act: 'note', q, s: ch[best][2] }); }
+    else { st.combo = 0; st.msg = 'WRONG NOTE'; st.msgAt = now; send({ type: 'g', act: 'note', q: -1 }); }
+  } }),
+  // MOON LANDING: the only place your speed is shown. Three dials: how fast you are falling, fuel, lean
+  lander(g, box, st, now, v, status) {
+    const { x, y, w, h } = box, vy = st.v || 0, lean = st.a || 0, fuel = st.f == null ? 100 : st.f, okV = vy < 46, okA = Math.abs(lean) < 17, okX = Math.abs(st.vx || 0) < 44;
+    g.fillStyle = '#11101f'; g.fillRect(x, y, w, h); g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(x, y, w, h);
+    const bar = (bx, label, k, good, txt2) => { const bw = w * 0.2, bh = h * 0.56, by = y + h * 0.2; g.fillStyle = '#2a2233'; g.fillRect(bx, by, bw, bh); g.fillStyle = good ? '#7dff8a' : '#ff5a3a'; g.fillRect(bx, by + bh * (1 - Math.max(0, Math.min(1, k))), bw, bh * Math.max(0, Math.min(1, k))); g.strokeStyle = CREAM; g.lineWidth = 3; g.strokeRect(bx, by, bw, bh); outlined(g, label, bx + bw / 2, by - 8, Math.max(10, h * 0.065), CREAM, 'center', 3); outlined(g, txt2, bx + bw / 2, by + bh + h * 0.1, Math.max(11, h * 0.075), good ? '#7dff8a' : '#ff9a8a', 'center', 3); };
+    bar(x + w * 0.06, 'FALLING', vy / 110, okV, okV ? 'SAFE' : 'TOO FAST');
+    { const bx = x + w * 0.06, bw = w * 0.2, by = y + h * 0.2 + h * 0.56 * (1 - 46 / 110); g.strokeStyle = '#ffe08a'; g.lineWidth = 3; g.beginPath(); g.moveTo(bx - 5, by); g.lineTo(bx + bw + 5, by); g.stroke(); }
+    bar(x + w * 0.74, 'FUEL', fuel / 100, fuel > 20, Math.round(fuel) + '%');
+    // lean: a little lander that tips as you do
+    const cx = x + w / 2, cy = y + h * 0.46; g.save(); g.translate(cx, cy); g.rotate(lean / 57); g.fillStyle = '#d6d2e0'; g.strokeStyle = INK; g.lineWidth = 4; g.fillRect(-26, -22, 52, 38); g.strokeRect(-26, -22, 52, 38); g.beginPath(); g.moveTo(-18, 16); g.lineTo(-32, 34); g.moveTo(18, 16); g.lineTo(32, 34); g.stroke(); g.restore();
+    g.strokeStyle = okA ? '#7dff8a' : '#ff5a3a'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, Math.min(w * 0.2, h * 0.3), -Math.PI / 2 - 0.3, -Math.PI / 2 + 0.3); g.stroke();
+    outlined(g, okA ? 'STRAIGHT' : 'LEANING', cx, y + h * 0.2 - 8, Math.max(10, h * 0.065), okA ? '#7dff8a' : '#ff9a8a', 'center', 3);
+    outlined(g, st.st === 'down' ? 'LANDED!' : st.st === 'crash' ? 'CRASHED' : st.st === 'tip' ? 'TIPPED OVER' : `${Math.max(0, st.alt || 0)} up` + (okX ? '' : '  SLIDING'), cx, y + h * 0.86, Math.max(12, h * 0.085), st.st === 'down' ? '#7dff8a' : st.st === 'fly' ? '#ffe08a' : '#ff9a8a', 'center', 4);
+    void now; void v; void status;
+  },
   // BLOB ALLEY: the lane from behind the ball
   bowl(g, box, st, now, v, status) { bowlView(g, box.x, box.y, box.w, box.h, st.pins ? st : null, now, { ballColor: st.myColor, idle: status }); g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(box.x, box.y, box.w, box.h); },
   // PROP SWORD DUEL: the view from behind your sword
@@ -29,11 +82,13 @@ export function padScreen(v, env) {
   const btns = (v.btns || [['GO', '#e8553a']]).slice(0, 4), nb = btns.length, hasStick = v.stick !== null && v.stick !== false;
   const cvs = el('canvas', { width: cw, height: ch, class: 'opscv gpcv', 'aria-label': (hasStick ? 'Left side: thumb stick. ' : '') + 'Buttons: ' + btns.map((b) => b[0]).join(', ') });
   const g = cvs.getContext('2d');
-  const top = land ? 0 : Math.round(ch * (v.hud ? 0.46 : 0.4)), py = land ? ch * 0.58 : top + (ch - top) * 0.5;
+  const top = land ? 0 : Math.round(ch * (v.tall ? 0.74 : v.hud ? 0.46 : 0.4)), py = land ? ch * (v.tall ? 0.8 : 0.58) : top + (ch - top) * 0.5;
   const sx = cw * (land ? 0.2 : 0.25), SR = Math.min(58, cw * 0.16);
   // where the buttons sit: one big one, two on a slant, three in a triangle, four in a diamond
   const bcx = hasStick ? cw * (land ? 0.8 : nb === 4 ? 0.735 : 0.73) : cw / 2, BR = nb === 1 ? Math.min(76, cw * 0.2) : nb === 2 ? Math.min(54, cw * 0.14) : Math.min(nb === 3 ? 46 : 40, cw * (hasStick ? (nb === 3 ? 0.108 : 0.098) : 0.13)), gap = BR * (nb === 4 ? 1.5 : 1.28);
   const spots = nb === 1 ? [[0, 0]] : nb === 2 ? [[-gap * 0.9, gap * 0.45], [gap * 0.9, -gap * 0.45]] : nb === 3 ? [[-gap, gap * 0.6], [gap, gap * 0.6], [0, -gap * 0.9]] : [[0, -gap], [gap, 0], [-gap, 0], [0, gap]];
+  if (v.row) spots.forEach((sp2, i) => { sp2[0] = cw * (i + 0.5) / nb - bcx; sp2[1] = 0; }); // buttons side by side, under the lanes
+  const BRr = v.row ? Math.min(BR * 1.2, (cw / nb) * 0.42, land ? ch * 0.15 : (ch - top) * 0.36) : BR;
   const B = btns.map((b, i) => ({ label: b[0], col: b[1] || '#e8553a', x: bcx + spots[i][0], y: py + spots[i][1], id: null, cdEnd: 0, cdLen: 1, dim: false }));
   setFrame(0, { characters: CHARACTERS, players: [] });
   const spr = document.createElement('canvas'); spr.width = 140; spr.height = 170;
@@ -41,11 +96,13 @@ export function padScreen(v, env) {
   let stick = null, status = v.ready ? 'Try the controls. Tap READY when set.' : v.status || 'Watch the TV', ready = false, lastSent = 0, lx = 0, ly = 0, lb = 0, n = 0, q = [], raf = 0, dirty = false, off = false, tag = null, glowAt = -9, glowCol = '#ffe08a';
   const hud = { myColor: env.myColor ? env.myColor() : '#e8553a' };
   const rb = v.ready ? { x: cw / 2 - 116, y: land ? 8 : top - 70, w: 232, h: 56 } : null;
-  if (env.probe) env.probe(() => ({ kind: 'pad', cw, ch, sx, py, SR, rb, ready, off, btns: B.map((b) => ({ x: b.x, y: b.y, r: BR, label: b.label })), hud }));
+  if (env.probe) env.probe(() => ({ kind: 'pad', cw, ch, sx, py, SR, rb, ready, off, btns: B.map((b) => ({ x: b.x, y: b.y, r: BRr, label: b.label })), hud }));
   const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
   const bits = () => B.reduce((a, b, i) => a | (b.id != null ? 1 << i : 0), 0);
   const KEYS = v.keys || ['i', 'l', 'j', 'k'], NUM = ['1', '2', '3', '4'];
-  const press = (i, id) => { const b = B[i]; if (!b || b.id != null) return; b.id = id; n++; q.push(i); if (q.length > 4) q.shift(); buzz(12); snd('tap'); push(true); };
+  const hk = v.hud && HUDS[v.hud] && HUDS[v.hud].press;
+  if (hk) hud.send = send;
+  const press = (i, id) => { const b = B[i]; if (!b || b.id != null) return; b.id = id; n++; q.push(i); if (q.length > 4) q.shift(); buzz(12); snd('tap'); if (hk) hk(i, hud, performance.now(), send, v); push(true); };
   const release = (i) => { const b = B[i]; if (b && b.id != null) { b.id = null; push(true); } };
   const setReady = () => { if (!rb || ready) return; ready = true; status = 'Ready! Keep practicing.'; send({ type: 'g', x: lx, y: ly, b: lb, n, rdy: 1 }); snd('ok'); buzz(30); };
   const held = padKeys(cleanups, (k) => {
@@ -66,6 +123,7 @@ export function padScreen(v, env) {
     if (rb && !ready && x > rb.x && x < rb.x + rb.w && y > rb.y - 8 && y < rb.y + rb.h + 8) { setReady(); return; }
     // the nearest button, if the thumb landed on or near one
     let best = -1, bd = 1e9; B.forEach((b, i) => { const dd = Math.hypot(x - b.x, y - b.y); if (dd < bd) { bd = dd; best = i; } });
+    if (v.row && y > (rb && !ready ? rb.y + rb.h + 10 : ch * 0.3)) { press(Math.max(0, Math.min(nb - 1, Math.floor(x / (cw / nb)))), e.pointerId); return; } // a whole column is its button
     if (best >= 0 && bd < BR * (nb === 1 ? 1.5 : 1.18) && (!hasStick || x > cw * 0.42 || bd < BR)) { press(best, e.pointerId); return; }
     if (hasStick && x < cw * 0.5 && !stick) stick = { id: e.pointerId, x0: x, y0: y, x, y };
     else if (!hasStick && nb === 1) press(0, e.pointerId);
@@ -90,14 +148,14 @@ export function padScreen(v, env) {
     g.clearRect(0, 0, cw, ch); g.textAlign = 'center'; g.lineJoin = 'round';
     const ga = Math.max(0, 1 - (now - glowAt) / 500); if (ga > 0) { g.fillStyle = glowCol; g.globalAlpha = ga * 0.35; g.fillRect(0, 0, cw, ch); g.globalAlpha = 1; }
     if (!land) {
-      if (v.hud && HUDS[v.hud]) { const bh = top - (rb ? 84 : 34); try { HUDS[v.hud](g, { x: 8, y: 6, w: cw - 16, h: bh }, hud, now, v, status); } catch (e) { console.error(e); } if (!rb) outlined(g, status, cw / 2, bh + 26, status.length > 30 ? 13 : 16, '#ffe08a', 'center', 4); }
+      if (v.hud && HUDS[v.hud]) { const bh = top - (rb ? 84 : v.tall ? 8 : 34); try { HUDS[v.hud](g, v.tall ? { x: 0, y: 6, w: cw, h: bh } : { x: 8, y: 6, w: cw - 16, h: bh }, hud, now, v, status); } catch (e) { console.error(e); } if (!rb && !v.tall) outlined(g, status, cw / 2, bh + 26, status.length > 30 ? 13 : 16, '#ffe08a', 'center', 4); }
       else {
         g.drawImage(spr, cw / 2 - 52, 8, 104, 126);
         outlined(g, v.title || '', cw / 2, 162, 26, CREAM, 'center', 6);
         outlined(g, status, cw / 2, 190, status.length > 30 ? 13 : 16, hud.serve ? '#7dff8a' : '#ffe08a', 'center', 4);
         if (v.sub && !rb) outlined(g, v.sub, cw / 2, 214, 13, '#cdb8ee', 'center', 3);
       }
-    } else { if (v.hud && HUDS[v.hud]) { try { HUDS[v.hud](g, { x: cw * 0.34, y: 6, w: cw * 0.32, h: ch * 0.52 }, hud, now, v, status); } catch (e) { console.error(e); } } outlined(g, status, cw / 2, ch - 12, 15, '#ffe08a', 'center', 4); }
+    } else { if (v.hud && HUDS[v.hud]) { try { HUDS[v.hud](g, v.tall ? { x: 0, y: rb && !ready ? 70 : 4, w: cw, h: ch * 0.62 - (rb && !ready ? 70 : 4) } : { x: cw * 0.34, y: 6, w: cw * 0.32, h: ch * 0.52 }, hud, now, v, status); } catch (e) { console.error(e); } } if (!v.tall) outlined(g, status, cw / 2, ch - 12, 15, '#ffe08a', 'center', 4); }
     if (rb) {
       g.fillStyle = INK; rr(g, rb.x, rb.y + 6, rb.w, rb.h, 16); g.fill();
       g.fillStyle = ready ? '#5bb04a' : CREAM; g.strokeStyle = INK; g.lineWidth = 4; rr(g, rb.x, rb.y + (ready ? 4 : 0), rb.w, rb.h, 16); g.fill(); g.stroke();
@@ -112,10 +170,10 @@ export function padScreen(v, env) {
     }
     B.forEach((b) => {
       const down = b.id != null, cool = Math.max(0, (b.cdEnd - now) / b.cdLen), dull = cool > 0 || b.dim;
-      g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = shade(b.col, 0.55); g.beginPath(); g.arc(b.x, b.y + 7, BR, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = dull ? shade(b.col, 0.72) : down ? shade(b.col, 1.25) : b.col; g.globalAlpha = (off ? 0.3 : 1) * (b.dim ? 0.55 : 1); g.beginPath(); g.arc(b.x, b.y + (down ? 5 : 0), BR, 0, 7); g.fill(); g.stroke();
-      if (cool > 0) { g.fillStyle = 'rgba(42,22,12,.35)'; g.beginPath(); g.moveTo(b.x, b.y); g.arc(b.x, b.y, BR - 3, -Math.PI / 2, -Math.PI / 2 + cool * Math.PI * 2); g.closePath(); g.fill(); }
-      const words = b.label.split(' '), fs = Math.max(11, Math.min(26, BR * (b.label.length > 7 ? 0.36 : b.label.length > 4 ? 0.44 : 0.56)));
+      g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = shade(b.col, 0.55); g.beginPath(); g.arc(b.x, b.y + 7, BRr, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = dull ? shade(b.col, 0.72) : down ? shade(b.col, 1.25) : b.col; g.globalAlpha = (off ? 0.3 : 1) * (b.dim ? 0.55 : 1); g.beginPath(); g.arc(b.x, b.y + (down ? 5 : 0), BRr, 0, 7); g.fill(); g.stroke();
+      if (cool > 0) { g.fillStyle = 'rgba(42,22,12,.35)'; g.beginPath(); g.moveTo(b.x, b.y); g.arc(b.x, b.y, BRr - 3, -Math.PI / 2, -Math.PI / 2 + cool * Math.PI * 2); g.closePath(); g.fill(); }
+      const words = b.label.split(' '), fs = Math.max(11, Math.min(26, BRr * (b.label.length > 7 ? 0.36 : b.label.length > 4 ? 0.44 : 0.56)));
       g.fillStyle = CREAM; g.font = fs + 'px VCR, monospace'; g.lineWidth = 3; g.strokeStyle = INK;
       if (words.length > 1 && b.label.length > 7) { g.strokeText(words[0], b.x, b.y - fs * 0.15 + (down ? 5 : 0)); g.fillText(words[0], b.x, b.y - fs * 0.15 + (down ? 5 : 0)); const rest = words.slice(1).join(' '); g.strokeText(rest, b.x, b.y + fs * 0.95 + (down ? 5 : 0)); g.fillText(rest, b.x, b.y + fs * 0.95 + (down ? 5 : 0)); }
       else { g.strokeText(b.label, b.x, b.y + fs * 0.36 + (down ? 5 : 0)); g.fillText(b.label, b.x, b.y + fs * 0.36 + (down ? 5 : 0)); }
