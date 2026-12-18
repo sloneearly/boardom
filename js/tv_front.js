@@ -5,16 +5,16 @@
 //   menu     Hosto's lot at night. Four places, each with its own host, like Mario Party 4's rooms and 8's tents:
 //            the Main Stage (a show), the Rehearsal Hall (free play), the Booth (options), the Back Alley (extras)
 // The room and its code exist the whole time (game.js opens it as the page loads). The menu decides what it is for.
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawSandwich, drawZimblort } from './draw.js?v=12172113';
-import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12172113';
-import * as A from './audio.js?v=12172113';
-import * as Game from './game.js?v=12172113';
-import { hand, livingRoom, couch, lighting, tvSet, staticNoise, bars, news, hostoShow, SEAT_Y, SEATS, TVX, TVY, TVW, TVH } from './room.js?v=12172113';
-import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12172113';
-import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12172113';
-import { drawGhost } from './tv_board.js?v=12172113';
-import { rollAt, markSeen, FUN, wasSeen, seenCount } from './fun.js?v=12172113';
-import { drawIntern, drawPigeon, drawUmbrella, drawZamblort, drawCarl, drawDuck, drawFamous } from './fun_draw.js?v=12172113';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawSandwich, drawZimblort } from './draw.js?v=12181229';
+import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12181229';
+import * as A from './audio.js?v=12181229';
+import * as Game from './game.js?v=12181229';
+import { hand, livingRoom, couch, lighting, tvSet, staticNoise, bars, news, hostoShow, SEAT_Y, SEATS, TVX, TVY, TVW, TVH } from './room.js?v=12181229';
+import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12181229';
+import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12181229';
+import { drawGhost } from './tv_board.js?v=12181229';
+import { rollAt, markSeen, FUN, wasSeen, seenCount } from './fun.js?v=12181229';
+import { drawIntern, drawPigeon, drawUmbrella, drawZamblort, drawCarl, drawDuck, drawFamous } from './fun_draw.js?v=12181229';
 
 const FRONT_KEY = 'boardom_front';
 export const prefs = { opening: true };

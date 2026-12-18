@@ -2,10 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12172113';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12172113';
-import { play, crowd } from './audio.js?v=12172113';
-import { drawIntern } from './fun_draw.js?v=12172113';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12181229';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12181229';
+import { play, crowd } from './audio.js?v=12181229';
+import { drawIntern } from './fun_draw.js?v=12181229';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -61,7 +61,7 @@ const SETS = {
   gym() {
     wall('#f8e6cc', '#f3d6b0'); ctx.strokeStyle = 'rgba(140,90,40,.18)'; ctx.lineWidth = 3;
     for (let y = 70; y < GY; y += 56) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.moveTo(40 + i * 110, 52); ctx.lineTo(95 + i * 110, 52); ctx.lineTo(67 + i * 110, 104); ctx.closePath(); ctx.fillStyle = ['#e8553a', '#f0c22a', '#4a6fd1'][i % 3]; ctx.fill(); ink(3); }
+    for (let i = 0; i < 12; i++) { const sw = Math.sin(t * 1.4 + i * 0.9) * 9; ctx.beginPath(); ctx.moveTo(40 + i * 110, 52); ctx.lineTo(95 + i * 110, 52); ctx.lineTo(67 + i * 110 + sw, 104); ctx.closePath(); ctx.fillStyle = ['#e8553a', '#f0c22a', '#4a6fd1'][i % 3]; ctx.fill(); ink(3); }
     floor('#ecc078'); ctx.strokeStyle = 'rgba(140,90,40,.25)'; for (let x = -200; x < W + 200; x += 130) { ctx.beginPath(); ctx.moveTo(x, GY + 6); ctx.lineTo(x - 90, H); ctx.stroke(); }
     for (const x of [56, 1224]) { rect(x - 34, 190, 68, 272, '#c98a4a', x); for (let y = 215; y < 450; y += 34) { ctx.beginPath(); ctx.moveTo(x - 34, y); ctx.lineTo(x + 34, y); ink(4); } }
   },
@@ -158,11 +158,81 @@ const SETS = {
     for (const x of [150, 640, 1130]) { ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, GY + 20); ctx.lineTo(x, GY - 150); ctx.lineTo(x + 34, GY - 150); ctx.stroke(); ctx.fillStyle = 'rgba(255,224,138,.25)'; ctx.beginPath(); ctx.arc(x + 34, GY - 144, 30, 0, 7); ctx.fill(); ctx.fillStyle = '#fff4c0'; ctx.beginPath(); ctx.arc(x + 34, GY - 146, 8, 0, 7); ctx.fill(); }
   },
 };
+// ---------------------------------------------------------------- set life
+// Every set has something alive in it: light, weather, a creature going about its day. All of it stays in the backdrop
+// (above the floor line or at the edges), and none of it means anything to the game in front.
+const cyc = (period, off = 0) => (((t + off) % period) + period) % period / period;
+function motes(n, col = '255,255,255', seed = 1, y0 = 60, y1 = GY - 20) {
+  for (let i = 0; i < n; i++) { const x = (hash(i, seed) * W + t * (5 + hash(i, seed + 2) * 12)) % W, y = y0 + hash(i, seed + 1) * (y1 - y0) + Math.sin(t * 0.7 + i) * 12; ctx.fillStyle = `rgba(${col},${(0.18 + 0.2 * Math.sin(t * 1.3 + i * 2.1) ** 2).toFixed(2)})`; ctx.beginPath(); ctx.arc(x, y, 1.6 + hash(i, seed + 3) * 2.2, 0, 7); ctx.fill(); }
+}
+function shaft(x, w, a = 0.16, col = '255,248,210', lean = 120) {
+  const k = a * (0.8 + 0.2 * Math.sin(t * 0.6 + x)), g = ctx.createLinearGradient(0, 40, 0, GY); g.addColorStop(0, `rgba(${col},${k})`); g.addColorStop(1, `rgba(${col},0)`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, 40); ctx.lineTo(x + w, 40); ctx.lineTo(x + w + lean + 40, GY); ctx.lineTo(x + lean - 40, GY); ctx.closePath(); ctx.fill();
+}
+function bird(x, y, s = 10, ph = 0, col = INK) { const f = Math.sin(t * 9 + ph) * s * 0.55; ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - s, y - f); ctx.quadraticCurveTo(x - s * 0.4, y - s * 0.5, x, y); ctx.quadraticCurveTo(x + s * 0.4, y - s * 0.5, x + s, y - f); ctx.stroke(); ctx.lineCap = 'butt'; }
+function flock(period, y, n = 3, dir = 1, off = 0) { const k = cyc(period, off); if (k > 0.5) return; const x = dir > 0 ? -80 + k * 2 * (W + 160) : W + 80 - k * 2 * (W + 160); for (let i = 0; i < n; i++) bird(x - dir * i * 26, y + Math.abs(i - (n - 1) / 2) * 14 + Math.sin(t * 2 + i) * 4, 9, i * 1.3); }
+function glint(x, y, s) { const k = Math.max(0, Math.sin(t * 2.2 + x * 0.05 + y * 0.03)) ** 6; if (k < 0.05) return; ctx.fillStyle = '#fffdf0'; ctx.beginPath(); for (let q = 0; q < 8; q++) { const r = (q % 2 ? 0.22 : 1) * s * k, a2 = q * Math.PI / 4; ctx.lineTo(x + Math.cos(a2) * r, y + Math.sin(a2) * r); } ctx.closePath(); ctx.fill(); }
+function flutter(i, x0, y0, col) { // a butterfly
+  const x = x0 + Math.sin(t * 0.5 + i * 2) * 110 + Math.sin(t * 1.7 + i) * 20, y = y0 + Math.sin(t * 0.8 + i * 3) * 34, f = Math.abs(Math.sin(t * 11 + i)) * 7 + 2;
+  ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 2; for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + d * f * 0.6, y, f, 7, d * 0.5, 0, 7); ctx.fill(); ctx.stroke(); }
+}
+const LIFE = {
+  gym() { shaft(300, 130); shaft(760, 130, 0.13); motes(16, '255,244,200', 3); },
+  class() {
+    motes(10, '255,255,255', 5); const k = cyc(17); // a paper plane somebody threw
+    if (k < 0.4) { const u = k / 0.4, x = -40 + u * (W + 80), y = 190 + Math.sin(u * 9) * 26 - u * 30; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.cos(u * 9) * 0.25); ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-16, -9); ctx.lineTo(-8, 0); ctx.lineTo(-16, 8); ctx.closePath(); fillStroke('#fffaf0', 3); ctx.restore(); }
+    for (let i = 0; i < 4; i++) { const u = cyc(3.2, i * 0.8); ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - u)})`; ctx.beginPath(); ctx.arc(60 + i * 26, 350 + u * 40, 2.5, 0, 7); ctx.fill(); } // chalk dust
+  },
+  western() {
+    for (let i = 0; i < 3; i++) { ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 3; ctx.beginPath(); for (let x = 340; x <= 820; x += 20) { const y = 416 + i * 12 + Math.sin(x * 0.03 + t * 2 + i) * 3; x === 340 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); } // heat
+    { const a = t * 0.5; bird(1050 + Math.cos(a) * 70, 120 + Math.sin(a) * 22, 13, 0); } // a vulture with time on its hands
+    const k = cyc(12); if (k < 0.6) { const u = k / 0.6, x = -50 + u * (W + 100), y = GY + 10 - Math.abs(Math.sin(u * 14)) * 22; ctx.save(); ctx.translate(x, y); ctx.rotate(u * 26); ctx.strokeStyle = '#8e5a2a'; ctx.lineWidth = 3; for (let q = 0; q < 5; q++) { ctx.beginPath(); ctx.ellipse(0, 0, 20, 12 + q * 2, q * 0.63, 0, 7); ctx.stroke(); } ctx.restore(); } // tumbleweed
+  },
+  vault() {
+    motes(10, '255,255,255', 7); for (let i = 0; i < 5; i++) glint(1132 + i * 28, GY - 14 - (i % 3) * 14, 13);
+    ctx.save(); ctx.translate(1206, 78); rect(-8, -26, 16, 22, '#8e9aa8', 31, 3); ctx.rotate(Math.sin(t * 0.7) * 0.5 + 0.5); rect(-30, -10, 52, 24, '#5a6475', 32, 4); ctx.beginPath(); ctx.arc(-30, 2, 9, 0, 7); fillStroke('#17121f', 3); ctx.fillStyle = Math.floor(t * 2) % 2 ? '#ff4a3a' : '#5a1a1a'; ctx.beginPath(); ctx.arc(14, -3, 3.5, 0, 7); ctx.fill(); ctx.restore(); // the camera never blinks. The light does
+  },
+  club() {
+    for (let i = 0; i < 16; i++) { const a = t * 0.35 + i * 0.39, x = 640 + Math.cos(a) * 560, y = 250 + Math.sin(a * 1.7 + i) * 170; ctx.fillStyle = `rgba(255,255,255,${0.1 + 0.12 * Math.sin(a * 3 + i) ** 2})`; ctx.beginPath(); ctx.ellipse(x, y, 13, 9, a, 0, 7); ctx.fill(); } // the mirror ball
+    for (const [x, ph, col] of [[354, 0, '255,224,138'], [922, 2, '232,111,168']]) { const tx = x + Math.sin(t * 0.6 + ph) * 190; ctx.fillStyle = `rgba(${col},.13)`; ctx.beginPath(); ctx.moveTo(x - 10, 42); ctx.lineTo(x + 10, 42); ctx.lineTo(tx + 90, GY); ctx.lineTo(tx - 90, GY); ctx.closePath(); ctx.fill(); }
+  },
+  throne() { shaft(380, 110, 0.14, '255,236,200', 60); shaft(800, 110, 0.14, '255,236,200', -60); motes(12, '255,236,170', 9); for (const x of [70, 200, 1080, 1210]) glint(x + 20, 112, 16); },
+  yard() {
+    flutter(0, 260, 300, '#f0c22a'); flutter(1, 980, 280, '#e86fa8'); flutter(2, 660, 250, '#fffaf0');
+    { const k = cyc(9), x = 1150 + Math.floor(k * 4) * 18, hop = Math.abs(Math.sin(k * 4 * Math.PI)) * 9; ctx.beginPath(); ctx.ellipse(x, 328 - hop, 11, 9, 0, 0, 7); fillStroke('#d9463b', 3); ctx.beginPath(); ctx.moveTo(x + 10, 326 - hop); ctx.lineTo(x + 18, 329 - hop); ctx.lineTo(x + 10, 331 - hop); ctx.closePath(); fillStroke('#f0c22a', 2); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x + 5, 325 - hop, 1.8, 0, 7); ctx.fill(); } // a bird on the fence
+  },
+  site() {
+    cloud(((t * 9) % (W + 260)) - 130, 210, 34); flock(19, 170, 3, -1);
+    const k = cyc(5.5); if (k < 0.16) for (let i = 0; i < 6; i++) { const a = -1.6 + (hash(i, Math.floor(t / 5.5)) - 0.5) * 2.2, r = k / 0.16 * (18 + hash(i, 3) * 26); ctx.strokeStyle = i % 2 ? '#ffd23f' : '#fff3a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(105 + Math.cos(a) * r * 0.5, 252 + Math.sin(a) * r * 0.5 + r * r * 0.012); ctx.lineTo(105 + Math.cos(a) * r, 252 + Math.sin(a) * r + r * r * 0.02); ctx.stroke(); } // somebody is welding up there
+  },
+  kitchen() {
+    for (let i = 0; i < 3; i++) { const x = 46 + i * 52, a = Math.sin(t * 1.6 + i * 1.3) * 0.16; ctx.save(); ctx.translate(x, 190); ctx.rotate(a); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 44); ctx.stroke(); ctx.beginPath(); i === 1 ? ctx.rect(-8, 44, 16, 26) : ctx.ellipse(0, 56, 11, 14, 0, 0, 7); fillStroke(i === 1 ? '#b8c2cf' : '#c98a4a', 3); ctx.restore(); } // ladles on hooks
+    { const a = t * 2.3, x = 250 + Math.sin(a) * 90 + Math.sin(a * 2.7) * 22, y = 120 + Math.cos(a * 1.3) * 40; ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(42,22,12,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x - 3, y - 4, 5, 2.5, -0.6 + Math.sin(t * 40) * 0.4, 0, 7); ctx.stroke(); } // one fly
+  },
+  dungeon() {
+    for (const x of [90, 1190]) { const g = ctx.createRadialGradient(x, 170, 0, x, 170, 150); g.addColorStop(0, `rgba(255,170,70,${0.26 + 0.06 * Math.sin(t * 11 + x)})`); g.addColorStop(1, 'rgba(255,170,70,0)'); ctx.fillStyle = g; ctx.fillRect(x - 150, 20, 300, 300); }
+    const k = cyc(13); if (k < 0.45) { const u = k / 0.45, x = W + 40 - u * (W + 80), y = 110 + Math.sin(u * 16) * 30; bird(x, y, 15, 0, '#3a2f5a'); ctx.fillStyle = '#3a2f5a'; ctx.beginPath(); ctx.arc(x, y + 1, 4.5, 0, 7); ctx.fill(); } // a bat
+    { const y = 60 + (0.5 + 0.5 * Math.sin(t * 0.5)) * 70; ctx.strokeStyle = 'rgba(42,22,12,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(1040, 14); ctx.lineTo(1040, y); ctx.stroke(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(1040, y + 5, 6, 0, 7); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; for (let q = 0; q < 4; q++) for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(1040, y + 5); ctx.lineTo(1040 + d * (9 + q), y - 1 + q * 4 + Math.sin(t * 6 + q) * 1.5); ctx.stroke(); } } // a spider with nowhere to be
+    { const u = cyc(2.4); ctx.fillStyle = `rgba(120,170,220,${0.8 * (1 - u)})`; ctx.beginPath(); ctx.ellipse(300, 60 + u * u * 400, 3, 5, 0, 0, 7); ctx.fill(); }
+  },
+  sky() { flock(23, 150, 5, 1); flock(31, 260, 3, -1, 9); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 3; for (let i = 0; i < 5; i++) { const u = cyc(2.6, i * 0.7), x = W - u * (W + 200) + i * 60, y = 90 + i * 76; ctx.globalAlpha = Math.sin(u * Math.PI) * 0.7; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 70, y); ctx.stroke(); } ctx.globalAlpha = 1; },
+  arena() {
+    motes(14, '255,255,255', 11); for (const [x, ph] of [[1180, 0], [96, 1.6]]) { const u = cyc(4, ph); ctx.strokeStyle = `rgba(217,70,59,${0.5 * (1 - u)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, 160, 42 + u * 22, 0, 7); ctx.stroke(); }
+    { const tx = 640 + Math.sin(t * 0.5) * 420; ctx.fillStyle = 'rgba(255,250,220,.12)'; ctx.beginPath(); ctx.moveTo(630, 42); ctx.lineTo(650, 42); ctx.lineTo(tx + 110, GY); ctx.lineTo(tx - 110, GY); ctx.closePath(); ctx.fill(); }
+  },
+  road() {
+    for (const x of [150, 640, 1130]) for (let i = 0; i < 3; i++) { const a = t * (2.4 + i * 0.7) + i * 2 + x; ctx.fillStyle = 'rgba(255,244,214,.85)'; ctx.beginPath(); ctx.arc(x + 34 + Math.cos(a) * (14 + i * 5), GY - 144 + Math.sin(a * 1.3) * 12, 2.2, 0, 7); ctx.fill(); } // moths
+    const k = cyc(9); if (k < 0.07) { const u = k / 0.07, x = 300 + hash(Math.floor(t / 9), 1) * 500 + u * 200, y = 60 + u * 60; ctx.strokeStyle = `rgba(255,255,255,${1 - u})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 60, y - 18); ctx.stroke(); }
+    for (let i = 0; i < 12; i++) { ctx.fillStyle = `rgba(255,255,255,${0.25 + 0.5 * Math.sin(t * 1.5 + i * 2.3) ** 2})`; ctx.fillRect(60 + hash(i, 21) * 1100, 30 + hash(i, 22) * 90, 3, 3); } // stars
+  },
+};
 export function drawSet(name, dim = 0) {
   quiet(() => {
-    (SETS[name] || SETS.club)();
+    const k = SETS[name] ? name : 'club';
+    SETS[k](); if (LIFE[k]) { ctx.save(); try { LIFE[k](); } finally { ctx.restore(); } }
     stageLip(); lamps();
     if (dim) { ctx.fillStyle = `rgba(255,250,240,${dim})`; ctx.fillRect(0, 44, W, 604); }
+    const vg = ctx.createRadialGradient(W / 2, 340, 330, W / 2, 340, 800); vg.addColorStop(0, 'rgba(30,12,50,0)'); vg.addColorStop(1, 'rgba(30,12,50,.2)'); ctx.fillStyle = vg; ctx.fillRect(0, 14, W, 630); // the edges fall away from the lights
   });
 }
 export const setOf = (id) => metaOf(id).set;
@@ -550,7 +620,8 @@ export function drawCut(age) {
 // The cast lined up on the set, for the 3-2-1 before a game.
 export function drawCast() {
   const ps = parts(), n = ps.length;
-  quiet(() => ps.forEach((p, i) => drawBlob(colX(i, n), 560, 62, p.char, { hop: true })));
+  const c = S.mg ? S.mg.countdown : null, go = c === 0, wind = c > 0 ? (4 - c) * 0.035 : 0; // they crouch a little lower on every number, and jump on GO
+  quiet(() => ps.forEach((p, i) => drawBlob(colX(i, n), 560, 62, p.char, go ? { hop: true, mood: 'cheer' } : { mood: 'effort', sx: 1 + wind, sy: 1 - wind * 1.4, rot: Math.sin(t * 30 + i) * wind * 0.25 })));
 }
 
 // ---------------------------------------------------------------- how-to card

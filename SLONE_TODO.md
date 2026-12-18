@@ -80,6 +80,8 @@ These were changed in the anti-slop pass. Each one is easy to put back.
 - [ ] Fill in `CREDITS.playtesters` in `js/slone.js` with the people who played.
 - [ ] Add your own cuts to `CUTS.md` as you make them.
 
+- [ ] **Watch the older games with the new effects on a real TV.** The presentation pass (milestone 3.11 in `DESIGN.md`) was checked with bots, screenshots and the layout check at 1280 x 720 and 1920 x 1080. Nobody has watched it with people in the room. Things to judge by eye: is any shake too much, does a burst ever hide a blob you needed to see, is the bow after FINISH! (2.2 seconds, was 1.8) the right length. Shake amounts are the `shake(...)` calls in the `js/tv_big*.js` files. The bow's length is `sleep(2200, true)` in `finish` in `js/game.js`.
+
 ## 6. Bigger jobs that need your direction first
 
 The AI can build these, but each one is a design decision, so they were left alone in this pass.

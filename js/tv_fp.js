@@ -1,9 +1,10 @@
 // How the first-person minigames (fpgames.js) look on the TV: the room from above, and a panel that says who is doing what.
 // The phones have the close-up. The TV is where the whole room sees the story.
-import * as OPS from './ops.js?v=12172113';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12172113';
-import { paintProp, TEAM_COL, drawScary, ghostSheet } from './phone_fp.js?v=12172113';
-import { SOUPMAP } from './fpgames.js?v=12172113';
+import * as OPS from './ops.js?v=12181229';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12181229';
+import { paintProp, TEAM_COL, drawScary, ghostSheet } from './phone_fp.js?v=12181229';
+import { SOUPMAP } from './fpgames.js?v=12181229';
+import { actor, react, spark, pop, pow, ring, slam, diff, rose, chg, lift, shake, glow } from './show.js?v=12181229';
 
 const WALLC = { 1: '#8a5bd1', 2: '#e0b070', 3: '#d9463b', 4: '#3fb0a8', 5: '#ff8f7a', 6: '#7fa2f0', 7: '#5aa84f', 9: '#f0b429' };
 const pics = {}, propPic = (k) => pics[k] || (pics[k] = (() => { const c = document.createElement('canvas'); c.width = 140; c.height = 170; paintProp(c.getContext('2d'), k); return c; })());
@@ -13,6 +14,7 @@ const glide = (id, s) => { const o = seen[id] || (seen[id] = { x: s.x, y: s.y })
 // The floor plan, sized to fit the left of the stage. Returns how to turn a spot in the room into a spot on the screen.
 function plan(bg) {
   const CS = Math.min(650 / OPS.MW, 452 / OPS.MH), x0 = 36 + (650 - CS * OPS.MW) / 2, y0 = 138 + (452 - CS * OPS.MH) / 2;
+  lift(x0 - 6, y0 - 6, OPS.MW * CS + 12, OPS.MH * CS + 12);
   wobRect(x0 - 6, y0 - 6, OPS.MW * CS + 12, OPS.MH * CS + 12, 400, 2); fillStroke(bg, 5);
   for (let y = 0; y < OPS.MH; y++) for (let x = 0; x < OPS.MW; x++) {
     const raw = OPS.MAP[y].charCodeAt(x) - 48; if (!raw) continue;
@@ -28,10 +30,15 @@ const feedLine = (d) => { const f = (d.feed || []).filter((x) => (d.now || 0) - 
 // a blob seen from above, with a line for where it is looking
 function body(p, s, M, o = {}) {
   const g = glide(p.id, s), x = M.X(g.x), y = M.Y(g.y), sz = Math.max(24, M.CS * 0.8);
+  if (o.fx) { // the older games: the TV adds the knocks itself. The newer ones send their own
+    if (rose('fpd' + p.id, s.dead > 0)) { pow(x, y, 76, '#d9463b'); spark('star', x, y - 10, 8, { speed: 280 }); shake(0.2); }
+    if (rose('fph' + p.id, (o.now || 0) - s.hurtAt < 300) && !(s.dead > 0)) spark('star', x, y - 10, 4, { speed: 220, size: 6 });
+    if (rose('fps' + p.id, (o.now || 0) - s.shotAt < 160) && !(s.dead > 0)) { const mx = x + Math.cos(s.a) * sz * 0.9, my = y + Math.sin(s.a) * sz * 0.9; pow(mx, my, 30, '#ffe08a'); }
+  }
   if (s.dead > 0) { ctx.globalAlpha = 0.5; txt('X', x, y, 24, '#d9463b', 'center'); ctx.globalAlpha = 1; return [x, y]; }
   if (o.ring) { ctx.beginPath(); ctx.ellipse(x, y + sz * 0.3, sz * 0.52, sz * 0.24, 0, 0, 7); ctx.fillStyle = o.ring; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke(); }
   ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(s.a) * sz * 0.75, y + Math.sin(s.a) * sz * 0.75); ctx.stroke();
-  ctx.globalAlpha = s.inv > 0 ? 0.5 : 1; drawBlob(x, y + sz * 0.42, sz, p.char, { mood: (o.now || 0) - s.hurtAt < 300 ? 'sad' : '' }); ctx.globalAlpha = 1;
+  ctx.globalAlpha = (ctx.globalAlpha || 1) * (s.inv > 0 ? 0.5 : 1); actor('fp:' + p.id, x, y + sz * 0.42, sz, p.char, { mood: (o.now || 0) - s.hurtAt < 300 ? 'shock' : o.mood || '', lean: 0.7 }); ctx.globalAlpha = 1;
   if (o.hp) { ctx.fillStyle = INK; ctx.fillRect(x - 15, y - sz * 0.75, 30, 6); ctx.fillStyle = s.hp > 40 ? '#5bb04a' : '#d9463b'; ctx.fillRect(x - 14, y - sz * 0.75 + 1, 28 * s.hp / 100, 4); }
   return [x, y];
 }
@@ -42,11 +49,16 @@ function drawCtf(d, ps) {
   quiet(() => {
     const M = plan('#efe2c2');
     SOUPMAP.HOME.forEach((h, k) => { ctx.beginPath(); ctx.arc(M.X(h[0]), M.Y(h[1]), M.CS * 1.25, 0, 7); ctx.fillStyle = k ? 'rgba(74,111,209,.28)' : 'rgba(217,70,59,.28)'; ctx.fill(); });
-    (d.soup || []).forEach((S, k) => { if (!S.by) prop(10 + k, M.X(S.x), M.Y(S.y) + M.CS * 0.3, M.CS * (S.home ? 1.6 : 1.3)); });
+    (d.soup || []).forEach((S, k) => { if (!S.by) { glow(M.X(S.x), M.Y(S.y), M.CS * (1.6 + 0.3 * Math.sin(t * 4 + k)), '#ffe08a', 0.5); prop(10 + k, M.X(S.x), M.Y(S.y) + M.CS * 0.3, M.CS * (S.home ? 1.6 : 1.3)); } });
+    { const sc0 = d.score || [0, 0];
+      for (const k of [0, 1]) if (diff('ctfsc' + k, sc0[k]) > 0) { const h = SOUPMAP.HOME[k]; slam((k ? 'BLUE' : 'RED') + ' SCORES!', { x: 361, y: 330, size: 64, color: TEAM_COL[k], life: 1.4, shake: 0.45 }); spark('confetti', M.X(h[0]), M.Y(h[1]), 44, { speed: 520 }); ring(M.X(h[0]), M.Y(h[1]), 140, TEAM_COL[k]); }
+      if (rose('ctfdoor', !!d.doors) && !d.lobby) slam('SHUTTER OPEN', { x: 361, y: 330, size: 52, color: '#ffe08a', life: 1.1, shake: 0.25 });
+      if (rose('ctfsud', !!d.sudden)) slam('NEXT SOUP WINS', { x: 361, y: 330, size: 50, color: '#ff5a4a', life: 1.4 }); }
     ps.forEach((p) => {
       const s = d.pl && d.pl[p.id]; if (!s) return;
       if (now - s.shotAt < 160 && !s.dead) { const g = glide(p.id, s), r = OPS.ray(g.x, g.y, s.a); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(M.X(g.x), M.Y(g.y)); ctx.lineTo(M.X(g.x + Math.cos(s.a) * Math.min(r.d, OPS.RANGE)), M.Y(g.y + Math.sin(s.a) * Math.min(r.d, OPS.RANGE))); ctx.stroke(); }
-      const [x, y] = body(p, s, M, { ring: TEAM_COL[side(p)], hp: true, now });
+      const [x, y] = body(p, s, M, { ring: TEAM_COL[side(p)], hp: true, now, fx: true, mood: s.carry ? 'effort' : '' });
+      if (rose('ctfc' + p.id, !!s.carry && !s.dead)) { ring(x, y, 60, '#ffe08a'); pop('GOT THE SOUP!', x, y - 54, { color: TEAM_COL[side(p)], size: 18, life: 1.1 }); spark('star', x, y - 20, 8, { speed: 260 }); }
       if (s.carry && !s.dead) prop(10 + (1 - side(p)), x, y - M.CS * 0.55 - Math.abs(Math.sin(t * 8)) * 4, M.CS * 1.1);
     });
   });
@@ -70,6 +82,8 @@ function drawProps(d, ps) {
   const role = d.role || {}, now = d.now || 0, hide = d.phase === 'hide';
   quiet(() => {
     const M = plan('#e9d9b4'), list = [];
+    (d.things || []).forEach((th, ti) => { if (rose('prg' + ti, !!th.gone) && !d.lobby) { spark('other', M.X(th.x), M.Y(th.y), 10, { color: '#c9965a', speed: 280, size: 9 }); pop('JUST A PROP', M.X(th.x), M.Y(th.y) - 34, { color: '#8e4a24', size: 15, life: 0.9 }); } });
+    if (rose('prseek', d.phase !== 'hide') && !d.lobby && !d.msg) slam('READY OR NOT', { x: 361, y: 330, size: 54, color: '#ffe08a', life: 1.1, shake: 0.25 });
     (d.things || []).forEach((th) => { if (!th.gone) list.push([th.y, () => prop(th.k, M.X(th.x), M.Y(th.y) + M.CS * 0.3, M.CS * 0.95)]); });
     ps.forEach((p) => {
       const s = d.pl && d.pl[p.id]; if (!s) return;
@@ -78,7 +92,8 @@ function drawProps(d, ps) {
         const g = glide(p.id, s);
         if (!hide) { ctx.beginPath(); ctx.moveTo(M.X(g.x), M.Y(g.y)); ctx.arc(M.X(g.x), M.Y(g.y), M.CS * 3.2, s.a - 0.5, s.a + 0.5); ctx.closePath(); ctx.fillStyle = 'rgba(255,224,138,.35)'; ctx.fill(); }
         if (now - s.shotAt < 160) { const r = OPS.ray(g.x, g.y, s.a); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(M.X(g.x), M.Y(g.y)); ctx.lineTo(M.X(g.x + Math.cos(s.a) * Math.min(r.d, OPS.RANGE)), M.Y(g.y + Math.sin(s.a) * Math.min(r.d, OPS.RANGE))); ctx.stroke(); }
-        body(p, s, M, { ring: p.id === d.seeker ? '#ffe08a' : '#fff4d6' });
+        if (p.id !== d.seeker && rose('prf' + p.id, role[p.id] === 'seek') && !d.lobby) { pow(M.X(g.x), M.Y(g.y), 90, '#ffe08a', 'FOUND'); spark('star', M.X(g.x), M.Y(g.y), 10, { speed: 300 }); shake(0.25); }
+        body(p, s, M, { ring: p.id === d.seeker ? '#ffe08a' : '#fff4d6', fx: true, now });
       }]);
     });
     list.sort((a, b) => a[0] - b[0]).forEach((x) => x[1]());
@@ -111,12 +126,14 @@ function drawIntern(d, ps) {
     const M = plan('#d8c690');
     ps.forEach((p) => {
       const s = d.pl && d.pl[p.id]; if (!s) return;
-      if (p.id !== d.it) { body(p, s, M, { ring: d.freeze > 0 ? '#c9b9a0' : '#fff4d6' }); return; }
+      if (p.id !== d.it) { body(p, s, M, { ring: d.freeze > 0 ? '#c9b9a0' : '#fff4d6', mood: d.freeze > 0 ? 'dizzy' : '' }); return; }
+      if (rose('intag', tagged) && !d.lobby) { const g0 = glide(p.id, s); pow(M.X(g0.x), M.Y(g0.y), 110, '#ffe08a', 'TAG'); spark('star', M.X(g0.x), M.Y(g0.y), 12, { speed: 340 }); shake(0.3); }
       if (!show) return;
       const g = glide(p.id, s), x = M.X(g.x), y = M.Y(g.y);
       ctx.strokeStyle = '#d9463b'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, M.CS * (0.9 + 0.25 * Math.sin(t * 9)), 0, 7); ctx.stroke();
       body(p, s, M, { ring: '#ffe08a' });
     });
+    if (rose('inping', d.reveal > 0) && !d.lobby) { for (const r of [120, 240, 380]) ring(M.X(OPS.MW / 2), M.Y(OPS.MH / 2), r, '#ffe08a', 0.7); shake(0.15); }
     if (d.reveal > 0 && !d.lobby) { ctx.fillStyle = 'rgba(255,224,138,.12)'; ctx.fillRect(M.X(0), M.Y(0), M.CS * OPS.MW, M.CS * OPS.MH); }
   });
   if (d.reveal > 0 && !d.lobby) wobText('PING! LOOK AT YOUR PHONE', 361, 160, 34, '#d9463b', 9, 3, 620);
@@ -142,16 +159,20 @@ function drawGhost(d, ps) {
       const x = M.X(mc.x), y = M.Y(mc.y), r = M.CS * 0.42;
       wobRect(x - r, y - r, r * 2, r * 2, 530, 1); fillStroke(mc.on ? '#8bd16a' : '#8e9aa8', 4);
       ctx.beginPath(); ctx.arc(x, y, r * 0.42, 0, 7); fillStroke(mc.on ? '#fff7b0' : '#4a4660', 3);
+      if (rose('ghm' + Math.round(mc.x * 10) + ':' + Math.round(mc.y * 10), !!mc.on) && !d.lobby) { ring(x, y, 70, '#8bd16a'); spark('star', x, y, 10, { speed: 280, color: '#d8ffb0' }); pop('RUNNING!', x, y - 34, { color: '#8bd16a', size: 17, life: 1 }); }
+      if (mc.on) glow(x, y, r * 3, '#d8ffb0', 0.3 + 0.1 * Math.sin(t * 5 + x)); else if (mc.prog > 0 && Math.random() < 0.25) spark('line', x, y, 1, { color: '#ffd23f', speed: 160, size: 5, life: 0.3, g: 200 });
       if (!mc.on && mc.prog > 0) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, y, r * 1.35, -Math.PI / 2, -Math.PI / 2 + mc.prog * 6.283); ctx.stroke(); }
     }
     ps.forEach((p) => {
       const s = d.pl && d.pl[p.id]; if (!s) return;
-      if (p.id !== d.it) { body(p, s, M, { ring: s.inv > 0 ? '#b9a7ff' : '#fff4d6' }); return; }
+      if (p.id !== d.it) { const G0 = d.pl && d.pl[d.it]; body(p, s, M, { ring: s.inv > 0 ? '#b9a7ff' : '#fff4d6', mood: !d.lobby && G0 && Math.hypot(s.x - G0.x, s.y - G0.y) < 3 ? 'scared' : d.surge > 0 ? 'worry' : '' }); return; }
+      if (rose('ghfilm', d.stun > 0) && !d.lobby) { const g0 = glide(p.id, s); ring(M.X(g0.x), M.Y(g0.y), 90, '#b9a7ff'); spark('star', M.X(g0.x), M.Y(g0.y), 12, { speed: 320, color: '#e0d6ff' }); }
       if (!show) return;
       const g = glide(p.id, s), x = M.X(g.x), y = M.Y(g.y);
       ctx.strokeStyle = '#b9a7ff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, M.CS * (0.9 + 0.25 * Math.sin(t * 9)), 0, 7); ctx.stroke();
       ctx.globalAlpha = d.lobby ? 0.6 : 1; body(p, s, M, { ring: '#b9a7ff' }); ctx.globalAlpha = 1;
     });
+    if (rose('ghsurge', d.surge > 0) && !d.lobby) shake(0.25);
     if (d.surge > 0) { ctx.fillStyle = 'rgba(8,4,20,.55)'; ctx.fillRect(M.X(0), M.Y(0), M.CS * OPS.MW, M.CS * OPS.MH); }
   });
   // the room is dark: a heavy edge all round, and the lights stutter when the ghost is close to somebody (playtest 3)
