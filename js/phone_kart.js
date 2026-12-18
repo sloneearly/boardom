@@ -4,10 +4,10 @@
 // where everyone else is. Rules in biggames.js (derby), the track in track.js.
 // Controls: drag anywhere on the left to steer, BOOST on the right. The car goes by itself.
 // A laptop: A and D or the arrow keys steer, SPACE boosts.
-import { TRACK, trackSpot } from './track.js?v=12171939';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12171939';
-import { CHARACTERS } from './content.js?v=12171939';
-import { padKeys } from './phone_fp.js?v=12171939';
+import { TRACK, trackSpot } from './track.js?v=12172017';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12172017';
+import { CHARACTERS } from './content.js?v=12172017';
+import { padKeys } from './phone_fp.js?v=12172017';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 // the map the road is drawn from, made once per phone
@@ -60,7 +60,9 @@ export function kartScreen(v, env) {
   // a blob on a horse, seen from behind
   const horsePic = (cid, i) => { const c = document.createElement('canvas'); c.width = 160; c.height = 170; const k = c.getContext('2d'), coat = COATS[i % COATS.length], col = (CHARACTERS.find((q) => q.id === cid) || {}).color || '#888'; k.lineWidth = 6; k.strokeStyle = INK; k.lineJoin = 'round'; k.fillStyle = INK; k.fillRect(40, 138, 16, 30); k.fillRect(104, 138, 16, 30); k.fillStyle = coat; k.beginPath(); k.ellipse(80, 118, 50, 38, 0, 0, 7); k.fill(); k.stroke(); k.strokeStyle = '#2a160c'; k.lineWidth = 9; k.lineCap = 'round'; k.beginPath(); k.moveTo(80, 104); k.quadraticCurveTo(96, 130, 84, 160); k.stroke(); k.lineWidth = 6; k.lineCap = 'butt'; const old = useCtx(k); try { drawBlob(80, 96, 78, cid, {}); } catch (e) {} useCtx(old); k.fillStyle = col; k.strokeStyle = INK; k.fillRect(46, 92, 68, 16); k.strokeRect(46, 92, 68, 16); k.fillStyle = CREAM; k.font = '14px VCR, monospace'; k.textAlign = 'center'; k.fillText(String(i + 1), 80, 105); return c; };
   const kartPic0 = (cid) => { const c = document.createElement('canvas'); c.width = 160; c.height = 170; const k = c.getContext('2d'), old = useCtx(k); try { drawBlob(80, 120, 96, cid, {}); } catch (e) {} useCtx(old); const col = (CHARACTERS.find((q) => q.id === cid) || {}).color || '#888'; k.lineWidth = 6; k.strokeStyle = INK; k.fillStyle = col; k.beginPath(); k.roundRect ? k.roundRect(16, 102, 128, 50, 14) : k.rect(16, 102, 128, 50); k.fill(); k.stroke(); k.fillStyle = INK; k.fillRect(8, 136, 30, 30); k.fillRect(122, 136, 30, 30); k.fillStyle = '#ffe08a'; k.fillRect(56, 116, 48, 10); return c; };
-  const spr = (v.chars || []).map((c, i) => (HORSE ? horsePic(c, i) : kartPic0(c)));
+  // a blob on an office chair, seen from behind (OFFICE CHAIR DOWNHILL)
+  const chairPic = (cid) => { const c = document.createElement('canvas'); c.width = 160; c.height = 170; const k = c.getContext('2d'), old = useCtx(k); try { drawBlob(80, 112, 92, cid, {}); } catch (e) {} useCtx(old); k.lineWidth = 6; k.strokeStyle = INK; k.lineJoin = 'round'; k.fillStyle = '#3a3050'; k.beginPath(); k.roundRect ? k.roundRect(34, 58, 92, 70, 16) : k.rect(34, 58, 92, 70); k.fill(); k.stroke(); k.fillStyle = '#5a4a7a'; k.fillRect(44, 68, 72, 10); k.fillStyle = INK; k.fillRect(74, 128, 12, 22); k.lineWidth = 8; for (const dx of [-46, -20, 20, 46]) { k.beginPath(); k.moveTo(80, 148); k.lineTo(80 + dx, 160); k.stroke(); k.beginPath(); k.arc(80 + dx, 162, 6, 0, 7); k.fillStyle = INK; k.fill(); } return c; };
+  const spr = (v.chars || []).map((c, i) => (HORSE ? horsePic(c, i) : v.chair ? chairPic(c) : kartPic0(c)));
   const gate = (() => { const c = document.createElement('canvas'); c.width = 320; c.height = 200; const k = c.getContext('2d'); k.lineWidth = 8; k.strokeStyle = INK; k.fillStyle = '#c8803a'; k.fillRect(10, 30, 22, 170); k.strokeRect(10, 30, 22, 170); k.fillRect(288, 30, 22, 170); k.strokeRect(288, 30, 22, 170); for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) { k.fillStyle = (i + j) % 2 ? INK : CREAM; k.fillRect(10 + i * 25, 8 + j * 14, 25, 14); } k.fillStyle = '#d9463b'; k.fillRect(10, 36, 300, 44); k.strokeRect(10, 8, 300, 72); k.fillStyle = CREAM; k.font = '34px VCR, monospace'; k.textAlign = 'center'; k.fillText('LAP LINE', 160, 70); return c; })();
 
   const st = { x: v.spawn[0], y: v.spawn[1], h: v.spawn[2] || 0, v: 0, idx: v.spawn[3] || 0, prog: (v.spawn[3] || 0) - N, boosts: 3, boost: 0, spin: 0, off: false, lap: 0, fin: 0 };

@@ -2,7 +2,7 @@
 // beside the arena. swordView(g, x, y, w, h, st, now):
 //   st.me / st.op = [line, state, ms left in that state, hearts, line of the swing]   line 0 HIGH, 1 MID, 2 LOW
 //   st.oc the other blob, st.on their name, st.max hearts at the start, st.txt a word to flash, st.rx when this arrived
-import { drawBlob, useCtx } from './draw.js?v=12171939';
+import { drawBlob, useCtx } from './draw.js?v=12172017';
 
 const INK = '#2a160c', CREAM = '#fff4d6', WIND = 520;
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
