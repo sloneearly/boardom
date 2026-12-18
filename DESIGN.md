@@ -290,6 +290,15 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 60 | Pie Fight | Skill, big | FFA | 2-8 | Top down. 3 pies, THROW and CATCH (0.34 s window), racks refill, conveyor belts in rounds 2 and 3. Hit 2, catch 1, last one clean 3. Out = lob spare pies. 3 rounds. **In** |
 | 61 | Soup Storm | Skill, big | FFA | 2-8 | One life, 100 health. Slap 7, chicken 17 with a long reach, plunger 11 and a slow, banana peel 10 and a slide. Soup closes over 70 s and does 18 a second. Out = a bubble that shoves. **In** |
 | 62 | Demolition Derby | Skill, big | FFA | 2-8 | Top down. Car always drives, turns toward the stick, REVERSE. Damage by closing speed, a quarter of it on the nose. Fire ring from 30 s. Out = oil from a blimp. **In** |
+| 63 | Deadly Quiz Show | Brains + skill, big | FFA | 2-8 | 5 s clip, question from `makeQuestion`, four tiles. Private hint per phone, one Zimblort lie a game. Wrong tiles drop. SHOVE. 5 questions, last x3. **In** |
+| 64 | Mecha Zimblort | Co-op boss, big | All vs boss | 2-8 | Health `60 + n*42`. THROW a chip to stop the nearest reel: own symbol 12, jackpot 40. Stomps, cards from phase 2. 110 s. Scores halved on a loss. **In** |
+| 65 | Moon Landing, Take 3 | Skill, big | FFA | 1-8 | Gravity 48, lean + THRUST, fuel. Pads x5/x3/x2/x1, one lander a pad. Dials on the phone only. 3 takes. **In** |
+| 66 | Catering Chaos | Skill + hidden info, big | FFA | 1-8 | One context button. Ticket of 2 then 3 on the phone only. Chop = stand still 1.5 s. Crates restock every `5.5/n` s. Rat after 7 s. Plate 2 or 4, double in the last 20 s. 100 s. **In** |
+| 67 | Dogfight over the Lot | Skill, big | FFA | 2-8 | Plane always flies at 205, turns 3.1 rad/s toward the stick. 3 hits = down for 3 s, +2 to the shooter. Blimp: +1 a hit, +4 for the pop. Storm clouds spin planes. 85 s. No tilt, as his note asked. **In** |
+| 68 | House Band | Rhythm, big | FFA | 1-8 | Chart per phone, judged on the phone's own clock: 65 ms perfect (2), 150 ms good (1), wrong note -1. 120 beats a minute. 2 lanes, then 3. Solo x2 for 8 beats each. Lanes swap at 46 s. 58 s. **In** |
+| 69 | Safecracker | Steady hand, touch | FFA, duel | 2-8 | Dial of 40 on the phone, which knows its own numbers. Stiff within 3, hold 0.9 s within 0.6. Number +1, first three to open +4, +2, +1. One jam a number (1.3 s). Fake tick from safe 2, drift from safe 3. Vote 1, 3 or 5. 14 s for the rest after the first opens. **In** |
+| 70 | Makeup Department | Memory, touch | FFA, duel | 1-8 | Photo 5 s, 5 s, 2 s. Work 20, 22, 24 s. 4, 5, 6 parts. Match = place (75%) and size (25%), eyes may swap. Points = match x 10, best +2. **In** |
+| 71 | Climb the Billboard | Route reading, touch | FFA, duel | 1-8 | 9 lanes, 14 rows, reach 2.0. A left hold is gone for 5 s. Loose holds go after 1.6 s. Bucket every 5 to 8 s with 1.5 s warning. Poster strip at 16 s for 8 s. Top holds = players - 1. 6, 4, 3, 2, 1 for the top, two fewer by height for the rest. 3 billboards. **In** |
 
 ### Rendering
 
@@ -323,7 +332,7 @@ Slone asked for many more big, over the top games in the mould of Blob Ops and I
 - **Laptops and tablets.** He said some people will join on a laptop. The gamepad and the first-person screens take WASD, arrows, SPACE, F and ENTER, and a mouse works as a thumb.
 - **Minigame menu on the admin page.** Every game in a searchable list. Pick who plays, add stand-in bots that leave afterwards, choose the one for a 1 vs all game, and play it from the lobby, mid-game or the end screen. A menu game pays no coins unless that is switched on. A game queued for the show that seats fewer than the room draws its players.
 
-**Not built yet from the approved list (12):** Rat in the Casino, The Hit, Getaway, Demolition Derby, Dogfight over the Lot (no tilt, controls any device can use), Office Chair Downhill, Paparazzi (needs a new premise so it is not Slaparazzi), Pie Fight, Set Builders, Runaway Tram, Soup Storm, Hosto's Turntable. Ideas 27 to 50 are waiting for his ticks.
+**Not built yet from the approved list:** see the bottom of this section's table. As of production batch 4's first half, the ones still to build are Rat in the Casino, The Hit, Getaway, Office Chair Downhill, Set Builders, Crash Test Blobs, Stage Crew, Live on Air, Light Fingers, Studio Tour Shootout, Shopping Spree, Quiet on Set, Monster Movie, Catch of the Day, Room Service and Roll Camera.
 
 **First-guess numbers to watch in a real playtest.** All of these were set against bots and a stopwatch, never against people:
 

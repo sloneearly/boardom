@@ -1,10 +1,10 @@
 // How production batch 3, first half, looks on the TV. Rules in batch7a.js.
 //   DEADLY QUIZ SHOW: a game show over a pit. MECHA ZIMBLORT: a slot machine on legs. MOON LANDING: a film set, wires and all.
-import { QUIZ, MECHA, MOON } from './batch7a.js?v=12171656';
-import { AR } from './arena.js?v=12171656';
-import { GOODS, goodIcon } from './market_art.js?v=12171656';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12171656';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, shake, clamp, lerp, ease } from './show.js?v=12171656';
+import { QUIZ, MECHA, MOON } from './batch7a.js?v=12171822';
+import { AR } from './arena.js?v=12171822';
+import { GOODS, goodIcon } from './market_art.js?v=12171822';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12171822';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, shake, clamp, lerp, ease } from './show.js?v=12171822';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
@@ -156,9 +156,9 @@ function drawMoon(d, ps) {
       if (s.st === 'down') { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 40, y + 28); ctx.lineTo(x + 40, y - 40); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 40, y - 40); ctx.lineTo(x + 70 + Math.sin(t * 6) * 3, y - 32); ctx.lineTo(x + 40, y - 22); ctx.closePath(); fillStroke(c, 2.5); }
     }
   });
-  ps.forEach((p) => { const s = d.pl[p.id]; if (s.st === 'fly') txtFit(p.name, s.x, s.y - 44, 90, 12, '#fff4d6', 'center', 3); });
+  if (ps.length <= 4) ps.forEach((p) => { const s = d.pl[p.id]; if (s.st === 'fly' && s.y > 150) txtFit(p.name, s.x, s.y - 44, 90, 12, '#fff4d6', 'center', 3); }); // more than four and the tags only cover each other: the strip below has the names
   drawFx(); marquee('MOON LANDING, TAKE 3', '#cdb8ee');
-  txt('YOUR SPEED IS ON YOUR PHONE', 800, 126, 15, '#9ad6ff', 'center', 4);
+  txt('YOUR SPEED IS ON YOUR PHONE', 800, 66, 15, '#9ad6ff', 'center', 4);
   strip(ps, (p) => d.pts[p.id] || 0);
   drawSlam();
 }
