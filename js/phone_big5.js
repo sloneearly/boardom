@@ -17,6 +17,16 @@ export const outlined = (g, s, x, y, size, color = CREAM, align = 'center', lw =
 
 // Private strips: HUDS[name](g, box, state, now, view). state is everything the TV has sent in { h: {...} } so far.
 export const HUDS = {
+  // THE HIT: the carpet from above with only your own dot on it. The TV shows everybody, all alike
+  hitmap(g, box, st, now, v, status) {
+    const { x, y, w, h } = box, [x0, y0, x1, y1] = v.box, k = Math.min((w - 8) / (x1 - x0), (h - 50) / (y1 - y0)), ox = x + (w - (x1 - x0) * k) / 2, oy = y + 8, X = (q) => ox + (q - x0) * k, Y = (q) => oy + (q - y0) * k;
+    g.fillStyle = '#b02a2a'; g.fillRect(ox, oy, (x1 - x0) * k, (y1 - y0) * k); g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(ox, oy, (x1 - x0) * k, (y1 - y0) * k);
+    (v.marks || []).forEach((m, i) => { const got = st.got && st.got[i]; g.beginPath(); for (let q = 0; q < 10; q++) { const a = (q / 10) * 6.283 - 1.57, r = q % 2 ? 5 : 11; g.lineTo(X(m[0]) + Math.cos(a) * r, Y(m[1]) + Math.sin(a) * r); } g.closePath(); g.fillStyle = got ? '#5bb04a' : '#ffd23a'; g.fill(); g.lineWidth = 2.5; g.stroke(); });
+    if (st.scope) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2.5; g.beginPath(); g.arc(X(st.scope[0]), Y(st.scope[1]), 13, 0, 7); g.stroke(); }
+    if (st.me) { const px = X(st.me[0]), py = Y(st.me[1]); g.beginPath(); g.arc(px, py, 7 + Math.sin(now / 160) * 1.5, 0, 7); g.fillStyle = CREAM; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); outlined(g, 'YOU', px, py - 12, 12, '#ffe08a', 'center', 3); }
+    const left = (st.got || []).filter((q) => !q).length; g.fillStyle = CREAM; g.font = Math.max(11, Math.min(15, w / 26)) + 'px VCR, monospace'; g.textAlign = 'center';
+    g.fillText(st.me ? (left ? `Stand on a gold mark and WAVE. ${left} to go.` : 'All three touched. Blend in.') : 'OUT. FLASH blinds the scope.', x + w / 2, y + h - 10); if (v.ready) { g.fillStyle = '#ffe08a'; g.fillText(status || '', x + w / 2, y + h - 28); }
+  },
   // CATERING CHAOS: your ticket, what is on your tray, what is in your hands. Nobody else sees this
   cater(g, box, st, now, v, status) {
     const { x, y, w, h } = box, need = st.need || [], tray = (st.tray || []).slice();

@@ -28,6 +28,7 @@ export const META = {
   pies: { set: 'kitchen', ctl: 'twin', tune: 'action' }, storm: { set: 'kitchen', ctl: 'twin', tune: 'action' }, demo: { set: 'road', ctl: 'twin', tune: 'drive' },
   cater: { set: 'kitchen', ctl: 'twin', tune: 'action' }, dogs: { set: 'sky', ctl: 'twin', tune: 'action' }, band: { set: 'club', ctl: 'tap', tune: 'show' },
   safe: { set: 'vault', ctl: 'pick', tune: 'sly' }, makeup: { set: 'club', ctl: 'pick', tune: 'show' }, climb: { set: 'sky', ctl: 'tap', tune: 'action' },
+  hit: { set: 'club', ctl: 'twin', tune: 'sly' }, tour: { set: 'dungeon', ctl: 'tap', tune: 'spooky' },
   crash: { set: 'site', ctl: 'tap', tune: 'action' }, fish: { set: 'sky', ctl: 'pick', tune: 'sly' }, air: { set: 'club', ctl: 'pick', tune: 'action' },
   quiz: { set: 'class', ctl: 'twin', tune: 'sly' }, mecha: { set: 'vault', ctl: 'twin', tune: 'action' }, moon: { set: 'sky', ctl: 'twin', tune: 'spooky' },
 };

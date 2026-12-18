@@ -302,6 +302,8 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 72 | Catch of the Day | Timing, touch | FFA, duel | 1-8 | Tank 870 by 300, cast within 190 of your boat. Minnow 1, bass 2, tuna 3, boot 0, shark 5. Strain fills while you reel on a pull, snaps at full. Line cut on cast: fish loose 5 s, +1. Shark for the last 30 s. 115 s. **In** |
 | 73 | Live on Air | Talking, touch | One crew, scored each | 2-8 | 32 controls in four groups. 4 a desk, 6 at 2 or 3 players. Order time 13, 10.5, 8.5 s. Caller +2, doer +1. Ratings start 60, +3 done, -10 missed, cancelled at 0 (scores halved). A bot's order is shown in a speech bubble on the TV. 3 segments of 36 s. **In** |
 | 74 | Crash Test Blobs | Skill, touch | FFA, duel | 1-8 | Flight runs on each phone (`js/crash_sim.js`), first person. Power needle 0 to 1. Props 1, 2, 2, 3, 5, 8. A smash costs 16% of speed. Bonk: faster takes 2. Vote 3 or 5 launches, last double. **In** |
+| 75 | The Hit | Hidden in a crowd | 1 vs all | 3-8 | 40 extras, walk speed 58. Mark +3, alive at the end +2, hitman +5 a hit. Shots = 3 + one for every two hiders past the first. Two extras leave every 8 s. Flash blinds for 1.3 s, every 6 s. 80 s. **In** |
+| 76 | Studio Tour Shootout | Gallery, touch | FFA, duel | 1-8 | Three sections (24, 24, 20 s), two forks (5.5 s), ghost train (14 s, health `14 + 9n`, +1 for every 3 hits, +5 for the last). Ghost 1, bat 2, gold 5, staff and Zimblort -3. 22% of targets belong to one seat. **In** |
 
 ### Rendering
 
@@ -335,7 +337,7 @@ Slone asked for many more big, over the top games in the mould of Blob Ops and I
 - **Laptops and tablets.** He said some people will join on a laptop. The gamepad and the first-person screens take WASD, arrows, SPACE, F and ENTER, and a mouse works as a thumb.
 - **Minigame menu on the admin page.** Every game in a searchable list. Pick who plays, add stand-in bots that leave afterwards, choose the one for a 1 vs all game, and play it from the lobby, mid-game or the end screen. A menu game pays no coins unless that is switched on. A game queued for the show that seats fewer than the room draws its players.
 
-**Not built yet from the approved list:** see the bottom of this section's table. As of production batch 4, the ones still to build are Rat in the Casino, The Hit, Getaway, Office Chair Downhill, Set Builders, Stage Crew, Light Fingers, Studio Tour Shootout, Shopping Spree, Quiet on Set, Monster Movie, Room Service and Roll Camera.
+**Not built yet from the approved list:** see the bottom of this section's table. As of production batch 5's first part, the ones still to build are Rat in the Casino, Getaway, Office Chair Downhill, Set Builders, Stage Crew, Light Fingers, Shopping Spree, Quiet on Set, Monster Movie, Room Service and Roll Camera.
 
 **First-guess numbers to watch in a real playtest.** All of these were set against bots and a stopwatch, never against people:
 
