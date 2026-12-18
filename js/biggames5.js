@@ -25,4 +25,6 @@ import { BATCH8B } from './batch8b.js?v=12171939';
 import { BATCH8C } from './batch8c.js?v=12171939';
 // Production batch 5 (batch9a.js, tv_batch9a.js, phone_apps3.js): THE HIT, STUDIO TOUR SHOOTOUT
 import { BATCH9A } from './batch9a.js?v=12171939';
-export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES, ...ALLEY_GAMES, ...BATCH6A, ...BATCH6B, ...BATCH7A, ...BATCH7B, ...BATCH8A, ...BATCH8B, ...BATCH8C, ...BATCH9A];
+// Production batch 7 (batch10.js, tv_batch10.js): OFFICE CHAIR DOWNHILL, GETAWAY
+import { BATCH10 } from './batch10.js?v=12171939';
+export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES, ...ALLEY_GAMES, ...BATCH6A, ...BATCH6B, ...BATCH7A, ...BATCH7B, ...BATCH8A, ...BATCH8B, ...BATCH8C, ...BATCH9A, ...BATCH10];

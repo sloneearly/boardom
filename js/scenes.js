@@ -28,6 +28,7 @@ export const META = {
   pies: { set: 'kitchen', ctl: 'twin', tune: 'action' }, storm: { set: 'kitchen', ctl: 'twin', tune: 'action' }, demo: { set: 'road', ctl: 'twin', tune: 'drive' },
   cater: { set: 'kitchen', ctl: 'twin', tune: 'action' }, dogs: { set: 'sky', ctl: 'twin', tune: 'action' }, band: { set: 'club', ctl: 'tap', tune: 'show' },
   safe: { set: 'vault', ctl: 'pick', tune: 'sly' }, makeup: { set: 'club', ctl: 'pick', tune: 'show' }, climb: { set: 'sky', ctl: 'tap', tune: 'action' },
+  chairs: { set: 'road', ctl: 'steer', tune: 'drive' }, getaway: { set: 'road', ctl: 'steer', tune: 'drive' },
   rat: { set: 'vault', ctl: 'twin', tune: 'spooky' }, dolly: { set: 'arena', ctl: 'twin', tune: 'action' }, monster: { set: 'site', ctl: 'twin', tune: 'action' }, fingers: { set: 'club', ctl: 'twin', tune: 'sly' }, quiet: { set: 'class', ctl: 'twin', tune: 'sly' },
   shop: { set: 'kitchen', ctl: 'twin', tune: 'action' }, room: { set: 'club', ctl: 'twin', tune: 'sly' }, crew: { set: 'site', ctl: 'twin', tune: 'action' },
   hit: { set: 'club', ctl: 'twin', tune: 'sly' }, tour: { set: 'dungeon', ctl: 'tap', tune: 'spooky' },

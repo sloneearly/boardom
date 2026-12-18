@@ -13,5 +13,6 @@ import { DRAW8A } from './tv_batch8a.js?v=12171939';
 import { DRAW8B } from './tv_batch8b.js?v=12171939';
 import { DRAW8C } from './tv_batch8c.js?v=12171939';
 import { DRAW9A } from './tv_batch9a.js?v=12171939';
-export const BIGDRAW5 = { ...RALLYDRAW, ...SWORDDRAW, ...FIXDRAW, ...MARKETDRAW, ...ALLEYDRAW, ...DRAW6A, ...DRAW6B, ...DRAW7A, ...DRAW7B, ...DRAW8A, ...DRAW8B, ...DRAW8C, ...DRAW9A };
+import { DRAW10 } from './tv_batch10.js?v=12171939';
+export const BIGDRAW5 = { ...RALLYDRAW, ...SWORDDRAW, ...FIXDRAW, ...MARKETDRAW, ...ALLEYDRAW, ...DRAW6A, ...DRAW6B, ...DRAW7A, ...DRAW7B, ...DRAW8A, ...DRAW8B, ...DRAW8C, ...DRAW9A, ...DRAW10 };
 export const OWN_STAGE = new Set(Object.keys(BIGDRAW5));

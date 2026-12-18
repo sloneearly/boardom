@@ -110,3 +110,38 @@ APPS.director = {
       g.beginPath(); g.arc(c.x + c.w - 20, c.y + 20, 9, 0, 7); g.fillStyle = live || warm ? '#ff3a3a' : '#4a2020'; g.fill(); g.lineWidth = 3; g.stroke(); }
   },
 };
+
+// ---------------------------------------------------------------- GETAWAY: the back window
+// v: range, driver. The TV sends { rv: { cars: [[kind 0 cop | 1 rival, id, how far behind, across, slowed or stunned, char]], lap, place, slow, fin, hits } }.
+// Tap a car to throw a money bag at it. This page sends { act: 'throw', kind, id }.
+const rearXY = (st, c) => { const b = st.box, k = clamp(c[2] / (st.v.range + 6)), hz = b.y + b.h * 0.3, y = hz + (1 - k) * (b.h * 0.56), sc = 0.35 + (1 - k) * 0.9; return [b.x + b.w / 2 - (c[3] / 60) * b.w * 0.3 * sc, y, sc]; };
+APPS.rear = {
+  init(st) { Object.assign(st, { rv: { cars: [], lap: 1, place: 1, hits: 0 }, bagAt: -9999, bagTo: null }); },
+  probe(st) { return { rv: st.rv, spots: (st.rv.cars || []).map((c) => { const [x, y] = rearXY(st, c); return { kind: c[0], id: c[1], gap: c[2], x, y }; }) }; },
+  cast(st, m) { if (m.rv) st.rv = m.rv; },
+  down(st, x, y) {
+    const now = performance.now(); if (now - st.bagAt < 600) return; let best = null, bd = 70;
+    for (const c of st.rv.cars || []) { const [cx, cy, sc] = rearXY(st, c), dd = Math.hypot(x - cx, y - cy) / Math.max(0.6, sc); if (dd < bd) { bd = dd; best = c; } }
+    st.bagAt = now; st.bagTo = [x, y]; st.buzz(20); st.snd('tap'); if (best) st.send({ act: 'throw', kind: best[0], id: best[1] });
+  },
+  draw(g, st, now, b) {
+    const cx = b.x + b.w / 2, hz = b.y + b.h * 0.3, rv = st.rv;
+    g.save(); rr(g, b.x + 4, b.y + 2, b.w - 8, b.h - 6, 14); g.clip();
+    const sk = g.createLinearGradient(0, b.y, 0, hz); sk.addColorStop(0, '#2a1a5a'); sk.addColorStop(1, '#f08a5a'); g.fillStyle = sk; g.fillRect(b.x, b.y, b.w, b.h);
+    for (let i = 0; i < 9; i++) { const x = b.x + ((i * 61 + (now / 40)) % (b.w + 80)) - 40, h = 30 + ((i * 37) % 50); g.fillStyle = '#3a2166'; g.fillRect(x, hz - h, 44, h); g.fillStyle = 'rgba(255,224,138,.7)'; g.fillRect(x + 8, hz - h + 8, 8, 10); g.fillRect(x + 26, hz - h + 20, 8, 10); }
+    g.fillStyle = '#3a3a4a'; g.beginPath(); g.moveTo(cx - 26, hz); g.lineTo(cx + 26, hz); g.lineTo(b.x + b.w + 60, b.y + b.h); g.lineTo(b.x - 60, b.y + b.h); g.closePath(); g.fill();
+    for (let i = 0; i < 8; i++) { const k = ((i / 8 + now / 900) % 1), y = hz + k * k * (b.h * 0.7), w = 4 + k * 10; g.fillStyle = '#ffe08a'; g.fillRect(cx - w / 2, y, w, 8 + k * 26); } // the centre line, running away from you
+    for (const c of (rv.cars || []).slice().sort((a, q) => q[2] - a[2])) { const [x, y, sc] = rearXY(st, c), w = 64 * sc, h = 44 * sc, cop = c[0] === 0, off = c[4];
+      g.globalAlpha = off ? 0.55 : 1; g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y + h * 0.5, w * 0.6, h * 0.18, 0, 0, 7); g.fill();
+      rr(g, x - w / 2, y - h / 2, w, h, 8 * sc); g.fillStyle = cop ? '#fffaf0' : '#d9463b'; g.fill(); g.lineWidth = Math.max(2.5, 5 * sc); g.strokeStyle = INK; g.stroke(); g.fillStyle = '#9ad6ff'; g.fillRect(x - w * 0.36, y - h * 0.36, w * 0.72, h * 0.34); g.strokeRect(x - w * 0.36, y - h * 0.36, w * 0.72, h * 0.34);
+      if (cop) { g.fillStyle = Math.floor(now / 160) % 2 ? '#ff3a3a' : '#4a8fd1'; g.fillRect(x - w * 0.2, y - h * 0.62, w * 0.18, h * 0.16); g.fillStyle = Math.floor(now / 160) % 2 ? '#4a8fd1' : '#ff3a3a'; g.fillRect(x + w * 0.02, y - h * 0.62, w * 0.18, h * 0.16); }
+      for (const sx of [-1, 1]) { g.beginPath(); g.arc(x + sx * w * 0.32, y + h * 0.22, 5 * sc, 0, 7); g.fillStyle = '#ffe08a'; g.fill(); }
+      g.globalAlpha = 1; outlined(g, off ? (cop ? 'STUNNED' : 'SLOWED') : cop ? 'COP' : 'RIVAL', x, y - h * 0.8, Math.max(10, 14 * sc), cop ? '#9ad6ff' : '#ff9a8a', 'center', 3); }
+    if (now - st.bagAt < 260 && st.bagTo) { const k = (now - st.bagAt) / 260, x = cx + (st.bagTo[0] - cx) * k, y = b.y + b.h - 30 + (st.bagTo[1] - (b.y + b.h - 30)) * k - Math.sin(k * Math.PI) * 60; g.beginPath(); g.arc(x, y, 16 * (1 - k * 0.5), 0, 7); g.fillStyle = '#c9a07a'; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); outlined(g, '$', x, y + 6, 16, '#2f8a2f', 'center', 0); }
+    // the window frame, and what your driver is up to
+    g.lineWidth = 26; g.strokeStyle = '#17121f'; rr(g, b.x + 4, b.y + 2, b.w - 8, b.h - 6, 30); g.stroke();
+    g.restore(); g.lineWidth = 5; g.strokeStyle = INK; rr(g, b.x + 4, b.y + 2, b.w - 8, b.h - 6, 14); g.stroke();
+    fitText(g, rv.fin ? 'AT THE DOCKS!' : rv.slow ? 'THEY HAVE SLOWED US!' : (rv.cars || []).length ? 'TAP A CAR TO THROW A BAG' : 'Nothing behind. Keep watching.', cx, b.y + 34, b.w - 60, 17, rv.slow ? '#ff9a8a' : CREAM, 4);
+    outlined(g, `${['1ST', '2ND', '3RD', '4TH'][Math.max(0, (rv.place || 1) - 1)]}  LAP ${rv.lap || 1}`, cx, b.y + b.h - 40, 20, '#ffe08a', 'center', 5); outlined(g, `${st.v.driver} is driving. Bags on target: ${rv.hits || 0}`, cx, b.y + b.h - 18, 12, CREAM, 'center', 3);
+  },
+};
