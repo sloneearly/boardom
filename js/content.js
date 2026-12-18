@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171822';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171845';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -62,7 +62,7 @@ export const HOW = {
   pies: 'THROW PIES. DO NOT GET HIT', storm: 'STAY OUT OF THE SOUP. LAST BLOB WINS', demo: 'RAM THEIR SIDES. LAST CAR RUNNING WINS',
   cater: 'COOK WHAT YOUR TICKET SAYS. SERVE CARL', dogs: 'STEER, SHOOT, STAY OUT OF THE STORM', band: 'TAP WHEN THE NOTE HITS THE LINE',
   safe: 'TURN THE DIAL. HOLD STILL ON THE NUMBER', makeup: 'REMEMBER THE FACE. PUT IT BACK', climb: 'TAP A HOLD YOU CAN REACH',
-  fish: 'CAST. REEL. LET GO WHEN IT GOES RED', air: 'SAY YOUR ORDER OUT LOUD. DO WHAT YOU HEAR',
+  crash: 'STOP THE NEEDLE. STEER. SMASH THE SET', fish: 'CAST. REEL. LET GO WHEN IT GOES RED', air: 'SAY YOUR ORDER OUT LOUD. DO WHAT YOU HEAR',
   quiz: 'WATCH THE SCREEN. STAND ON THE ANSWER', mecha: 'STOP A REEL ON YOUR SYMBOL', moon: 'LAND SOFT. YOUR PHONE HAS THE DIALS', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
 };
 // A game whose rules need spelling out: the warm-up screen lists these, numbered, in place of the controls.
@@ -101,6 +101,7 @@ export const CONTROLS = {
   safe: [['drag', 'TURN', 'drag round the dial. It goes stiff near a number'], ['btn', 'HOLD STILL', 'on the number, until the ring fills'], ['btn2', 'JAM', 'tap a rival after each number you find']],
   makeup: [['drag', 'DRAG', 'the parts onto the face'], ['btn', 'SLIDER', 'sizes the part you touched last']],
   climb: [['btn', 'TAP', 'a hold inside the dotted ring'], ['btn2', 'TOO FAR', 'is a slip. So is a loose hold']],
+  crash: [['btn', 'TAP', 'stops the power needle'], ['drag', 'STEER', 'drag left and right in the air'], ['btn2', 'TUCK', 'hold it to dive onto something']],
   fish: [['drag', 'CAST', 'drag in the water and let go'], ['btn', 'REEL', 'hold it. Let go when the line is red'], ['btn2', 'CUT', 'cast across a rival who has a fish on']],
   air: [['btn', 'YOUR ORDER', 'read it out loud. It is for another desk'], ['btn2', 'YOUR DESK', 'do what the others shout']],
   moon: [['stick', 'LEAN', 'left and right'], ['btn', 'THRUST', 'hold it. Fuel is short'], ['btn2', 'DIALS', 'falling, fuel and lean are on your phone']],

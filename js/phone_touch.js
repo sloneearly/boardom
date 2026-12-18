@@ -6,7 +6,8 @@
 //   cast(st, m)                 anything the TV sends afterwards (also sets st fields from m.h)
 //   key(st, k, down)            a laptop's keys
 // st.send({ ... }) tells the TV something: it arrives as { type: 'g', ... }. The mouse is a finger.
-import { outlined } from './phone_big5.js?v=12171822';
+import { outlined } from './phone_big5.js?v=12171845';
+import { CHARACTERS } from './content.js?v=12171845';
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 export const APPS = {};
@@ -18,6 +19,7 @@ export function touchScreen(v, env) {
   const rb = v.ready ? (land ? { x: cw - 176, y: 6, w: 170, h: 44 } : { x: cw / 2 - 116, y: 6, w: 232, h: 50 }) : null;
   const top = land ? 0 : (rb ? 64 : 0) + 26, box = land ? { x: 0, y: 26, w: rb ? cw - 184 : cw, h: ch - 26 } : { x: 0, y: top, w: cw, h: ch - top };
   const st = { v, box, cw, ch, land, snd, buzz, flash, send: (o) => send({ type: 'g', ...o }), me: env.me ? env.me() : null, myColor: env.myColor ? env.myColor() : '#e8553a', keys: {} };
+  { const ch = st.me && CHARACTERS.find((c) => c.id === st.me.char); if (ch) st.myColor = ch.color; } // your blob's own colour
   if (app && app.init) app.init(st, v);
   if (env.probe) env.probe(() => ({ kind: 'touch', app: v.app, cw, ch, rb, ready, off, box, st: app && app.probe ? app.probe(st) : null }));
   const pos = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width, (e.clientY - r.top) * ch / r.height]; };
