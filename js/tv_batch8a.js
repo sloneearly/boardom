@@ -1,10 +1,10 @@
 // How production batch 4, first half, looks on the TV. Rules in batch8a.js.
 //   SAFECRACKER: the vault, a door for each player. MAKEUP DEPARTMENT: a row of mirrors and the photo.
 //   CLIMB THE BILLBOARD: the whole billboard at dusk.
-import { SAFE, CLIMB } from './batch8a.js?v=12171917';
-import { drawFace } from './face_art.js?v=12171917';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12171917';
-import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease as EZ } from './show.js?v=12171917';
+import { SAFE, CLIMB } from './batch8a.js?v=12171939';
+import { drawFace } from './face_art.js?v=12171939';
+import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12171939';
+import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease as EZ } from './show.js?v=12171939';
 const ease = (k) => EZ.outCubic(k);
 
 const mems = new WeakMap();
