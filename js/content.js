@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171939';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12172017';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -62,7 +62,7 @@ export const HOW = {
   pies: 'THROW PIES. DO NOT GET HIT', storm: 'STAY OUT OF THE SOUP. LAST BLOB WINS', demo: 'RAM THEIR SIDES. LAST CAR RUNNING WINS',
   cater: 'COOK WHAT YOUR TICKET SAYS. SERVE CARL', dogs: 'STEER, SHOOT, STAY OUT OF THE STORM', band: 'TAP WHEN THE NOTE HITS THE LINE',
   safe: 'TURN THE DIAL. HOLD STILL ON THE NUMBER', makeup: 'REMEMBER THE FACE. PUT IT BACK', climb: 'TAP A HOLD YOU CAN REACH',
-  chairs: 'THREE LAPS. STAY AHEAD OF THE BALL', getaway: 'ONE DRIVES. ONE THROWS MONEY AT THE COPS',
+  chairs: 'THREE LAPS. STAY AHEAD OF THE BALL', getaway: 'ONE DRIVES. ONE THROWS MONEY AT THE COPS', sets: 'BUILD ONE TRAP. THEN RUN THE COURSE',
   rat: 'PICK UP CHIPS. TRUST NOBODY', dolly: 'STAND BY THE DOLLY TO PUSH IT. OR TO STOP IT', monster: 'ARMY: GET BEHIND IT. MONSTER: STOMP', fingers: 'LIFT WALLETS. CALL SECURITY ON A THIEF', quiet: 'FREEZE WHEN YOUR CAMERA IS LIVE',
   shop: 'FIND THE THREE THINGS. GET THEM TO THE TILL', room: 'CARRY THE TRAY. GENTLY', crew: 'CARRY IT TO THE SET. MIND THE BACK END',
   hit: 'BLEND IN. TOUCH THE GOLD MARKS', tour: 'TAP WHAT POPS UP. NOT THE STAFF',
@@ -106,6 +106,7 @@ export const CONTROLS = {
   makeup: [['drag', 'DRAG', 'the parts onto the face'], ['btn', 'SLIDER', 'sizes the part you touched last']],
   climb: [['btn', 'TAP', 'a hold inside the dotted ring'], ['btn2', 'TOO FAR', 'is a slip. So is a loose hold']],
   chairs: [['drag', 'STEER', 'drag left and right. The chair rolls by itself'], ['btn', 'TUCK', '3 a race, and one more each lap'], ['btn2', 'THE BALL', 'if it hits you, you get two free tucks']],
+  sets: [['drag', 'BUILD', 'pick a trap, drag it onto the set, PLACE IT'], ['stick', 'RUN', 'left and right. JUMP jumps'], ['btn2', 'OUT OR HOME', 'drop sandbags from the rafters']],
   getaway: [['drag', 'DRIVER', 'drag to steer. NITRO is the burst'], ['btn', 'PASSENGER', 'tap a cop or a rival in the back window'], ['btn2', 'COPS', 'slow whoever they catch']],
   rat: [['stick', 'MOVE', 'walk over chips to pick them up'], ['drag', 'LOOK', 'drag the right side'], ['btn2', 'REPORT', 'next to a body. The room votes'], ['btn', 'TAG', 'Rats only, and only when nobody can see']],
   dolly: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'FIRE', 'three hits splats them'], ['btn2', 'THE DOLLY', 'stand next to it: pushers push, the other team blocks']],

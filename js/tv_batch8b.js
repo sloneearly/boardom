@@ -1,8 +1,8 @@
 // How production batch 4, second half, looks on the TV. Rules in batch8b.js.
 //   CATCH OF THE DAY: the studio water tank from the side. LIVE ON AIR: Hosto's show going out, and going wrong.
-import { TANK, FISH, AIR } from './batch8b.js?v=12171939';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12171939';
-import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12171939';
+import { TANK, FISH, AIR } from './batch8b.js?v=12172017';
+import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12172017';
+import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12172017';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };

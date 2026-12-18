@@ -1,8 +1,8 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12171939';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12171939';
-import { drawDuck } from './fun_draw.js?v=12171939';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12172017';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12172017';
+import { drawDuck } from './fun_draw.js?v=12172017';
 
 const colorOf = (p) => charById(p.char).color;
 
@@ -192,13 +192,13 @@ function drawFlood(d, ps) {
   txt(d.lobby ? 'WARM UP' : `DRY: ${dry}   UP: ${Math.round(lead / ROW)}`, X0 + 117, Y0 + 30, 17, INK, 'center');
 }
 
-import { BIGDRAW2 } from './tv_big2.js?v=12171939';
-import { FPDRAW } from './tv_fp.js?v=12171939';
-import { FPDRAW2 } from './tv_fp2.js?v=12171939';
-import { FPDRAW3 } from './tv_fp3.js?v=12171939';
-import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12171939';
-import { BIGDRAW4 } from './tv_big4.js?v=12171939';
-import { BIGDRAW5, OWN_STAGE } from './tv_big5.js?v=12171939';
+import { BIGDRAW2 } from './tv_big2.js?v=12172017';
+import { FPDRAW } from './tv_fp.js?v=12172017';
+import { FPDRAW2 } from './tv_fp2.js?v=12172017';
+import { FPDRAW3 } from './tv_fp3.js?v=12172017';
+import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12172017';
+import { BIGDRAW4 } from './tv_big4.js?v=12172017';
+import { BIGDRAW5, OWN_STAGE } from './tv_big5.js?v=12172017';
 export { OWN_STAGE };
 export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2, ...FPDRAW, ...FPDRAW2, ...FPDRAW3, ...BIGDRAW3, ...BIGDRAW4, ...BIGDRAW5 };
 // games that are drawn here but are not big ones with a clock (no time bar)

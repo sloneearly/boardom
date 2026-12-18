@@ -1,7 +1,8 @@
 // More touch apps (phone_touch.js runs them).   scope   THE HIT, for the hitman          gallery   STUDIO TOUR SHOOTOUT
-import { APPS } from './phone_touch.js?v=12171939';
-import { outlined } from './phone_big5.js?v=12171939';
-import { tourTarget, TOUR_R } from './tour_art.js?v=12171939';
+import { APPS } from './phone_touch.js?v=12172017';
+import { outlined } from './phone_big5.js?v=12172017';
+import { tourTarget, TOUR_R } from './tour_art.js?v=12172017';
+import { LEVEL, TRAPS, surfaceAt, drawTrap } from './sets_level.js?v=12172017';
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -143,5 +144,62 @@ APPS.rear = {
     g.restore(); g.lineWidth = 5; g.strokeStyle = INK; rr(g, b.x + 4, b.y + 2, b.w - 8, b.h - 6, 14); g.stroke();
     fitText(g, rv.fin ? 'AT THE DOCKS!' : rv.slow ? 'THEY HAVE SLOWED US!' : (rv.cars || []).length ? 'TAP A CAR TO THROW A BAG' : 'Nothing behind. Keep watching.', cx, b.y + 34, b.w - 60, 17, rv.slow ? '#ff9a8a' : CREAM, 4);
     outlined(g, `${['1ST', '2ND', '3RD', '4TH'][Math.max(0, (rv.place || 1) - 1)]}  LAP ${rv.lap || 1}`, cx, b.y + b.h - 40, 20, '#ffe08a', 'center', 5); outlined(g, `${st.v.driver} is driving. Bags on target: ${rv.hits || 0}`, cx, b.y + b.h - 18, 12, CREAM, 'center', 3);
+  },
+};
+
+// ---------------------------------------------------------------- SET BUILDERS: the building map
+// v: traps [[kind, x, y, mine]] already on the course, ms (how long there is to build). Pick a trap, drag it onto a platform, tap PLACE.
+// The map is the TV's course at a smaller size, so what you see here is where it lands there.
+const MAPX = 30, MAPY = 300, MAPW = 890, MAPH = 350;
+const bGeom = (st) => { const b = st.box, k = Math.min((b.w - 12) / MAPW, (b.h * (st.land ? 0.5 : 0.42)) / MAPH), mw = MAPW * k, mh = MAPH * k, mx = b.x + (b.w - mw) / 2, my = b.y + 30;
+  const cols = st.land ? 4 : 2, rows = 4 / cols, ph = 62, py = b.y + b.h - ph - 8, top = my + mh + 12, gh = Math.max(40, Math.min(132, (py - top - 8 - (rows - 1) * 8) / rows)), gw = (b.w - 16 - (cols - 1) * 8) / cols;
+  return { k, mx, my, mw, mh, pal: [0, 1, 2, 3].map((i) => ({ x: b.x + 8 + (i % cols) * (gw + 8), y: top + Math.floor(i / cols) * (gh + 8), w: gw, h: gh })), place: { x: b.x + 8, y: py, w: b.w - 16, h: ph } }; };
+const bOk = (st) => { const pl = st.gp; return !!pl && st.gx >= LEVEL.START + 70 && st.gx <= LEVEL.FINISH - 50 && !(st.v.traps || []).some((q) => Math.abs(q[1] - st.gx) < 46 && q[2] === pl[1]); };
+const bMove = (st, x, y) => { st.gx = clamp(x, LEVEL.X0 + 16, LEVEL.X1 - 16); st.gp = surfaceAt(st.gx, y); st.gy = st.gp ? st.gp[1] : clamp(y, 380, 560); };
+const bPlace = (st) => { const now = performance.now(); if (st.placed || now - st.sentAt < 700) return; if (!bOk(st)) { st.badAt = now; st.buzz(50); st.snd('bad'); return; } st.sentAt = now; st.buzz(30); st.snd('tap'); st.send({ act: 'trap', kind: st.sel, x: Math.round(st.gx), y: st.gy }); };
+const inBox = (r, x, y, pad = 0) => x > r.x - pad && x < r.x + r.w + pad && y > r.y - pad && y < r.y + r.h + pad;
+APPS.builder = {
+  init(st) { Object.assign(st, { sel: 0, gx: 500, gy: 540, gp: LEVEL.PLATS[1], drag: null, placed: false, sentAt: -9999, badAt: -9999, nope: 0, t0: performance.now() }); },
+  probe(st) { const G = bGeom(st), c = (r) => [r.x + r.w / 2, r.y + r.h / 2]; return { sel: st.sel, gx: st.gx, gy: st.gy, ok: bOk(st), placed: !!st.placed, pal: G.pal.map(c), place: c(G.place), map: { mx: G.mx, my: G.my, k: G.k, x0: MAPX, y0: MAPY } }; },
+  cast(st, m) { if (m.h && m.h.nope) st.badAt = performance.now(); },
+  down(st, x, y, id) {
+    if (st.placed) return; const G = bGeom(st);
+    for (let i = 0; i < 4; i++) if (inBox(G.pal[i], x, y)) { st.sel = i; st.buzz(15); st.snd('tap'); return; }
+    if (inBox(G.place, x, y, 4)) { bPlace(st); return; }
+    if (x > G.mx - 10 && x < G.mx + G.mw + 10 && y > G.my - 10 && y < G.my + G.mh + 30) { st.drag = id; this.move(st, x, y, id); }
+  },
+  move(st, x, y, id) { if (st.drag !== id || st.placed) return; const G = bGeom(st); bMove(st, (x - G.mx) / G.k + MAPX, (y - G.my) / G.k + MAPY - 26); }, // the trap sits a little above your finger, so you can see it
+  up(st, x, y, id) { if (st.drag === id) st.drag = null; },
+  key(st, k, down) {
+    if (!down || st.placed) return; if (k >= '1' && k <= '4') st.sel = Number(k) - 1; if (k === ' ') bPlace(st);
+    const dx = k === 'a' || k === 'ArrowLeft' ? -14 : k === 'd' || k === 'ArrowRight' ? 14 : 0; if (dx) bMove(st, st.gx + dx, st.gy - 20);
+    if (k === 'w' || k === 'ArrowUp') bMove(st, st.gx, 430); if (k === 's' || k === 'ArrowDown') bMove(st, st.gx, LEVEL.FLOOR);
+  },
+  draw(g, st, now, b) {
+    const G = bGeom(st), { k, mx, my, mw, mh } = G, X = (x) => mx + (x - MAPX) * k, Y = (y) => my + (y - MAPY) * k, ok = bOk(st), ts = Math.max(0.5, k * 1.35), sec = now / 1000, bad = now - st.badAt < 400;
+    fitText(g, st.placed ? 'PLACED. WATCH THE TV.' : 'PICK A TRAP. DRAG IT ONTO THE SET.', b.x + b.w / 2, b.y + 20, b.w - 16, 16, st.placed ? '#7dff8a' : CREAM, 4);
+    // the map
+    rr(g, mx, my, mw, mh, 12); g.fillStyle = '#2c4460'; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); g.save(); rr(g, mx, my, mw, mh, 12); g.clip();
+    g.fillStyle = '#141a28'; g.fillRect(mx, Y(585), mw, mh);
+    if (st.drag != null || bad) { g.fillStyle = 'rgba(217,70,59,.28)'; g.fillRect(mx, my, X(LEVEL.START + 70) - mx, mh); g.fillRect(X(LEVEL.FINISH - 50), my, mx + mw - X(LEVEL.FINISH - 50), mh); }
+    for (const q of LEVEL.PLATS) { g.strokeStyle = '#4a4458'; g.lineWidth = Math.max(2, 5 * k); for (const x of [q[0] + 14, q[2] - 14]) { g.beginPath(); g.moveTo(X(x), Y(q[1] + 10)); g.lineTo(X(x), my + mh); g.stroke(); } }
+    for (const q of LEVEL.PLATS) { g.fillStyle = '#d9a05a'; g.strokeStyle = INK; g.lineWidth = 3; g.fillRect(X(q[0]), Y(q[1]), (q[2] - q[0]) * k, Math.max(7, 14 * k)); g.strokeRect(X(q[0]), Y(q[1]), (q[2] - q[0]) * k, Math.max(7, 14 * k)); }
+    outlined(g, 'START', X(LEVEL.START), Y(LEVEL.FLOOR) + Math.max(7, 14 * k) + 14, 10, CREAM, 'center', 3);
+    g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(X(LEVEL.FINISH + 14), Y(540)); g.lineTo(X(LEVEL.FINISH + 14), Y(450)); g.stroke(); g.fillStyle = '#e8553a'; g.beginPath(); g.moveTo(X(LEVEL.FINISH + 14), Y(450)); g.lineTo(X(LEVEL.FINISH - 30), Y(464)); g.lineTo(X(LEVEL.FINISH + 14), Y(478)); g.closePath(); g.fill(); g.stroke();
+    for (const q of st.v.traps || []) { drawTrap(g, q[0], X(q[1]), Y(q[2]), ts, sec + q[1]); if (q[3]) { g.beginPath(); g.arc(X(q[1]), Y(q[2]) + 14, 5, 0, 7); g.fillStyle = st.myColor; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); } }
+    // the trap in your hand
+    { const x = X(st.gx) + (bad ? Math.sin(now / 18) * 5 : 0), y = Y(st.gy), c = st.placed ? '#7dff8a' : ok ? '#ffe08a' : '#ff6a5a';
+      if (!st.placed) { g.setLineDash([5, 6]); g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, my + 16); g.lineTo(x, y - 46 * ts); g.stroke(); g.setLineDash([]); g.fillStyle = c; g.beginPath(); g.moveTo(x - 8, my + 6); g.lineTo(x + 8, my + 6); g.lineTo(x, my + 18); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); }
+      g.globalAlpha = st.placed || ok ? 1 : 0.6; drawTrap(g, st.sel, x, y, ts, sec); g.globalAlpha = 1; g.beginPath(); g.ellipse(x, y + 2, 34 * ts, 9 * ts, 0, 0, 7); g.strokeStyle = c; g.lineWidth = 3; g.stroke(); }
+    g.restore();
+    { const left = clamp(1 - (now - st.t0) / Math.max(1, st.v.ms || 1)); g.fillStyle = INK; g.fillRect(mx + 10, my + mh - 9, mw - 20, 5); g.fillStyle = left < 0.3 ? '#ff6a5a' : '#ffe08a'; g.fillRect(mx + 10, my + mh - 9, (mw - 20) * left, 5); }
+    // the four traps
+    TRAPS.forEach((tr, i) => { const r = G.pal[i], on = st.sel === i; g.globalAlpha = st.placed && !on ? 0.4 : 1; g.fillStyle = INK; rr(g, r.x, r.y + 4, r.w, r.h, 12); g.fill(); rr(g, r.x, r.y + (on ? 2 : 0), r.w, r.h, 12); g.fillStyle = on ? '#ffe08a' : CREAM; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+      const s = Math.min(1, r.h / 110), oy = on ? 2 : 0, ix = r.x + 44 + (i === 0 ? 10 : 0), iy = r.y + r.h * 0.5 + 16 * s + oy - (i === 2 ? 22 * s : 0); g.save(); rr(g, r.x + 3, r.y + 3 + oy, r.w - 6, r.h - 6, 10); g.clip(); drawTrap(g, i, ix, iy, s * 0.85, on ? sec : 0); g.restore();
+      const fit = (str, x, y, room, size) => { g.font = size + 'px VCR, monospace'; const w = g.measureText(str).width; if (w > room) g.font = Math.max(7, size * room / w) + 'px VCR, monospace'; g.fillText(str, x, y); };
+      g.fillStyle = INK; g.textAlign = 'left'; fit(tr[0], r.x + 84, r.y + r.h * 0.42 + oy, r.w - 92, Math.min(18, r.h * 0.2)); g.textAlign = 'center'; fit(tr[2], r.x + r.w / 2, r.y + r.h - 12 + oy, r.w - 16, Math.min(12, r.h * 0.13)); g.textAlign = 'center'; g.globalAlpha = 1; });
+    // PLACE
+    { const r = G.place, live = ok && !st.placed; g.fillStyle = INK; rr(g, r.x, r.y + 5, r.w, r.h, 14); g.fill(); rr(g, r.x, r.y, r.w, r.h, 14); g.fillStyle = st.placed ? '#3a3050' : live ? '#5bb04a' : '#8a8494'; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+      fitText(g, st.placed ? 'PLACED' : live ? 'PLACE IT' : st.gp ? 'NOT THERE. TOO CLOSE.' : 'DRAG IT ONTO A PLATFORM', r.x + r.w / 2, r.y + r.h * 0.63, r.w - 24, 24, '#fff', 4); }
   },
 };
