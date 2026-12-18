@@ -1,12 +1,12 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12181203';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12181203';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12181203';
-import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12181203';
-import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift } from './show.js?v=12181203';
-import * as OPS from './ops.js?v=12181203';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12181203';
+import { gnow, SPEED } from './game.js?v=12181229';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12181229';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12181229';
+import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12181229';
+import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift } from './show.js?v=12181229';
+import * as OPS from './ops.js?v=12181229';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12181229';
 
 const ROW = { quickdraw: 510, janken: 510, stools: 512, copy: 510, colors: 510, favorite: 510, greed: 490, math: 510, waiting: 510, orderup: 510 }; // where the feet are
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
@@ -44,7 +44,8 @@ export function drawCountdown() {
   const c = S.mg.countdown; if (c == null) return;
   quiet(() => {
     const b = bumpScale('count', 0.5);
-    ctx.save(); ctx.translate(W / 2, 318); ctx.rotate(t * (c === 0 ? 1.8 : 0.45)); ctx.globalAlpha = c === 0 ? 0.5 : 0.26;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 44, W, 418); ctx.clip(); // the rays stay on the back wall, off the cast
+    ctx.translate(W / 2, 318); ctx.rotate(t * (c === 0 ? 1.8 : 0.45)); ctx.globalAlpha = c === 0 ? 0.5 : 0.26;
     for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-36, -280 * b); ctx.lineTo(36, -280 * b); ctx.closePath(); ctx.fillStyle = i % 2 ? '#ffe08a' : '#fff'; ctx.fill(); }
     ctx.restore();
     wobText(c === 0 ? 'GO!' : String(c), W / 2, 330, 230 * b, c === 0 ? '#5bb04a' : '#fff4d6', 18, c);
