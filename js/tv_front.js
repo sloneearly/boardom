@@ -1,20 +1,21 @@
 // The front of the show, before any room is used: the power button, the opening and the main menu.
 //   gate     a dark living room with the TV off. Any button turns it on (and lets the browser play sound)
-//   opening  about 22 seconds. Blobs bored on a couch, Hosto bursts out of the TV and drags them into his show.
-//            They land on the Strip, the Golden Soup comes down, the logo slams in. Any button skips it
+//   opening  about a minute, filmed (tv_opening.js). Fifteen blobs at a dead game night, Hosto knocks on the inside of
+//            the TV and empties the room into his show. They land on the Strip, the Golden Soup comes down, the logo
+//            slams in. Any button skips it
 //   menu     Hosto's lot at night. Four places, each with its own host, like Mario Party 4's rooms and 8's tents:
 //            the Main Stage (a show), the Rehearsal Hall (free play), the Booth (options), the Back Alley (extras)
 // The room and its code exist the whole time (game.js opens it as the page loads). The menu decides what it is for.
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawSandwich, drawZimblort } from './draw.js?v=12181229';
-import { ease, seg, burst, shake, flash, drawDie, curtain, drawParticles } from './fx.js?v=12181229';
-import * as A from './audio.js?v=12181229';
-import * as Game from './game.js?v=12181229';
-import { hand, livingRoom, couch, lighting, tvSet, staticNoise, bars, news, hostoShow, SEAT_Y, SEATS, TVX, TVY, TVW, TVH } from './room.js?v=12181229';
-import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12181229';
-import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12181229';
-import { drawGhost } from './tv_board.js?v=12181229';
-import { rollAt, markSeen, FUN, wasSeen, seenCount } from './fun.js?v=12181229';
-import { drawIntern, drawPigeon, drawUmbrella, drawZamblort, drawCarl, drawDuck, drawFamous } from './fun_draw.js?v=12181229';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawSandwich, drawZimblort } from './draw.js?v=12181344';
+import { ease, seg, flash, drawDie, curtain } from './fx.js?v=12181344';
+import * as A from './audio.js?v=12181344';
+import * as Game from './game.js?v=12181344';
+import { timeline, drawOpening as playOpening, shotAt, resetOpening, gateRoom, grabbed, setLite, isLite, OPENING_CAST } from './tv_opening.js?v=12181344';
+import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12181344';
+import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12181344';
+import { drawGhost } from './tv_board.js?v=12181344';
+import { rollAt, markSeen, FUN, wasSeen, seenCount } from './fun.js?v=12181344';
+import { drawIntern, drawPigeon, drawUmbrella, drawZamblort, drawCarl, drawDuck, drawFamous } from './fun_draw.js?v=12181344';
 
 const FRONT_KEY = 'boardom_front';
 export const prefs = { opening: true };
@@ -45,14 +46,13 @@ export function chooseMode(mode) {
   F.panel = null; const i = PLACES.findIndex((p) => p.id === mode); if (i < 0) return;
   F.sel = i; choose(i);
 }
-export const frontMusic = () => (F.kind === 'tree' || F.kind === 'tape' ? null : F.kind === 'menu' || (F.kind === 'opening' && F.age >= T.tunnel) ? 'title' : null);
+// The opening is quiet until Hosto turns up. His music runs under the grab; the theme starts when they go down the tube.
+export const frontMusic = () => (F.kind === 'tree' || F.kind === 'tape' ? null : F.kind === 'menu' || (F.kind === 'opening' && F.age >= T.tunnel) ? 'title' : F.kind === 'opening' && F.age >= T.sly ? 'sly' : null);
 
-// ---------------------------------------------------------------- the timeline of the opening (seconds)
-const T = { room: 0, close: 3.4, grab: 7.2, tunnel: 11.4, strip: 14.0, leap: 18.0, logo: 18.5, end: 22.2 };
-const COUCH = ['gloob', 'toast', 'plinky', 'soupman'];
-const CAST = [...COUCH, 'grub'];
-// After the route is over the couch is empty: the opening runs with nobody in it.
-const cast = () => (routeDone() ? [] : CAST), couchCast = () => (routeDone() ? [] : COUCH);
+// ---------------------------------------------------------------- the opening's clock and cast
+let T = timeline(0); // when each part starts, in seconds (tv_opening.js)
+// After the route is over the room is empty: the opening runs with nobody in it.
+const cast = () => (routeDone() ? [] : OPENING_CAST);
 
 // ---------------------------------------------------------------- input
 const NAV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -77,10 +77,11 @@ function backFromOdd() { F.kind = 'menu'; F.menuAge = 0; F.skipped = true; F.pan
 function move(d) { F.sel = (F.sel + d + PLACES.length) % PLACES.length; F.selAt = F.menuAge; F.said = 0; A.play('pick'); }
 function begin() {
   A.unlock();
-  if (!prefs.opening) { F.kind = 'menu'; F.menuAge = 0; F.skipped = true; A.music('title'); A.play('zap'); return; }
-  F.kind = 'opening'; F.age = 0; F.was = -1; A.preload('title');
+  if (!prefs.opening) { resetOpening(); F.kind = 'menu'; F.menuAge = 0; F.skipped = true; A.music('title'); A.play('zap'); return; }
+  startOpening(); A.preload('sly'); A.preload('title');
 }
 function skip() {
+  resetOpening(); // hand back the memory the opening's drawings were kept in
   F.kind = 'menu'; F.menuAge = 0; F.skipped = true; F.said = 0;
   flash('#fff', 0.5, 0.25); A.play('swish'); A.music('title');
 }
@@ -201,191 +202,36 @@ export function logo(cx, cy, s, drop = null, o = {}) { // drop(i) = 0..1 how far
   return total;
 }
 
-// ---------------------------------------------------------------- the opening, shot by shot
+// ---------------------------------------------------------------- the opening
+// The shots are in tv_opening.js. This runs the clock, fires each sound once and hands over to the menu at the end.
 function cue(at, fn) { if (F.was < at && F.age >= at) fn(); }
-const SHOTS = [
-  // 1. Nothing on. The TV clicks on, the channels go round, the couch does not move
-  [T.room, T.close, (a) => {
-    const ch = Math.floor(Math.max(0, a - 0.6) / 0.7), colors = ['#7a8aa0', '#4a6fd1', '#d9463b', '#5bb04a', '#e6e63a'];
-    if (a >= 0.6 && Math.floor(Math.max(0, F.was - 0.6) / 0.7) !== ch && F.was >= 0.6) A.play('tick');
-    cue(0.05, () => A.play('zap'));
-    livingRoom(a, { picture: routeAt() < 1 });
-    couch(495, SEAT_Y + 40);
-    couchCast().forEach((c, i) => { ctx.save(); ctx.translate(SEATS[i], SEAT_Y); ctx.scale(1.06, 0.9); drawBlob(0, 0, 92, c, { mood: 'sad' }); ctx.restore(); });
-    if (!routeDone()) drawBlob(170, 650, 70, 'grub', { mood: 'sad' }); // on the floor, past caring
-    lighting(colors[ch % colors.length], 0.55 + Math.sin(t * 20) * 0.05);
-    tvSet(TVX, TVY, TVW, TVH, Math.min(1, a / 0.4), (x, y, w, h) => [staticNoise, bars, news, staticNoise, bars][ch % 5](x, y, w, h));
-    if (a > 1.2) for (let i = 0; i < 3; i++) { const k = ((a - 1.2) * 0.5 + i / 3) % 1; txt('z', 198 + k * 40, 580 - k * 70, 18 + k * 14, `rgba(255,244,214,${1 - k})`, 'center'); }
-  }],
-  // 2. Close on the TV. Static, the bars, the news, then Hosto knocks on the glass from the inside
-  [T.close, T.grab, (a) => {
-    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a1410'); g.addColorStop(1, '#0c0a08'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const knock = [2.1, 2.35], kn = knock.reduce((s, at) => s + Math.max(0, 1 - Math.abs(a - at) * 12), 0);
-    ctx.save(); ctx.translate((hash(Math.floor(t * 40)) - 0.5) * kn * 10, 0);
-    const chan = a < 0.45 ? staticNoise : a < 0.9 ? news : a < 1.15 ? staticNoise : null;
-    cue(T.close + 0.45, () => A.play('tick')); cue(T.close + 0.9, () => A.play('tick')); cue(T.close + 1.15, () => { A.play('tick'); A.play('swish'); });
-    tvSet(640, 352, 940, 560, 1, (x, y, w, h) => (chan ? chan(x, y, w, h) : hostoShow(x, y, w, h, ease.outBack(seg(a, 1.15, 1.6)), a > 2.6 && a < 3.4, fun('intern'))));
-    ctx.restore();
-    if (a > 1.9 && a < 2.6) { const k = Math.min(1, (a - 1.9) / 0.15); hand(470 + kn * 6, 300, 54 * k, -0.4, 1); }
-    cue(T.close + knock[0], () => { A.play('wood'); shake(0.25); }); cue(T.close + knock[1], () => { A.play('wood'); shake(0.25); });
-    const hi = fun('intern') ? 'UM. BORED?' : 'BORED?';
-    if (a > 2.6) bubble(fun('intern') ? 940 : 990, 150, hi, typed(hi, 2.6, a, 'hosto'), 52);
-  }],
-  // 3. The grab. Two gloves come out of the screen and pull everyone in, one at a time
-  [T.grab, T.tunnel, (a) => {
-    livingRoom(a, { picture: routeAt() < 1 });
-    couch(495, SEAT_Y + 40);
-    // when each blob gets taken: [blob, hand reaches it, gone into the TV]. On a Wrong Grab night the TV grabs
-    // something else first, spits it back out, and then gets on with it a little faster.
-    const wg = fun('grab'), pt = (k) => (wg ? 1.0 + k * 0.78 : k);
-    const plan = routeDone() ? [] : [[3, 0.55, 0.95], [2, 0.95, 1.35], [1, 1.35, 1.75], [0, 2.0, 3.0], [4, 3.25, 3.55]].map(([b, r, g]) => [b, pt(r), pt(g)]);
-    if (wg) wrongGrab(a);
-    const tvIn = [TVX, TVY];
-    const blobs = CAST.map((c, i) => (i < 4 ? [SEATS[i], SEAT_Y - 46] : [170, 612]));
-    const hands = [];
-    plan.forEach(([bi, reach, gone], n) => {
-      const [bx, by] = blobs[bi], c = CAST[bi], s = bi === 4 ? 70 : 92, scared = a > 0.3;
-      if (a >= gone) return;
-      const out = reach - 0.3;
-      if (a < reach) {
-        if (a > out) { const k = ease.outCubic(seg(a, out, reach)); hands.push([lerp(tvIn[0], bx + 30, k), lerp(tvIn[1], by - 10, k) - Math.sin(k * Math.PI) * 60, 0]); }
-        if (bi === 4) { const up = a > 2.9 ? Math.min(1, (a - 2.9) * 4) : 0; blobAt(bx, by - up * 16, s * (1 + up * 0.04), c, { rot: (1 - up) * -1.3, mood: up ? undefined : 'sad' }); return; } // Grub wakes up last
-        blobAt(bx + (scared ? Math.sin(t * 50 + bi) * 2 : 0), by, s, c, { hop: false });
-        return;
-      }
-      // Gloob holds on to the couch: he stretches before he goes
-      const hold = bi === 0 ? 0.65 : 0, k = ease.inCubic(seg(a, reach + hold, gone));
-      const stretch = bi === 0 ? Math.min(1, (a - reach) / hold) : 0;
-      const x = lerp(bx + stretch * 120, tvIn[0], k), y = lerp(by, tvIn[1], k) - Math.sin(k * Math.PI) * 120, sc = 1 - 0.85 * k;
-      const ang = Math.atan2(tvIn[1] - by, tvIn[0] - bx);
-      blobAt(x, y, s * sc, c, { rot: bi === 0 && k === 0 ? 0 : ang, sx: 1 + Math.sin(k * Math.PI) * 0.9 + stretch * 1.1, sy: 1 - Math.sin(k * Math.PI) * 0.35 - stretch * 0.25 });
-      hands.push([x + s * sc * 0.45, y - s * sc * 0.1, 1]);
-      cue(T.grab + reach, () => { A.play('pop'); shake(0.12); });
-      cue(T.grab + reach + hold + 0.05, () => { A.play('whoosh'); if (bi === 0) { A.play('cloth'); shake(0.3); } });
-      cue(T.grab + gone - 0.02, () => A.play('gulp'));
-      void n;
-    });
-    // a cushion goes flying when Gloob lets go
-    if (a > pt(2.65) && a < pt(2.65) + 0.95) { const k = a - pt(2.65); ctx.save(); ctx.translate(330 + k * 360, 400 - k * 520 + k * k * 700); ctx.rotate(k * 9); wobRect(-50, -24, 100, 48, 591, 2); fillStroke('#c96a3a', 4); ctx.restore(); }
-    const on = a < 3.75 ? 1 : 1 - seg(a, 3.75, 4.05);
-    lighting(a < 3.75 ? '#e8324a' : null, 0.5 + Math.sin(t * 9) * 0.1);
-    tvSet(TVX, TVY, TVW, TVH, on, (x, y, w, h) => hostoShow(x, y, w, h, 1, true, fun('intern')));
-    for (const [hx, hy, grip] of hands) hand(hx, hy, 42, -0.3, grip);
-    cue(T.grab + 0.3, () => A.crowd('gasp'));
-    cue(T.grab + 3.75, () => { A.play('zap'); });
-  }],
-  // 4. Down the tube: a spinning tunnel of chips, dice and cards, and five blobs tumbling through it
-  [T.tunnel, T.strip, (a) => {
-    cue(T.tunnel, () => { A.music('title'); A.play('longwoosh'); });
-    const cx = W / 2, cy = H / 2;
-    ctx.fillStyle = '#0e1626'; ctx.fillRect(0, 0, W, H);
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 1.6);
-    for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 1000, i * Math.PI / 8, (i + 0.5) * Math.PI / 8); ctx.closePath(); ctx.fillStyle = i % 2 ? 'rgba(240,194,42,.22)' : 'rgba(217,70,59,.2)'; ctx.fill(); }
-    ctx.restore();
-    for (let i = 0; i < 9; i++) { const k = ((a * 0.9 + i / 9) % 1), r = Math.pow(k, 2.2) * 900; ctx.strokeStyle = `rgba(255,224,138,${0.5 * (1 - k)})`; ctx.lineWidth = 2 + k * 12; ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.62, 0, 0, 7); ctx.stroke(); }
-    // junk flying past
-    for (let i = 0; i < 18; i++) {
-      const k = ((a * 0.55 + hash(i, 1)) % 1), an = hash(i, 2) * Math.PI * 2, r = Math.pow(k, 2) * 820, s = 6 + k * 70;
-      const x = cx + Math.cos(an) * r, y = cy + Math.sin(an) * r * 0.7, kind = i % 3;
-      if (kind === 0) drawDie(x, y, s, 1 + (i % 6), t * 3 + i);
-      else if (kind === 1) chip(x, y, s * 0.5, ['#d9463b', '#4a6fd1', '#5bb04a'][i % 3], t * 4 + i);
-      else { ctx.save(); ctx.translate(x, y); ctx.rotate(t * 2 + i); wobRect(-s * 0.35, -s * 0.5, s * 0.7, s, 600 + i, 1); fillStroke(PAPER, 3); ctx.beginPath(); ctx.moveTo(0, -s * 0.22); ctx.lineTo(s * 0.16, 0); ctx.lineTo(0, s * 0.22); ctx.lineTo(-s * 0.16, 0); ctx.closePath(); ctx.fillStyle = i % 2 ? '#d9463b' : INK; ctx.fill(); ctx.restore(); }
-    }
-    cast().forEach((c, i) => { const k = seg(a, 0.15 + i * 0.32, 1.25 + i * 0.32); if (k <= 0 || k >= 1) return; const an = i * 2.1 + 0.6, r = Math.pow(k, 2) * 560; blobAt(cx + Math.cos(an) * r, cy + Math.sin(an) * r * 0.6, 18 + Math.pow(k, 2) * 300, c, { rot: a * (5 + i) }); });
-    if (a > 0.3 && a < 2.4) { const k = seg(a, 0.3, 2.4); ctx.save(); ctx.translate(cx + Math.sin(k * 6) * 220, cy - 80 + Math.cos(k * 4) * 90); ctx.rotate(Math.sin(t * 6) * 0.3 + (fun('intern') ? t * 4 : 0)); if (fun('intern')) drawIntern(0, 60 + k * 60, 80 + k * 110, { hat: 'tiny' }); else drawHosto(0, 0, 40 + k * 70, true); ctx.restore(); }
-    cast().forEach((c, i) => cue(T.tunnel + 0.6 + i * 0.32, () => A.play('swish')));
-  }],
-  // 5. They land on the Strip in a heap. The Golden Soup comes down in a spotlight and Hosto makes it simple
-  [T.strip, T.leap + 0.5, (a) => {
-    strip();
-    const lineX = [370, 505, 640, 775, 910], heap = [[560, 600], [640, 600], [720, 600], [600, 535], [680, 535]];
-    // Zimblort, who was not invited, watching from behind the tower
-    if (a > 1) { const k = ease.outCubic(seg(a, 1, 1.6)); quiet(() => drawZimblort(80 + 40 * k, 562, 60)); wobRect(10, 470, 90, 100, 611, 2); fillStroke('#3a2a4a', 4); txt('NO', 55, 510, 18, '#ff6a5a', 'center'); txt('LOITERING', 55, 532, 11, '#ff6a5a', 'center'); }
-    // the soup's spotlight
-    const sk = seg(a, 1.6, 2.6);
-    if (sk > 0) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = `rgba(255,236,170,${0.22 * Math.min(1, sk * 3)})`; ctx.beginPath(); ctx.moveTo(600, -10); ctx.lineTo(680, -10); ctx.lineTo(800, 640); ctx.lineTo(480, 640); ctx.closePath(); ctx.fill();
-      ctx.restore();
-      quiet(() => drawSoup(640, lerp(-90, 330, ease.outCubic(sk)), 86));
-    }
-    cast().forEach((c, i) => {
-      const fall = seg(a, i * 0.09, 0.35 + i * 0.09), pop = seg(a, 0.9, 1.25), leap = seg(a, T.leap - T.strip, T.leap - T.strip + 0.45);
-      let x = heap[i][0], y = lerp(-120, heap[i][1], ease.inCubic(fall)), rot = (1 - fall) * (i % 2 ? 4 : -4) + (fall >= 1 ? (i % 2 ? 0.4 : -0.3) : 0);
-      if (pop > 0) { x = lerp(heap[i][0], lineX[i], ease.outCubic(pop)); y = lerp(heap[i][1], 648, pop) - Math.sin(pop * Math.PI) * 110; rot *= 1 - pop; }
-      if (leap > 0) { x = lerp(lineX[i], 640 + (i - 2) * 30, ease.inCubic(leap)); y = lerp(648, 330, ease.outCubic(leap)) ; rot = (i - 2) * 0.4 * leap; }
-      if (fall <= 0) return;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); drawBlob(0, 0, 82, c, { hop: pop >= 1 && a > 2.3 && leap === 0 }); ctx.restore();
-      if (pop >= 1 && a < 2.2) for (let j = 0; j < 3; j++) { const an = t * 5 + j * 2.1 + i; ctx.save(); ctx.translate(x + Math.cos(an) * 34, y - 104 + Math.sin(an) * 10); ctx.fillStyle = '#ffe08a'; ctx.beginPath(); for (let q = 0; q < 8; q++) { const r = q % 2 ? 3 : 8, aa = q * Math.PI / 4; ctx.lineTo(Math.cos(aa) * r, Math.sin(aa) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); }
-    });
-    cast().forEach((c, i) => cue(T.strip + 0.33 + i * 0.09, () => { A.play(i === 4 ? 'thud' : 'land'); shake(i === 4 ? 0.35 : 0.1); burst('dust', heap[i][0], heap[i][1], 6, { w: 40 }); }));
-    cue(T.strip + 0.9, () => A.play('hop'));
-    cue(T.strip + 1.6, () => { A.play('sparkle'); A.crowd('gasp'); });
-    cue(T.strip + 2.6, () => { burst('star', 640, 330, 14, { speed: 360 }); A.play('bell'); });
-    // Hosto floats in and puts the whole game in one line
-    const hk = ease.outBack(seg(a, 2.4, 2.9)), line = fun('intern') ? 'FIRST TO THE SOUP... WINS?' : 'FIRST TO THE SOUP WINS.';
-    if (hk > 0) { if (fun('intern')) drawIntern(lerp(1420, 1120, hk), 470, 170, { hat: 'tiny', walk: hk < 1, wave: a > 2.9 && a < 3.9 }); else drawHosto(lerp(1420, 1120, hk), 336, 110, a > 2.9 && a < 3.9); }
-    if (a > 2.9 && a < 4.2) bubble(820, 96, line, typed(line, 2.9, a, 'hosto'), 28);
-    cue(T.leap, () => { A.play('whoosh'); A.crowd('cheer'); });
-    cue(T.logo - 0.02, () => flash('#fff', 0.9, 0.35));
-  }],
-  // 6. The logo slams down letter by letter. Everyone lands on it
-  [T.logo, T.end, (a) => {
-    strip(0.45);
-    ctx.save(); ctx.translate(640, 300); ctx.rotate(t * 0.15); ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 900, i * Math.PI / 6, (i + 0.5) * Math.PI / 6); ctx.closePath(); ctx.fillStyle = 'rgba(255,224,138,.07)'; ctx.fill(); }
-    ctx.restore();
-    const at = (i) => 0.1 + i * 0.12;
-    logo(640, 300, 1, (i) => seg(a, at(i), at(i) + 0.45), { crooked: fun('intern') });
-    if (fun('intern') && a > 2.2) { const k = ease.outCubic(seg(a, 2.2, 2.8)); drawHosto(lerp(1460, 1130, k), 560, 70, a > 2.8); if (a > 2.8) bubble(1000, 430, 'SORRY. TRAFFIC.', typed('SORRY. TRAFFIC.', 2.8, a, 'hosto'), 22); }
-    [...LOGO].forEach((ch, i) => cue(T.logo + at(i) + 0.3, () => { A.play(i === 1 || i === 5 ? 'roll' : 'thud'); shake(0.14); }));
-    cue(T.logo + 1.25, () => { A.play('round'); A.crowd('cheer'); burst('confetti', 640, 220, 60, { speed: 620, life: 1.4 }); burst('star', 640, 300, 16, { speed: 560 }); });
-    // the blobs drop onto the letters B, A, R, D, M
-    const on = [0, 2, 3, 4, 6];
-    const ws = logoWidths(1), total = ws.reduce((x, y) => x + y, 0);
-    let x = 640 - total / 2; const mids = ws.map((w) => { const m = x + w / 2; x += w; return m; });
-    cast().forEach((c, i) => {
-      const k = seg(a, 1.5 + i * 0.12, 1.85 + i * 0.12); if (k <= 0) return;
-      quiet(() => drawBlob(mids[on[i]], lerp(-80, 254, ease.outBounce(k)), 56, c, { hop: k >= 1 && a > 2.6 }));
-      cue(T.logo + 1.75 + i * 0.12, () => A.play('hop'));
-    });
-    if (a > 1.3) { quiet(() => drawSoup(640, 112, 58)); }
-    if (a > 1.5) txt('a party game hosted by Hosto Mosto', 640, 410, 22, '#e6d6ff', 'center', 4);
-    drawParticles();
-  }],
-];
+const openEnv = () => ({ a: F.age, was: F.was, T, cast: cast(), fun, cue, typed, bubble, route: routeAt(), calm: !!Game.opts.calm, grabWhat: F.grabWhat, logo, logoMids, menuBg: () => strip(0.25, false) });
+function logoMids() { const ws = logoWidths(1), total = ws.reduce((x, y) => x + y, 0); let x = 640 - total / 2; return ws.map((w) => { const m = x + w / 2; x += w; return m; }); }
+function startOpening() { T = timeline(fun('grab') ? 1.3 : 0); resetOpening(); F.kind = 'opening'; F.age = 0; F.was = -1; F.shot = null; F.said = 0; }
+// The opening is drawn with a lot more care than the rest of the game, and costs more. If this computer cannot keep up
+// (most frames in the last second and a half took longer than a 24th of a second), it drops to the plain version for good.
+function watchSpeed(dt) {
+  if (isLite() || dt <= 0) return;
+  F.slowN = (F.slowN || 0) * 0.97 + (dt > 1 / 24 ? 1 : 0); F.seenN = (F.seenN || 0) + 1;
+  if (F.seenN > 30 && F.slowN > 22) setLite(true);
+}
 function drawOpening(dt) {
+  watchSpeed(dt);
   F.was = F.age; F.age += dt;
   if (F.was <= 0) { if (fun('grab')) markSeen('grab'); if (fun('intern')) { markSeen('intern'); F.crooked = true; } }
-  const a = F.age;
-  if (a >= T.end) { F.kind = 'menu'; F.menuAge = 0; F.skipped = false; F.said = 0; return drawMenu(0); }
-  const shot = SHOTS.find(([s, e]) => a >= s && a < e) || SHOTS[0];
+  if (F.age >= T.end) { resetOpening(); F.kind = 'menu'; F.menuAge = 0; F.skipped = false; F.said = 0; return drawMenu(0); }
+  const env = openEnv(), shot = shotAt(env);
   if (shot !== F.shot) { F.shot = shot; F.said = 0; }
-  quiet(() => shot[2](a - shot[0]));
+  playOpening(env);
   // letterbox bars, so it reads as a film
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 34); ctx.fillRect(0, H - 34, W, 34);
-  if (a > 1) txt('ANY BUTTON: SKIP', W - 24, H - 16, 14, 'rgba(255,244,214,.55)', 'right');
+  if (F.age > 1) txt('ANY BUTTON: SKIP', W - 24, H - 16, 14, 'rgba(255,244,214,.55)', 'right');
 }
+window.__frontAge = (sec) => { if (sec != null && F.kind === 'opening') { F.age = sec; F.was = sec - 0.001; } return F.kind === 'opening' ? F.age : -1; }; // test hook: jump about in the opening
+window.__frontT = () => T;
+window.__frontCast = () => cast();
 
-// ---------------------------------------------------------------- the menu and opening events (fun.js)
-// Wrong Grab: the first glove out of the TV grabs the cat, the lamp or the pizza, the TV spits it back, then the real grab.
-function grabbed(kind, x, y, s, rot = 0) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  if (kind === 'cat') { wobPath(0, -s * 0.25, s * 0.5, s * 0.28, 801, 0.05, 14); fillStroke('#8a8a9a', 4); for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.25 + d * s * 0.1, -s * 0.46); ctx.lineTo(s * 0.3 + d * s * 0.16, -s * 0.66); ctx.lineTo(s * 0.35 + d * s * 0.04, -s * 0.46); fillStroke('#8a8a9a', 4); } ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-s * 0.45, -s * 0.2); ctx.quadraticCurveTo(-s * 0.8, -s * 0.3, -s * 0.7, -s * 0.6); ctx.stroke(); for (const d of [0.18, 0.38]) { ctx.beginPath(); ctx.moveTo(d * s - 6, -s * 0.36); ctx.lineTo(d * s + 6, -s * 0.36); ctx.stroke(); } }
-  else if (kind === 'lamp') { ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -s * 1.1); ctx.stroke(); wobRect(-s * 0.3, -s * 0.04, s * 0.6, s * 0.08, 802, 1); fillStroke('#3a2a1e', 4); ctx.beginPath(); ctx.moveTo(-s * 0.32, -s * 0.95); ctx.lineTo(-s * 0.18, -s * 1.35); ctx.lineTo(s * 0.18, -s * 1.35); ctx.lineTo(s * 0.32, -s * 0.95); ctx.closePath(); fillStroke('#e8c07a', 4); }
-  else { wobRect(-s * 0.5, -s * 0.16, s, s * 0.16, 803, 1); fillStroke('#d8b58a', 4); ctx.beginPath(); ctx.moveTo(-s * 0.5, -s * 0.16); ctx.lineTo(-s * 0.42, -s * 0.5); ctx.lineTo(s * 0.58, -s * 0.5); ctx.lineTo(s * 0.5, -s * 0.16); ctx.closePath(); fillStroke('#e8c89a', 4); txt('PIZZA', s * 0.08, -s * 0.33, Math.round(s * 0.18), '#d9463b', 'center'); }
-  ctx.restore();
-}
-function wrongGrab(a) {
-  const home = [820, 650], tv = [TVX, TVY], k = F.grabWhat, s = 70;
-  if (a < 0.3) { const q = ease.outCubic(a / 0.3); grabbed(k, home[0], home[1], s); hand(lerp(tv[0], home[0] + 20, q), lerp(tv[1], home[1] - 50, q) - Math.sin(q * Math.PI) * 60, 42, -0.3, 0); }
-  else if (a < 0.62) { const q = ease.inCubic(seg(a, 0.3, 0.62)), x = lerp(home[0], tv[0], q), y = lerp(home[1], tv[1], q) - Math.sin(q * Math.PI) * 90; grabbed(k, x, y, s * (1 - 0.8 * q), q * 3); hand(x + 10, y - 40 * (1 - q), 42 * (1 - 0.6 * q), -0.3, 1); }
-  else if (a < 0.72) { /* inside the TV */ }
-  else { const q = Math.min(1, (a - 0.72) / 0.32), bx = lerp(tv[0], 700, q), by = lerp(tv[1], 655, q) - Math.sin(q * Math.PI) * 160; grabbed(k, bx, by, s, q < 1 ? q * -8 : -0.2); }
-  cue(T.grab + 0.62, () => A.play('gulp'));
-  cue(T.grab + 0.74, () => { A.play('pop'); A.play('whoosh'); });
-  cue(T.grab + 1.04, () => { A.play(k === 'cat' ? 'question' : 'thud'); shake(0.2); });
-}
+// ---------------------------------------------------------------- the menu events (fun.js)
 // The menu: rain on the street with umbrellas, a pigeon on the logo, Zimblort's soup stand by the Back Alley.
 const PIGEON = { x: 822, y: 36 }, STAND = { x: 1000, y: 600 };
 function rainStreet() {
@@ -425,18 +271,11 @@ function gateIdle(dt) {
   if (F.idle >= IDLE_FOR && ODD.route === 0 && !F.idleDone) { F.idleDone = true; ODD.route = 1; saveOdd(); A.chime(true); }
 }
 function drawGate(dt) {
-  gateIdle(dt);
-  quiet(() => {
-    livingRoom(0, { picture: routeAt() < 1 });
-    couch(495, SEAT_Y + 40);
-    couchCast().forEach((c, i) => { ctx.save(); ctx.translate(SEATS[i], SEAT_Y); ctx.scale(1.06, 0.9); drawBlob(0, 0, 92, c, { mood: 'sad' }); ctx.restore(); });
-    if (!routeDone()) drawBlob(170, 650, 70, 'grub', { mood: 'sad' });
-    lighting(null, 0);
-    tvSet(TVX, TVY, TVW, TVH, 0, () => {});
-  });
+  gateIdle(dt); watchSpeed(dt);
+  quiet(() => gateRoom(openEnv()));
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 34); ctx.fillRect(0, H - 34, W, 34);
   const pulse = 0.55 + 0.45 * Math.sin(t * 3);
-  txt('PRESS ANY BUTTON', W / 2, 600, 34, `rgba(255,244,214,${pulse})`, 'center', 6);
+  txt('PRESS ANY BUTTON', W / 2, 628, 34, `rgba(255,244,214,${pulse})`, 'center', 6);
 }
 
 // ---------------------------------------------------------------- the main menu
@@ -587,7 +426,7 @@ function panelRows() {
     { label: 'DONE', act: () => close() },
   ] : [
     { label: 'WHO MADE THIS', act: () => hooks.credits() },
-    { label: 'WATCH THE OPENING', act: () => { F.panel = null; F.kind = 'opening'; F.age = 0; F.was = -1; F.shot = null; A.music(null); } },
+    { label: 'WATCH THE OPENING', act: () => { F.panel = null; startOpening(); A.music(null); } },
     { label: 'KEYS FOR THE HOST', act: () => hooks.keys() },
     { label: `SCRAPBOOK  ${seenCount()} / ${FUN.length}`, act: () => { F.panel = 'scrap'; F.row = 0; } },
     ...(rarest() ? [{ label: 'TAPE 0', act: () => { F.panel = null; F.kind = 'tape'; F.age = 0; startTape(); } }] : []),

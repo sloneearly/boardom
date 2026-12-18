@@ -5,8 +5,8 @@
 //   blip(who, ch)     talking noises: a short sample per letter, a different voice per character
 //   music(track)      looping background music with a short crossfade
 //   crowd(kind)       clap, cheer, aww, gasp, laugh
-import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12181229';
-import { RECORDINGS } from './slone.js?v=12181229';
+import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12181344';
+import { RECORDINGS } from './slone.js?v=12181344';
 
 let AC = null, master = null, bus = {}, comp = null, sdest = null;
 const buf = {};            // file name -> decoded sound
@@ -214,17 +214,30 @@ export function music(name) {
 
 // ---------------------------------------------------------------- toys (fun.js): the secret heckles and the party horn
 // Made on the spot with oscillators, no files: a kazoo, an air horn, a slow clap, a party horn.
-export function toy(kind) {
+// One note from an oscillator, sliding from f0 to f1. vib = how much it wobbles. Used by the toys and by the opening.
+export function tone(type, f0, f1, dur, vol, at = 0, vib = 0) {
   if (!AC || hush) return;
   const t0 = AC.currentTime;
-  const tone = (type, f0, f1, dur, vol, at = 0, vib = 0) => {
-    const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
-    o.type = type; o.frequency.setValueAtTime(f0, t0 + at); o.frequency.linearRampToValueAtTime(f1, t0 + at + dur);
-    if (vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 6; lg.gain.value = vib; l.connect(lg).connect(o.frequency); l.start(t0 + at); l.stop(t0 + at + dur + 0.05); }
-    f.type = 'bandpass'; f.frequency.value = Math.max(f0, f1) * 2; f.Q.value = 0.8;
-    g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.03); g.gain.setValueAtTime(vol, t0 + at + dur - 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
-    o.connect(f).connect(g).connect(bus.sfx); o.start(t0 + at); o.stop(t0 + at + dur + 0.05);
-  };
+  const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+  o.type = type; o.frequency.setValueAtTime(f0, t0 + at); o.frequency.linearRampToValueAtTime(f1, t0 + at + dur);
+  if (vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 6; lg.gain.value = vib; l.connect(lg).connect(o.frequency); l.start(t0 + at); l.stop(t0 + at + dur + 0.05); }
+  f.type = 'bandpass'; f.frequency.value = Math.max(f0, f1) * 2; f.Q.value = 0.8;
+  g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.03); g.gain.setValueAtTime(vol, t0 + at + Math.max(0.04, dur - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+  o.connect(f).connect(g).connect(bus.sfx); o.start(t0 + at); o.stop(t0 + at + dur + 0.05);
+}
+// A stretch of hiss: an untuned TV, air rushing past. The band slides from f0 to f1. Made on the spot, no file.
+let hissBuf = null;
+export function hiss(dur, vol = 0.1, f0 = 3000, f1 = 3000, at = 0) {
+  if (!AC || hush) return;
+  if (!hissBuf) { const n = AC.sampleRate * 2; hissBuf = AC.createBuffer(1, n, AC.sampleRate); const d = hissBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+  const t0 = AC.currentTime + at, n = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
+  n.buffer = hissBuf; n.loop = true; bp.type = 'bandpass'; bp.Q.value = 0.9;
+  bp.frequency.setValueAtTime(f0, t0); bp.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.03); g.gain.setValueAtTime(vol, t0 + Math.max(0.04, dur - 0.08)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  n.connect(bp).connect(g).connect(bus.sfx); n.start(t0, Math.random()); n.stop(t0 + dur + 0.05);
+}
+export function toy(kind) {
+  if (!AC || hush) return;
   if (kind === 'KAZOO') { tone('sawtooth', 330, 392, 0.28, 0.18, 0, 9); tone('sawtooth', 392, 294, 0.5, 0.18, 0.3, 12); }
   else if (kind === 'AIR HORN') for (const f of [440, 554, 659]) { tone('sawtooth', f, f * 0.98, 0.35, 0.1, 0); tone('sawtooth', f, f * 0.98, 0.8, 0.1, 0.45); }
   else if (kind === 'SLOW CLAP') for (let i = 0; i < 4; i++) play('clap', { delay: i * 0.55, vol: 2.4, rate: 0.9 });

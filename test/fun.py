@@ -67,11 +67,12 @@ async def main():
         # 2. the opening: a wrong grab, and the Intern filling in for Hosto
         if want(2):
             ctx, tv, errs = await tv_page(b, '?local=1&fresh=1&intro=1&funon=grab,intern')
-            await tv.keyboard.press('Enter'); t0 = 0
-            for at, nm in [(5.6, 'knock'), (7.5, 'grab'), (8.1, 'spit'), (13.0, 'tunnel'), (17.4, 'strip'), (21.4, 'logo')]:
-                await tv.wait_for_timeout(int((at - t0) * 1000)); t0 = at
+            await tv.keyboard.press('Enter'); await tv.wait_for_timeout(300)
+            T = await tv.evaluate('window.__frontT()') # when each part of the opening starts (js/tv_opening.js)
+            for at, nm in [(T['hosto'] + 4.6, 'knock'), (T['grab'] + 0.95, 'grab'), (T['grab'] + 1.6, 'spit'), (T['tunnel'] + 1.5, 'tunnel'), (T['strip'] + 7.6, 'strip'), (T['logo'] + 3.6, 'logo')]:
+                await tv.evaluate(f'window.__frontAge({at})'); await tv.wait_for_timeout(350)
                 await tv.screenshot(path=f'{OUT}/04_opening_{nm}.png')
-            await tv.wait_for_timeout(1500); await tv.screenshot(path=f'{OUT}/05_menu_crooked.png')
+            await tv.evaluate(f'window.__frontAge({T["end"] - 0.2})'); await tv.wait_for_timeout(1900); await tv.screenshot(path=f'{OUT}/05_menu_crooked.png')
             sn = await seen(tv); check('opening: the wrong grab and the Intern are in the scrapbook', all(x in sn for x in ['grab', 'intern']), str(sn))
             check('no page errors (opening)', not errs, '; '.join(errs[:2]))
             await ctx.close()
