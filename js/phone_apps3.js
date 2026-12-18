@@ -85,3 +85,28 @@ APPS.gallery = {
     for (let i = 0; i < st.v.ammo; i++) { const bx = R.x + R.w + 16 + i * ((b.x + b.w - R.x - R.w - 30) / st.v.ammo); rr(g, bx, R.y + 8, 12, R.h - 16, 5); g.fillStyle = i < st.ammo ? '#ffd23a' : '#3a3050'; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); }
   },
 };
+
+// ---------------------------------------------------------------- QUIET ON SET: the director's desk
+// Four cameras, laid out like the set: 1 2 on top, 3 4 below. Tap one to cut to it. Its red light is on for a moment first.
+// The TV sends { h: { live, warm, noise [4], fired, left } }. This page sends { act: 'cam', z }. Keys 1 to 4 work too.
+const dirCell = (st, i) => { const b = st.box, top = b.y + 70, w = (b.w - 30) / 2, h = (b.h - 90) / 2 - 6; return { x: b.x + 10 + (i % 2) * (w + 10), y: top + Math.floor(i / 2) * (h + 10), w, h }; };
+APPS.director = {
+  init(st) { Object.assign(st, { live: 0, warm: null, noise: [0, 0, 0, 0], fired: 0, left: 0, tapAt: -9999 }); },
+  probe(st) { return { live: st.live, warm: st.warm, noise: st.noise, cells: [0, 1, 2, 3].map((i) => dirCell(st, i)) }; },
+  cut(st, z) { st.send({ act: 'cam', z }); st.tapAt = performance.now(); st.buzz(15); st.snd('tap'); },
+  down(st, x, y) { for (let i = 0; i < 4; i++) { const c = dirCell(st, i); if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) APPS.director.cut(st, i); } },
+  key(st, k, down) { if (down && '1234'.includes(k)) APPS.director.cut(st, Number(k) - 1); },
+  draw(g, st, now, b) {
+    fitText(g, 'Cut to a camera. Anyone moving in the live shot is fired.', b.x + b.w / 2, b.y + 22, b.w - 20, 14, CREAM);
+    outlined(g, `FIRED ${st.fired}`, b.x + 60, b.y + 54, 20, '#ffe08a', 'center', 4); outlined(g, String(Math.max(0, Math.ceil((st.left || 0) / 1000))), b.x + b.w - 40, b.y + 54, 20, CREAM, 'center', 4);
+    for (let i = 0; i < 4; i++) { const c = dirCell(st, i), live = st.live === i, warm = st.warm === i, nz = clamp((st.noise[i] || 0) / 2.5);
+      g.fillStyle = INK; rr(g, c.x, c.y + 6, c.w, c.h, 16); g.fill(); g.fillStyle = live ? '#d9463b' : warm ? (Math.sin(now / 70) > 0 ? '#8a3a2a' : '#5a2a2a') : '#2a2f38'; rr(g, c.x, c.y, c.w, c.h, 16); g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();
+      outlined(g, 'CAM ' + (i + 1), c.x + c.w / 2, c.y + c.h * 0.3, Math.min(34, c.w * 0.22), CREAM, 'center', 5);
+      fitText(g, live ? 'LIVE' : warm ? 'RED LIGHT...' : 'tap to cut', c.x + c.w / 2, c.y + c.h * 0.48, c.w - 16, live ? 22 : 15, live ? '#ffe08a' : '#cdb8ee');
+      // how much is moving in front of this camera
+      const mh = c.h * 0.3, mx = c.x + 16, mw = c.w - 32, my = c.y + c.h - mh - 14; g.fillStyle = '#17121f'; rr(g, mx, my, mw, mh, 8); g.fill(); g.lineWidth = 3; g.stroke();
+      for (let k = 0; k < 10; k++) { const on = k / 10 < nz + Math.sin(now / 90 + k + i) * 0.04; g.fillStyle = on ? (k > 6 ? '#ff5a3a' : k > 3 ? '#f0c22a' : '#7dff8a') : '#3a3050'; g.fillRect(mx + 6 + k * ((mw - 12) / 10), my + 6, (mw - 12) / 10 - 3, mh - 12); }
+      g.fillStyle = CREAM; g.font = '11px VCR, monospace'; g.textAlign = 'center'; g.fillText('MOVEMENT', c.x + c.w / 2, my - 5);
+      g.beginPath(); g.arc(c.x + c.w - 20, c.y + 20, 9, 0, 7); g.fillStyle = live || warm ? '#ff3a3a' : '#4a2020'; g.fill(); g.lineWidth = 3; g.stroke(); }
+  },
+};

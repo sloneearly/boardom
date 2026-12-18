@@ -195,10 +195,11 @@ function drawFlood(d, ps) {
 import { BIGDRAW2 } from './tv_big2.js?v=12171917';
 import { FPDRAW } from './tv_fp.js?v=12171917';
 import { FPDRAW2 } from './tv_fp2.js?v=12171917';
+import { FPDRAW3 } from './tv_fp3.js?v=12171917';
 import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12171917';
 import { BIGDRAW4 } from './tv_big4.js?v=12171917';
 import { BIGDRAW5, OWN_STAGE } from './tv_big5.js?v=12171917';
 export { OWN_STAGE };
-export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2, ...FPDRAW, ...FPDRAW2, ...BIGDRAW3, ...BIGDRAW4, ...BIGDRAW5 };
+export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2, ...FPDRAW, ...FPDRAW2, ...FPDRAW3, ...BIGDRAW3, ...BIGDRAW4, ...BIGDRAW5 };
 // games that are drawn here but are not big ones with a clock (no time bar)
 export const MGDRAW = { ...MGDRAW3 };

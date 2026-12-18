@@ -13,7 +13,7 @@ const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463
 export const TEAM_COL = ['#d9463b', '#4a6fd1'];
 // The things a hider can be, and the junk lying around the warehouse. 10 and 11 are the red and the blue team's Golden Soup.
 export const PROP_NAMES = { 1: 'LAMP', 2: 'SOUP CAN', 3: 'CRATE', 4: 'CONE', 5: 'PLANT', 6: 'BARREL', 7: 'CARDBOARD HOSTO' };
-const PROP_H = { 1: 0.9, 2: 0.5, 3: 0.6, 4: 0.55, 5: 0.75, 6: 0.65, 7: 0.95, 10: 0.6, 11: 0.6, 12: 0.3 };
+const PROP_H = { 1: 0.9, 2: 0.5, 3: 0.6, 4: 0.55, 5: 0.75, 6: 0.65, 7: 0.95, 10: 0.6, 11: 0.6, 12: 0.3, 13: 1.7, 14: 0.95 };
 
 // Draws one prop on a 140 x 170 picture, standing on the bottom edge.
 export function paintProp(g, k) {
@@ -42,6 +42,18 @@ export function paintProp(g, k) {
     g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(70, 90, 34, 0, 7); g.fill(); g.stroke();
     g.fillStyle = INK; g.beginPath(); g.arc(58, 84, 5, 0, 7); g.arc(82, 84, 5, 0, 7); g.fill();
     g.lineWidth = 5; g.beginPath(); g.moveTo(52, 100); g.quadraticCurveTo(70, 114, 88, 100); g.stroke();
+  } else if (k === 13) { // MONSTER MOVIE: the rubber suit, with a zip up the front that does not quite close
+    g.fillStyle = '#5aa84f'; g.beginPath(); g.moveTo(26, 166); g.quadraticCurveTo(10, 90, 36, 44); g.quadraticCurveTo(70, 2, 104, 44); g.quadraticCurveTo(130, 90, 114, 166); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#3f8a3a'; for (const [x, y] of [[40, 30], [70, 8], [100, 30]]) { g.beginPath(); g.moveTo(x - 10, y + 12); g.lineTo(x, y - 8); g.lineTo(x + 10, y + 12); g.closePath(); g.fill(); g.stroke(); }
+    g.fillStyle = '#fffaf0'; for (const x of [52, 88]) { g.beginPath(); g.arc(x, 58, 12, 0, 7); g.fill(); g.stroke(); } g.fillStyle = INK; for (const x of [54, 86]) { g.beginPath(); g.arc(x, 60, 5, 0, 7); g.fill(); }
+    g.fillStyle = '#7a1f2a'; g.beginPath(); g.moveTo(44, 84); g.lineTo(96, 84); g.lineTo(88, 104); g.lineTo(52, 104); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fffaf0'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(48 + i * 12, 84); g.lineTo(54 + i * 12, 94); g.lineTo(60 + i * 12, 84); g.closePath(); g.fill(); }
+    g.lineWidth = 4; g.beginPath(); g.moveTo(70, 108); g.lineTo(70, 164); g.stroke(); for (let y = 114; y < 164; y += 10) { g.beginPath(); g.moveTo(64, y); g.lineTo(76, y); g.stroke(); } g.lineWidth = 6;
+  } else if (k === 14) { // LIGHT FINGERS: a guest at the gala. Everybody wears the same mask
+    g.fillStyle = '#3a3050'; g.beginPath(); g.ellipse(70, 112, 40, 52, 0, 0, 7); g.fill(); g.stroke();
+    box(50, 28, 40, 34, '#17121f'); box(38, 58, 64, 10, '#17121f'); g.fillStyle = '#d9463b'; g.fillRect(50, 50, 40, 8);
+    g.fillStyle = '#fffaf0'; g.beginPath(); g.moveTo(40, 92); g.quadraticCurveTo(70, 76, 100, 92); g.quadraticCurveTo(96, 112, 70, 104); g.quadraticCurveTo(44, 112, 40, 92); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = INK; for (const x of [56, 84]) { g.beginPath(); g.ellipse(x, 94, 6, 4, 0, 0, 7); g.fill(); }
+    g.fillStyle = '#d9463b'; g.beginPath(); g.moveTo(70, 128); g.lineTo(56, 120); g.lineTo(56, 136); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(70, 128); g.lineTo(84, 120); g.lineTo(84, 136); g.closePath(); g.fill(); g.stroke();
   } else if (k === 12) { // a scrap of a cue card, dropped by the Intern
     g.save(); g.translate(70, 150); g.rotate(-0.25); box(-46, -22, 92, 40, CREAM); g.lineWidth = 4; g.beginPath(); g.moveTo(-34, -8); g.lineTo(30, -8); g.moveTo(-34, 4); g.lineTo(12, 4); g.stroke();
     g.strokeStyle = '#d9463b'; g.beginPath(); g.moveTo(-34, 14); g.lineTo(20, 14); g.stroke(); g.restore();

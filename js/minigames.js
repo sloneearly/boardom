@@ -18,6 +18,7 @@ import { BIG2 } from './biggames2.js?v=12171917';
 import * as OPS from './ops.js?v=12171917';
 import { FPGAMES } from './fpgames.js?v=12171917';
 import { FPGAMES2 } from './fpgames2.js?v=12171917';
+import { FPGAMES3 } from './fpgames3.js?v=12171917';
 import { BIG3 } from './biggames3.js?v=12171917';
 import { BIG4 } from './biggames4.js?v=12171917';
 import { BIG5 } from './biggames5.js?v=12171917';
@@ -697,4 +698,4 @@ export const MINIGAMES = [
     },
   },
 ];
-MINIGAMES.push(...BIG, ...BIG2, ...FPGAMES, ...FPGAMES2, ...BIG3, ...BIG4, ...BIG5);
+MINIGAMES.push(...BIG, ...BIG2, ...FPGAMES, ...FPGAMES2, ...FPGAMES3, ...BIG3, ...BIG4, ...BIG5);
