@@ -11,6 +11,7 @@ import { kartScreen } from './phone_kart.js?v=12171822';
 import { padScreen, marketScreen } from './phone_big5.js?v=12171822';
 import { touchScreen } from './phone_touch.js?v=12171822';
 import './phone_apps.js?v=12171822';
+import './phone_apps2.js?v=12171822';
 import { drawPhoto, drawCow } from './fun_draw.js?v=12171822';
 
 const $ = (id) => document.getElementById(id);

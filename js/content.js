@@ -62,6 +62,7 @@ export const HOW = {
   pies: 'THROW PIES. DO NOT GET HIT', storm: 'STAY OUT OF THE SOUP. LAST BLOB WINS', demo: 'RAM THEIR SIDES. LAST CAR RUNNING WINS',
   cater: 'COOK WHAT YOUR TICKET SAYS. SERVE CARL', dogs: 'STEER, SHOOT, STAY OUT OF THE STORM', band: 'TAP WHEN THE NOTE HITS THE LINE',
   safe: 'TURN THE DIAL. HOLD STILL ON THE NUMBER', makeup: 'REMEMBER THE FACE. PUT IT BACK', climb: 'TAP A HOLD YOU CAN REACH',
+  fish: 'CAST. REEL. LET GO WHEN IT GOES RED', air: 'SAY YOUR ORDER OUT LOUD. DO WHAT YOU HEAR',
   quiz: 'WATCH THE SCREEN. STAND ON THE ANSWER', mecha: 'STOP A REEL ON YOUR SYMBOL', moon: 'LAND SOFT. YOUR PHONE HAS THE DIALS', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
 };
 // A game whose rules need spelling out: the warm-up screen lists these, numbered, in place of the controls.
@@ -100,6 +101,8 @@ export const CONTROLS = {
   safe: [['drag', 'TURN', 'drag round the dial. It goes stiff near a number'], ['btn', 'HOLD STILL', 'on the number, until the ring fills'], ['btn2', 'JAM', 'tap a rival after each number you find']],
   makeup: [['drag', 'DRAG', 'the parts onto the face'], ['btn', 'SLIDER', 'sizes the part you touched last']],
   climb: [['btn', 'TAP', 'a hold inside the dotted ring'], ['btn2', 'TOO FAR', 'is a slip. So is a loose hold']],
+  fish: [['drag', 'CAST', 'drag in the water and let go'], ['btn', 'REEL', 'hold it. Let go when the line is red'], ['btn2', 'CUT', 'cast across a rival who has a fish on']],
+  air: [['btn', 'YOUR ORDER', 'read it out loud. It is for another desk'], ['btn2', 'YOUR DESK', 'do what the others shout']],
   moon: [['stick', 'LEAN', 'left and right'], ['btn', 'THRUST', 'hold it. Fuel is short'], ['btn2', 'DIALS', 'falling, fuel and lean are on your phone']],
   pies: [['stick', 'MOVE, AND AIM', 'you throw the way you face'], ['btn', 'THROW', 'three pies. Racks in the corners have more'], ['btn2', 'CATCH', 'tap just before a pie lands on you']],
   storm: [['stick', 'MOVE', 'stay on the dry ground'], ['btn', 'USE', 'slap, chicken, plunger or banana'], ['stick', 'CRATES', 'walk into one for a weapon']],

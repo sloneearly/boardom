@@ -19,4 +19,6 @@ import { BATCH7A } from './batch7a.js?v=12171822';
 import { BATCH7B } from './batch7b.js?v=12171822';
 // Production batch 4, the touch games (batch8a.js, tv_batch8a.js, phone_apps.js): SAFECRACKER, MAKEUP DEPARTMENT, CLIMB THE BILLBOARD
 import { BATCH8A } from './batch8a.js?v=12171822';
-export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES, ...ALLEY_GAMES, ...BATCH6A, ...BATCH6B, ...BATCH7A, ...BATCH7B, ...BATCH8A];
+// second half (batch8b.js, tv_batch8b.js, phone_apps2.js): CATCH OF THE DAY, LIVE ON AIR
+import { BATCH8B } from './batch8b.js?v=12171822';
+export const BIG5 = [...RALLY_GAMES, ...SWORD_GAMES, ...FIX_GAMES, ...MARKET_GAMES, ...ALLEY_GAMES, ...BATCH6A, ...BATCH6B, ...BATCH7A, ...BATCH7B, ...BATCH8A, ...BATCH8B];
