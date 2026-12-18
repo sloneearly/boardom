@@ -1,6 +1,6 @@
 // BLOB ALLEY from behind the ball: the bowler's phone, and the monitor that hangs over the lane on the TV.
 // bowlView(g, x, y, w, h, st, now): st = { ph, aim, pow, ball: [x, y off centre], pins: [[x, y off centre, down, who, hopping]], chars }
-import { drawBlob, useCtx } from './draw.js?v=12171845';
+import { drawBlob, useCtx } from './draw.js?v=12171917';
 const INK = '#2a160c', CREAM = '#fff4d6', X1 = 868, FOUL = 150, HW = 96;
 const text = (g, s, x, y, size, color = CREAM, align = 'center', lw = 4) => { g.font = size + 'px VCR, monospace'; g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = INK; g.fillStyle = color; g.strokeText(s, x, y); g.fillText(s, x, y); };
 export function bowlView(g, x, y, w, h, st, now, o = {}) {

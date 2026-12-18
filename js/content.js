@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171845';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171917';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -62,6 +62,8 @@ export const HOW = {
   pies: 'THROW PIES. DO NOT GET HIT', storm: 'STAY OUT OF THE SOUP. LAST BLOB WINS', demo: 'RAM THEIR SIDES. LAST CAR RUNNING WINS',
   cater: 'COOK WHAT YOUR TICKET SAYS. SERVE CARL', dogs: 'STEER, SHOOT, STAY OUT OF THE STORM', band: 'TAP WHEN THE NOTE HITS THE LINE',
   safe: 'TURN THE DIAL. HOLD STILL ON THE NUMBER', makeup: 'REMEMBER THE FACE. PUT IT BACK', climb: 'TAP A HOLD YOU CAN REACH',
+  shop: 'FIND THE THREE THINGS. GET THEM TO THE TILL', room: 'CARRY THE TRAY. GENTLY', crew: 'CARRY IT TO THE SET. MIND THE BACK END',
+  hit: 'BLEND IN. TOUCH THE GOLD MARKS', tour: 'TAP WHAT POPS UP. NOT THE STAFF',
   crash: 'STOP THE NEEDLE. STEER. SMASH THE SET', fish: 'CAST. REEL. LET GO WHEN IT GOES RED', air: 'SAY YOUR ORDER OUT LOUD. DO WHAT YOU HEAR',
   quiz: 'WATCH THE SCREEN. STAND ON THE ANSWER', mecha: 'STOP A REEL ON YOUR SYMBOL', moon: 'LAND SOFT. YOUR PHONE HAS THE DIALS', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
 };
@@ -101,6 +103,11 @@ export const CONTROLS = {
   safe: [['drag', 'TURN', 'drag round the dial. It goes stiff near a number'], ['btn', 'HOLD STILL', 'on the number, until the ring fills'], ['btn2', 'JAM', 'tap a rival after each number you find']],
   makeup: [['drag', 'DRAG', 'the parts onto the face'], ['btn', 'SLIDER', 'sizes the part you touched last']],
   climb: [['btn', 'TAP', 'a hold inside the dotted ring'], ['btn2', 'TOO FAR', 'is a slip. So is a loose hold']],
+  shop: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'GRAB', 'takes what is in front of you. Three fit'], ['btn2', 'RAM', 'run into a slower cart and it spills']],
+  room: [['stick', 'MOVE', 'slowly. Starts and stops slide the glasses'], ['drag', 'LOOK', 'turn gently too'], ['btn2', 'ARROW', 'points at the room, then the kitchen']],
+  crew: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'the back end swings when you turn'], ['btn', 'GRAB', 'at the truck, or where a prop was dropped']],
+  hit: [['stick', 'WALK', 'slowly, like an extra'], ['btn', 'WAVE', 'on a gold mark to score. Extras nearby wave too'], ['btn2', 'HITMAN', 'drag the scope, then FIRE. A few shots only']],
+  tour: [['btn', 'TAP', 'a target to shoot it'], ['btn2', 'RELOAD', 'after six shots'], ['btn', 'FORK', 'shoot the sign for the way you want']],
   crash: [['btn', 'TAP', 'stops the power needle'], ['drag', 'STEER', 'drag left and right in the air'], ['btn2', 'TUCK', 'hold it to dive onto something']],
   fish: [['drag', 'CAST', 'drag in the water and let go'], ['btn', 'REEL', 'hold it. Let go when the line is red'], ['btn2', 'CUT', 'cast across a rival who has a fish on']],
   air: [['btn', 'YOUR ORDER', 'read it out loud. It is for another desk'], ['btn2', 'YOUR DESK', 'do what the others shout']],

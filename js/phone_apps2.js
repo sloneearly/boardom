@@ -1,7 +1,7 @@
 // More touch apps (phone_touch.js runs them).   rod   CATCH OF THE DAY          desk   LIVE ON AIR
-import { APPS } from './phone_touch.js?v=12171845';
-import { outlined } from './phone_big5.js?v=12171845';
-import { CRASH, PROPS, launch, stepFlight } from './crash_sim.js?v=12171845';
+import { APPS } from './phone_touch.js?v=12171917';
+import { outlined } from './phone_big5.js?v=12171917';
+import { CRASH, PROPS, launch, stepFlight } from './crash_sim.js?v=12171917';
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
