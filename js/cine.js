@@ -180,8 +180,8 @@ const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; 
 export function sprite(key, x, y, w, h, ax, ay, draw, L = null) {
   if (!L || LIGHT.lite) { ctx.save(); ctx.translate(x, y); if (L && L.alpha != null) ctx.globalAlpha = L.alpha; draw(); ctx.restore(); return; }
   const m = ctx.getTransform(), k0 = Math.hypot(m.a, m.b); // how big the art ends up on the real canvas
-  // as sharp as the screen, but a very big close-up is kept to about 1000 pixels a side and stretched the rest of the way
-  const k = Math.min(clamp(k0 * (L.res || 1), 0.35, 2.5), 1000 / Math.max(w, h)), pw = Math.ceil(w * k) + 2, ph = Math.ceil(h * k) + 2;
+  // as sharp as the screen, but a very big close-up is kept to about 1500 pixels a side and stretched the rest of the way
+  const k = Math.min(clamp(k0 * (L.res || 1), 0.35, 2.5), 1500 / Math.max(w, h)), pw = Math.ceil(w * k) + 2, ph = Math.ceil(h * k) + 2;
   if (pw > 2400 || ph > 2400 || pw < 3 || ph < 3) { ctx.save(); ctx.translate(x, y); draw(); ctx.restore(); return; }
   // twelve drawings a second; eight for something that fills the screen
   let e = KEPT.get(key); const tick = Math.floor(t * (pw * ph > 500000 ? 8 : 12) + hash(key.length, key.charCodeAt(0), key.charCodeAt(key.length - 1)) * 0.99);
