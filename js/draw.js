@@ -195,7 +195,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   ctx.save();
   if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
   // shadow
-  ctx.fillStyle = 'rgba(20,8,30,.3)'; ctx.beginPath(); ctx.ellipse(x, y + 2, rx * 0.9, s * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+  if (!o.noShadow) { ctx.fillStyle = 'rgba(20,8,30,.3)'; ctx.beginPath(); ctx.ellipse(x, y + 2, rx * 0.9, s * 0.1, 0, 0, Math.PI * 2); ctx.fill(); }
   const frame = o.walk ? Math.floor(t * 7) % 2 : -1;
   if (o.walk) { hop = frame ? s * 0.1 : 0; ctx.translate(x, y); ctx.rotate(frame ? 0.17 : -0.17); ctx.translate(-x, -y); }
   if (o.rot) { ctx.translate(x, y); ctx.rotate(o.rot); ctx.translate(-x, -y); } // lean, from the feet
@@ -204,6 +204,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   ctx.fillStyle = INK;
   [-0.4, 0.4].forEach((fx, i) => { const lift = frame === i ? s * 0.1 : 0; ctx.beginPath(); ctx.ellipse(x + fx * rx, y - hop - 1 - lift, s * 0.13, s * 0.07, 0, 0, Math.PI * 2); ctx.fill(); });
   wobPath(x, cy, rx, ry, seed, 0.04, 22, fn); fillStroke(c.color, Math.max(2, s * 0.07));
+  if (!o.back) { // o.back: seen from behind (the opening). No shine, no face
   // belly shine: a loose wobbly patch, not a perfect ellipse
   ctx.save(); ctx.translate(x - rx * 0.35, cy - ry * 0.35); ctx.rotate(-0.5); wobPath(0, 0, rx * 0.22, ry * 0.14, seed + 9, 0.12, 9); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fill(); ctx.restore();
   // eyes. Every character has its own kind (c.eye), and the outlines wobble like the body does.
@@ -229,6 +230,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
     if (kind === 'wide') { ew *= 0.8; eh *= 0.8; pr = 0.4; px = ei ? -0.3 : 0.3; }
     if (kind === 'big') { pr = 0.42; px = 0.18; py = 0.14; }
     // moods change the eyes: shut and smiling, crossed out, wide, or half shut
+    if (M === 'sleep') { ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.055); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(exx, eyy - eh * 0.2, ew * 0.85, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); ctx.lineCap = 'butt'; return; } // shut, lashes down
     if (M === 'cheer' || M === 'happy') { ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.055); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(exx, eyy + eh * 0.35, ew * 0.85, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke(); ctx.lineCap = 'butt'; return; }
     if (M === 'ko' || M === 'dizzy') { ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.055); ctx.lineCap = 'round'; const q = ew * 0.75, sp = M === 'dizzy' ? t * 6 + ei : 0.78; ctx.beginPath(); ctx.moveTo(exx - Math.cos(sp) * q, eyy - Math.sin(sp) * q); ctx.lineTo(exx + Math.cos(sp) * q, eyy + Math.sin(sp) * q); ctx.moveTo(exx + Math.sin(sp) * q, eyy - Math.cos(sp) * q); ctx.lineTo(exx - Math.sin(sp) * q, eyy + Math.cos(sp) * q); ctx.stroke(); ctx.lineCap = 'butt'; return; }
     if (M === 'shock' || M === 'scared') { ew *= 1.28; eh *= 1.34; pr = 0.26; px = 0; py = 0; }
@@ -255,6 +257,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   const openMouth = (w, h) => { ctx.beginPath(); ctx.moveTo(x - w, my); ctx.quadraticCurveTo(x, my + s * 0.04, x + w, my); ctx.bezierCurveTo(x + w * 0.95, my + h * 1.15, x - w * 0.95, my + h * 1.15, x - w, my); ctx.closePath(); };
   if (M === 'sad' || M === 'worry') { ctx.beginPath(); ctx.arc(x, my + s * 0.16, s * 0.11, 1.2 * Math.PI, 1.8 * Math.PI); ctx.stroke(); }
   else if (M === 'shock') { wobPath(x, my + s * 0.09, s * 0.085, s * 0.11, seed + 40, 0.08, 10); fillStroke('#4a1020', ctx.lineWidth); }
+  else if (M === 'sleep') { const br = 0.75 + 0.25 * Math.sin(t * 1.6 + seed); wobPath(x + s * 0.02, my + s * 0.08, s * 0.05 * br, s * 0.06 * br, seed + 40, 0.08, 10); fillStroke('#4a1020', ctx.lineWidth); }
   else if (M === 'scared' || M === 'dizzy') { ctx.beginPath(); ctx.moveTo(x - mw * 1.1, my + s * 0.08); for (let i = 1; i <= 6; i++) ctx.lineTo(x - mw * 1.1 + (i / 6) * mw * 2.2, my + s * 0.08 + (i % 2 ? -1 : 1) * s * 0.035); ctx.stroke(); }
   else if (M === 'angry' || M === 'effort') { ctx.beginPath(); ctx.moveTo(x - mw * 1.05, my + s * 0.02); ctx.lineTo(x + mw * 1.05, my + s * 0.02); ctx.lineTo(x + mw * 0.95, my + mh * 0.75); ctx.lineTo(x - mw * 0.95, my + mh * 0.75); ctx.closePath(); fillStroke('#fff', ctx.lineWidth); ctx.lineWidth = Math.max(1, s * 0.025); for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x + i * mw * 0.55, my + s * 0.02); ctx.lineTo(x + i * mw * 0.55, my + mh * 0.75); ctx.stroke(); } ctx.lineWidth = Math.max(1.5, s * 0.045); }
   else if (M === 'smug') { ctx.beginPath(); ctx.moveTo(x - mw * 0.7, my + s * 0.07); ctx.quadraticCurveTo(x + mw * 0.2, my + s * 0.13, x + mw * 0.95, my - s * 0.01); ctx.stroke(); }
@@ -276,6 +279,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   }
   ctx.lineCap = 'butt';
   if (M === 'effort' || M === 'scared' || M === 'worry') { const k = (t * 1.6 + seed * 0.37) % 1, dx = x + rx * 0.78, dy = cy - ry * 0.55 + k * ry * 0.7, r = s * 0.06 * (1 - k * 0.4); ctx.globalAlpha *= 1 - k * 0.7; ctx.beginPath(); ctx.moveTo(dx, dy - r * 2); ctx.quadraticCurveTo(dx + r * 1.3, dy + r * 0.4, dx, dy + r); ctx.quadraticCurveTo(dx - r * 1.3, dy + r * 0.4, dx, dy - r * 2); fillStroke('#8fd3ff', Math.max(1.5, s * 0.03)); ctx.globalAlpha /= 1 - k * 0.7; }
+  }
   const hy = cy - ry * (fn ? fn(-Math.PI / 2) : 1) + s * 0.015; // pear, bean and square bodies are lower at the top than a round one
   if (FUNV.wind) { ctx.save(); ctx.translate(x, hy); ctx.rotate(0.12 + Math.sin(t * 5 + seed) * 0.16); ctx.translate(-x, -hy); }
   drawHat(o.hat || HATS[cid] || c.hat, x, hy, s, seed);
@@ -310,13 +314,16 @@ export function drawHat(h, x, y, s, seed) {
 
 // Hosto Mosto, the host. Floats in the air. Comically large top hat, curly mustache,
 // bow tie, floating hands, microphone. (x, y) is the middle of his body.
-export function drawHosto(x, y, s, talking) {
-  const bob = Math.sin(t * 2.2) * s * 0.06;
+// o (all optional, used by the opening): hands false = no hands and no mic (the caller draws his two hands itself),
+// look [x, y] -1..1 = where his eyes point, grin = a wide smile, brow -1..1 = eyebrows (down is stern, up is surprised),
+// noShadow, still = no bobbing.
+export function drawHosto(x, y, s, talking, o = {}) {
+  const bob = o.still ? 0 : Math.sin(t * 2.2) * s * 0.06;
   box('gfx', x - s * 0.9, y - s * 1.72 - s * 0.06, x + s * 0.9, y + s * 0.82, 'hosto');
   boxSkip++;
   const lw = Math.max(2, s * 0.055);
   // shadow on the floor, far below
-  ctx.fillStyle = 'rgba(20,8,30,.28)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.92, s * (0.42 - bob / s * 0.6), s * 0.07, 0, 0, 7); ctx.fill();
+  if (!o.noShadow) { ctx.fillStyle = 'rgba(20,8,30,.28)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.92, s * (0.42 - bob / s * 0.6), s * 0.07, 0, 0, 7); ctx.fill(); }
   ctx.save(); ctx.translate(x, y + bob);
   // feet
   for (const d of [-1, 1]) { ctx.save(); ctx.translate(d * s * 0.27, s * 0.62); ctx.rotate(d * -0.35 + Math.sin(t * 2.2 + d) * 0.08); wobPath(0, 0, s * 0.2, s * 0.13, 40 + d, 0.05, 12); fillStroke('#3b2a5a', lw); ctx.restore(); }
@@ -331,13 +338,16 @@ export function drawHosto(x, y, s, talking) {
   // eyes
   const blink = hash(7, Math.floor(t * 1.1)) > 0.9 && (t * 1.1) % 1 < 0.14;
   ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.8;
+  const lx = o.look ? Math.max(-1, Math.min(1, o.look[0])) * s * 0.045 : 0, ly = o.look ? Math.max(-1, Math.min(1, o.look[1])) * s * 0.035 : 0;
   for (const d of [-1, 1]) {
-    if (blink) { ctx.beginPath(); ctx.moveTo(d * s * 0.13 - s * 0.04, -s * 0.46); ctx.lineTo(d * s * 0.13 + s * 0.04, -s * 0.46); ctx.stroke(); }
-    else { ctx.beginPath(); ctx.arc(d * s * 0.13, -s * 0.46, s * 0.038, 0, 7); ctx.fill(); }
+    if (blink && !o.look) { ctx.beginPath(); ctx.moveTo(d * s * 0.13 - s * 0.04, -s * 0.46); ctx.lineTo(d * s * 0.13 + s * 0.04, -s * 0.46); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.arc(d * s * 0.13 + lx, -s * 0.46 + ly, s * 0.038, 0, 7); ctx.fill(); }
+    if (o.brow) { ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(d * s * 0.06, -s * 0.56 + o.brow * s * 0.035); ctx.lineTo(d * s * 0.21, -s * 0.56 - o.brow * s * 0.045); ctx.stroke(); ctx.lineCap = 'butt'; }
   }
   // mouth
   const open = talking ? (0.5 + 0.5 * Math.sin(t * 16)) : 0;
   if (open > 0.15) { ctx.beginPath(); ctx.ellipse(0, -s * 0.2, s * 0.06, s * 0.03 + s * 0.05 * open, 0, 0, 7); fillStroke('#7a1f2e', lw * 0.6); }
+  else if (o.grin) { ctx.beginPath(); ctx.moveTo(-s * 0.15, -s * 0.24); ctx.quadraticCurveTo(0, -s * 0.2, s * 0.15, -s * 0.24); ctx.quadraticCurveTo(0, -s * 0.06, -s * 0.15, -s * 0.24); ctx.closePath(); fillStroke(PAPER, lw * 0.6); }
   else { ctx.beginPath(); ctx.arc(0, -s * 0.25, s * 0.07, 0.2 * Math.PI, 0.8 * Math.PI); ctx.lineWidth = lw * 0.7; ctx.stroke(); }
   // curly mustache
   ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.strokeStyle = INK;
@@ -357,6 +367,7 @@ export function drawHosto(x, y, s, talking) {
   wobRect(-s * 0.46, -s * 0.06, s * 0.92, s * 0.11, 43, s * 0.012); fillStroke('#2b2140', lw);
   ctx.restore();
   }
+  if (o.hands === false) { ctx.restore(); boxSkip--; return; }
   // floating hands. The left one holds the mic.
   const h1 = Math.sin(t * 3) * s * 0.05, h2 = Math.sin(t * 3 + 2) * s * (talking ? 0.12 : 0.06);
   ctx.save(); ctx.translate(-s * 0.7, s * 0.02 + h1); ctx.rotate(-0.25);

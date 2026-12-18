@@ -42,8 +42,22 @@ async def main():
         check('any button starts the opening', await front() == 'opening', await front())
         await tv.keyboard.press('q'); await tv.wait_for_timeout(200)
         check('an early press does not skip it', await front() == 'opening')
+        # the opening itself: every blob is in it, every shot draws, and it ends on the menu by itself
+        cast = await tv.evaluate('window.__frontCast()'); chars = await st('s.characters.map((c) => c.id)')
+        check('every blob is in the opening', sorted(cast) == sorted(chars), f'missing: {sorted(set(chars) - set(cast))}')
+        T = await tv.evaluate('window.__frontT()'); shots = [k for k in T if k not in ('end', 'sly')]
+        for name in shots:
+            for off in (0.15, 0.6 * (min(v for v in T.values() if v > T[name]) - T[name])):
+                await tv.evaluate(f'window.__frontAge({T[name] + off})'); await tv.wait_for_timeout(120)
+        check(f'all {len(shots)} shots of the opening draw', not errs and await front() == 'opening', '; '.join(errs[:3]))
+        await tv.evaluate(f'window.__frontAge({T["end"] - 0.3})'); await tv.wait_for_timeout(900)
+        check('the opening ends on the menu by itself', await front() == 'menu', await front())
+        # and again from Extras, to check the skip
+        await tv.keyboard.press('ArrowLeft'); await tv.keyboard.press('Enter'); await tv.wait_for_timeout(300); await tv.keyboard.press('ArrowDown'); await tv.keyboard.press('Enter'); await tv.wait_for_timeout(300)
+        check('extras plays the opening', await front() == 'opening', await front())
         await tv.wait_for_timeout(1500); await tv.mouse.click(400, 300); await tv.wait_for_timeout(1500)
         check('a click skips the opening to the menu', await front() == 'menu', await front())
+        await tv.keyboard.press('ArrowRight'); await tv.wait_for_timeout(300) # back on the Main Stage for the walk along the street
         for i in range(4):
             await overlaps(f'menu place {i + 1}')
             await tv.keyboard.press('ArrowRight'); await tv.wait_for_timeout(1300)

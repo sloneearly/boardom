@@ -11,7 +11,7 @@ A party board game hosted by Hosto Mosto. The TV shows the board, everyone plays
 ## How to run a game
 
 1. On the TV computer, open **https://sloneearly.github.io/boardom/tv** in Chrome. Press **F** for fullscreen.
-2. Press any key (or click, or any button on a gamepad). That turns the sound on and plays the opening. Any button skips it.
+2. Press any key (or click, or any button on a gamepad). That turns the sound on and plays the opening (about a minute). Any button skips it.
 3. On the main menu, pick **START A SHOW** (the Main Stage). The TV shows a 4-letter room code.
 4. On each phone, open **sloneearly.github.io/boardom**, type the code and a name.
 5. The first player in is the VIP. They pick the game length and start.
@@ -247,7 +247,7 @@ To watch eight AI players play a whole show and report back: `python bench/playt
   - **Relay:** messages passed through free public MQTT brokers over a normal secure web connection. Works wherever a web page works. The admin page shows which route each player is on.
 - The relay brokers are public test servers. Do not type anything private into the game.
 - The game autosaves to the TV browser at the start of every turn and minigame.
-- `?local=1` swaps WebRTC for an in-browser channel. The debug page and the tests use that. It also starts the TV in the lobby, unless `?intro=1` (power button and opening) or `?intro=menu` (straight to the main menu) is added.
+- `?local=1` swaps WebRTC for an in-browser channel. The debug page and the tests use that. It also starts the TV in the lobby, unless `?intro=1` (power button and opening) or `?intro=menu` (straight to the main menu) is added. `?lite=1` plays the opening the way a slow computer gets it (no cel shading, no grain).
 - The room opens as soon as the TV page loads, before the opening. The main menu only decides what the room is for (`setMode` in `game.js`).
 
 ## Files
@@ -257,8 +257,11 @@ To watch eight AI players play a whole show and report back: `python bench/playt
 | `index.html`, `js/phone.js`, `css/phone.css` | Phone controller |
 | `tv/index.html`, `js/tv.js` | TV screen: lobby, HUD, end screens, and what each event feels like |
 | `js/tv_front.js` | The power button, the opening and the main menu (with its options and extras) |
+| `js/tv_opening.js` | The opening, shot by shot: the timeline, every camera set-up, the choreography of the grab |
+| `js/cine.js` | The film kit the opening is shot with: a camera, shapes placed in a 3D set, light, cel-shaded sprites, Hosto's gloves |
+| `js/open_room.js`, `js/open_strip.js`, `js/open_tv.js` | The opening's two sets (the living room, the Strip at night) and what is on the TV |
 | `js/tv_free.js` | Minigame free play on the TV: the list and the picked game |
-| `js/odd.js`, `js/tv_odd.js`, `js/room.js` | Things that should not be here. Spoilers in the comments. `room.js` is the opening's living room, shared with the phones |
+| `js/odd.js`, `js/tv_odd.js`, `js/room.js` | Things that should not be here. Spoilers in the comments. `room.js` is the living room as the phones draw it (the TV's own is `open_room.js`) |
 | `js/fun.js`, `js/tv_fun.js`, `js/fun_draw.js` | The friendly surprises: a hidden roll for each one (about 1 in 8, 1 in 25 or 1 in 100), the scrapbook in Extras, and the end of every show (silly awards, the players' own awards, the group photo, the blooper reel). `/tv/?funon=guest,audience` forces events, `?funoff=1` turns them off |
 | `js/tv_board.js`, `js/tv_mg.js`, `js/draw.js` | TV drawing: the board, the minigames, shared drawing tools |
 | `js/scenes.js` | Minigame sets, cutscenes and how-to pictures |

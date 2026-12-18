@@ -32,6 +32,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.7 | BOARDOM's own music: a theme, a board theme, a Back Room theme, a last-turns remix, a winner sting, then results music, end music, eleven jingles and five minigame songs, all from one motif, made in Bosca Ceoil Blue on Slone's computer (`dev/music/`) | **In review** (nobody has listened in the game yet) |
 | 3.8 | Fixes from the first AI playtest (eight AI players, one full show, `claude/boardom-playtest-1.md` in the project docs): a status line on every waiting phone, one walk-past duel a round, controls that stay up through the countdown, a team tie that says so, and smaller fixes to the Back Room, bets, steering and the lobby | **Done** |
 | 3.10 | Slone's third playtest (three people, every minigame): a live TV picture for watchers, a VIP menu, a searchable free play list, seven more blobs, volume controls, and changes to fourteen minigames, including first-person Blob Derby and a scary ghost game. See below | **In review** |
+| 3.12 | The opening, shot again as a film: about a minute, all fifteen blobs in it, a real camera moving round sets built in 3D, cel shading, and Hosto with two hands in every shot (`js/tv_opening.js`, `js/cine.js`). See below | **In review** (nobody has watched it on a real TV yet) |
 
 ## What milestone 1 built
 
@@ -564,6 +565,41 @@ No rule changed. Almost all of it is in the TV's drawing code, which reads the g
 - The seven games that are switched off (see `CUTS.md`) only got the parts every game gets.
 - Blob Ops and Inebriated Steering still show a map and a progress chart on the TV.
 
+## The opening, filmed (milestone 3.12)
+
+Slone's note: the opening was fine but did not stand out. It should hook people, look a good deal better than the rest of the game, use different angles and shading, have every blob in it, and make sense to look at. His example: when Hosto knocked on the glass, both his hands were at his sides and a third one did the knocking.
+
+Same story and the same order of events as before. About 64 seconds now (it was 22). Any button still skips it.
+
+| # | Part | What happens |
+| --- | --- | --- |
+| 1 | The dead party | Over the back of the couch as the TV clicks on. Then the whole room from the far side: fifteen blobs, bunting half off the wall, a board game nobody finished |
+| 2 | Small hours | Five close-ups: the clock, Plinky asleep on Mr. Toast, Pip's ball knocking over Trix's house of cards, Mochi's party horn in sleeping Spud's face, a fly landing on Zappa's eye |
+| 3 | The set | The camera goes over their heads to the TV: static, the test card, a pigeon reading the news (NOTHING HAPPENED TODAY), then the set goes dark |
+| 4 | Hosto | A curtain, a drum roll, a spotlight. He comes up into it, shades his eyes to look the room over, and raps on the inside of the glass with his free hand. BORED? |
+| 5 | The grab | He parks the microphone in his hat band, cracks his knuckles and puts both hands through the screen. They empty the room: four off the couch, Gloob stretched off it, Blort Jr. caught in the air, six swept up and rolled in like dice, Doux tapped on the shoulder, Cumulo lifted off the beanbag, and Grub carried out still asleep. A hand turns the set off on its way back in |
+| 6 | The tube | Down a tunnel of neon rings, cards, chips and dice. Half way the camera turns to look back up it |
+| 7 | The Strip | They land in a heap in the road. The Golden Soup comes down on the Main Stage and the board spaces light up towards it. Hosto: FIRST TO THE SOUP WINS. They look at each other and go |
+| 8 | The sign | BOARDOM lands a letter at a time. Seven blobs on the letters, eight along the front |
+
+**How it is made**
+
+- **A camera.** `js/cine.js` is a small film kit: a camera with a position, a point it looks at and a lens; flat shapes placed in a set and drawn in the usual wobbly ink; a painter's list that draws far things first. The living room (`js/open_room.js`) and the Strip (`js/open_strip.js`) are each built once and filmed from wherever the shot wants. No 3D library.
+- **Light.** The TV is the lamp in the living room, in whatever colour is on it. Walls and floor get a pool of that colour. Each face of a box is lit by how much it faces the light, in five steps.
+- **Cel shading.** A character is drawn into its own small canvas, then given a hard shadow on the side away from the light and a bright edge on the side that faces it. A character with the light behind it goes dark with a bright rim all round. A blob facing away from the camera is drawn from behind, with no face.
+- **On twos.** Those small canvases are redrawn twelve times a second while the camera moves at full speed, the way drawn animation is shot. It also keeps the work down.
+- **Two hands.** Hosto's hands are placed by each shot, never by the Hosto drawing itself (`hostoOn` in `js/open_tv.js`). His left holds the microphone until it goes in his hat band. A hand that is out in the room is not on the screen with him, and comes back onto the screen when it goes back in.
+- **One piece of choreography.** The grab is worked out in the room itself (where each glove and blob is at each moment), so the five cameras that film it cannot disagree with each other.
+- **Sound.** Quiet until Hosto: the clock, the set's hiss, the channel clicks. His entrance brings in the spy-lounge track (`sly`). The theme starts in the tube, as before.
+
+**Calls made without asking**
+
+- A slow computer gets the same opening without the cel shading and the grain. The TV switches to that by itself if most frames in a second and a half take longer than a 24th of a second. `/tv/?lite=1` forces it.
+- The power button screen is the first shot of the opening, held: the back of the couch, the set off, one red light.
+- The pigeon reads the news now. It was Doux, who is on top of the TV being the aerial.
+- The rare versions still work: the Wrong Grab (the cat, the lamp or the pizza goes first), the Intern filling in for Hosto, and the empty room after the last show.
+- The phones still draw the old flat living room (`js/room.js`) for the thing that should not be there. It is the same room, seen less well.
+
 ## Open questions for Slone
 
 1. Is "BOARDOM" the real name?
@@ -573,6 +609,7 @@ No rule changed. Almost all of it is in the TV's drawing code, which reads the g
 
 ## Playtest checklist
 
+- New in 3.12: did the room watch the opening the first time, or skip it? Where did they laugh? Did it stutter on the TV computer (if it did, the plain version should have taken over by itself)?
 - New in 3.10: does anyone use JUST WATCH, and is the picture smooth on your Wi-Fi? Can the VIP find the pause menu's QUIT? Is first-person Blob Derby fun or just hard? Did the ghost scare make anyone jump? Does the honest word in Color Panic catch people?
 - New in 3.9: do shouts at the sides of the TV get noticed during minigames? Does an 8-player bet slip fit on the smallest phone at the table? Did anyone tie a team game, and did getting the bet back feel fair?
 - New in 3.8: does the line at the top of a waiting phone get read, or ignored? Is one walk-past duel a round too few or right? Do people use the Back Room more now that it shows prices?
