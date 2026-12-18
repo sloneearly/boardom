@@ -304,6 +304,9 @@ Mix target: 40% simple, 20% pure luck, 30% skill, 10% over the top.
 | 74 | Crash Test Blobs | Skill, touch | FFA, duel | 1-8 | Flight runs on each phone (`js/crash_sim.js`), first person. Power needle 0 to 1. Props 1, 2, 2, 3, 5, 8. A smash costs 16% of speed. Bonk: faster takes 2. Vote 3 or 5 launches, last double. **In** |
 | 75 | The Hit | Hidden in a crowd | 1 vs all | 3-8 | 40 extras, walk speed 58. Mark +3, alive at the end +2, hitman +5 a hit. Shots = 3 + one for every two hiders past the first. Two extras leave every 8 s. Flash blinds for 1.3 s, every 6 s. 80 s. **In** |
 | 76 | Studio Tour Shootout | Gallery, touch | FFA, duel | 1-8 | Three sections (24, 24, 20 s), two forks (5.5 s), ghost train (14 s, health `14 + 9n`, +1 for every 3 hits, +5 for the last). Ghost 1, bat 2, gold 5, staff and Zimblort -3. 22% of targets belong to one seat. **In** |
+| 77 | Shopping Spree | First person | FFA, duel | 1-8 | New `store` map. Three of seven kinds a call, `ceil(n/2)` of each in stock plus decoys. Cart holds 3. Till pays 5, 3, 2, 2, 1. A faster cart spills a slower one (2.6 s between spills). Gold can last, worth 8. Vote 3 or 5 calls, 36 s each at most. Near-copy labels from the idea are not built: the things are the seven props. **In** |
+| 78 | Room Service | First person | FFA, duel | 1-8 | New `hotel` map. 5 glasses. Slide = change of speed x 0.15 + turn x 0.34 a report, x 1.8 on a wet patch, drains 0.6 a second, a glass goes at 1. Shoulder +0.6. Penthouse x2 for the last 28 s. 105 s. Lift doors and luggage carts from the idea are not built. **In** |
+| 79 | Stage Crew | First person | FFA, duel | 1-8 | `ops` map. The back end is a trailer of length 1.6 to 3.0 cells worked out on the TV. Wall snag = 0.6 s stuck. Rival hit = flat for 2 s and a dropped prop. 5, 3, 2, 1 by order. Last job: a piano that moves while two are within 1.5 of it, 8 points split. Vote 3 or 5. **In** |
 
 ### Rendering
 
@@ -337,7 +340,7 @@ Slone asked for many more big, over the top games in the mould of Blob Ops and I
 - **Laptops and tablets.** He said some people will join on a laptop. The gamepad and the first-person screens take WASD, arrows, SPACE, F and ENTER, and a mouse works as a thumb.
 - **Minigame menu on the admin page.** Every game in a searchable list. Pick who plays, add stand-in bots that leave afterwards, choose the one for a 1 vs all game, and play it from the lobby, mid-game or the end screen. A menu game pays no coins unless that is switched on. A game queued for the show that seats fewer than the room draws its players.
 
-**Not built yet from the approved list:** see the bottom of this section's table. As of production batch 5's first part, the ones still to build are Rat in the Casino, Getaway, Office Chair Downhill, Set Builders, Stage Crew, Light Fingers, Shopping Spree, Quiet on Set, Monster Movie, Room Service and Roll Camera.
+**Not built yet from the approved list:** see the bottom of this section's table. As of production batch 5, the ones still to build are Rat in the Casino, Getaway, Office Chair Downhill, Set Builders, Light Fingers, Quiet on Set, Monster Movie and Roll Camera.
 
 **First-guess numbers to watch in a real playtest.** All of these were set against bots and a stopwatch, never against people:
 

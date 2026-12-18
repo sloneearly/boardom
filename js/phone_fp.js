@@ -3,9 +3,10 @@
 //   mapScreen  the room from above with a thumb stick, for the one player who gets to see everything.
 // Each phone moves its own body and tells the TV where it is. The TV is the referee.
 // A laptop can play too: WASD moves, the arrow keys (or Q and E) turn, SPACE is the red button, F the blue one.
-import * as OPS from './ops.js?v=12171845';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12171845';
-import { CHARACTERS } from './content.js?v=12171845';
+import * as OPS from './ops.js?v=12171917';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12171917';
+import { CHARACTERS } from './content.js?v=12171917';
+import { drawOverlay } from './fp_overlay.js?v=12171917';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'], 5: ['#ff8f7a', '#e8735e'], 6: ['#7fa2f0', '#6587d6'], 7: ['#5aa84f', '#478f3f'], 9: ['#f0b429', '#cf9a1e'] };
@@ -104,6 +105,7 @@ export function fpScreen(v, env) {
   const st = { x: v.spawn[0], y: v.spawn[1], a: v.spawn[2] || 0, hp: 100, dead: 0, sp: v.sp || 0, inv: 0, carry: 0, look: v.look || 0 };
   const oth = v.names.map(() => ({ x: 0, y: 0, tx: 0, ty: 0, hp: 100, dead: 1, inv: 0, seen: false, fire: 0, look: 0, carry: 0, glow: 0 }));
   const things = (v.things || []).map((a) => ({ x: a[0], y: a[1], k: a[2], gone: false }));
+  let ovData = v.ov0 || null;
   let dyn = [], score = v.k0 == null ? 0 : v.k0, left = dur, feed = [], msg = v.msg || '', cmp = null, meter = null, black = !!v.black, frozen = false, lockOn = false, jamUntil = 0;
   let hitT = 0, hurt = 0, flashT = 0, lastFire = 0, sent = 0, hit = -1, hitThing = -1, shots = 0, b2n = 0, last = performance.now(), raf = 0, onTarget = false, walk = 0, deadFor = 0, lastBuzz = 0;
   const touch = { move: null, look: null, fire: null }, KEYS = ['move', 'look', 'fire'];
@@ -145,6 +147,7 @@ export function fpScreen(v, env) {
     if (m.g) for (const i of m.g) if (things[i]) things[i].gone = true;
     if (m.dr != null && !!m.dr !== OPS.doorsOpen()) { OPS.setDoors(m.dr); snd('land'); }
     if (m.jam) jamUntil = performance.now() + m.jam;
+    if (m.ov !== undefined) ovData = m.ov;
     if (m.bz) buzz(m.bz); if (m.fl) flash(m.fl); if (m.sn) snd(m.sn);
   });
 
@@ -276,6 +279,7 @@ export function fpScreen(v, env) {
       if (now > nextWhisper && !halt) { nextWhisper = now + 11000 + Math.random() * 12000; synth('whisper'); }
     }
     if (black) { g.fillStyle = '#160c2b'; g.fillRect(0, 0, cw, VH); }
+    if (v.ov && !st.dead && !black) drawOverlay(g, v.ov, ovData, cw, VH, now, propOf); // what you are carrying
     // ---- HUD: score, clock, where to go, how close
     if (team) { g.fillStyle = TEAM_COL[team[ME]]; g.fillRect(0, 0, cw, 6); }
     text(`${v.score || 'SCORE'} ${score}`, 10, 26, 18, CREAM, 'left');
