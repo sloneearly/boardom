@@ -5,14 +5,14 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12172113';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12172113';
-import * as B from './board.js?v=12172113';
-import { MINIGAMES } from './minigames.js?v=12172113';
-import { blocked } from './words.js?v=12172113';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12172113';
-import * as FUN from './fun.js?v=12172113';
-import { HOSTO } from './slone.js?v=12172113';
+import * as C from './content.js?v=12181203';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12181203';
+import * as B from './board.js?v=12181203';
+import { MINIGAMES } from './minigames.js?v=12181203';
+import { blocked } from './words.js?v=12181203';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12181203';
+import * as FUN from './fun.js?v=12181203';
+import { HOSTO } from './slone.js?v=12181203';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -1559,9 +1559,9 @@ async function runMinigame(o = {}) {
   };
   const finish = async (text) => {
     G.mgInput = null; G.mg.finished = true;
-    fx('banner', { text, full: true, sfx: 'whistle', bg: '#2a1b52', hold: 0.9 });
+    fx('banner', { text, full: true, sfx: 'whistle', bg: '#2a1b52', hold: 0.45 }); // the ribbon clears in about a second, and the blobs take their bow behind it
     for (const p of ps) setView(p, bigView(text));
-    await sleep(1800, true);
+    await sleep(2200, true);
   };
   // Every game starts with a warm-up: everyone plays it with nothing at stake, the TV lists the controls,
   // and each player taps READY when they have the hang of it. It ends when everyone is ready.
@@ -1613,13 +1613,15 @@ async function runMinigame(o = {}) {
   const watchOut = setInterval(() => { const m = G.mg; if (!m || m.firstOut || m.finished || m.practice) return; const id = outOf(m.data, m.pids); if (id) { m.firstOut = { pid: id, at: gnow() }; touch(); } }, 120);
   let res;
   try { res = await mg.run(G.mg.data, ps, { practice: false, teams, solo }); } finally { clearInterval(watchOut); }
-  await finish('FINISH!');
   // Work out the payout. Games return either coin deltas directly, or scores to rank.
   let deltas = res.deltas || payByRank(res.scores, res.higher !== false);
   if (o.duel) {
     const [a, b] = ps, sa = deltas[a.id] || 0, sb = deltas[b.id] || 0;
     deltas = { [a.id]: sa > sb ? o.duel.pot : sa === sb ? o.duel.pot / 2 : 0, [b.id]: sb > sa ? o.duel.pot : sa === sb ? o.duel.pot / 2 : 0 };
   }
+  // While FINISH! is up the blobs take their bow where they stand: the top earners cheer, everyone else droops (see POSE in draw.js).
+  { const top = Math.max(0, ...ps.map((p) => deltas[p.id] || 0)); G.mg.poses = Object.fromEntries(ps.map((p) => [p.id, top > 0 && (deltas[p.id] || 0) === top ? 'win' : 'lose'])); }
+  await finish('FINISH!');
   // listed best first. Players on the same payout stay in the order they finished.
   const rankOf = (pid) => (res.scores ? (res.scores[pid] || 0) * (res.higher !== false ? 1 : -1) : 0);
   G.mg.results = ps.map((p) => ({ pid: p.id, delta: deltas[p.id] || 0, label: (res.labels && res.labels[p.id]) || '' })).sort((a, b) => b.delta - a.delta || rankOf(b.pid) - rankOf(a.pid));

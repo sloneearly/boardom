@@ -525,6 +525,45 @@ Every new minigame gets checked against these before it ships:
 10. **Horror means sound and timing, not just a dark color.** Heartbeat, flicker, a glimpse, then the scare. Respect calm mode.
 11. **Every game can be quit by the VIP** from the pause screen.
 
+## The presentation pass on the older games (milestone 3.11)
+
+Slone asked for the 35 games from before the production batches to get the same four things those batches got: animated sets, expressive blobs, big moments and hit effects. Gameplay was not to change. The reference was how Mario Party stages a minigame (research: `claude/boardom-minigame-presentation.md` in the Project).
+
+No rule changed. Almost all of it is in the TV's drawing code, which reads the game's state and works out what just happened.
+
+**For every game, old and new:**
+
+- **The bow.** While FINISH! is up, every blob takes its bow where it stands. The top earners hop and cheer in a ring of light. Everyone else droops under a small rain cloud. It is one hook in `drawBlob` (`POSE` in `js/draw.js`), so no game has to know about it. The host works out who won before the ribbon comes down (`G.mg.poses` in `js/game.js`).
+- **FINISH! is 0.4 seconds longer** (2.2 s, was 1.8 s). The ribbon now clears after about a second so the bow can be seen behind it. This is the only timing that changed.
+- **The count.** The cast crouches lower on 3, 2, 1 and jumps on GO. Rays turn behind the number.
+- **Every backdrop has something alive in it** (`LIFE` in `js/scenes.js`): light shafts and dust, a tumbleweed and a vulture, a security camera that pans, mirror-ball light, butterflies, a welder, ladles on hooks and one fly, a bat and a spider, birds, moths and a shooting star. All of it stays above the floor line or at the edges. None of it means anything to the game in front.
+- **The last five seconds** of a timed game or round are counted at the end of the time bar. Not in a warm-up.
+
+**For the 35 older games:**
+
+- Blobs are `actor`s from the show kit: they lean into a run, waddle, stretch in the air and hold a face. Faces follow the game: scared at the edge of the plate, angry in a dash, dizzy behind the wheel in Inebriated Steering, worried when the pot is hot.
+- Knocks, splashes, pickups and outs get a burst, dust, drops or stars, a floating word where it helps (SPLASH!, BUSTED!, +3) and a small shake. Scores on the strip and the scoreboard jump when they go up.
+- Bigger beats get a word that hits the screen: RED SCORES!, SHUTTER OPEN, WAVE 3, THE BIG EXTRA, CROWN x3, READY OR NOT.
+- Each playfield throws a shadow on the set behind it (`lift` in `js/show.js`). A few got set dressing that is only decoration: vegetables going round in the Bumper Blobs soup, steam off anything hot, a sun in Balloon Brawl, fog and a dark edge in Living Extras and Vault Heist, a shine on the top step in King of the Charts.
+- Row games (Quick Draw, Janken, Musical Stools, Copy Blob, Color Panic, Hosto's Favorite, Greed Machine) put a pool of light under each blob.
+
+**How the TV knows what happened.** The older games never report events. `js/show.js` has four small helpers that compare this frame's state with the last one: `diff(key, n)` (how much a number moved), `rose(key, on)` (true on the frame something becomes true), `chg(key, v)` and `born(key)` (first sighting of a shell or a flame), plus `bonk()` for two things that have just come together. A value nobody has looked at for over a second starts again from nothing, so a new round or a replay never fires old news. Instant replays fire the effects again, on purpose.
+
+**Rules for effects from here on:**
+
+1. An effect answers something a player did or something they need to know. If it does neither, it belongs in the backdrop, small and at the edge.
+2. A face is information. Scared means danger is close. Do not use a face only because it is funny.
+3. Floating words stay short and never sit on the title, the score or a name for more than a moment.
+4. Shake is small (0.1 to 0.3) for knocks and larger (0.4 to 0.5) only for a goal, a splash that ends a round or a boss.
+5. Nothing a player has to read is drawn only as an effect. Effects repeat what the scoreboard and the phones already say.
+
+**Not done, and why:**
+
+- The older games still sit in a framed playfield on a backdrop. The production games paint the whole screen. Rebuilding 35 stages would have changed where everything is, which is a bigger job than a visual pass.
+- The smaller games still put the blobs in a row along the bottom (see `SLONE_TODO.md`, section 6).
+- The seven games that are switched off (see `CUTS.md`) only got the parts every game gets.
+- Blob Ops and Inebriated Steering still show a map and a progress chart on the TV.
+
 ## Open questions for Slone
 
 1. Is "BOARDOM" the real name?

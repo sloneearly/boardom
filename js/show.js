@@ -9,8 +9,8 @@
 //   spot / vignette / glow / sky           light
 //   crt(...)            a picture inside an old TV set, with scan lines
 //   slam / drawSlam     a word that hits the screen
-import { ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel } from './draw.js?v=12172113';
-import { shake, ease, opts as FXO } from './fx.js?v=12172113';
+import { ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel } from './draw.js?v=12181203';
+import { shake, ease, opts as FXO } from './fx.js?v=12181203';
 
 export const OX = 165;
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -28,6 +28,25 @@ export function events(d, on) {
   for (const e of list) if (e.n > last) { last = e.n; if (on[e.k]) { try { on[e.k](e); } catch (err) { console.error(err); } } }
   seenEv.set(d, last);
 }
+
+// ---------------------------------------------------------------- what changed since the last frame
+// The older games never learned to report events. The TV works out what just happened from their state instead:
+// diff() is how much a number moved, rose() is true on the frame something becomes true, chg() on the frame a value changes.
+// A value nobody has looked at for over a second starts again from nothing, so a new round never fires old news.
+const was = new Map();
+const prev = (key, v) => { const o = was.get(key); if (was.size > 3000) was.clear(); was.set(key, { v, t }); return o && t - o.t <= 1.2 && t >= o.t ? o : null; };
+export function diff(key, v) { const o = prev(key, v); return o ? v - o.v : 0; }
+export const rose = (key, on) => diff(key, on ? 1 : 0) > 0;
+export const chg = (key, v) => { const o = prev(key, v); return !!o && o.v !== v; };
+// born() is true the first frame a thing is seen: a new shell, a fresh flame. Give it a key that stays the same while the thing lasts.
+export const born = (key) => !prev(key, 1);
+
+// Two things that have just come together: bonk('bumper', [[id, x, y], ...], 52, (x, y, a, b) => ...) calls back once per meeting.
+export function bonk(ns, list, rad, on) { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j]; if (rose(ns + a[0] + '|' + b[0], Math.hypot(a[1] - b[1], a[2] - b[2]) < rad)) on((a[1] + b[1]) / 2, (a[2] + b[2]) / 2, a, b); } }
+// Steam coming off something hot: n wisps along a line w wide.
+export function steam(x, y, w, n = 4, a = 0.5) { quiet(() => { ctx.lineCap = 'round'; ctx.lineWidth = 4; for (let i = 0; i < n; i++) { const k = (t * 0.5 + i / n + hash(i, 3) * 0.3) % 1, sx = x + (i + 0.5) / n * w + Math.sin(t * 1.3 + i * 2) * 6, sy = y - k * 60; ctx.strokeStyle = `rgba(255,250,240,${(a * Math.sin(k * Math.PI)).toFixed(2)})`; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.bezierCurveTo(sx + 9, sy - 9, sx - 9, sy - 18, sx, sy - 28); ctx.stroke(); } ctx.lineCap = 'butt'; }); }
+// The shadow a playfield throws on the set behind it, so the board sits in the room instead of on the picture.
+export function lift(x, y, w, h) { quiet(() => { ctx.fillStyle = 'rgba(30,12,50,.22)'; ctx.fillRect(x + 9, y + 12, w, h); }); }
 
 // ---------------------------------------------------------------- actors
 const mem = new Map();

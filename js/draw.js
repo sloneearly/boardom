@@ -149,7 +149,27 @@ export const playerById = (id) => S && S.players.find((p) => p.id === id);
 
 // The player characters: wobbly blobs with eyes, a tongue and a hat.
 // o.walk plays the 2-frame walk: the blob rocks back and forth.
+// While a minigame's FINISH is on screen the TV fills this in (char id -> 'win' or 'lose'), and every blob in every game
+// takes its bow: winners hop and cheer in a ring of light, everybody else droops under a small cloud. No game has to know.
+export const POSE = {};
+function poseBack(x, y, s) { // the light behind a winner
+  ctx.save(); ctx.translate(x, y - s * 0.5); ctx.rotate(t * 0.9); ctx.globalAlpha = 0.55;
+  for (let i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-s * 0.2, -s * (1.15 + 0.12 * Math.sin(t * 6 + i))); ctx.lineTo(s * 0.2, -s * (1.15 + 0.12 * Math.sin(t * 6 + i))); ctx.closePath(); ctx.fillStyle = i % 2 ? '#fff3a8' : '#ffd23f'; ctx.fill(); }
+  ctx.restore();
+}
+function poseFront(x, top, s, win) {
+  if (win) { for (let i = 0; i < 4; i++) { const a = t * 3 + i * 1.57, k = 0.5 + 0.5 * Math.sin(t * 8 + i); sparkle(x + Math.cos(a) * s * 0.85, top + s * 0.55 + Math.sin(a) * s * 0.5, s * (0.08 + 0.07 * k)); } return; }
+  const cx = x + s * 0.06, cy = top - s * 0.3 + Math.sin(t * 2) * s * 0.03; // a small grey cloud, raining
+  ctx.strokeStyle = '#6aa8d8'; ctx.lineWidth = Math.max(1.5, s * 0.04); ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) { const k = (t * 1.8 + i * 0.37) % 1, dx = cx + (i - 1) * s * 0.2; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.moveTo(dx, cy + s * 0.1 + k * s * 0.3); ctx.lineTo(dx - s * 0.03, cy + s * 0.19 + k * s * 0.3); ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.lineCap = 'butt'; ctx.beginPath();
+  for (const [dx, dy, r] of [[-0.2, 0.02, 0.15], [0, -0.06, 0.2], [0.21, 0.02, 0.14]]) { ctx.moveTo(cx + dx * s + r * s, cy + dy * s); ctx.arc(cx + dx * s, cy + dy * s, r * s, 0, 7); }
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(3, s * 0.1); ctx.stroke(); ctx.fillStyle = '#9aa3b5'; ctx.fill();
+}
 export function drawBlob(x, y, s, cid, o = {}) {
+  const pose = o.noPose ? null : POSE[cid];
+  if (pose === 'win') o = { ...o, mood: 'cheer', hop: true, walk: false, rot: 0 };
+  else if (pose) o = { ...o, mood: o.mood === 'ko' ? 'ko' : 'sad', hop: false, walk: false, sx: (o.sx || 1) * 1.07, sy: (o.sy || 1) * 0.9 };
   const c0 = charById(cid), shiny = o.shiny != null ? o.shiny : !!SHINY[cid], c = shiny ? { ...c0, color: shinyOf(c0.color) } : c0;
   const seed = cid ? cid.charCodeAt(0) + cid.length * 7 : 1;
   let hop = o.hop ? Math.abs(Math.sin(t * 7 + seed)) * s * 0.3 : 0;
@@ -171,6 +191,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   const M = o.mood || '';
   box('gfx', x - rx, y - 2 * ry - s * 0.3, x + rx, y, 'blob ' + cid);
   boxSkip++;
+  if (pose === 'win') poseBack(x, y, s);
   ctx.save();
   if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
   // shadow
@@ -259,6 +280,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   if (FUNV.wind) { ctx.save(); ctx.translate(x, hy); ctx.rotate(0.12 + Math.sin(t * 5 + seed) * 0.16); ctx.translate(-x, -hy); }
   drawHat(o.hat || HATS[cid] || c.hat, x, hy, s, seed);
   if (FUNV.wind) ctx.restore();
+  if (pose) poseFront(x, hy - s * (pose === 'win' ? 0 : 0.3), s, pose === 'win');
   if (shiny) for (let i = 0; i < 3; i++) { const k = (t * 0.7 + i / 3) % 1, a = seed + i * 2.1 + t * 0.4; sparkle(x + Math.cos(a) * rx * 1.15, cy + Math.sin(a) * ry * 1.1, s * 0.09 * Math.sin(k * Math.PI)); }
   ctx.restore();
   boxSkip--;

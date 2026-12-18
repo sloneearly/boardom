@@ -1,8 +1,9 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12172113';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12172113';
-import { drawDuck } from './fun_draw.js?v=12172113';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12181203';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12181203';
+import { drawDuck } from './fun_draw.js?v=12181203';
+import { actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow } from './show.js?v=12181203';
 
 const colorOf = (p) => charById(p.char).color;
 
@@ -10,18 +11,28 @@ const colorOf = (p) => charById(p.char).color;
 function drawBumper(d, ps) {
   const { CX, CY, KY, RAD } = BUMP, R = d.R || BUMP.R0, sy = (y) => CY + (y - CY) * KY;
   quiet(() => {
+    lift(30, 136, 660, 450);
     wobRect(30, 136, 660, 450, 600, 2); fillStroke('#3a2166', 5);
     ctx.save(); ctx.beginPath(); ctx.rect(33, 139, 654, 444); ctx.clip();
     ctx.beginPath(); ctx.ellipse(CX, CY + 14, 318, 318 * KY, 0, 0, 7); fillStroke('#8e4a24', 6);
     ctx.beginPath(); ctx.ellipse(CX, CY + 4, 296, 296 * KY, 0, 0, 7); fillStroke('#f0902a', 5);
     for (let i = 0; i < 9; i++) { const a = i * 2.4 + t * 0.2, rr = 240 + hash(i, 4) * 40, s = 5 + ((t * 0.7 + i * 0.37) % 1) * 9; ctx.beginPath(); ctx.arc(CX + Math.cos(a) * rr, CY + 4 + Math.sin(a) * rr * KY, s, 0, 7); ctx.strokeStyle = 'rgba(255,244,214,.6)'; ctx.lineWidth = 3; ctx.stroke(); }
+    for (let i = 0; i < 8; i++) { // what is in the soup: carrot coins, herbs and a noodle or two, going round slowly
+      const a = i * 0.83 + t * 0.1, rr = 262 + hash(i, 7) * 26, x = CX + Math.cos(a) * rr, y = CY + 6 + Math.sin(a) * rr * KY + Math.sin(t * 2 + i) * 2;
+      if (i % 3 === 0) { ctx.beginPath(); ctx.ellipse(x, y, 11, 8, 0, 0, 7); fillStroke('#f8b04a', 2.5); ctx.beginPath(); ctx.ellipse(x, y, 5, 3.5, 0, 0, 7); ctx.strokeStyle = 'rgba(42,22,12,.3)'; ctx.lineWidth = 2; ctx.stroke(); }
+      else if (i % 3 === 1) { ctx.beginPath(); ctx.ellipse(x, y, 12, 5, a, 0, 7); fillStroke('#7cc068', 2.5); }
+      else { ctx.beginPath(); ctx.moveTo(x - 14, y); ctx.bezierCurveTo(x - 6, y - 9, x + 4, y + 9, x + 14, y - 2); ctx.strokeStyle = '#fff0c0'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt'; }
+    }
+    ctx.beginPath(); ctx.ellipse(CX, CY + 24, R * 1.04, R * 1.04 * KY, 0, 0, 7); ctx.fillStyle = 'rgba(90,40,10,.28)'; ctx.fill(); // the plate's shadow in the soup
     // the plate: a side and a top
     ctx.beginPath(); ctx.ellipse(CX, CY + 15, R, R * KY, 0, 0, 7); fillStroke('#b8a37a', 5);
     ctx.beginPath(); ctx.ellipse(CX, CY, R, R * KY, 0, 0, 7); fillStroke('#fff4d6', 5);
     ctx.beginPath(); ctx.ellipse(CX, CY, R * 0.62, R * 0.62 * KY, 0, 0, 7); ctx.strokeStyle = 'rgba(42,22,12,.14)'; ctx.lineWidth = 5; ctx.stroke();
     if (!d.lobby && R < BUMP.R0 - 2 && Math.floor(t * 4) % 2) { ctx.beginPath(); ctx.ellipse(CX, CY, R - 5, (R - 5) * KY, 0, 0, 7); ctx.strokeStyle = 'rgba(217,70,59,.7)'; ctx.lineWidth = 5; ctx.stroke(); }
     const list = ps.map((p) => [p, d.pl && d.pl[p.id]]).filter((x) => x[1]).sort((a, b) => a[1].y - b[1].y);
+    bonk('bumper', list.filter((q) => !q[1].out).map(([p, s]) => [p.id, s.x, s.y]), RAD * 2 + 8, (mx, my, a, b) => { const y = sy(my) - 10; pow(mx, y, 66, '#fff4d6'); spark('star', mx, y, 5, { speed: 260 }); shake(0.1); react('bumper:' + a[0], 'shock', 0.35, false); react('bumper:' + b[0], 'shock', 0.35, false); });
     for (const [p, s] of list) {
+      if (rose('bmo' + p.id, s.out > 0)) { const ex = s.x, ey = sy(s.y) + RAD * 0.5 + 24; spark('drop', ex, ey, 26, { color: '#f0902a', speed: 440, dir: -1.57, spread: 2.2, size: 11 }); ring(ex, ey, 80, '#fff4d6', KY); pop('SPLASH!', ex, ey - 56, { color: '#fff4d6', size: 26 }); shake(0.3); }
       const k = s.out ? Math.min(1, s.out / 0.6) : 0; if (k >= 1) continue;
       const x = s.x, y = sy(s.y) + RAD * 0.5 + k * 46;
       if (s.dash > 0) { // dash streaks: three speed lines in the blob's own color with a dark edge, so they show on the pale plate
@@ -29,11 +40,12 @@ function drawBumper(d, ps) {
         for (const [w, c] of [[11, INK], [6, colorOf(p)]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (const o of [-13, 0, 13]) { const len = o ? 44 : 62; ctx.moveTo(x - s.fx * 22 + px * o, y - 20 - (s.fy * 22 - py * o) * KY); ctx.lineTo(x - s.fx * len + px * o, y - 20 - (s.fy * len - py * o) * KY); } ctx.stroke(); }
         ctx.lineCap = 'butt';
       }
-      ctx.globalAlpha = 1 - k; drawBlob(x, y, 50 * (1 - k * 0.5), p.char, { mood: s.out ? 'sad' : '' }); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1 - k; actor('bumper:' + p.id, x, y, 50 * (1 - k * 0.5), p.char, { mood: s.out ? 'ko' : s.dash > 0 ? 'angry' : Math.hypot(s.x - CX, s.y - CY) > R - 30 ? 'scared' : '', rot: s.out ? k * 1.2 : 0 }); ctx.globalAlpha = 1;
       if (!s.out && s.cd <= 0) { ctx.beginPath(); ctx.arc(x + 22, y - 44, 5, 0, 7); fillStroke('#ffe08a', 2); } // dash is ready
     }
     ctx.restore();
   });
+  steam(60, 190, 130, 3, 0.4); steam(520, 210, 140, 3, 0.4);
   const rows = ps.map((p) => ({ p, v: (d.pts && d.pts[p.id]) || 0, s: d.pl && d.pl[p.id] })).sort((a, b) => b.v - a.v), step = Math.min(46, 340 / rows.length);
   panel(704, 136, 216, rows.length * step + 62, PAPER, 5);
   txt(d.lobby ? 'WARM UP' : `ROUND ${d.round || 1} / ${d.rounds || 3}`, 812, 160, 18, '#d9463b', 'center');
@@ -41,7 +53,7 @@ function drawBumper(d, ps) {
     const y = 198 + i * step, out = r.s && r.s.out;
     ctx.globalAlpha = out ? 0.4 : 1; drawBlob(728, y + 12, Math.min(28, step * 0.6), r.p.char, { mood: out ? 'sad' : '' }); ctx.globalAlpha = 1;
     txtFit(r.p.name, 750, y, 118, 16, out ? '#9a7a60' : INK);
-    if (!d.lobby) txt(String(r.v), 906, y, 22, '#d9463b', 'right');
+    if (!d.lobby) { if (diff('bmpt' + r.p.id, r.v) > 0) spark('star', 896, y, 6, { speed: 200 }); txt(String(r.v), 906, y, 22, '#d9463b', 'right'); }
   });
   if (d.msg) wobText(d.msg, CX, 148, 38, '#d9463b', 9, 3, 620); // above the plate, under the timer: not across the blobs, not on the title
 }
@@ -59,9 +71,11 @@ function mark(k, x, y) {
   else if (k === 6) { ctx.rect(x - s + 1, y - s + 1, s * 2 - 2, s * 2 - 2); }
   else { ctx.moveTo(x - s, y - s + 1); ctx.lineTo(x, y + s - 1); ctx.lineTo(x + s, y - s + 1); }
 }
+const seenSplat = new Set();
 function drawPaint(d, ps) {
   const { COLS, ROWS, CELL, X0, Y0 } = PAINT, W = COLS * CELL, H = ROWS * CELL, cols = ps.map(colorOf), g = d.grid || [];
   quiet(() => {
+    lift(X0 - 5, Y0 - 5, W + 10, H + 10);
     wobRect(X0 - 5, Y0 - 5, W + 10, H + 10, 610, 2); fillStroke('#efe2c2', 5);
     for (let i = 0; i < g.length; i++) { if (g[i] < 0) continue; ctx.fillStyle = cols[g[i]]; ctx.fillRect(X0 + (i % COLS) * CELL, Y0 + Math.floor(i / COLS) * CELL, CELL + 0.5, CELL + 0.5); }
     // every player's tiles also carry their own small mark, so color is never the only clue
@@ -70,6 +84,7 @@ function drawPaint(d, ps) {
     ctx.strokeStyle = 'rgba(42,22,12,.1)'; ctx.lineWidth = 1; ctx.beginPath();
     for (let x = 1; x < COLS; x++) { ctx.moveTo(X0 + x * CELL, Y0); ctx.lineTo(X0 + x * CELL, Y0 + H); } for (let y = 1; y < ROWS; y++) { ctx.moveTo(X0, Y0 + y * CELL); ctx.lineTo(X0 + W, Y0 + y * CELL); }
     ctx.stroke();
+    for (const s of d.splats || []) if (!seenSplat.has(s.at + ':' + s.i)) { seenSplat.add(s.at + ':' + s.i); if (seenSplat.size > 200) seenSplat.clear(); if ((d.now || 0) - s.at < 300) { spark('drop', X0 + s.x, Y0 + s.y, 22, { color: cols[s.i], speed: 400, size: 10 }); shake(0.14); } }
     for (const s of d.splats || []) { const k = ((d.now || 0) - s.at) / 420; if (k < 0 || k > 1) continue; ctx.beginPath(); ctx.arc(X0 + s.x, Y0 + s.y, s.r * (0.4 + 0.6 * k), 0, 7); ctx.strokeStyle = `rgba(255,255,255,${1 - k})`; ctx.lineWidth = 8; ctx.stroke(); }
     for (const c of d.cans || []) { // a paint can, bobbing
       const x = X0 + c.x, y = Y0 + c.y + Math.sin(t * 5 + c.x) * 3;
@@ -80,7 +95,10 @@ function drawPaint(d, ps) {
     for (const [p, s] of list) {
       const x = X0 + s.x, y = Y0 + s.y;
       ctx.beginPath(); ctx.ellipse(x, y + 10, 22, 11, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
-      drawBlob(x, y + 13, s.boost > 0 ? 42 : 36, p.char, { mood: s.stun > 0 ? 'sad' : '' });
+      if (rose('pst' + p.id, s.stun > 0)) { pow(x, y - 8, 70, '#fff4d6'); spark('star', x, y - 20, 6, { speed: 240 }); shake(0.12); }
+      if (rose('pbo' + p.id, s.boost > 0)) { ring(x, y, 70, '#e8327a'); pop('BIG BRUSH!', x, y - 50, { color: '#e8327a', size: 18 }); spark('drop', x, y, 12, { color: '#e8327a', speed: 300 }); }
+      const m = actor('paint:' + p.id, x, y + 13, s.boost > 0 ? 42 : 36, p.char, { mood: s.stun > 0 ? 'dizzy' : s.boost > 0 ? 'cheer' : '' });
+      if (Math.hypot(m.vx, m.vy) > 70 && Math.random() < 0.3) spark('drop', x - m.vx * 0.05, y + 12 - m.vy * 0.05, 1, { color: colorOf(p), speed: 80, size: 7, life: 0.45, g: 260 }); // paint coming off the feet
       if (s.cd <= 0) { ctx.beginPath(); ctx.arc(x + 17, y - 26, 5, 0, 7); fillStroke('#ffe08a', 2); }
     }
   });
@@ -101,6 +119,7 @@ function drawDerby(d, ps) {
   const { N, pts, HW } = TRACK, at = (i) => pts[((i % N) + N) % N];
   const road = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
   quiet(() => {
+    lift(34, 136, 882, 450);
     wobRect(34, 136, 882, 450, 640, 2); fillStroke('#5bb04a', 5);
     ctx.save(); ctx.beginPath(); ctx.rect(37, 139, 876, 444); ctx.clip();
     ctx.fillStyle = 'rgba(42,22,12,.07)'; for (let i = 0; i < 12; i += 2) ctx.fillRect(34 + i * 74, 136, 74, 450);
@@ -120,13 +139,19 @@ function drawDerby(d, ps) {
     for (const k of TRACK.slicks) { const [x, y] = at(k); ctx.beginPath(); ctx.ellipse(x, y, 19, 12, 0.3, 0, 7); fillStroke('#2a2033', 3); ctx.beginPath(); ctx.ellipse(x - 5, y - 3, 6, 3, 0.3, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fill(); }
     for (const k of TRACK.pads) { const [x, y] = at(k), [x2, y2] = at(k + 1); ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(y2 - y, x2 - x)); for (const dx of [-10, 2]) { ctx.beginPath(); ctx.moveTo(dx, -13); ctx.lineTo(dx + 12, 0); ctx.lineTo(dx, 13); ctx.strokeStyle = Math.floor(t * 6) % 2 ? '#ffe08a' : '#ff8a3a'; ctx.lineWidth = 6; ctx.stroke(); } ctx.restore(); }
     const list = ps.map((p) => [p, d.pl && d.pl[p.id]]).filter((x) => x[1]).sort((a, b) => a[1].y - b[1].y);
+    bonk('derby', list.filter((q) => !q[1].fin).map(([p, s]) => [p.id, s.x, s.y]), 30, (mx, my) => { pow(mx, my, 46, '#fff4d6'); spark('star', mx, my, 4, { speed: 220 }); });
     for (const [p, s] of list) {
+      if (!s.fin && Math.abs(s.v || 0) > 60 && Math.random() < 0.22) spark('smoke', s.x - Math.cos(s.h) * 18, s.y - Math.sin(s.h) * 18, 1, { size: 6, life: 0.5, color: 'rgba(250,244,230,' });
+      if (s.off && Math.abs(s.v || 0) > 40 && Math.random() < 0.4) spark('dust', s.x, s.y + 6, 1, { size: 7, life: 0.5, color: 'rgba(120,96,50,' });
+      if (rose('dsp' + p.id, s.spin > 0)) { pow(s.x, s.y - 6, 60, '#2a2033'); spark('star', s.x, s.y - 16, 6, { speed: 240 }); react('derby:' + p.id, 'dizzy', 0.2); }
+      if (rose('dbo' + p.id, s.boost > 0)) { ring(s.x, s.y, 46, '#ff8a3a'); spark('line', s.x, s.y, 8, { color: '#ffe08a', speed: 300, g: 0, life: 0.3, dir: s.h + Math.PI, spread: 0.8 }); }
+      if (rose('dfi' + p.id, !!s.fin)) { spark('confetti', s.x, s.y - 10, 26, { speed: 360 }); pop('FINISHED!', s.x, Math.max(190, s.y - 40), { color: '#ffe08a', size: 20, life: 1.4, vy: -14 }); }
       ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.h);
       if (s.boost > 0) { ctx.beginPath(); ctx.moveTo(-15, -7); ctx.lineTo(-30 - Math.random() * 12, 0); ctx.lineTo(-15, 7); ctx.closePath(); fillStroke('#ff8a3a', 2.5); }
       wobRect(-16, -11, 32, 22, 650, 1); fillStroke(colorOf(p), 3.5);
       ctx.fillStyle = INK; for (const [wx, wy] of [[-11, -14], [7, -14], [-11, 9], [7, 9]]) ctx.fillRect(wx, wy, 8, 5);
       ctx.restore();
-      drawBlob(s.x, s.y + 6, 27, p.char, { mood: s.spin > 0 ? 'sad' : '' });
+      actor('derby:' + p.id, s.x, s.y + 6, 27, p.char, { mood: s.spin > 0 ? 'dizzy' : s.fin ? 'cheer' : s.boost > 0 ? 'happy' : '', still: true, lean: 0, hop: !!s.fin });
     }
     // LAP 2, LAP 3, FINAL LAP over a car as it crosses the line
     for (const q of d.pops || []) {
@@ -158,6 +183,7 @@ function drawDerby(d, ps) {
 function drawFlood(d, ps) {
   const X0 = 40, Y0 = 136, HH = 448, BASE = Y0 + HH, { W, ROW } = FLOOD, cam = d.cam || 0, ys = (h) => BASE - (h - cam);
   let lead = 0, dry = 0;
+  lift(X0, Y0, W, HH);
   quiet(() => {
     ctx.save(); ctx.beginPath(); ctx.rect(X0, Y0, W, HH); ctx.clip();
     ctx.fillStyle = '#d6ece4'; ctx.fillRect(X0, Y0, W, HH);
@@ -172,10 +198,15 @@ function drawFlood(d, ps) {
       wobRect(X0 + a, y, b - a, r === 0 ? 60 : 13, r * 7 + a, 1); fillStroke(r === 0 ? '#8e4a24' : '#c8803a', 3.5);
     }
     for (const p of ps) {
-      const s = d.pl && d.pl[p.id]; if (!s || s.out) continue;
+      const s = d.pl && d.pl[p.id]; if (!s) continue;
+      if (rose('flo' + p.id, !!s.out)) { const ex = X0 + s.x, ey = ys(d.soup == null ? 0 : d.soup); spark('drop', ex, ey, 26, { color: '#f0902a', speed: 440, dir: -1.57, spread: 1.8, size: 11 }); pop('GLUG', ex, ey - 40, { color: '#fff4d6', size: 24 }); shake(0.25); }
+      if (s.out) continue;
       dry++; lead = Math.max(lead, s.h);
       const x = X0 + s.x, y = ys(s.h) + 1, sq = s.stun > 0 ? 0.7 : 1;
-      ctx.save(); ctx.translate(x, y); ctx.scale(1 / sq, sq); drawBlob(0, 0, 40, p.char, { mood: s.stun > 0 ? 'sad' : '' }); ctx.restore();
+      const wet = d.soup != null && s.h - d.soup < 70;
+      if (rose('flg' + p.id, !!s.ground)) spark('dust', x, y, 5, { w: 30, size: 6 });
+      if (rose('fls' + p.id, s.stun > 0)) { pow(x, y - 20, 64, '#fff4d6'); spark('star', x, y - 30, 5, { speed: 220 }); }
+      actor('flood:' + p.id, x, y, 40, p.char, { mood: s.stun > 0 ? 'ko' : wet ? 'scared' : s.ground ? '' : 'effort', sx: 1 / sq, sy: sq, vz: s.ground ? 0 : s.vh, lean: 0.6 });
       if (y < Y0 + 8) { ctx.beginPath(); ctx.moveTo(x, Y0 + 6); ctx.lineTo(x - 12, Y0 + 24); ctx.lineTo(x + 12, Y0 + 24); ctx.closePath(); fillStroke(colorOf(p), 3); } // above the screen: an arrow shows where
     }
     // the soup
@@ -183,6 +214,7 @@ function drawFlood(d, ps) {
     ctx.beginPath(); ctx.moveTo(X0, BASE + 4);
     for (let x = 0; x <= W; x += 29) ctx.lineTo(X0 + x, sy + Math.sin(x * 0.03 + t * 3) * 4);
     ctx.lineTo(X0 + W, BASE + 4); ctx.closePath(); ctx.fillStyle = 'rgba(240,144,42,.93)'; ctx.fill();
+    { const hg = ctx.createLinearGradient(0, sy - 90, 0, sy); hg.addColorStop(0, 'rgba(240,144,42,0)'); hg.addColorStop(1, 'rgba(240,144,42,.3)'); ctx.fillStyle = hg; ctx.fillRect(X0, sy - 90, W, 90); steam(X0 + 20, sy - 4, W - 40, 6, 0.55); } // the heat coming off it
     ctx.beginPath(); for (let x = 0; x <= W; x += 29) { const y = sy + Math.sin(x * 0.03 + t * 3) * 4; x ? ctx.lineTo(X0 + x, y) : ctx.moveTo(X0 + x, y); } ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
     for (let i = 0; i < 10; i++) { const k = (t * 0.6 + i * 0.31) % 1; ctx.beginPath(); ctx.arc(X0 + hash(i, 9) * W, sy + 26 + hash(i, 5) * 60 - k * 18, 4 + k * 6, 0, 7); ctx.strokeStyle = 'rgba(255,244,214,.7)'; ctx.lineWidth = 2.5; ctx.stroke(); }
     ctx.restore();
@@ -192,14 +224,15 @@ function drawFlood(d, ps) {
   txt(d.lobby ? 'WARM UP' : `DRY: ${dry}   UP: ${Math.round(lead / ROW)}`, X0 + 117, Y0 + 30, 17, INK, 'center');
 }
 
-import { BIGDRAW2 } from './tv_big2.js?v=12172113';
-import { FPDRAW } from './tv_fp.js?v=12172113';
-import { FPDRAW2 } from './tv_fp2.js?v=12172113';
-import { FPDRAW3 } from './tv_fp3.js?v=12172113';
-import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12172113';
-import { BIGDRAW4 } from './tv_big4.js?v=12172113';
-import { BIGDRAW5, OWN_STAGE } from './tv_big5.js?v=12172113';
+import { BIGDRAW2 } from './tv_big2.js?v=12181203';
+import { FPDRAW } from './tv_fp.js?v=12181203';
+import { FPDRAW2 } from './tv_fp2.js?v=12181203';
+import { FPDRAW3 } from './tv_fp3.js?v=12181203';
+import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12181203';
+import { BIGDRAW4 } from './tv_big4.js?v=12181203';
+import { BIGDRAW5, OWN_STAGE } from './tv_big5.js?v=12181203';
 export { OWN_STAGE };
+export const SELF_FX = new Set([...OWN_STAGE, ...Object.keys(FPDRAW2), ...Object.keys(FPDRAW3)]); // these draw their own sparks and shouts
 export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2, ...FPDRAW, ...FPDRAW2, ...FPDRAW3, ...BIGDRAW3, ...BIGDRAW4, ...BIGDRAW5 };
 // games that are drawn here but are not big ones with a clock (no time bar)
 export const MGDRAW = { ...MGDRAW3 };
