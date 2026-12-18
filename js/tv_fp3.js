@@ -1,10 +1,10 @@
 // How the games in fpgames3.js look on the TV. The room from above on the left, as in the other first-person games.
-import * as OPS from './ops.js?v=12171917';
-import { DOLLY, MONSTER, FINGERS, QUIET } from './fpgames3.js?v=12171917';
-import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12171917';
-import { TEAM_COL } from './phone_fp.js?v=12171917';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12171917';
-import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12171917';
+import * as OPS from './ops.js?v=12171939';
+import { DOLLY, MONSTER, FINGERS, QUIET } from './fpgames3.js?v=12171939';
+import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12171939';
+import { TEAM_COL } from './phone_fp.js?v=12171939';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12171939';
+import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12171939';
 const roster = (ps, title, y, val, col) => { const step = Math.min(34, 250 / Math.max(1, ps.length)); panel(704, y, 216, ps.length * step + 44, PAPER, 6); txt(title, 812, y + 18, 16, '#8e4a24', 'center'); ps.forEach((p, i) => { const yy = y + 46 + i * step; quiet(() => drawBlob(726, yy + 10, Math.min(26, step * 0.7), p.char, {})); txtFit(p.name, 746, yy, 120, 15, col ? col(p) : INK); txt(String(val(p)), 908, yy, 18, '#8e4a24', 'right'); }); };
 
 // ---------------------------------------------------------------- ROLL CAMERA
@@ -113,4 +113,36 @@ function drawQuiet(d, ps) {
   roster(ps, 'POINTS', 256, (p) => d.pts[p.id] || 0, (p) => (p.id === d.it ? '#d9463b' : INK));
   drawFx(); feedLine(d); drawSlam();
 }
-export const FPDRAW3 = { dolly: drawDolly, monster: drawMonster, fingers: drawFingers, quiet: drawQuiet };
+// ---------------------------------------------------------------- RAT IN THE CASINO
+// The TV must not give a Rat away, so it never shows where anybody is (except in the warm-up). It shows the floor,
+// the chips, the bodies that have been found, who is still in, and the meetings.
+function drawRat(d, ps) {
+  if (!d.pl) return; let M;
+  quiet(() => {
+    M = plan('#2a2440');
+    for (const c of d.chips) { glow(M.X(c.x), M.Y(c.y), M.CS * 0.6, 'rgba(255,224,138,.9)', 0.3); prop(15, M.X(c.x), M.Y(c.y) + M.CS * 0.36, M.CS * 0.95); }
+    for (const b of d.bodies) if (b.found || d.lobby) prop(16, M.X(b.x), M.Y(b.y) + M.CS * 0.3, M.CS * 0.9);
+    for (const r of d.rattles) { const k = (d.now - r.at) / 1500; if (k > 1 || k < 0) continue; ctx.strokeStyle = `rgba(255,224,138,${1 - k})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(M.X(r.x), M.Y(r.y), M.CS * (0.4 + k * 1.4), 0, 7); ctx.stroke(); }
+    if (d.lobby) ps.forEach((p) => body(p, d.pl[p.id], M, { ring: '#fff4d6' }));
+    else { ctx.fillStyle = `rgba(8,4,20,${0.25 + Math.min(0.4, d.meetings * 0.13)})`; ctx.fillRect(M.X(0), M.Y(0), M.CS * OPS.MW, M.CS * OPS.MH); for (let i = 0; i < 4; i++) glow(M.X(3 + i * 3.7), M.Y(2 + (i % 2) * 6), M.CS * 2.4, 'rgba(255,224,138,.9)', 0.16); }
+  });
+  events(d, {
+    tag() { }, rattle(e) { pop('RATTLE', M.X(e.x), M.Y(e.y) - 20, { size: 14, color: '#ffe08a', life: 0.9 }); },
+    meeting() { slam('BODY FOUND', { size: 76, color: '#ff5a3a', y: 200, life: 1.6 }); shake(0.5); },
+    end() { const e = d.end; slam(e && e.win === 'rats' ? 'THE RATS WIN' : 'THE HOUSE WINS', { size: 70, color: e && e.win === 'rats' ? '#ff5a3a' : '#7dff8a', y: 200, life: 3.6 }); },
+  });
+  if (!d.lobby && !d.meet) txt('NOBODY IS ON THE CAMERAS. WATCH YOUR PHONE', 361, 160, 15, '#fff4d6', 'center', 4);
+  panel(704, 136, 216, 96, PAPER, 5); txt(d.lobby ? 'WARM UP' : `${d.ratsN} ${d.ratsN === 1 ? 'RAT' : 'RATS'} AMONG YOU`, 812, 154, 15, '#8e4a24', 'center');
+  quiet(() => { wobRect(718, 172, 188, 22, 810, 1); fillStroke('#17121f', 3); }); ctx.fillStyle = '#ffd23a'; ctx.fillRect(721, 175, 182 * clamp(d.bank / Math.max(1, d.target)), 16); txt(`CHIPS ${d.bank} OF ${d.target}`, 812, 214, 14, INK, 'center');
+  const step = Math.min(34, 250 / ps.length); panel(704, 244, 216, ps.length * step + 44, PAPER, 6); txt('STILL IN', 812, 262, 16, '#8e4a24', 'center');
+  ps.forEach((p, i) => { const y = 290 + i * step, how = d.outs[p.id], isRat = d.end && d.end.rats.includes(p.id); quiet(() => { ctx.globalAlpha = how ? 0.4 : 1; drawBlob(726, y + 10, Math.min(26, step * 0.7), p.char, { mood: how ? 'ko' : '' }); ctx.globalAlpha = 1; }); txtFit(p.name, 746, y, 96, 15, how ? '#9a9aa6' : INK); txtFit(isRat ? 'RAT!' : how === 'rat' ? 'A RAT' : how === 'clean' ? 'OUT' : how === 'tagged' ? 'TAGGED' : '', 908, y, 60, 12, isRat || how === 'rat' ? '#d9463b' : '#8e4a24', 'right'); });
+  // a meeting takes the whole stage
+  const mt = d.meet; if (mt) { const by = ps.find((p) => p.id === mt.by), dead = ps.find((p) => p.id === mt.body), out = ps.find((p) => p.id === mt.out);
+    quiet(() => { ctx.fillStyle = 'rgba(18,10,36,.9)'; ctx.fillRect(30, 130, 664, 480); if (dead) { ctx.save(); ctx.translate(361, 330); ctx.scale(1.4, 0.45); drawBlob(0, 40, 150, dead.char, { mood: 'ko' }); ctx.restore(); } });
+    wobText('MEETING', 361, 180, 54, '#ffe08a', 9, 2, 600); txtFit(`${by ? by.name : '?'} found ${dead ? dead.name : 'a body'}`, 361, 236, 600, 20, '#fff4d6', 'center');
+    if (mt.phase === 'vote') { txt(`VOTES IN: ${mt.n} OF ${mt.of}`, 361, 470, 26, '#fff4d6', 'center', 4); txt('WHO IS THE RAT? VOTE ON YOUR PHONE', 361, 510, 16, '#cdb8ee', 'center'); }
+    else { const rows = Object.entries(mt.tally || {}).sort((a, b) => b[1] - a[1]).slice(0, 5); rows.forEach(([id, v], i) => { const p = ps.find((q) => q.id === id); txtFit(`${p ? p.name : 'SKIP'}  ${v}`, 361, 420 + i * 24, 400, 18, '#fff4d6', 'center'); });
+      wobText(out ? `${out.name} IS OUT` : 'NO DECISION', 361, 560, 40, out ? (mt.wasRat ? '#7dff8a' : '#ff9a8a') : '#cdb8ee', 8, 3, 620); if (out) txt(mt.wasRat ? 'AND WAS A RAT' : 'AND WAS NOT A RAT', 361, 596, 18, '#fff4d6', 'center', 3); } }
+  drawFx(); if (!mt) feedLine(d); drawSlam();
+}
+export const FPDRAW3 = { dolly: drawDolly, monster: drawMonster, fingers: drawFingers, quiet: drawQuiet, rat: drawRat };

@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171917';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12171939';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -62,7 +62,7 @@ export const HOW = {
   pies: 'THROW PIES. DO NOT GET HIT', storm: 'STAY OUT OF THE SOUP. LAST BLOB WINS', demo: 'RAM THEIR SIDES. LAST CAR RUNNING WINS',
   cater: 'COOK WHAT YOUR TICKET SAYS. SERVE CARL', dogs: 'STEER, SHOOT, STAY OUT OF THE STORM', band: 'TAP WHEN THE NOTE HITS THE LINE',
   safe: 'TURN THE DIAL. HOLD STILL ON THE NUMBER', makeup: 'REMEMBER THE FACE. PUT IT BACK', climb: 'TAP A HOLD YOU CAN REACH',
-  dolly: 'STAND BY THE DOLLY TO PUSH IT. OR TO STOP IT', monster: 'ARMY: GET BEHIND IT. MONSTER: STOMP', fingers: 'LIFT WALLETS. CALL SECURITY ON A THIEF', quiet: 'FREEZE WHEN YOUR CAMERA IS LIVE',
+  rat: 'PICK UP CHIPS. TRUST NOBODY', dolly: 'STAND BY THE DOLLY TO PUSH IT. OR TO STOP IT', monster: 'ARMY: GET BEHIND IT. MONSTER: STOMP', fingers: 'LIFT WALLETS. CALL SECURITY ON A THIEF', quiet: 'FREEZE WHEN YOUR CAMERA IS LIVE',
   shop: 'FIND THE THREE THINGS. GET THEM TO THE TILL', room: 'CARRY THE TRAY. GENTLY', crew: 'CARRY IT TO THE SET. MIND THE BACK END',
   hit: 'BLEND IN. TOUCH THE GOLD MARKS', tour: 'TAP WHAT POPS UP. NOT THE STAFF',
   crash: 'STOP THE NEEDLE. STEER. SMASH THE SET', fish: 'CAST. REEL. LET GO WHEN IT GOES RED', air: 'SAY YOUR ORDER OUT LOUD. DO WHAT YOU HEAR',
@@ -104,6 +104,7 @@ export const CONTROLS = {
   safe: [['drag', 'TURN', 'drag round the dial. It goes stiff near a number'], ['btn', 'HOLD STILL', 'on the number, until the ring fills'], ['btn2', 'JAM', 'tap a rival after each number you find']],
   makeup: [['drag', 'DRAG', 'the parts onto the face'], ['btn', 'SLIDER', 'sizes the part you touched last']],
   climb: [['btn', 'TAP', 'a hold inside the dotted ring'], ['btn2', 'TOO FAR', 'is a slip. So is a loose hold']],
+  rat: [['stick', 'MOVE', 'walk over chips to pick them up'], ['drag', 'LOOK', 'drag the right side'], ['btn2', 'REPORT', 'next to a body. The room votes'], ['btn', 'TAG', 'Rats only, and only when nobody can see']],
   dolly: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'FIRE', 'three hits splats them'], ['btn2', 'THE DOLLY', 'stand next to it: pushers push, the other team blocks']],
   monster: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'army only'], ['btn', 'FIRE', 'army: only counts from behind it'], ['btn2', 'STOMP', 'monster: flattens everyone close']],
   fingers: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'LIFT', 'next to a guest or a rival. Takes a second'], ['btn2', 'SECURITY', 'look at a thief and press it']],

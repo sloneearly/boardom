@@ -3,17 +3,17 @@
 //   mapScreen  the room from above with a thumb stick, for the one player who gets to see everything.
 // Each phone moves its own body and tells the TV where it is. The TV is the referee.
 // A laptop can play too: WASD moves, the arrow keys (or Q and E) turn, SPACE is the red button, F the blue one.
-import * as OPS from './ops.js?v=12171917';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12171917';
-import { CHARACTERS } from './content.js?v=12171917';
-import { drawOverlay } from './fp_overlay.js?v=12171917';
+import * as OPS from './ops.js?v=12171939';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12171939';
+import { CHARACTERS } from './content.js?v=12171939';
+import { drawOverlay } from './fp_overlay.js?v=12171939';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'], 5: ['#ff8f7a', '#e8735e'], 6: ['#7fa2f0', '#6587d6'], 7: ['#5aa84f', '#478f3f'], 9: ['#f0b429', '#cf9a1e'] };
 export const TEAM_COL = ['#d9463b', '#4a6fd1'];
 // The things a hider can be, and the junk lying around the warehouse. 10 and 11 are the red and the blue team's Golden Soup.
 export const PROP_NAMES = { 1: 'LAMP', 2: 'SOUP CAN', 3: 'CRATE', 4: 'CONE', 5: 'PLANT', 6: 'BARREL', 7: 'CARDBOARD HOSTO' };
-const PROP_H = { 1: 0.9, 2: 0.5, 3: 0.6, 4: 0.55, 5: 0.75, 6: 0.65, 7: 0.95, 10: 0.6, 11: 0.6, 12: 0.3, 13: 1.7, 14: 0.95 };
+const PROP_H = { 1: 0.9, 2: 0.5, 3: 0.6, 4: 0.55, 5: 0.75, 6: 0.65, 7: 0.95, 10: 0.6, 11: 0.6, 12: 0.3, 13: 1.7, 14: 0.95, 15: 0.4, 16: 0.3 };
 
 // Draws one prop on a 140 x 170 picture, standing on the bottom edge.
 export function paintProp(g, k) {
@@ -54,6 +54,10 @@ export function paintProp(g, k) {
     g.fillStyle = '#fffaf0'; g.beginPath(); g.moveTo(40, 92); g.quadraticCurveTo(70, 76, 100, 92); g.quadraticCurveTo(96, 112, 70, 104); g.quadraticCurveTo(44, 112, 40, 92); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = INK; for (const x of [56, 84]) { g.beginPath(); g.ellipse(x, 94, 6, 4, 0, 0, 7); g.fill(); }
     g.fillStyle = '#d9463b'; g.beginPath(); g.moveTo(70, 128); g.lineTo(56, 120); g.lineTo(56, 136); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(70, 128); g.lineTo(84, 120); g.lineTo(84, 136); g.closePath(); g.fill(); g.stroke();
+  } else if (k === 15) { // RAT IN THE CASINO: a stack of chips
+    for (let i = 0; i < 5; i++) { g.fillStyle = ['#d9463b', '#fffaf0', '#4a8fd1', '#fffaf0', '#f0c22a'][i]; g.beginPath(); g.ellipse(70, 156 - i * 14, 40, 13, 0, 0, 7); g.fill(); g.stroke(); }
+  } else if (k === 16) { // somebody who has been tagged, flat on the floor
+    g.fillStyle = '#9a9aa6'; g.beginPath(); g.ellipse(70, 148, 62, 20, 0, 0, 7); g.fill(); g.stroke(); g.lineWidth = 5; for (const x of [50, 86]) { g.beginPath(); g.moveTo(x - 7, 138); g.lineTo(x + 7, 152); g.moveTo(x + 7, 138); g.lineTo(x - 7, 152); g.stroke(); } g.lineWidth = 6;
   } else if (k === 12) { // a scrap of a cue card, dropped by the Intern
     g.save(); g.translate(70, 150); g.rotate(-0.25); box(-46, -22, 92, 40, CREAM); g.lineWidth = 4; g.beginPath(); g.moveTo(-34, -8); g.lineTo(30, -8); g.moveTo(-34, 4); g.lineTo(12, 4); g.stroke();
     g.strokeStyle = '#d9463b'; g.beginPath(); g.moveTo(-34, 14); g.lineTo(20, 14); g.stroke(); g.restore();

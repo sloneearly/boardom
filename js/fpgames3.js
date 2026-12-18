@@ -4,12 +4,12 @@
 //   MONSTER MOVIE   one player in the rubber suit sees the city from above and stomps. The army is at street level and has to get behind it
 //   LIGHT FINGERS   a gala. Everyone lifts wallets. Anyone can call security on anyone
 //   QUIET ON SET    one director cutting between four cameras. Everyone else sneaks to the script. Move in the live shot and you are fired
-import { tick, sleep, sfx, say, setView, onInput, cast, SPEED, pick, shuffle, rand } from './game.js?v=12171917';
-import * as OPS from './ops.js?v=12171917';
-import { sliced, quip, labelsOf } from './biggames.js?v=12171917';
-import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12171917';
-import { emitter, plural, clamp } from './kit.js?v=12171917';
-import { voteNum } from './batch8a.js?v=12171917';
+import { tick, sleep, sfx, say, setView, onInput, cast, ask, SPEED, pick, shuffle, rand } from './game.js?v=12171939';
+import * as OPS from './ops.js?v=12171939';
+import { sliced, quip, labelsOf } from './biggames.js?v=12171939';
+import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12171939';
+import { emitter, plural, clamp } from './kit.js?v=12171939';
+import { voteNum } from './batch8a.js?v=12171939';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };
@@ -232,4 +232,72 @@ const quiet = {
     return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, fired ${fired[p.id]} times`) };
   },
 };
-export const FPGAMES3 = [dolly, monster, fingers, quiet];
+// ---------------------------------------------------------------- RAT IN THE CASINO
+// Everyone picks up chips for the house. One or two players are Rats and only their own phone says so.
+// A Rat can TAG somebody out when no other player can see it. Find a body, REPORT it, and the room votes somebody out.
+export const RAT = { DUR: 150000, PER: 10, TAG_CD: 11000, ADD: 15000, VOTE: 18000 };
+const rat = {
+  id: 'rat', name: 'RAT IN THE CASINO', tag: 'HIDDEN ROLES', color: '#8a8296', min: 5, big: true,
+  desc: ['Pick up chips for the house. One or two of you are Rats, and only your own phone says so.', 'A Rat tags people out when nobody is looking. Find a body, press REPORT, and vote somebody out.'],
+  async run(d, ps, o) {
+    OPS.useMap('props');
+    const n = ps.length, emit = emitter(d), real = !o.lobby && !o.practice, rats = real ? shuffle(ps).slice(0, n >= 7 ? 2 : 1) : [], isRat = (p) => rats.includes(p), target = RAT.PER * (n - rats.length);
+    const P = fpPlayers(d, ps, (p, i) => OPS.SPAWNS[i % 8]);
+    for (const p of ps) Object.assign(P[p.id], { out: null, got: 0, tagAt: -99999, tags: 0, rattleAt: -99999, pn: 0 });
+    const spot = () => { const c = pick(OPS.openCells); return { x: c[0] + 0.5, y: c[1] + 0.5 }; };
+    Object.assign(d, { map: 'props', lobby: !!o.lobby, feed: [], chips: Array.from({ length: 9 }, spot), bank: 0, target, bodies: [], left: RAT.DUR, duration: RAT.DUR, now: 0, meet: null, outs: {}, rattles: [], ratsN: rats.length, end: null, meetings: 0 });
+    let now = 0, base = 0, lastCast = -999, clock = o.lobby ? o.dur : RAT.DUR, result = null, call = null, chipT = 0;
+    const note = noteOn(d, () => now), alive = () => ps.filter((p) => !P[p.id].out);
+    const check = () => { if (!real || result) return; const ra = alive().filter(isRat).length, ca = alive().length - ra; if (ra === 0) result = 'house'; else if (ra >= ca) result = 'rats'; else if (d.bank >= target) result = 'house'; };
+    const ghost = (p) => setView(p, { screen: 'pad', title: 'RAT IN THE CASINO', stick: null, btns: [['RATTLE', '#8a8296']], status: 'You are out. Rattle a slot machine.' });
+    const view = (p) => setView(p, fpView(ps, p, P, { map: 'props', mode: 'hunt', btn: isRat(p) ? 'TAG' : null, btn2: 'REPORT', score: 'CHIPS', k0: `${d.bank}/${target}`, duration: clock * SPEED, ready: !!o.lobby }));
+    const tag = (p) => { const s = P[p.id]; if (!isRat(p) || s.out || now - s.tagAt < RAT.TAG_CD) return; const v = alive().filter((q) => q !== p && !isRat(q) && dist(P[q.id], s) < 1.2).sort((a, b) => dist(P[a.id], s) - dist(P[b.id], s))[0]; if (!v) { tell(p, { bz: 30 }); return; }
+      const seen = alive().some((q) => q !== p && q !== v && !isRat(q) && dist(P[q.id], s) < 9 && OPS.los(P[q.id].x, P[q.id].y, s.x, s.y)); if (seen) { tell(p, { bz: [30, 30, 30], msg: 'SOMEBODY CAN SEE YOU' }); s.warnAt = now; return; }
+      const z = P[v.id]; s.tagAt = now; s.tags++; z.out = 'tag'; z.dead = 9e9; d.bodies.push({ x: z.x, y: z.y, pid: v.id, found: false }); clock += RAT.ADD; emit('tag'); sfx('thud'); tell(v, { scare: 1 }); tell(p, { bz: 40 }); setTimeout(() => { if (d.pl === P && z.out) ghost(v); }, 1700 * SPEED); check(); };
+    const report = (p) => { const s = P[p.id]; if (s.out || call || d.meet) return; const b = d.bodies.find((q) => !q.found && Math.hypot(q.x - s.x, q.y - s.y) < 1.7); if (!b) { tell(p, { bz: 30 }); return; } b.found = true; call = { by: p, body: b }; };
+    const rattle = (p) => { const s = P[p.id]; if (!s.out || now - s.rattleAt < 8000) return; s.rattleAt = now; const c = spot(); d.rattles.push({ x: c.x, y: c.y, at: now }); if (d.rattles.length > 6) d.rattles.shift(); emit('rattle', c); sfx('rattle'); note('A slot machine rattles'); tell(p, { cd: 8 }); };
+    onInput((p, m) => { const s = P[p.id]; if (!s) return; if (m.rdy && o.ready) o.ready(p);
+      if (m.type === 'g') { if (m.n > s.pn) { s.pn = m.n; rattle(p); } return; }
+      if (m.type !== 'ops' || s.out || d.meet) return;
+      if (m.sp === s.sp && Number.isFinite(m.x) && Number.isFinite(m.y) && !OPS.solid(m.x, m.y)) { s.x = m.x; s.y = m.y; s.a = Number(m.a) || 0; }
+      if (m.b1) tag(p); if (m.b2 > (s.b2 || 0)) { s.b2 = m.b2; report(p); } });
+    ps.forEach(view); sfx('opsstart');
+    if (real) { say(`${rats.length > 1 ? 'Two of you are Rats' : 'One of you is a Rat'}. Your phone knows. Everyone else: chips.`); for (const p of rats) tell(p, { fl: '#8a8296', bz: [60, 60, 60] }); }
+    const meeting = async ({ by, body }) => {
+      const dead = ps.find((p) => p.id === body.pid), voters = alive(), mt = d.meet = { by: by.id, body: body.pid, votes: {}, n: 0, of: voters.length, out: null, wasRat: null, phase: 'vote' }; d.meetings++; emit('meeting'); sfx('whistle'); say(`${by.name} found ${dead ? dead.name : 'a body'}. Who did it? Vote on your phone.`);
+      await Promise.all(voters.map((p) => ask(p, { screen: 'choice', prompt: 'Who is the Rat?', options: [...voters.filter((q) => q !== p).map((q) => ({ id: q.id, label: q.name, char: q.char })), { id: 'skip', label: 'NOT SURE. SKIP' }] }, RAT.VOTE, 'skip',
+        () => ({ value: Math.random() < 0.4 ? 'skip' : pick(voters.filter((q) => q !== p && !(isRat(p) && isRat(q)))).id })).then((v) => { mt.votes[p.id] = v; mt.n++; sfx('pick'); })));
+      const tally = {}; for (const v of Object.values(mt.votes)) tally[v] = (tally[v] || 0) + 1; const top = Object.entries(tally).sort((a, b) => b[1] - a[1]); mt.tally = tally;
+      const outId = top.length && top[0][0] !== 'skip' && (top.length === 1 || top[0][1] > top[1][1]) ? top[0][0] : null, outP = outId && ps.find((p) => p.id === outId);
+      mt.phase = 'result'; if (outP) { P[outP.id].out = 'vote'; P[outP.id].dead = 9e9; mt.out = outP.id; mt.wasRat = isRat(outP); d.outs[outP.id] = isRat(outP) ? 'rat' : 'clean'; sfx(isRat(outP) ? 'fanfare' : 'aww'); say(`${outP.name} is thrown out. ${outP.name} ${isRat(outP) ? 'WAS a Rat.' : 'was not a Rat.'}`); } else { sfx('bad'); say('No decision. Back to the floor.'); }
+      d.outs[body.pid] = 'tagged'; await sleep(4200, true);
+      d.bodies = []; d.meet = null; alive().forEach((p, i) => { const sp = OPS.SPAWNS[i % 8]; Object.assign(P[p.id], { x: sp[0], y: sp[1], a: sp[2], sp: P[p.id].sp + 1 }); if (P[p.id].ai) P[p.id].ai.goal = null; });
+      for (const p of ps) (P[p.id].out ? ghost : view)(p); check();
+    };
+    while (!result) {
+      const t0 = now; call = null;
+      await tick(Math.max(1000, clock - (now - base)), (dt, el) => {
+        sliced(dt, (h) => { now = t0 + el; d.now = now; d.left = Math.max(0, clock - (now - base)); d.duration = clock;
+          chipT -= h; if (chipT <= 0 && d.chips.length < 9) { chipT = 1.3; d.chips.push(spot()); }
+          for (const p of alive()) { const s = P[p.id];
+            for (let i = d.chips.length - 1; i >= 0; i--) if (Math.hypot(d.chips[i].x - s.x, d.chips[i].y - s.y) < 0.65) { d.chips.splice(i, 1); s.got++; if (!isRat(p)) d.bank++; sfx('coin'); tell(p, { bz: 15 }); if (o.lobby) d.bank = d.bank % (target || 20); }
+            const ai = s.ai; if (!ai) continue; ai.t -= h;
+            if (isRat(p) && now - s.tagAt >= RAT.TAG_CD) { const v = alive().filter((q) => q !== p && !isRat(q)).sort((a, b) => dist(P[a.id], s) - dist(P[b.id], s))[0]; if (v) { botWalk(s, [P[v.id].x, P[v.id].y], h, 1.02); if (dist(P[v.id], s) < 1.1 && Math.random() < h * 2) tag(p); continue; } }
+            const body = d.bodies.find((q) => !q.found && Math.hypot(q.x - s.x, q.y - s.y) < 2.5 && OPS.los(s.x, s.y, q.x, q.y)); if (body && !isRat(p)) { if (Math.hypot(body.x - s.x, body.y - s.y) > 1.2) botWalk(s, [body.x, body.y], h, 1); else report(p); continue; }
+            if (!ai.goal || ai.t <= 0 || !d.chips.includes(ai.goal)) { ai.goal = d.chips.slice().sort((a, b) => dist(a, s) - dist(b, s))[rand(3)] || null; ai.t = 6; } if (ai.goal) botWalk(s, [ai.goal.x, ai.goal.y], h, 0.9); }
+          check(); });
+        if (el - lastCast >= 130 || el < lastCast) { lastCast = el; const rows = ps.map((p) => fpRow(P[p.id], now)), l = Math.round(d.left * SPEED), f = d.feed.filter((x) => now - x.at < 4000).map((x) => x.text), tm = d.chips.map((q) => [Math.round(q.x * 100), Math.round(q.y * 100), 15]).concat(d.bodies.map((q) => [Math.round(q.x * 100), Math.round(q.y * 100), 16]));
+          for (const p of ps) { if (p.bot || P[p.id].out) continue; const s = P[p.id], cdl = Math.ceil((RAT.TAG_CD - (now - s.tagAt)) / 1000), body = d.bodies.some((q) => !q.found && Math.hypot(q.x - s.x, q.y - s.y) < 1.7);
+            cast(p, { p: rows, k: `${d.bank}/${target}`, l, f, t: tm, msg: body ? 'A BODY! PRESS REPORT' : isRat(p) ? (now - (s.warnAt || -9999) < 1500 ? 'SOMEBODY CAN SEE YOU' : cdl > 0 ? `YOU ARE A RAT. TAG IN ${cdl}` : 'YOU ARE A RAT. TAG WHEN ALONE') : o.lobby ? 'WALK OVER CHIPS' : '' }); } }
+        return !!result || !!call || (o.lobby && o.done());
+      });
+      if (o.lobby) break;
+      if (call && !result) await meeting(call); else if (!result && clock - (now - base) < 400) result = 'house'; // the clock ran out: the house is still standing
+    }
+    d.left = 0; onInput(null); d.end = { win: result, rats: rats.map((p) => p.id) };
+    if (real) { emit('end'); sfx('fanfare'); say(result === 'rats' ? `The Rats win. It was ${rats.map((p) => p.name).join(' and ')}.` : `The house wins. The ${rats.length > 1 ? 'Rats were' : 'Rat was'} ${rats.map((p) => p.name).join(' and ')}.`); await sleep(4200, true); }
+    const scores = {}; for (const p of ps) scores[p.id] = isRat(p) ? (result === 'rats' ? 1000 : 0) + P[p.id].tags * 10 : (result === 'house' ? 1000 : 0) + P[p.id].got * 2 + (P[p.id].out ? 0 : 5);
+    return { scores, labels: labelsOf(ps, (p) => (isRat(p) ? `a Rat. Tagged ${P[p.id].tags}` : `${plural(P[p.id].got, 'chip')}${P[p.id].out === 'tag' ? ', tagged' : P[p.id].out === 'vote' ? ', thrown out' : ''}`)) };
+  },
+};
+export const FPGAMES3 = [dolly, monster, fingers, quiet, rat];
