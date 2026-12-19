@@ -1,19 +1,19 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12181344';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12181344';
-import * as OPS from './ops.js?v=12181344';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12181344';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12181344';
-import { CREDIT_ROWS } from './credits.js?v=12181344';
-import { CHARACTERS } from './content.js?v=12181344';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12181344';
-import { kartScreen } from './phone_kart.js?v=12181344';
-import { padScreen, marketScreen } from './phone_big5.js?v=12181344';
-import { touchScreen } from './phone_touch.js?v=12181344';
-import './phone_apps.js?v=12181344';
-import './phone_apps2.js?v=12181344';
-import './phone_apps3.js?v=12181344';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12181344';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12190940';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12190940';
+import * as OPS from './ops.js?v=12190940';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12190940';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12190940';
+import { CREDIT_ROWS } from './credits.js?v=12190940';
+import { CHARACTERS } from './content.js?v=12190940';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12190940';
+import { kartScreen } from './phone_kart.js?v=12190940';
+import { padScreen, marketScreen } from './phone_big5.js?v=12190940';
+import { touchScreen } from './phone_touch.js?v=12190940';
+import './phone_apps.js?v=12190940';
+import './phone_apps2.js?v=12190940';
+import './phone_apps3.js?v=12190940';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12190940';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -1318,7 +1318,9 @@ const SCREENS = {
   again(v) {
     main.append(el('h1', { text: `#${v.place}` }));
     if (v.photo) main.append(photoBox(v.photo));
-    main.append(el('p', { text: 'Game over! Same crew, one more round?' }), tapBtn('PLAY AGAIN', () => send({ type: 'again' })), whoBtn());
+    const again = tapBtn('PLAY AGAIN', () => send({ type: 'again' }));
+    if (v.holdMs > 0) { again.disabled = true; const t = setTimeout(() => { again.disabled = false; }, v.holdMs); cleanups.push(() => clearTimeout(t)); }
+    main.append(el('p', { text: 'Game over! Same crew, one more round?' }), again, whoBtn());
   },
   // The VIP's remote during an instant replay or a commercial break
   skip(v) {

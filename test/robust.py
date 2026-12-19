@@ -143,6 +143,22 @@ async def main():
         await tv.evaluate("window.__admin({cmd:'endgame'})")
         ok = await until(lambda: st("s.phase === 'end'"), 120)
         check('game reaches the end screen', bool(ok))
+        # The pump keeps tapping, so the VIP's phone presses PLAY AGAIN as soon as it can. That must not be
+        # before the end screen has been up for its hold (5 s of game time). It used to go after 0.1 s.
+        t_end = time.time()
+        AGAIN = "(() => { const b = [...document.querySelectorAll('#main button')].find(x => x.textContent === 'PLAY AGAIN'); return b ? (b.disabled ? 'grey' : 'live') : ''; })()"
+        async def vip_btn():
+            for ph in phones:
+                try:
+                    r = await ph.evaluate(AGAIN)
+                    if r: return r
+                except Exception: pass
+            return ''
+        btn = await until(vip_btn, 5, 0.05)
+        left = await until(lambda: st("s.phase === 'lobby'"), 20, 0.05)
+        held = time.time() - t_end
+        check('PLAY AGAIN is greyed out when the end screen appears', btn == 'grey', str(btn))
+        check('end screen holds before PLAY AGAIN works', bool(left) and held >= 5 * float(SPEED) * 0.9, f'{held:.2f} s')
         pumping = False; await pt
         check('no page errors', not errs, '; '.join(errs[:5]))
         print('PASSED', sum(1 for _, k in results if k), 'of', len(results))
