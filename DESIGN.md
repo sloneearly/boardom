@@ -33,6 +33,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.8 | Fixes from the first AI playtest (eight AI players, one full show, `claude/boardom-playtest-1.md` in the project docs): a status line on every waiting phone, one walk-past duel a round, controls that stay up through the countdown, a team tie that says so, and smaller fixes to the Back Room, bets, steering and the lobby | **Done** |
 | 3.10 | Slone's third playtest (three people, every minigame): a live TV picture for watchers, a VIP menu, a searchable free play list, seven more blobs, volume controls, and changes to fourteen minigames, including first-person Blob Derby and a scary ghost game. See below | **In review** |
 | 3.12 | The opening, shot again as a film: about a minute, all fifteen blobs in it, a real camera moving round sets built in 3D, cel shading, and Hosto with two hands in every shot (`js/tv_opening.js`, `js/cine.js`). See below | **In review** (nobody has watched it on a real TV yet) |
+| 3.13 | The end screen bug that `test/robust.py` kept failing: PLAY AGAIN worked the instant the end screen came up, so one stray tap from the VIP threw the podium away. It is greyed out for the first 5 seconds now | **Done** |
 
 ## What milestone 1 built
 
@@ -466,7 +467,7 @@ The screen recording of AI playtest 1 was reviewed frame by frame (project docs 
 - **Small phones (375 x 667):** an 8-player bet slip needed 115 px of scrolling to reach BET, and waiting screens needed up to 70 px. The tight grid is more compact and short screens use a smaller blob, so both fit.
 - **Hosto's practice gag** "Which one is the jump button?" played in games with no jump button. It is now "Wait. Which one am I?".
 
-Tested: `test/video1.py` (new, 8 of 8), the layout check across all 42 games (812 screens, no problems), `test/playtest1.py` (17 of 17), `test/fun.py` (40 of 40), `test/robust.py` (18 of 19: "game reaches the end screen" still fails, as it does on `main`). End game itself works during a cutscene, a warm-up and after undo and redo. The failure needs that test's whole sequence (a TV reload, a kick, a pause, undo and redo) and is not found yet.
+Tested: `test/video1.py` (new, 8 of 8), the layout check across all 42 games (812 screens, no problems), `test/playtest1.py` (17 of 17), `test/fun.py` (40 of 40), `test/robust.py` (18 of 19: "game reaches the end screen" still fails, as it does on `main`). End game itself works during a cutscene, a warm-up and after undo and redo. The failure needs that test's whole sequence (a TV reload, a kick, a pause, undo and redo) and is not found yet. (Found in 3.13: it was PLAY AGAIN, not END GAME.)
 
 **What the video said, for Slone to decide** (details in `claude/boardom-playtest-1-game.md`):
 
@@ -599,6 +600,16 @@ Same story and the same order of events as before. About 64 seconds now (it was 
 - The pigeon reads the news now. It was Doux, who is on top of the TV being the aerial.
 - The rare versions still work: the Wrong Grab (the cat, the lamp or the pizza goes first), the Intern filling in for Hosto, and the empty room after the last show.
 - The phones still draw the old flat living room (`js/room.js`) for the thing that should not be there. It is the same room, seen less well.
+
+## The end screen bug (milestone 3.13)
+
+`test/robust.py` had failed "game reaches the end screen" since milestone 3.8, and the notes guessed it needed the test's whole sequence (a TV reload, a kick, a pause, undo and redo). It did not.
+
+- **What happened.** END GAME worked every time: bonus soups, the silly awards, then the end screen. The end screen was up for about a tenth of a second. The test's stand-in phones tap the first button they see every 0.15 s, and on the VIP's phone that button is PLAY AGAIN. One tap sent the room back to the lobby, the next tap hit QUICK, and a new show started before the test looked.
+- **Why it matters at a party.** PLAY AGAIN was live the moment the end screen came up. A VIP still tapping from the silly awards could throw away the podium, the tapes and the group photo before anybody saw them, and there is no undo from the lobby.
+- **The fix.** PLAY AGAIN is greyed out for the first 5 seconds of the end screen (`END_HOLD` in `js/game.js`), then lights up. The TV checks it too, so a tap already on its way is ignored. Every other way out (the VIP's pause screen, the admin page) works as before.
+- **Tested.** `test/robust.py` 21 of 21, with two new checks: the button is grey when the end screen appears, and the end screen stays up for its hold while the phone keeps tapping. `fun.py` 40 of 40, `playtest1.py` 17 of 17, `video1.py` 8 of 8, `andrea.py` 8 of 8, `eggs.py` 39 of 39.
+- **To judge at a game night.** Whether 5 seconds is right. Long enough that nobody skips the podium by accident, short enough that nobody waits on a grey button.
 
 ## Open questions for Slone
 

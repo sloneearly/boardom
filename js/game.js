@@ -5,14 +5,14 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12181344';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12181344';
-import * as B from './board.js?v=12181344';
-import { MINIGAMES } from './minigames.js?v=12181344';
-import { blocked } from './words.js?v=12181344';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12181344';
-import * as FUN from './fun.js?v=12181344';
-import { HOSTO } from './slone.js?v=12181344';
+import * as C from './content.js?v=12190940';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12190940';
+import * as B from './board.js?v=12190940';
+import { MINIGAMES } from './minigames.js?v=12190940';
+import { blocked } from './words.js?v=12190940';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12190940';
+import * as FUN from './fun.js?v=12190940';
+import { HOSTO } from './slone.js?v=12190940';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -573,7 +573,7 @@ function handlePhone(p, m) {
       if (m.type === 'rmbot') removeBot(m.pid);
     }
   }
-  if (G.phase === 'end' && m.type === 'again' && isVip(p)) backToLobby();
+  if (G.phase === 'end' && m.type === 'again' && isVip(p) && gnow() >= (G.againAt || 0)) backToLobby();
 }
 
 function refreshLobbyViews() {
@@ -1741,6 +1741,7 @@ function showTapes(ranked) {
   const lastP = ranked[ranked.length - 1]; if (ranked.length > 2 && lastP.stats.walked) out.push(`${lastP.name} walked ${lastP.stats.walked} spaces to finish last.`);
   return out.slice(0, 7);
 }
+const END_HOLD = 5000; // ms the end screen is up before the VIP can leave it
 function showEnd() {
   G.phase = 'end'; G.cur = -1; G.mg = null;
   const ranked = G.players.slice().sort((a, b) => placeOf(a) - placeOf(b));
@@ -1752,7 +1753,10 @@ function showEnd() {
   say(own(HOSTO.podium, null) ? fmt(vary(HOSTO.podium), { win: w.name }) : `${w.name} WINS BOARDOM!${how}`);
   if (HOSTO.signoff) setTimeout(() => { if (G.phase === 'end') say(String(HOSTO.signoff)); }, 9000);
   sfx('win'); fx('win', { big: true });
-  for (const p of G.players) setView(p, isVip(p) ? { screen: 'again', place: placeOf(p), photo: G.photo } : { ...waitView('The VIP can start another round.'), final: placeOf(p), photo: G.photo });
+  // PLAY AGAIN wipes the end screen for everyone. It stays greyed out for the first seconds, so a tap
+  // carried over from the silly awards cannot throw the podium away before the room has seen it.
+  G.againAt = gnow() + END_HOLD * SPEED;
+  for (const p of G.players) setView(p, isVip(p) ? { screen: 'again', place: placeOf(p), photo: G.photo, holdMs: END_HOLD * SPEED } : { ...waitView('The VIP can start another round.'), final: placeOf(p), photo: G.photo });
   touch();
 }
 
