@@ -1,10 +1,10 @@
 // Production batch 5, first part (tv_batch9a.js draws these; phone: HUDS.hitmap in phone_big5.js, scope and gallery in phone_apps3.js).
 //   THE HIT                 one hitman with a scope against a red carpet of look-alikes. Three of them are your friends
 //   STUDIO TOUR SHOOTOUT    everyone on one tram through a haunted set, shooting what pops up
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12190940';
-import { tell, quip, labelsOf } from './biggames.js?v=12190940';
-import { emitter, plural, clamp } from './kit.js?v=12190940';
-import { AR, padsFor, play, toward } from './arena.js?v=12190940';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12192309';
+import { tell, quip, labelsOf } from './biggames.js?v=12192309';
+import { emitter, plural, clamp } from './kit.js?v=12192309';
+import { AR, padsFor, play, toward } from './arena.js?v=12192309';
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 
 // ---------------------------------------------------------------- THE HIT
@@ -58,7 +58,7 @@ const hit = {
     });
     onInput(null);
     if (!o.lobby) { d.done = true; for (const p of hiders) if (!P[p.id].out) { pts[p.id] += 2; d.reveal.push({ pid: p.id, x: P[p.id].b.x, y: P[p.id].b.y, at: now, alive: true }); } emit('end'); sfx('fanfare'); const alive = hiders.filter((p) => !P[p.id].out).length; say(alive ? `${plural(alive, 'hider')} walked away. Here they are.` : `${it.name} got every one of them.`); await sleep(3800, true); }
-    return { scores: pts, labels: labelsOf(ps, (p) => (p === it ? `${pts[p.id]} pts, ${plural(hiders.filter((q) => P[q.id].out).length, 'hit')}` : `${pts[p.id]} pts, ${plural(P[p.id].marks.filter(Boolean).length, 'mark')}${P[p.id].out ? ', shot' : ''}`)) };
+    return { scores: pts, labels: labelsOf(ps, (p) => (p === it ? `${plural(pts[p.id], 'pt')}, ${plural(hiders.filter((q) => P[q.id].out).length, 'hit')}` : `${plural(pts[p.id], 'pt')}, ${plural(P[p.id].marks.filter(Boolean).length, 'mark')}${P[p.id].out ? ', shot' : ''}`)) };
   },
 };
 
@@ -104,7 +104,7 @@ const tour = {
       for (const p of ps) { const v = Math.floor((d.train.by[p.id] || 0) / 3); pts[p.id] += v; hits[p.id] += d.train.by[p.id] || 0; }
       d.phase = 'end'; emit('end'); for (const p of ps) tell(p, { off: 1, msg: 'End of the line.' }); sfx('fanfare'); say(d.train.hp <= 0 ? 'The ghost train is scrap. Mind the gap.' : 'It got away. Mind the gap.'); await sleep(2600, true); }
     onInput(null);
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${plural(hits[p.id], 'hit')}`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(hits[p.id], 'hit')}`) };
   },
 };
 export const BATCH9A = [hit, tour];

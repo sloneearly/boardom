@@ -1,10 +1,10 @@
 // PROP SWORD DUEL on the TV: a little theatre. The bout is in the middle, seen from the side. On the far left and
 // right are two old TV sets, each showing what one fighter sees on their phone (Slone's note). The people who bet
 // stand under the fighter they backed. Between bouts the whole screen is the bracket.
-import { SWORD } from './swords.js?v=12190940';
-import { swordView } from './sword_view.js?v=12190940';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById, playerById } from './draw.js?v=12190940';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, fan, crt, marquee, shake, clamp, lerp, ease } from './show.js?v=12190940';
+import { SWORD } from './swords.js?v=12192309';
+import { swordView } from './sword_view.js?v=12192309';
+import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById, playerById } from './draw.js?v=12192309';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, clearFx, slam, drawSlam, sky, glow, spot, vignette, fan, crt, marquee, shake, clamp, lerp, ease } from './show.js?v=12192309';
 
 const XA = 335, XB = 615, FLOOR = 588, SIZE = 112, LH = [0.98, 0.56, 0.2];
 const mems = new WeakMap();
@@ -153,6 +153,8 @@ function versus(d, ps, m) {
 export function drawSwords(d, ps) {
   if (!d.f) return;
   const m = memOf(d);
+  // the fight's HIT!, BLOCKED! and K.O.! hung over the bracket for a second after the cut to it: a new screen starts clean
+  if (m.stage !== d.stage) { if (m.stage && ['draw', 'bracket', 'champ', 'bets'].includes(d.stage)) clearFx(); m.stage = d.stage; }
   events(d, {
     hit(e) { m.hitAt = t; m.hitBy = e.by; m.hitOn = e.on; const x = e.on === d.a ? XA : XB, y = FLOOR - SIZE * LH[e.line]; pow(x, y, 96, '#ffe08a', 'HIT!'); spark('star', x, y, 12, { speed: 420, life: 0.7, size: 10 }); spark('line', x, y, 10, { color: '#fff', speed: 500, life: 0.25, g: 0, size: 12 }); ring(x, y, 80, '#fff4d6'); shake(0.5); react('sw' + e.by, 'cheer', 0.8); pop('-1', x, FLOOR - SIZE - 70, { color: '#ff6a5a', size: 30, life: 1 }); },
     block(e) { m.blockAt = t; const x = (XA + XB) / 2 + (e.by === d.a ? -52 : 52), y = FLOOR - SIZE * LH[e.line]; pow(x, y, 70, '#cfd6ff', 'CLANG'); spark('line', x, y, 14, { color: '#ffe08a', speed: 460, life: 0.3, g: 0, size: 10 }); shake(0.25); pop('BLOCKED!', x, y - 50, { color: '#9ad6ff', size: 26 }); },

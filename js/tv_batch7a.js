@@ -1,10 +1,10 @@
 // How production batch 3, first half, looks on the TV. Rules in batch7a.js.
 //   DEADLY QUIZ SHOW: a game show over a pit. MECHA ZIMBLORT: a slot machine on legs. MOON LANDING: a film set, wires and all.
-import { QUIZ, MECHA, MOON } from './batch7a.js?v=12190940';
-import { AR } from './arena.js?v=12190940';
-import { GOODS, goodIcon } from './market_art.js?v=12190940';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12190940';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, shake, clamp, lerp, ease } from './show.js?v=12190940';
+import { QUIZ, MECHA, MOON } from './batch7a.js?v=12192309';
+import { AR } from './arena.js?v=12192309';
+import { GOODS, goodIcon } from './market_art.js?v=12192309';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12192309';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, shake, clamp, lerp, ease } from './show.js?v=12192309';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
@@ -17,7 +17,8 @@ function drawQuiz(d, ps) {
   const COL = ['#e8553a', '#f0c22a', '#4a8fd1', '#5bb04a'];
   events(d, {
     buzz() { m.dropAt = t; shake(0.5); },
-    right(e) { spark('confetti', e.x, e.y - 30, 12, { speed: 300, life: 0.9 }); pop('RIGHT!', e.x, e.y - 60, { size: 20, color: '#7dff8a' }); },
+    // five blobs right on one tile stacked five RIGHT! words into a pile: one word per tile, everyone still gets confetti
+    right(e) { spark('confetti', e.x, e.y - 30, 12, { speed: 300, life: 0.9 }); m.rights = (m.rights || []).filter((r) => t - r.t < 0.8); if (!m.rights.some((r) => Math.abs(r.x - e.x) < 90)) { m.rights.push({ x: e.x, t }); pop('RIGHT!', e.x, e.y - 60, { size: 20, color: '#7dff8a' }); } },
     fall(e) { pop('AAAH', e.x, e.y - 40, { size: 18, color: '#ff9a8a' }); },
     shove(e) { pow(e.x, e.y - 20, 40, '#fff4d6'); },
     ask() { shake(0.15); },

@@ -3,12 +3,12 @@
 //   ROOM SERVICE     carry a tray of glasses to the room on the ticket. Be rough and they slide off
 //   STAGE CREW       carry something long from the truck to the set. The back end swings where you cannot see it
 // Each phone moves its own body and reports where it is. The TV is the referee and runs the bots.
-import { tick, sleep, sfx, say, setView, onInput, cast, SPEED, pick, shuffle, rand } from './game.js?v=12190940';
-import * as OPS from './ops.js?v=12190940';
-import { sliced, quip, labelsOf } from './biggames.js?v=12190940';
-import { fpPlayers, fpInput, botWalk, fpRow, fpView } from './fpgames.js?v=12190940';
-import { emitter, plural, clamp } from './kit.js?v=12190940';
-import { voteNum } from './batch8a.js?v=12190940';
+import { tick, sleep, sfx, say, setView, onInput, cast, SPEED, pick, shuffle, rand } from './game.js?v=12192309';
+import * as OPS from './ops.js?v=12192309';
+import { sliced, quip, labelsOf } from './biggames.js?v=12192309';
+import { fpPlayers, fpInput, botWalk, fpRow, fpView } from './fpgames.js?v=12192309';
+import { emitter, plural, clamp } from './kit.js?v=12192309';
+import { voteNum } from './batch8a.js?v=12192309';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };
@@ -67,7 +67,7 @@ const shop = {
       base = now + 1; lastCast = -999; d.phase = 'tally'; sfx('whistle'); await sleep(2200, true);
     }
     d.left = 0; onInput(null);
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${plural(served[p.id], 'call')} filled`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(served[p.id], 'call')} filled`) };
   },
 };
 
@@ -169,7 +169,7 @@ const crew = {
       base = now + 1; lastCast = -999; d.phase = 'tally'; sfx('whistle'); await sleep(2200, true);
     }
     d.left = 0; onInput(null);
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${plural(done[p.id], 'delivery').replace('deliverys', 'deliveries')}`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(done[p.id], 'delivery').replace('deliverys', 'deliveries')}`) };
   },
 };
 export const FPGAMES2 = [shop, room, crew];

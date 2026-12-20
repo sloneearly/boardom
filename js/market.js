@@ -7,10 +7,10 @@
 //   5  Nine of a kind: RING THE BELL. You win the round and score what your goods are worth.
 //   6  The ZIMBLORT card: whoever holds it at the bell loses 3. From round 2 there is a TAX GHOST card too: minus 4.
 // Nobody else scores much: a point for every card past five in their best set. Three rounds. A talking game.
-import { tick, sleep, sfx, say, setView, onInput, cast, shuffle, SPEED } from './game.js?v=12190940';
-import { tell, labelsOf } from './biggames.js?v=12190940';
-import { emitter } from './kit.js?v=12190940';
-import { GOODS } from './market_art.js?v=12190940';
+import { tick, sleep, sfx, say, setView, onInput, cast, shuffle, SPEED } from './game.js?v=12192309';
+import { tell, labelsOf } from './biggames.js?v=12192309';
+import { emitter, plural } from './kit.js?v=12192309';
+import { GOODS } from './market_art.js?v=12192309';
 
 export const MARKET = { SET: 9, ROUND: 60000, ZIM: 3, TAX: 4 };
 
@@ -102,7 +102,7 @@ const market = {
       await sleep(5200);
     }
     onInput(null);
-    return { scores: Object.fromEntries(ps.map((p) => [p.id, pts[p.id]])), labels: labelsOf(ps, (p) => `${pts[p.id]} pts${wins[p.id] ? ', ' + wins[p.id] + (wins[p.id] === 1 ? ' bell' : ' bells') : ''}`) };
+    return { scores: Object.fromEntries(ps.map((p) => [p.id, pts[p.id]])), labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}${wins[p.id] ? ', ' + wins[p.id] + (wins[p.id] === 1 ? ' bell' : ' bells') : ''}`) };
   },
 };
 export const MARKET_GAMES = [market];

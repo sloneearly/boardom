@@ -1,15 +1,17 @@
 // BLACK MARKET on the TV: an alley behind the studio at night. Every trader stands at a crate. Over each head is the
 // number they are offering, and under each one nine lamps: how many of one kind they hold. Nobody's goods are shown
 // until the bell. Cards fly, face down, between the two who trade.
-import { MARKET } from './market.js?v=12190940';
-import { GOODS, goodIcon } from './market_art.js?v=12190940';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawZimblort, quiet, charById } from './draw.js?v=12190940';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease } from './show.js?v=12190940';
+import { MARKET } from './market.js?v=12192309';
+import { GOODS, goodIcon } from './market_art.js?v=12192309';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawZimblort, quiet, charById } from './draw.js?v=12192309';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease } from './show.js?v=12192309';
 
 const BX = 475, BY = 392;
 const mems = new WeakMap();
 const memOf = (d) => { let m = mems.get(d); if (!m) { m = { fly: [], bellAt: -9, dealAt: -9, offerAt: {}, openAt: -9 }; mems.set(d, m); } return m; };
-const seat = (i, n) => { const a = Math.PI * (0.5 + (i + 0.5) / n * 2), rx = 350, ry = 120; return [BX + Math.cos(a) * rx, BY + 46 + Math.sin(a) * ry]; };
+// the front half of the ring stands a little wider than the back half: with 8 traders the two on each side stood
+// one behind the other, and the front one's head covered the name on the back one's crate
+const seat = (i, n) => { const a = Math.PI * (0.5 + (i + 0.5) / n * 2), rx = 350 * (Math.sin(a) > 0 ? 1.15 : 0.85), ry = 120; return [BX + Math.cos(a) * rx, BY + 46 + Math.sin(a) * ry]; };
 
 function alley() {
   sky(0, 720, ['#1a1030', '#2a1b52', '#3a2a4a']);

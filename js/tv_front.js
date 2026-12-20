@@ -6,16 +6,16 @@
 //   menu     Hosto's lot at night. Four places, each with its own host, like Mario Party 4's rooms and 8's tents:
 //            the Main Stage (a show), the Rehearsal Hall (free play), the Booth (options), the Back Alley (extras)
 // The room and its code exist the whole time (game.js opens it as the page loads). The menu decides what it is for.
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawSandwich, drawZimblort } from './draw.js?v=12190940';
-import { ease, seg, flash, drawDie, curtain } from './fx.js?v=12190940';
-import * as A from './audio.js?v=12190940';
-import * as Game from './game.js?v=12190940';
-import { timeline, drawOpening as playOpening, shotAt, resetOpening, gateRoom, grabbed, setLite, isLite, OPENING_CAST } from './tv_opening.js?v=12190940';
-import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12190940';
-import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12190940';
-import { drawGhost } from './tv_board.js?v=12190940';
-import { rollAt, markSeen, FUN, wasSeen, seenCount } from './fun.js?v=12190940';
-import { drawIntern, drawPigeon, drawUmbrella, drawZamblort, drawCarl, drawDuck, drawFamous } from './fun_draw.js?v=12190940';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawSandwich, drawZimblort } from './draw.js?v=12192309';
+import { ease, seg, flash, drawDie, curtain } from './fx.js?v=12192309';
+import * as A from './audio.js?v=12192309';
+import * as Game from './game.js?v=12192309';
+import { timeline, drawOpening as playOpening, shotAt, resetOpening, gateRoom, grabbed, setLite, isLite, OPENING_CAST } from './tv_opening.js?v=12192309';
+import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12192309';
+import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12192309';
+import { drawGhost } from './tv_board.js?v=12192309';
+import { rollAt, markSeen, FUN, wasSeen, seenCount } from './fun.js?v=12192309';
+import { drawIntern, drawPigeon, drawUmbrella, drawZamblort, drawCarl, drawDuck, drawFamous } from './fun_draw.js?v=12192309';
 
 const FRONT_KEY = 'boardom_front';
 export const prefs = { opening: true };
@@ -383,7 +383,8 @@ function drawMenu(dt) {
   quiet(() => strip(0.25, false));
   // logo: comes up out of the middle (after the opening) or drops in (after a skip)
   const lk = ease.outCubic(seg(m, 0, 0.7));
-  quiet(() => logo(640, lerp(F.skipped ? -120 : 300, 92, lk), lerp(1, 0.7, lk), null, { crooked: F.crooked, gone: F.pigeon && F.pigeon.gone ? 6 : -1 }));
+  // the options panel is tall enough to cover most of the logo: the cut-off letters poking out over it looked broken
+  if (F.panel !== 'opts') quiet(() => logo(640, lerp(F.skipped ? -120 : 300, 92, lk), lerp(1, 0.7, lk), null, { crooked: F.crooked, gone: F.pigeon && F.pigeon.gone ? 6 : -1 }));
   // a spotlight on the place that is picked
   if (k > 0.9 && !F.panel) { const x = placeX(F.sel); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,236,170,.09)'; ctx.beginPath(); ctx.moveTo(x - 30, 0); ctx.lineTo(x + 30, 0); ctx.lineTo(x + 170, 610); ctx.lineTo(x - 170, 610); ctx.closePath(); ctx.fill(); ctx.restore(); }
   // behind an open panel the street is scenery: its words are not checked for overlap

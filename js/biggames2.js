@@ -4,8 +4,9 @@
 //   RED CARPET    every blob unrolls a carpet behind it. Touch a carpet and you are out
 //   PUTT LUCK     everybody plays the same mini golf hole at the same time
 //   VAULT HEIST   grab chips off the vault floor without getting caught in a flashlight
-import { tick, sleep, sfx, onInput } from './game.js?v=12190940';
-import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12190940';
+import { tick, sleep, sfx, onInput } from './game.js?v=12192309';
+import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12192309';
+import { plural } from './kit.js?v=12192309';
 
 // Every game in this file plays on the same field, in stage coordinates.
 export const FIELD = { X0: 40, Y0: 140, W: 870, H: 440 };
@@ -229,7 +230,7 @@ const putt = {
       if (!o.lobby) { d.msg = sunk === ps.length ? 'ALL IN' : 'TIME'; sfx('whistle'); await sleep(1400, true); d.msg = ''; }
     }
     onInput(null);
-    return { scores: Object.fromEntries(ps.map((p) => [p.id, pts[p.id] * 1000 - strokes[p.id]])), labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${strokes[p.id]} strokes`) };
+    return { scores: Object.fromEntries(ps.map((p) => [p.id, pts[p.id] * 1000 - strokes[p.id]])), labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(strokes[p.id], 'stroke')}`) };
   },
 };
 

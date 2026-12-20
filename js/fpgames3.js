@@ -4,12 +4,12 @@
 //   MONSTER MOVIE   one player in the rubber suit sees the city from above and stomps. The army is at street level and has to get behind it
 //   LIGHT FINGERS   a gala. Everyone lifts wallets. Anyone can call security on anyone
 //   QUIET ON SET    one director cutting between four cameras. Everyone else sneaks to the script. Move in the live shot and you are fired
-import { tick, sleep, sfx, say, setView, onInput, cast, ask, SPEED, pick, shuffle, rand } from './game.js?v=12190940';
-import * as OPS from './ops.js?v=12190940';
-import { sliced, quip, labelsOf } from './biggames.js?v=12190940';
-import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12190940';
-import { emitter, plural, clamp } from './kit.js?v=12190940';
-import { voteNum } from './batch8a.js?v=12190940';
+import { tick, sleep, sfx, say, setView, onInput, cast, ask, SPEED, pick, shuffle, rand } from './game.js?v=12192309';
+import * as OPS from './ops.js?v=12192309';
+import { sliced, quip, labelsOf } from './biggames.js?v=12192309';
+import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12192309';
+import { emitter, plural, clamp } from './kit.js?v=12192309';
+import { voteNum } from './batch8a.js?v=12192309';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };
@@ -125,7 +125,7 @@ const monster = {
     d.left = 0; onInput(null); const won = d.broken >= 3; d.won = won;
     if (real) { emit('end', { won }); say(won ? 'Cut! The suit is in pieces. The army wins.' : `${it.name} flattens the city. The monster wins.`); await sleep(2600, true); }
     const scores = {}; for (const p of ps) scores[p.id] = p === it ? (won ? 0 : 1000) + d.flats * 6 + (3 - d.broken) * 20 : (won ? 1000 : 0) + d.hits[p.id] * 10 - d.flat[p.id] * 3;
-    return { scores, labels: labelsOf(ps, (p) => (p === it ? `flattened ${d.flats}, ${won ? 'lost the suit' : `${plural(3 - d.broken, 'weak spot')} left`}` : `${plural(d.hits[p.id], 'hit')} from behind, flat ${d.flat[p.id]} times`)) };
+    return { scores, labels: labelsOf(ps, (p) => (p === it ? `flattened ${d.flats}, ${won ? 'lost the suit' : `${plural(3 - d.broken, 'weak spot')} left`}` : `${plural(d.hits[p.id], 'hit')} from behind, flat ${plural(d.flat[p.id], 'time')}`)) };
   },
 };
 
@@ -229,7 +229,7 @@ const quiet = {
       base = now + 1; sfx('whistle'); await sleep(2600, true);
     }
     d.left = 0; onInput(null);
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, fired ${fired[p.id]} times`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, fired ${plural(fired[p.id], 'time')}`) };
   },
 };
 // ---------------------------------------------------------------- RAT IN THE CASINO

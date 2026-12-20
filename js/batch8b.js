@@ -1,12 +1,12 @@
 // Production batch 4, second half (tv_batch8b.js draws these, phone_apps2.js is what the phones show).
 //   CATCH OF THE DAY   fishing in the studio tank. Cast, reel, ease off when the line goes red. Lines can cut lines
 //   LIVE ON AIR        every phone is a control desk. Your order is for a control on somebody else's. Say it out loud
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12190940';
-import { tell, quip, labelsOf } from './biggames.js?v=12190940';
-import { emitter, plural, clamp } from './kit.js?v=12190940';
-import { play } from './arena.js?v=12190940';
-import { touchFor } from './batch8a.js?v=12190940';
-import { CHARACTERS } from './content.js?v=12190940';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12192309';
+import { tell, quip, labelsOf } from './biggames.js?v=12192309';
+import { emitter, plural, clamp } from './kit.js?v=12192309';
+import { play } from './arena.js?v=12192309';
+import { touchFor } from './batch8a.js?v=12192309';
+import { CHARACTERS } from './content.js?v=12192309';
 const colOf = (p) => (CHARACTERS.find((c) => c.id === p.char) || { color: '#999' }).color;
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 
@@ -66,7 +66,7 @@ const fish = {
       return false;
     });
     onInput(null);
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${plural(caught[p.id], 'catch').replace('catchs', 'catches')}`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(caught[p.id], 'catch').replace('catchs', 'catches')}`) };
   },
 };
 
@@ -120,7 +120,7 @@ const air = {
     if (d.cancelled) { d.phase = 'cancelled'; for (const p of ps) { pts[p.id] = Math.floor(pts[p.id] / 2); tell(p, { ord: null, off: 1, msg: 'CANCELLED. Scores halved.' }); } emit('cancel'); sfx('sad'); say('The ratings hit zero. We are cancelled. Scores halved.'); await sleep(3800, true); }
     else if (!o.lobby) { d.phase = 'wrap'; emit('wrap'); sfx('fanfare'); say(d.ratings > 70 ? 'That is a wrap. They loved it.' : 'That is a wrap. We got away with it.'); await sleep(2600, true); }
     onInput(null);
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${plural(done[p.id], 'order')} called`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(done[p.id], 'order')} called`) };
   },
 };
 export const BATCH8B = [fish, air];

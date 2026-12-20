@@ -1,16 +1,16 @@
 // The TV side of the fun events (fun.js, game.js): the instant replay and the blooper reel, the commercial break,
 // the weather, the live audience and the fans, the cameo runs, the commentary booth, Hosto in the warm-up,
 // and the end of every show (silly awards, the players' own awards, the group photo).
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, fillStroke, txt, txtFit, wobText, wrap, quiet, panel, setFrame, drawBlob, drawHosto, drawZimblort, playerById, charById } from './draw.js?v=12190940';
-import { ease, seg } from './fx.js?v=12190940';
-import * as A from './audio.js?v=12190940';
-import * as Game from './game.js?v=12190940';
-import { drawMg } from './tv_mg.js?v=12190940';
-import { drawSet, setOf, OX } from './scenes.js?v=12190940';
-import { drawGhost } from './tv_board.js?v=12190940';
-import { drawCarl, drawIntern, drawZamblort, drawBooth, fanBlob, drawPhoto, star } from './fun_draw.js?v=12190940';
-import { ADS, BOOTH } from './content.js?v=12190940';
-import { CREDIT_ROWS } from './credits.js?v=12190940';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, fillStroke, txt, txtFit, wobText, wrap, quiet, panel, setFrame, drawBlob, drawHosto, drawZimblort, playerById, charById } from './draw.js?v=12192309';
+import { ease, seg } from './fx.js?v=12192309';
+import * as A from './audio.js?v=12192309';
+import * as Game from './game.js?v=12192309';
+import { drawMg } from './tv_mg.js?v=12192309';
+import { drawSet, setOf, OX } from './scenes.js?v=12192309';
+import { drawGhost } from './tv_board.js?v=12192309';
+import { drawCarl, drawIntern, drawZamblort, drawBooth, fanBlob, drawPhoto, star } from './fun_draw.js?v=12192309';
+import { ADS, BOOTH } from './content.js?v=12192309';
+import { CREDIT_ROWS } from './credits.js?v=12192309';
 
 const F = () => (S && S.fun) || {};
 const gsec = (at) => (Game.gnow() - at) / Game.SPEED / 1000; // seconds of game time since `at`
@@ -222,7 +222,7 @@ export function drawAudience() {
     // the turn banner all night in AI playtest 1. The card says GO NAME! so it reads as a sign.
     fans.forEach((p, i) => {
       const x = i % 2 ? 870 - ((i - 1) / 2) * 110 : 55 + (i / 2) * 110, cur = S.players[S.cur], mine = cur && cur.id === p.id && S.phase === 'board';
-      fanBlob(x, 600, 46, CROWD_CHARS[(CROWD_CHARS.indexOf(p.char) + 3) % 8], { hop: hop || mine, sign: `GO ${p.name}!`, color: charById(p.char).color, tilt: i % 2 ? 0.1 : -0.1, alpha: 0.85 });
+      fanBlob(x, 600, 46, CROWD_CHARS[(CROWD_CHARS.indexOf(p.char) + 3) % 8], { hop: hop || mine, sign: `GO ${p.name}!`, color: charById(p.char).color, tilt: i % 2 ? 0.1 : -0.1, alpha: 0.85, clamp: [0, 925] });
     });
     ctx.restore();
   });
@@ -256,11 +256,14 @@ export function drawCameo() {
 
 // ---------------------------------------------------------------- the commentary booth and Hosto's warm-up
 let boothLine = '', boothAt = -99;
-export function drawBoothCorner() {
+// hostTalking: the host's caption is up. Zimblort's line goes in the caption row, so he waits for a gap: up at 618 it sat
+// on top of every minigame's score strip.
+export function drawBoothCorner(hostTalking) {
   const mf = F().mg; if (!mf || !mf.booth || S.phase !== 'mg') return false;
   quiet(() => drawBooth(1150, 712, 120, 110));
+  if (hostTalking) { if (t - boothAt < 3.2) boothAt = t - 3.2; return true; }
   if (t - boothAt > 6.5) { const ps = S.players; boothAt = t; boothLine = BOOTH[Math.floor(Math.random() * BOOTH.length)].replace('{name}', ps.length ? ps[Math.floor(Math.random() * ps.length)].name : 'that one'); A.blip('zim', 'z', false); }
-  if (t - boothAt < 3.2) quiet(() => { font15(); const w = Math.min(420, ctx.measureText(boothLine).width + 30); wobRect(1136 - w, 618, w, 40, 50, 2); fillStroke(PAPER, 3); txtFit(boothLine, 1121 - w + 30, 639, w - 30, 16, INK); });
+  if (t - boothAt < 3.2) quiet(() => { font15(); const w = Math.min(600, ctx.measureText(boothLine).width + 30); wobRect(1080 - w, 666, w, 40, 50, 2); fillStroke(PAPER, 3); ctx.beginPath(); ctx.moveTo(1078, 678); ctx.lineTo(1100, 684); ctx.lineTo(1078, 692); fillStroke(PAPER, 0); txtFit(boothLine, 1080 - w + 15, 687, w - 30, 16, INK); });
   return true;
 }
 function font15() { ctx.font = '16px VCR, monospace'; }

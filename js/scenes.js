@@ -2,10 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12190940';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12190940';
-import { play, crowd } from './audio.js?v=12190940';
-import { drawIntern } from './fun_draw.js?v=12190940';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12192309';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12192309';
+import { play, crowd } from './audio.js?v=12192309';
+import { drawIntern } from './fun_draw.js?v=12192309';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -562,13 +562,15 @@ const GAGS = {
     pops.forEach((at, i) => { const k = seg(g, at - 0.3, at); if (k > 0 && k < 1) { const hx = bx + (1 - i) * 46, hy = by - 150 - (i === 1 ? 0 : 0); ctx.save(); ctx.translate(950 - (950 - hx) * k, hy + (1 - k) * 40); rect(-22, -3, 44, 6, '#8e9aa8', 6, 2); ctx.restore(); } });
   },
 };
-// sound cues for the cutscene: [seconds since the gag began, sound]
+// sound cues for the cutscene: [seconds since the gag began, sound]. Things that drop with outBounce first hit the floor
+// 1 / 2.75 of the way through the drop: the thud goes there (waiting, stack and cops thudded on the last little bounce).
+// The swatter hits at the bottom of its swing and the pot hops when it leaves the floor, not at the top of the arc
 const CUES = {
-  mash: [[0.5, 'pop'], [0.9, 'pop'], [1.3, 'pop'], [1.7, 'pop'], [2.1, 'pop']], waiting: [[0.4, 'tick'], [1.0, 'tick'], [1.7, 'swish'], [2.2, 'thunk']], quickdraw: [[2.0, 'draw']],
+  mash: [[0.5, 'pop'], [0.9, 'pop'], [1.3, 'pop'], [1.7, 'pop'], [2.1, 'pop']], waiting: [[0.4, 'tick'], [1.0, 'tick'], [1.7, 'swish'], [1.92, 'thunk']], quickdraw: [[2.0, 'draw']],
   boxes: [[0.6, 'coin'], [1.2, 'coin'], [1.8, 'bomb']], greed: [[1.9, 'bad'], [2.4, 'sparkle']], quip: [[1.0, 'laugh'], [1.9, 'laugh']], janken: [[0.6, 'pop'], [1.2, 'pop'], [1.8, 'pop']],
-  math: [[0.8, 'pop'], [1.5, 'denied'], [2.6, 'sparkle']], swat: [[0.65, 'thunk'], [1.95, 'thunk']], stools: [[0.2, 'note'], [0.7, 'note'], [1.2, 'note'], [1.7, 'note'], [2.2, 'slam']],
+  math: [[0.8, 'pop'], [1.5, 'denied'], [2.6, 'sparkle']], swat: [[0.33, 'thunk'], [1.64, 'thunk']], stools: [[0.2, 'note'], [0.7, 'note'], [1.2, 'note'], [1.7, 'note'], [2.2, 'slam']],
   tug: [[0.5, 'swish'], [1.5, 'swish'], [2.5, 'swish']], copy: [[0, 'pad0'], [0.45, 'pad1'], [0.9, 'pad2'], [1.35, 'pad3'], [1.8, 'pad0'], [2.25, 'pad1']], colors: [[0, 'pop'], [1.1, 'pop'], [2.2, 'pop']],
-  stack: [[0.65, 'thunk'], [1.15, 'thunk'], [1.65, 'thunk'], [2.15, 'thunk'], [2.65, 'thunk']], hotsoup: [[0.55, 'hop'], [1.65, 'hop'], [2.75, 'hop']], favorite: [[0.5, 'sparkle'], [1.8, 'sparkle']],
+  stack: [[0.36, 'thunk'], [0.86, 'thunk'], [1.36, 'thunk'], [1.86, 'thunk'], [2.36, 'thunk']], hotsoup: [[0.02, 'hop'], [1.11, 'hop'], [2.22, 'hop']], favorite: [[0.5, 'sparkle'], [1.8, 'sparkle']],
   trapdoor: [[1.3, 'bomb'], [1.5, 'whoosh']], rigged: [[0, 'rattle'], [0.6, 'rattle'], [1.4, 'rattle']], landing: [[0, 'whoosh'], [0.6, 'pop'], [1.2, 'pop'], [1.8, 'pop']], orderup: [[0.3, 'pop'], [0.65, 'pop'], [1.0, 'pop'], [1.35, 'pop'], [2.5, 'swish']],
   steer: [[0.2, 'gulp'], [0.7, 'gulp'], [1.4, 'honk'], [2.6, 'crash']],
   ops: [[0.7, 'shoot'], [1.2, 'shoot'], [1.7, 'shoot'], [2.3, 'frag']],
@@ -577,7 +579,7 @@ const CUES = {
   bumper: [[0.9, 'whoosh'], [1.12, 'thud'], [2.0, 'gulp'], [2.3, 'laugh']], paint: [[0.3, 'swish'], [1.2, 'swish'], [2.3, 'pop']], derby: [[0.2, 'honk'], [1.3, 'whoosh'], [2.4, 'bell']],
   flood: [[0.6, 'hop'], [1.4, 'hop'], [2.2, 'hop'], [3.0, 'gulp']], ball: [[0.6, 'step'], [1.2, 'step'], [1.95, 'thud'], [2.1, 'sparkle']], cycles: [[0.4, 'swish'], [1.3, 'swish'], [2.0, 'smash']],
   putt: [[0.3, 'pop'], [2.2, 'land'], [2.3, 'sparkle']], heist: [[0.5, 'coin'], [1.6, 'zap'], [2.1, 'bad']], ghost: [[0.3, 'tick'], [1.4, 'haunt'], [2.4, 'zap'], [2.6, 'gasp']],
-  charts: [[1.0, 'hop'], [1.45, 'thud'], [1.75, 'sparkle']], cops: [[0.4, 'step'], [0.9, 'step'], [1.4, 'step'], [2.0, 'slam']],
+  charts: [[1.0, 'hop'], [1.45, 'thud'], [1.75, 'sparkle']], cops: [[0.4, 'step'], [0.9, 'step'], [1.4, 'step'], [2.18, 'slam']],
   tanks: [[0.5, 'shoot'], [1.3, 'pop'], [1.8, 'pop'], [2.3, 'bomb'], [2.5, 'laugh']], extras: [[0.6, 'shoot'], [1.2, 'shoot'], [1.8, 'shoot'], [2.1, 'thud']], balloons: [[1.2, 'pop'], [2.0, 'pop'], [2.4, 'gasp']],
 };
 

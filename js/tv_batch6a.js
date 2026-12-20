@@ -1,9 +1,9 @@
 // How production batch 2, first half, looks on the TV. Rules in batch6a.js.
 //   PAPARAZZI: a premiere at night. RUNAWAY TRAM: the tour tram at full speed, from the side. HOSTO'S TURNTABLE: a record the size of a stage.
-import { PAPZ, TRAM, TURN } from './batch6a.js?v=12190940';
-import { AR } from './arena.js?v=12190940';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12190940';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, fan, spectators, marquee, shake, clamp, lerp, ease, colorOf } from './show.js?v=12190940';
+import { PAPZ, TRAM, TURN } from './batch6a.js?v=12192309';
+import { AR } from './arena.js?v=12192309';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12192309';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, fan, spectators, marquee, shake, clamp, lerp, ease, colorOf } from './show.js?v=12192309';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
@@ -113,7 +113,10 @@ function drawTram(d, ps) {
       const y = Y - s.y + (s.x < back + CAR && d.drop > 0 ? wob : 0);
       actor('tr' + p.id, s.x, y, 46, p.char, { still: true, lean: 0, walk: Math.abs(s.vx) > 50 && s.y <= 0, mood: d.winner === p.id ? 'cheer' : s.stun > 0 ? 'dizzy' : s.duck ? 'worry' : s.y > 0 ? 'effort' : s.x - back < 70 ? 'scared' : '', look: [s.f, 0], sy: s.duck ? 0.55 : s.y > 0 ? 1.1 : 1, sx: s.duck ? 1.25 : 1, rot: s.shove > 0 ? s.f * 0.4 : clamp(-s.vx / 900, -0.3, 0.3) });
     }
-    ctx.font = '11px VCR, monospace'; ctx.textAlign = 'center'; for (const p of ps) { const s = d.pl[p.id]; if (!s.out) { ctx.lineWidth = 3; ctx.strokeStyle = '#fffaf0'; ctx.strokeText(p.name, s.x, Y - s.y - 56); ctx.fillStyle = INK; ctx.fillText(p.name, s.x, Y - s.y - 56); } }
+    // names over the riders. Eight on three cars ran together into one long line of letters: a name that would touch the
+    // one before it goes a row higher (three rows), and if there is still no room it waits (the strip below has every name)
+    ctx.font = '11px VCR, monospace'; ctx.textAlign = 'center'; { const ends = [-1e9, -1e9, -1e9];
+      for (const p of ps.filter((q) => !d.pl[q.id].out).sort((a, b) => d.pl[a.id].x - d.pl[b.id].x)) { const s = d.pl[p.id], w = ctx.measureText(p.name).width, row = ends.findIndex((e) => s.x - w / 2 > e + 6); if (row < 0) continue; ends[row] = s.x + w / 2; const ny = Y - s.y - 56 - row * 14; ctx.lineWidth = 3; ctx.strokeStyle = '#fffaf0'; ctx.strokeText(p.name, s.x, ny); ctx.fillStyle = INK; ctx.fillText(p.name, s.x, ny); } }
     ctx.restore();
     // wind
     ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3 + (d.gust || 0) / 60; for (let i = 0; i < 7; i++) { const y = 180 + i * 46, x = ((i * 310 - t * (900 + (d.gust || 0) * 6)) % 1500 + 1500) % 1500 - 200; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 90, y); ctx.stroke(); }

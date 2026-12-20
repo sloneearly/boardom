@@ -3,21 +3,22 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12190940';
-import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES } from './content.js?v=12190940';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE } from './draw.js?v=12190940';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12190940';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12190940';
-import * as A from './audio.js?v=12190940';
-import * as FX from './fx.js?v=12190940';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12190940';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12190940';
-import { SKETCHES } from './slone.js?v=12190940';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu, chooseMode } from './tv_front.js?v=12190940';
-import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12190940';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12190940';
-import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12190940';
-import { star } from './fun_draw.js?v=12190940';
+import * as Game from './game.js?v=12192309';
+import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES } from './content.js?v=12192309';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE } from './draw.js?v=12192309';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12192309';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12192309';
+import * as A from './audio.js?v=12192309';
+import * as FX from './fx.js?v=12192309';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12192309';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12192309';
+import { SKETCHES } from './slone.js?v=12192309';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu, chooseMode } from './tv_front.js?v=12192309';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12192309';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12192309';
+import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12192309';
+import { star } from './fun_draw.js?v=12192309';
+import { clearFx } from './show.js?v=12192309';
 
 // /tv/?watch=CODE: this screen only watches another TV. The watch page lives with the phone page (playtest 3).
 { const w = new URLSearchParams(location.search).get('watch'); if (w) location.replace('../' + location.search); }
@@ -349,6 +350,10 @@ function drawCaption() {
 // Minigames take over the whole screen: their own set, no board, no sidebar.
 function drawFull(dt) {
   const m = S.mg;
+  // A minigame's floating words and bursts only age while it is drawn: ones still in the air when it ended
+  // (Greed Machine's +6 and +8) hung frozen over the next game. Each game, and the real round after the
+  // warm-up, starts with a clean sky.
+  if (S.phase === 'mg_cut' || (S.phase === 'mg' && m.countdown != null)) clearFx();
   if (S.phase === 'mg_cut') drawCut((Game.gnow() - m.cutAt) / Game.SPEED / 1000);
   else if (S.phase === 'mg_intro') { if (m.lobby) drawReadyUp(HOW, CONTROLS, RULES); else drawHow(HOW); }
   else if (S.phase === 'mg' && m.countdown != null) { drawSet(setOf(m.id)); drawCast(); drawCountdown(); }
@@ -356,7 +361,7 @@ function drawFull(dt) {
   else if (S.phase === 'mg_replay') { if (!drawReplay()) { drawSet(setOf(m.id), 0.2); ctx.save(); ctx.translate(OX, 0); drawMg(); ctx.restore(); } }
   else if (S.phase === 'mg_results') drawResults(dt);
   drawPracticeHosto();
-  drawBoothCorner();
+  drawBoothCorner(!!talk());
   drawCaption();
 }
 const heckleRects = []; // where this frame's shouts went (test hook below)
@@ -450,13 +455,14 @@ function drawLobby() {
   for (let i = 0; i < S.maxPlayers; i++) {
     const p = S.players[i];
     const x0 = 40 + (i % 4) * 193, y0 = 366 + Math.floor(i / 4) * 124, cx = x0 + 90;
-    panel(x0, y0, 180, 112, p ? '#fff3a8' : 'rgba(251,232,200,.35)', 60 + i);
+    panel(x0, y0, 180, 110, p ? '#fff3a8' : 'rgba(251,232,200,.35)', 60 + i);
     if (p) {
-      if (p.char) drawBlob(cx, y0 + 80, 50, p.char, { hop: true, alpha: p.connected ? 1 : 0.45 });
+      // a little under the old 50: a tall blob in a party hat stuck up out of its card and into the join panel
+      if (p.char) drawBlob(cx, y0 + 80, 45, p.char, { hop: true, alpha: p.connected ? 1 : 0.45 });
       else txt('picking...', cx, y0 + 50, 16, '#8e4a24', 'center');
       txtFit(p.name, cx, y0 + 97, 164, 16, INK, 'center');
       if (p.bot) { wobRect(x0 + 120, y0 + 8, 52, 24, 70 + i, 1); fillStroke('#6a3fb0', 2); txt('BOT', x0 + 146, y0 + 21, 14, '#fff4d6', 'center'); }
-    } else if (S.odd && S.odd.flicker && i === S.players.length && time % 17 < 0.04) { quiet(() => { wobRect(x0, y0, 180, 112, 99, 2); fillStroke('#d8d4d0', 4); drawBlob(cx, y0 + 80, 50, 'nobody', {}); }); } // a frame, every 17 s
+    } else if (S.odd && S.odd.flicker && i === S.players.length && time % 17 < 0.04) { quiet(() => { wobRect(x0, y0, 180, 110, 99, 2); fillStroke('#d8d4d0', 4); drawBlob(cx, y0 + 80, 45, 'nobody', {}); }); } // a frame, every 17 s
     else txt('?', cx, y0 + 56, 40, 'rgba(251,232,200,.5)', 'center');
   }
   const vip = S.players.find((p) => p.vip);
@@ -464,7 +470,7 @@ function drawLobby() {
   if (vip) txtFit(S.mode === 'free' ? `VIP: ${vip.name} picks the minigames from their phone` : `VIP: ${vip.name} starts the game from their phone`, 420, 640, 760, 20, '#fff4d6', 'center', 4);
   else if (S.players.length && ready) txt(S.mode === 'free' ? 'Press ENTER to pick a minigame' : 'Press ENTER to start', 420, 640, 20, '#fff4d6', 'center', 4);
   else txt('Waiting for players...', 420, 640, 20, '#fff4d6', 'center', 4);
-  if (S.players.some((p) => p.bot)) txt('The VIP phone adds and removes bots. So do B and X.', 420, 612, 14, '#cdb8ee', 'center', 3);
+  if (S.players.some((p) => p.bot)) txt('The VIP phone adds and removes bots. So do B and X.', 420, 615, 14, '#cdb8ee', 'center', 3);
   txtFit(CREDIT_LINE, 420, 672, 780, 15, '#e0d2f7', 'center', 3);
   txt(A.ready() ? 'ESC: main menu    I: who made this    K: keys for the host' : 'Click this screen to turn on sound', 420, 698, 15, A.ready() ? '#cdb8ee' : '#ffe08a', 'center', 3);
 
@@ -542,10 +548,10 @@ function drawCredits() {
 // The keys the host can press. Off the lobby, so players are not shown developer shortcuts.
 function drawKeys() {
   dim(0.8); BOXES.length = 0;
-  panel(330, 90, 620, 540, PAPER, 9);
+  panel(190, 90, 900, 540, PAPER, 9); // wide enough for the longest line: it ran out of the box at 620
   txt('KEYS FOR THE HOST', W / 2, 130, 28, '#d9463b', 'center');
   const rows = [['ENTER', 'start the game'], ['ESC', 'back to the main menu'], ['B / X', 'add a bot / remove a bot'], ['V', 'pass VIP to the next phone (or any phone, from the VIP menu)'], ['P', 'how to open the admin page'], ['H', 'hide or show the room code'], ['C', 'calm mode: no shake, no flashes'], ['M', 'sound: all, no music, off (volumes: OPTIONS)'], ['F', 'fullscreen'], ['SPACE', 'pause (during a game)'], ['I', 'who made this']];
-  rows.forEach(([k, d], i) => { txt(k, 480, 178 + i * 36, 20, '#4a6fd1', 'right'); txt(d, 504, 178 + i * 36, 20, INK); });
+  rows.forEach(([k, d], i) => { txt(k, 330, 178 + i * 36, 20, '#4a6fd1', 'right'); txtFit(d, 354, 178 + i * 36, 700, 20, INK); });
   txt('Press K to close', W / 2, 604, 15, '#8e4a24', 'center');
 }
 function drawPaused() {
@@ -600,7 +606,8 @@ function frame(now) {
   else if (S.phase === 'free') { drawFree(...freeSay()); drawPops(dt); }
   else if (S.phase === 'void') drawVoid((Date.now() - S.voidAt) / 1000);
   else drawRoom(dt);
-  if (S.phase !== 'end' && S.phase !== 'mg_results') FX.drawParticles(); // on a results screen the confetti is drawn under the table
+  if (S.phase !== 'end' && S.phase !== 'mg_results' && !partsDrawn) FX.drawParticles(); // on a results screen the confetti is drawn under the table
+  partsDrawn = false;
   if (!frontOn()) drawAd(); // a commercial break covers the whole screen, confetti and all
   ctx.restore();
   FX.drawOver(dt);
@@ -642,10 +649,13 @@ function drawRoom(dt) {
     if (S.phase === 'awards') { ctx.fillStyle = 'rgba(20,8,30,.55)'; ctx.fillRect(0, 0, 925, 596); drawAwards(); }
     if (S.phase === 'silly') drawSilly();
     if (S.phase === 'end') drawEnd();
+    // coins and confetti on the board fall under Hosto's speech box: they fell through his words ("11 co$ns out")
+    if (S.phase !== 'end' && S.phase !== 'mg_results') { FX.drawParticles(); partsDrawn = true; }
     drawHostBubble();
     drawPops(dt);
   }
 }
+let partsDrawn = false;
 
 window.__state = () => S;
 window.__front = () => frontKind(); // test hook: 'gate', 'opening', 'menu' or null

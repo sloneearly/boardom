@@ -1,9 +1,9 @@
 // How the fourth batch of big minigames looks on the TV. The rules are in biggames4.js.
-import { FIELD } from './biggames2.js?v=12190940';
-import { CHARTS, COPS, TANKS, TANK_MAZES, EXTRAS, BALLOON } from './biggames4.js?v=12190940';
-import { colorOf, frame, clip, strip, streaks } from './tv_big2.js?v=12190940';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, wobText, drawBlob, quiet } from './draw.js?v=12190940';
-import { actor, react, spark, pop, pow, ring, slam, diff, rose, chg, born, bonk, shake as jolt, glow, vignette } from './show.js?v=12190940';
+import { FIELD } from './biggames2.js?v=12192309';
+import { CHARTS, COPS, TANKS, TANK_MAZES, EXTRAS, BALLOON } from './biggames4.js?v=12192309';
+import { colorOf, frame, clip, strip, streaks } from './tv_big2.js?v=12192309';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, wobText, drawBlob, quiet } from './draw.js?v=12192309';
+import { actor, react, spark, pop, pow, ring, slam, diff, rose, chg, born, bonk, shake as jolt, glow, vignette } from './show.js?v=12192309';
 
 const { X0, Y0, W, H } = FIELD;
 const TEAM = ['#d9463b', '#4a6fd1'];
@@ -13,7 +13,7 @@ const tag = (x, y, s, fill = PAPER, col = INK) => { wobRect(x - 15, y - 9, 30, 1
 const blink = (on) => (on && Math.floor(t * 10) % 2 ? 0.5 : 1);
 
 // ---------------------------------------------------------------- KING OF THE CHARTS: three steps, seen from above
-let kingAt = -9;
+let kingAt = -9, breakWordAt = -9;
 function drawCharts(d, ps) {
   if (t < kingAt) kingAt = -9;
   const { CX, CY, R } = CHARTS, tilt = d.tilt || [0, 0], top = d.top || R[2];
@@ -67,10 +67,12 @@ function drawCops(d, ps) {
       wobRect(jx, jy, JW, JH, 712, 1); fillStroke('#3a3550', 5);
       wobRect(X0 + DX - 20, Y0 + DY - 5, 40, 12, 713, 1); fillStroke(d.now - d.breakAt < 700 ? '#fff' : '#ffd23f', 3);
       const list = byY(ps, d);
-      if (rose('cpbreak', d.now - d.breakAt < 400)) { ring(X0 + DX, Y0 + DY, 120, '#ffd23f'); pop('JAILBREAK!', X0 + JX + JW / 2, Y0 + JY - 30, { color: '#ffd23f', size: 26, life: 1.2 }); spark('star', X0 + DX, Y0 + DY, 12, { speed: 340 }); jolt(0.3); }
+      // two breaks a second apart stacked two JAILBREAK! words on top of each other: the word only comes back once the last has gone
+      if (rose('cpbreak', d.now - d.breakAt < 400)) { ring(X0 + DX, Y0 + DY, 120, '#ffd23f'); if (t - breakWordAt > 1.2) { breakWordAt = t; pop('JAILBREAK!', X0 + JX + JW / 2, Y0 + JY - 30, { color: '#ffd23f', size: 26, life: 1.2 }); } spark('star', X0 + DX, Y0 + DY, 12, { speed: 340 }); jolt(0.3); }
       if (rose('cpswap', d.hold > 0)) { ring(X0 + W / 2, Y0 + H / 2, 380, '#ffd23f', 0.6); ring(X0 + W / 2, Y0 + H / 2, 220, '#fff4d6', 0.6); jolt(0.3); }
       for (const [p, s] of list) {
-        if (rose('cpj' + p.id, !!s.jail)) { pop('BUSTED!', X0 + s.x, Y0 + JY - 14, { color: '#ff5a4a', size: 20, life: 1.1 }); pow(X0 + s.x, Y0 + s.y, 60, '#b9bccb'); jolt(0.2); }
+        // BUSTED! goes under the jail: JAILBREAK! goes over it
+        if (rose('cpj' + p.id, !!s.jail)) { pop('BUSTED!', X0 + s.x, Y0 + JY + JH + 16, { color: '#ff5a4a', size: 20, life: 1.1 }); pow(X0 + s.x, Y0 + s.y, 60, '#b9bccb'); jolt(0.2); }
         const dc = diff('cpc' + p.id, (d.cash && d.cash[p.id]) || 0), dt2 = diff('cpt' + p.id, (d.tags && d.tags[p.id]) || 0);
         if (dc > 0 && !s.jail) { spark('coin', X0 + s.x, Y0 + s.y - 20, 5, { speed: 200, dir: -1.57, spread: 1.4 }); pop('+' + dc, X0 + s.x + 22, Y0 + s.y - 46, { color: '#ffd23f', size: 16, life: 0.8 }); react('cops:' + p.id, 'cheer', 0.6, false); }
         if (dt2 > 0) { pow(X0 + s.x, Y0 + s.y - 10, 60, '#7fa8ff', 'TAG'); react('cops:' + p.id, 'cheer', 0.8); }
