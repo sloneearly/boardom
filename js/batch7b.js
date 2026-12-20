@@ -2,10 +2,10 @@
 //   CATERING CHAOS        fetch, chop and serve what your tickets ask for. The tickets are on your phone only
 //   DOGFIGHT OVER THE LOT paper biplanes. They never stop flying. Shoot rivals and the blimp. No tilt (Slone's note)
 //   HOUSE BAND            a rhythm game on three lanes. The notes are on your phone and are judged there
-import { sleep, sfx, say, shuffle, setView, onInput, SPEED } from './game.js?v=12190940';
-import { tell, quip, labelsOf } from './biggames.js?v=12190940';
-import { emitter, wrapPi, plural } from './kit.js?v=12190940';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12190940';
+import { sleep, sfx, say, shuffle, setView, onInput, SPEED } from './game.js?v=12192309';
+import { tell, quip, labelsOf } from './biggames.js?v=12192309';
+import { emitter, wrapPi, plural } from './kit.js?v=12192309';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12192309';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const rnd = (n) => Math.floor(Math.random() * n);
@@ -62,7 +62,7 @@ const cater = {
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) apart(P[ps[i].id], P[ps[j].id], R);
       return false;
     });
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${plural(served[p.id], 'plate')}`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(served[p.id], 'plate')}`) };
   },
 };
 
@@ -108,7 +108,7 @@ const dogs = {
       for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const a = P[live[i].id], b = P[live[j].id]; if (apart(a, b, R) && a.spin <= 0 && b.spin <= 0) { a.spin = b.spin = 0.5; emit('bump', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }); sfx('thud'); } }
       return false;
     });
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${downs[p.id]} shot down`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${downs[p.id]} shot down`) };
   },
 };
 
@@ -148,7 +148,7 @@ const band = {
       return false;
     });
     onInput(null);
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, best run ${P[p.id].best}`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, best run ${P[p.id].best}`) };
   },
 };
 export const BATCH7B = [cater, dogs, band];

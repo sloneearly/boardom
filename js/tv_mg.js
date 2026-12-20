@@ -1,12 +1,12 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12190940';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12190940';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12190940';
-import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12190940';
-import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift } from './show.js?v=12190940';
-import * as OPS from './ops.js?v=12190940';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12190940';
+import { gnow, SPEED } from './game.js?v=12192309';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12192309';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12192309';
+import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12192309';
+import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift } from './show.js?v=12192309';
+import * as OPS from './ops.js?v=12192309';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12192309';
 
 const ROW = { quickdraw: 510, janken: 510, stools: 512, copy: 510, colors: 510, favorite: 510, greed: 490, math: 510, waiting: 510, orderup: 510 }; // where the feet are
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
@@ -161,7 +161,7 @@ export function drawMg() {
       });
     }
     const waiting = ps.filter((p) => !d.picks || d.picks[p.id] == null).map((p) => p.name);
-    txtFit(waiting.length ? 'Still picking: ' + waiting.join(', ') : 'Here we go.', 475, 548, 800, 18, INK, 'center');
+    if (waiting.length) stillPicking(waiting); else txt('Here we go.', 475, 548, 18, INK, 'center');
   }
   if (m.id === 'greed') {
     txt('Matching numbers pay zero.', 475, 140, 20, INK, 'center');
@@ -219,8 +219,9 @@ export function drawMg() {
     ps.forEach((p, i) => {
       const x = cx(i), dn = d.done && d.done[p.id], th = d.throws && d.throws[p.id], w = (d.wins || {})[p.id] || 0, h = (d.hw || {})[p.id] || 0;
       const line = voting ? (d.votes && d.votes[p.id] ? 'VOTED' : '...') : agreed ? fmt(d.votes[p.id] || d.bo) : dn > 0 ? `BEAT HIM ${w}-${h}` : dn < 0 ? `LOST ${w}-${h}` : th && d.zthrow ? ICON[th] : th ? 'LOCKED' : '...';
-      txtFit(line, x, 424, rowW(n) / n - 8, 16, dn < 0 ? '#d9463b' : dn > 0 ? '#2faa4a' : INK, 'center');
-      if (!voting && !agreed && d.bo > 1 && !dn) txtFit(`YOU ${w} - ${h} HOSTO`, x, 402, rowW(n) / n - 8, 13, '#8e4a24', 'center');
+      // a party hat reached the throw word at 424; with six or more, YOU 0 - 1 HOSTO ran into the next one as one long line
+      txtFit(line, x, 416, rowW(n) / n - 8, 16, dn < 0 ? '#d9463b' : dn > 0 ? '#2faa4a' : INK, 'center');
+      if (!voting && !agreed && d.bo > 1 && !dn) txtFit(n > 5 ? `${w} - ${h}` : `YOU ${w} - ${h} HOSTO`, x, 395, rowW(n) / n - 8, n > 5 ? 15 : 13, '#8e4a24', 'center');
       if (rose('jkw' + K(p), dn > 0)) { spark('confetti', x, 440, 18, { speed: 340 }); pop('BEAT HIM!', x, 380, { color: '#2faa4a', size: 20 }); react(K(p), 'cheer', 3); }
       if (rose('jkl' + K(p), dn < 0)) { pow(x, 474, 70, '#d9463b'); react(K(p), 'ko', 3); }
       if (rose('jkt' + K(p), !!(th && d.zthrow) && !dn)) { const wins = { rock: 'scissors', paper: 'rock', scissors: 'paper' }; if (wins[th] === d.zthrow) { spark('star', x, 424, 6, { speed: 240 }); react(K(p), 'cheer', 1.2); } else if (wins[d.zthrow] === th) react(K(p), 'shock', 1.2); }
@@ -389,7 +390,8 @@ export function drawMg() {
     const outs = trap ? ps.filter((p) => d.out && d.out[p.id] != null && d.out[p.id] < d.round) : [];
     outs.forEach((p, k) => drawBlob(110 + k * 44, 500, 28, p.char, { alpha: 0.35, mood: 'sad' }));
     if (outs.length) txt('fell earlier', 110 + outs.length * 44 + 40, 486, 13, '#8e4a24');
-    txtFit(!reveal ? `Bets locked in: ${Object.keys(d.picks || {}).length} / ${n}` : waiting.length ? 'Still picking: ' + waiting.join(', ') : trap ? (d.dropped ? 'Look out below!' : 'Hold on...') : 'The bets are in.', 475, 548, 800, 18, INK, 'center');
+    if (reveal && waiting.length) stillPicking(waiting);
+    else txtFit(!reveal ? `Bets locked in: ${Object.keys(d.picks || {}).length} / ${n}` : trap ? (d.dropped ? 'Look out below!' : 'Hold on...') : 'The bets are in.', 475, 548, 800, 18, INK, 'center');
   }
   if (m.id === 'landing') {
     const el = d.start != null ? (gnow() - d.start) / SPEED : 0;
@@ -635,6 +637,14 @@ function padShape(i, x, y, r) {
   else if (i === 2) { ctx.moveTo(x, y - r * 1.05); ctx.lineTo(x + r * 1.1, y + r * 0.85); ctx.lineTo(x - r * 1.1, y + r * 0.85); ctx.closePath(); }
   else { for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * 0.5 : r * 1.15; k ? ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : ctx.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); }
   fillStroke('#fff4d6', 3);
+}
+// Who is still picking. Eight long names on one line shrank to unreadable 8-point text: two lines first, then a count.
+function stillPicking(names) {
+  const line = 'Still picking: ' + names.join(', ');
+  font(18); if (ctx.measureText(line).width <= 800) { txt(line, 475, 548, 18, INK, 'center'); return; }
+  const lines = wrap(line, 800, 16);
+  if (lines.length <= 2) lines.forEach((l, i) => txt(l, 475, 538 + i * 22, 16, INK, 'center'));
+  else txt(`Still picking: ${names.length} players`, 475, 548, 18, INK, 'center');
 }
 // Winners first, big and loud. Then the scoreboard slides in and the coins get paid.
 export function drawResults() {

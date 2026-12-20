@@ -1,8 +1,8 @@
 // How production batch 4, second half, looks on the TV. Rules in batch8b.js.
 //   CATCH OF THE DAY: the studio water tank from the side. LIVE ON AIR: Hosto's show going out, and going wrong.
-import { TANK, FISH, AIR } from './batch8b.js?v=12190940';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12190940';
-import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12190940';
+import { TANK, FISH, AIR } from './batch8b.js?v=12192309';
+import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12192309';
+import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12192309';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
@@ -103,7 +103,7 @@ function drawAir(d, ps) {
   const SX = 110, SY = 112, SW = 730, SH = 300; // the picture going out
   full(() => { // the control room: dark, banks of monitors, the big picture in the middle
     sky(0, 720, ['#17121f', '#221a33', '#17121f']);
-    for (let i = 0; i < 10; i++) for (let r = 0; r < 2; r++) { const x = 16 + i * 128 + (r ? 0 : 0), y = 14 + r * 0, on = hash(i, r, Math.floor(t * 1.5)) > 0.2; if (i > 1 && i < 8) continue; for (let q = 0; q < 5; q++) { ctx.fillStyle = on && hash(i, q) > 0.3 ? ['#2a6fb0', '#3f8a5a', '#8a5bd1', '#b0502a'][(i + q) % 4] : '#0a0614'; ctx.fillRect(x, 120 + q * 78, 104, 62); ctx.strokeStyle = '#3a3050'; ctx.lineWidth = 4; ctx.strokeRect(x, 120 + q * 78, 104, 62); } }
+    for (let i = 0; i < 10; i++) for (let r = 0; r < 2; r++) { const x = 16 + i * 128 + (r ? 0 : 0), y = 14 + r * 0, on = hash(i, r, Math.floor(t * 1.5)) > 0.2; if (i > 1 && i < 9) continue; /* the 9th column stood half behind the RATINGS meter */ for (let q = 0; q < 5; q++) { ctx.fillStyle = on && hash(i, q) > 0.3 ? ['#2a6fb0', '#3f8a5a', '#8a5bd1', '#b0502a'][(i + q) % 4] : '#0a0614'; ctx.fillRect(x, 120 + q * 78, 104, 62); ctx.strokeStyle = '#3a3050'; ctx.lineWidth = 4; ctx.strokeRect(x, 120 + q * 78, 104, 62); } }
     ctx.fillStyle = '#2a2233'; ctx.fillRect(0, 520, 1280, 200); ctx.fillStyle = '#3a3050'; ctx.fillRect(0, 516, 1280, 8);
   });
   quiet(() => {

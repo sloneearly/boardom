@@ -10,18 +10,18 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12190940';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12190940';
-import { BIG } from './biggames.js?v=12190940';
-import { HOUSE_PROMPTS } from './slone.js?v=12190940';
-import { BIG2 } from './biggames2.js?v=12190940';
-import * as OPS from './ops.js?v=12190940';
-import { FPGAMES } from './fpgames.js?v=12190940';
-import { FPGAMES2 } from './fpgames2.js?v=12190940';
-import { FPGAMES3 } from './fpgames3.js?v=12190940';
-import { BIG3 } from './biggames3.js?v=12190940';
-import { BIG4 } from './biggames4.js?v=12190940';
-import { BIG5 } from './biggames5.js?v=12190940';
+import * as C from './content.js?v=12192309';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12192309';
+import { BIG } from './biggames.js?v=12192309';
+import { HOUSE_PROMPTS } from './slone.js?v=12192309';
+import { BIG2 } from './biggames2.js?v=12192309';
+import * as OPS from './ops.js?v=12192309';
+import { FPGAMES } from './fpgames.js?v=12192309';
+import { FPGAMES2 } from './fpgames2.js?v=12192309';
+import { FPGAMES3 } from './fpgames3.js?v=12192309';
+import { BIG3 } from './biggames3.js?v=12192309';
+import { BIG4 } from './biggames4.js?v=12192309';
+import { BIG5 } from './biggames5.js?v=12192309';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -610,7 +610,7 @@ export const MINIGAMES = [
       const scores = {};
       for (const p of ps) scores[p.id] = d.done[p.id] > 0 ? 1e6 - d.done[p.id] : d.prog[p.id];
       const pct = (p) => Math.round(d.prog[p.id] / LEN * 100) + '%';
-      return { scores, labels: labelsOf(ps, (p) => (d.done[p.id] > 0 ? (d.done[p.id] / 1000).toFixed(1) + ' s' : d.done[p.id] === -1 ? 'wrecked at ' + pct(p) : pct(p))) };
+      return { scores, labels: labelsOf(ps, (p) => (d.done[p.id] > 0 ? (d.done[p.id] / 1000).toFixed(1) + ' s' : d.done[p.id] === -1 ? 'wrecked at ' + pct(p) : 'out of time at ' + pct(p))) }; // a bare 35% read like a score
     },
   },
   {

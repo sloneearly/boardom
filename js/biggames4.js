@@ -4,9 +4,9 @@
 //   PROP TANKS                  toy tanks in a crate maze. Shots bounce off two walls
 //   NIGHT OF THE LIVING EXTRAS  zombie extras in waves. Go down and stay down, and you join them
 //   BALLOON BRAWL               three balloons each. Land on a rival's balloons to pop them
-import { tick, sleep, sfx, say, onInput, shuffle } from './game.js?v=12190940';
-import { pads, tell, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12190940';
-import { FIELD, dist, aim, input } from './biggames2.js?v=12190940';
+import { tick, sleep, sfx, say, onInput, shuffle } from './game.js?v=12192309';
+import { pads, tell, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12192309';
+import { FIELD, dist, aim, input } from './biggames2.js?v=12192309';
 
 const { W, H } = FIELD;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -68,7 +68,7 @@ const charts = {
     await tick(dur, (dt, el) => { now = el; d.left = dur - el; sliced(dt, step); return o.lobby && o.done(); }, 16);
     onInput(null);
     const sc = Object.fromEntries(ps.map((p) => [p.id, Math.floor(pts[p.id])]));
-    return { scores: sc, labels: labelsOf(ps, (p) => `${sc[p.id]} pts with the crown`) };
+    return { scores: sc, labels: labelsOf(ps, (p) => `${plural(sc[p.id], 'pt')} with the crown`) };
   },
 };
 
@@ -318,7 +318,7 @@ const extras = {
     await tick(dur, (dt, el) => { now = el; d.left = dur - el; d.now = el; sliced(dt, step); return over || (o.lobby && o.done()); }, 16);
     onInput(null);
     if (real) for (const p of up()) pts[p.id] += 5; // still standing when the director yells cut
-    return { scores: { ...pts }, labels: labelsOf(ps, (p) => `${pts[p.id]} pts${P[p.id].st === 'up' ? ', alive' : P[p.id].st === 'zed' ? ', an extra' : ''}`) };
+    return { scores: { ...pts }, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}${P[p.id].st === 'up' ? ', alive' : P[p.id].st === 'zed' ? ', an extra' : ''}`) };
   },
 };
 
@@ -398,7 +398,7 @@ const balloons = {
       if (round < rounds) { sfx('bell'); say('Round two. Everybody gets three new balloons.'); await sleep(2200); say(''); }
     }
     onInput(null);
-    return { scores: { ...pts }, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${plural(pops[p.id], 'pop')}`) };
+    return { scores: { ...pts }, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(pops[p.id], 'pop')}`) };
   },
 };
 

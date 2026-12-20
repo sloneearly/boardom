@@ -3,12 +3,12 @@
 //   SAFECRACKER          turn a dial, feel for three numbers, jam a rival
 //   MAKEUP DEPARTMENT    put a face back together from memory
 //   CLIMB THE BILLBOARD  pick your next hold. The ones you leave crumble
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, ask, SPEED } from './game.js?v=12190940';
-import { tell, quip, labelsOf } from './biggames.js?v=12190940';
-import { emitter, plural, clamp } from './kit.js?v=12190940';
-import { play } from './arena.js?v=12190940';
-import { FACES, homeOf, matchFace } from './face_art.js?v=12190940';
-import { CHARACTERS } from './content.js?v=12190940';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, ask, SPEED } from './game.js?v=12192309';
+import { tell, quip, labelsOf } from './biggames.js?v=12192309';
+import { emitter, plural, clamp } from './kit.js?v=12192309';
+import { play } from './arena.js?v=12192309';
+import { FACES, homeOf, matchFace } from './face_art.js?v=12192309';
+import { CHARACTERS } from './content.js?v=12192309';
 const colOf = (p) => (CHARACTERS.find((c) => c.id === p.char) || { color: '#999' }).color;
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -62,7 +62,7 @@ const safe = {
       d.phase = 'done'; for (const p of ps) tell(p, { off: 1, msg: P[p.id].open ? 'Open.' : 'Time. The safe stays shut.' }); sfx('whistle'); await sleep(2600, true);
     }
     onInput(null);
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${plural(opened[p.id], 'safe')} open`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(opened[p.id], 'safe')} open`) };
   },
 };
 
@@ -103,7 +103,7 @@ const makeup = {
       await sleep(3200, true);
     }
     onInput(null);
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, best ${Math.round(best[p.id] * 100)}%`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, best ${Math.round(best[p.id] * 100)}%`) };
   },
 };
 
@@ -168,7 +168,7 @@ const climb = {
       d.phase = 'done'; for (const p of ps) tell(p, { off: 1, msg: P[p.id].done ? `You were ${['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][P[p.id].done - 1]} up.` : P[p.id].late ? `Not the top. +${P[p.id].late} for height.` : 'Not this time.' }); sfx('whistle'); await sleep(2800, true);
     }
     onInput(null);
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${plural(tops[p.id], 'top')}`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(tops[p.id], 'top')}`) };
   },
 };
 export const BATCH8A = [safe, makeup, climb];

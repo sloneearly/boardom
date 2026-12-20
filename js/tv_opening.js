@@ -13,14 +13,14 @@
 //
 // The set is built once (open_room.js, open_strip.js) and filmed with a moving camera (cine.js). Hosto has two hands
 // in every shot: his left holds the microphone until he puts it in his hat, his right does everything else.
-import { ctx, W, H, t, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, quiet, font, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12190940';
-import { ease, seg, burst, shake, flash, drawDie, drawParticles } from './fx.js?v=12190940';
-import * as A from './audio.js?v=12190940';
-import { cam, setCam, nudge, P, begin, put, flush, blob, sprite, glove, mic, castShadow, lens, forget, LIGHT, add, sub, mul, dot, norm, len, mix, mix3, clamp, smooth } from './cine.js?v=12190940';
-import { roomLight, roomShell, roomProps, tvAt, tvPoint, TV, TV_N, TV_SCREEN, TV_TOP, TABLE, CARDS, SPOTS, EVERYONE, fly, zzz } from './open_room.js?v=12190940';
-import { showStatic, showBars, showNews, stage, hostoOn, ripple } from './open_tv.js?v=12190940';
-import { drawIntern } from './fun_draw.js?v=12190940';
-import { stripLight, stripSky, stripSet, junk, SOUP_AT, PORTAL, SPACES } from './open_strip.js?v=12190940';
+import { ctx, W, H, t, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, quiet, font, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12192309';
+import { ease, seg, burst, shake, flash, drawDie, drawParticles } from './fx.js?v=12192309';
+import * as A from './audio.js?v=12192309';
+import { cam, setCam, nudge, P, begin, put, flush, blob, sprite, glove, mic, castShadow, lens, forget, LIGHT, add, sub, mul, dot, norm, len, mix, mix3, clamp, smooth } from './cine.js?v=12192309';
+import { roomLight, roomShell, roomProps, tvAt, tvPoint, TV, TV_N, TV_SCREEN, TV_TOP, TABLE, CARDS, SPOTS, EVERYONE, fly, zzz } from './open_room.js?v=12192309';
+import { showStatic, showBars, showNews, stage, hostoOn, ripple } from './open_tv.js?v=12192309';
+import { drawIntern } from './fun_draw.js?v=12192309';
+import { stripLight, stripSky, stripSet, junk, SOUP_AT, PORTAL, SPACES } from './open_strip.js?v=12192309';
 
 export const OPENING_CAST = EVERYONE;
 // When each part starts, in seconds. wg = extra time for the Wrong Grab (the TV takes the cat first).
@@ -683,21 +683,24 @@ function shotLogo(a) {
   for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 900, i * PI / 6, (i + 0.5) * PI / 6); ctx.closePath(); ctx.fillStyle = `rgba(255,224,138,${0.08 * clamp(a / 0.6) * (1 - out)})`; ctx.fill(); }
   ctx.restore();
   // each letter hits like it weighs something
-  [...'BOARDOM'].forEach((ch, i) => { const k = (a - at(i) - 0.33) / 0.4; if (k > 0 && k < 1) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,244,214,${0.6 * (1 - k)})`; ctx.lineWidth = 8 * (1 - k) + 1; ctx.beginPath(); ctx.ellipse(mids[i], 352, 30 + k * 130, 8 + k * 26, 0, 0, 7); ctx.stroke(); ctx.restore(); } });
+  // a letter first hits the ground 0.164 s into its 0.45 s bounce (outBounce lands at 1 / 2.75): the thud, the shake
+  // and the ring go there. They were on the second, smaller bounce, so the sound came while the letter was in the air
+  const HIT = 0.45 / 2.75;
+  [...'BOARDOM'].forEach((ch, i) => { const k = (a - at(i) - HIT) / 0.4; if (k > 0 && k < 1) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,244,214,${0.6 * (1 - k)})`; ctx.lineWidth = 8 * (1 - k) + 1; ctx.beginPath(); ctx.ellipse(mids[i], 352, 30 + k * 130, 8 + k * 26, 0, 0, 7); ctx.stroke(); ctx.restore(); } });
   E.logo(640, 300, 1, (i) => seg(a, at(i), at(i) + 0.45), { crooked: E.fun('intern') });
-  [...'BOARDOM'].forEach((ch, i) => E.cue(T.logo + at(i) + 0.3, () => { A.play(i === 1 || i === 5 ? 'roll' : 'slam', { vol: 0.8 }); shake(0.16); burst('star', mids[i], 350, 5, { speed: 380 }); }));
+  [...'BOARDOM'].forEach((ch, i) => E.cue(T.logo + at(i) + HIT, () => { A.play(i === 1 || i === 5 ? 'roll' : 'slam', { vol: 0.8 }); shake(0.16); burst('star', mids[i], 350, 5, { speed: 380 }); }));
   E.cue(T.logo + 1.25, () => { A.play('round'); A.crowd('cheer'); burst('confetti', 640, 220, 70, { speed: 640, life: 1.4 }); burst('star', 640, 300, 16, { speed: 560 }); });
   for (const [ft, fx, fy] of [[2.0, 210, 150], [2.5, 1070, 130], [3.1, 380, 96], [3.6, 930, 110], [4.3, 160, 220], [4.8, 1120, 200]]) E.cue(T.logo + ft, () => { burst('star', fx, fy, 18, { speed: 420, color: TUBE[Math.floor(ft * 2) % 3] }); burst('confetti', fx, fy, 26, { speed: 380, life: 1 }); A.play('boom', { vol: 0.5 }); });
   // the cast: one on each letter, the rest along the front, all of them pleased with themselves
   const fallOff = Math.pow(seg(a, 5.45, 6.1), 2) * 560;
   E.cast.forEach((id, i) => {
     const L = { dark: 0.06, tint: '#0c0a24', dir: [0, -1], shade: 0.28, shadeW: 6, rim: GOLD, rimW: 2.5, rimA: 0.7 };
-    if (i < 7) { const k = seg(a, 1.55 + i * 0.1, 1.9 + i * 0.1); if (k <= 0) return; blob(mids[i], lerp(-80, 254, ease.outBounce(k)) + fallOff * (1 + (i % 3) * 0.2), 56, id, { mood: id === 'grub' ? 'sleep' : 'cheer', hop: k >= 1 && a > 2.7 && id !== 'grub', key: id }, L); E.cue(T.logo + 1.85 + i * 0.1, () => A.play('hop')); }
+    if (i < 7) { const k = seg(a, 1.55 + i * 0.1, 1.9 + i * 0.1); if (k <= 0) return; blob(mids[i], lerp(-80, 254, ease.outBounce(k)) + fallOff * (1 + (i % 3) * 0.2), 56, id, { mood: id === 'grub' ? 'sleep' : 'cheer', hop: k >= 1 && a > 2.7 && id !== 'grub', key: id }, L); E.cue(T.logo + 1.55 + 0.35 / 2.75 + i * 0.1, () => A.play('hop')); } // on the first landing, not the last little bounce
     else { const j = i - 7, k = ease.outBack(seg(a, 2.1 + j * 0.07, 2.5 + j * 0.07)); if (k <= 0) return; blob(150 + j * 140, 672 + (1 - k) * 170 + fallOff, 80, id, { mood: id === 'grub' ? 'sleep' : j % 3 === 1 ? 'happy' : 'cheer', hop: k >= 1 && id !== 'grub', key: id }, L); }
   });
   if (a > 1.35) { ctx.save(); ctx.globalAlpha = 1 - out; drawSoup(640, 112, 58); ctx.restore(); }
   if (a > 1.6) txt('a party game hosted by Hosto Mosto', 640, 410, 22, `rgba(230,214,255,${1 - out})`, 'center', 4);
-  if (E.fun('intern') && a > 2.2) { const k = ease.outCubic(seg(a, 2.2, 2.8)); drawHosto(lerp(1460, 1176, k) + out * 400, 468, 60, a > 2.8 && a < 3.9); if (a > 2.8 && a < 4.6) say(1040, 396, 'SORRY. TRAFFIC.', E.typed('SORRY. TRAFFIC.', 2.8, a, 'hosto'), 22, 1150, 440); }
+  if (E.fun('intern') && a > 2.2) { const k = ease.outCubic(seg(a, 2.2, 2.8)); drawHosto(lerp(1460, 1176, k) + out * 400, 468, 60, a > 2.8 && a < 3.9); if (a > 2.8 && a < 4.6) say(1012, 440, 'SORRY. TRAFFIC.', E.typed('SORRY. TRAFFIC.', 2.8, a, 'hosto'), 22, 1142, 462); }
   drawParticles();
   lens(0.35 * (1 - out), 0.04 * (1 - out));
 }

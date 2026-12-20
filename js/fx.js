@@ -1,7 +1,7 @@
 // BOARDOM TV "juice": screen shake, particles, flashes, banners, the stage curtain and the dice.
 // Nothing in here changes the rules. It only makes things that happen feel like they happened.
-import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12190940';
-import { play } from './audio.js?v=12190940';
+import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12192309';
+import { play } from './audio.js?v=12192309';
 
 export const opts = { shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), calm: false };
 export const ease = {
@@ -142,7 +142,7 @@ function drawDice(dt) {
   const d = die, n = d.vals.length, LAND = d.land, GO = LAND + d.edge + 1.45, END = GO + 0.35;
   const prev = d.age; d.age += dt * d.rate;
   if (d.age > END) { die = null; return; }
-  if (!d.wild) { if (prev < 0.3 && d.age >= 0.3) play('rattle'); if (prev < 0.6 && d.age >= 0.6) play('rattle'); }
+  if (!d.wild) { const b1 = LAND / 2.75, b2 = LAND * 2 / 2.75; if (prev < b1 && d.age >= b1) play('rattle'); if (prev < b2 && d.age >= b2) play('rattle'); } // on the die's first two bounces (outBounce)
   if (!d.landed && d.age >= LAND) { d.landed = true; play('thunk'); play('dice'); shake(0.38); burst('dust', d.cx, d.cy + 50, 12, { w: 120 }); burst('star', d.cx, d.cy, 8, { speed: 420 }); }
   quiet(() => {
     const fly = ease.inCubic(seg(d.age, GO, END));

@@ -2,12 +2,12 @@
 //   CRASH TEST BLOBS   everyone is fired out of the prop cannon at once. Stop the needle, steer, smash the set
 // Each phone flies its own blob (crash_sim.js) and tells the TV where it is and what it hit:
 //   { act: 'power', p }   { act: 'fly', x, y, z, v }   { act: 'hit', id }   { act: 'land' }
-import { sleep, sfx, say, setView, onInput, SPEED } from './game.js?v=12190940';
-import { tell, quip, labelsOf } from './biggames.js?v=12190940';
-import { emitter, plural, clamp } from './kit.js?v=12190940';
-import { play } from './arena.js?v=12190940';
-import { voteNum } from './batch8a.js?v=12190940';
-import { CRASH, PROPS, buildSet, launch, stepFlight } from './crash_sim.js?v=12190940';
+import { sleep, sfx, say, setView, onInput, SPEED } from './game.js?v=12192309';
+import { tell, quip, labelsOf } from './biggames.js?v=12192309';
+import { emitter, plural, clamp } from './kit.js?v=12192309';
+import { play } from './arena.js?v=12192309';
+import { voteNum } from './batch8a.js?v=12192309';
+import { CRASH, PROPS, buildSet, launch, stepFlight } from './crash_sim.js?v=12192309';
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const crash = {
   id: 'crash', name: 'CRASH TEST BLOBS', tag: 'STUNT', color: '#f07a2a', min: 1, duel: true, big: true, ring: true,
@@ -46,7 +46,7 @@ const crash = {
       if (!o.lobby) { say(d.best ? `Best crash: ${top.name}, ${P[top.id].got}.` : 'Nobody hit a thing. Reset the set.'); await sleep(3200, true); } else await sleep(1200, true);
     }
     onInput(null);
-    return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pts, ${plural(smashed[p.id], 'prop')} smashed`) };
+    return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(smashed[p.id], 'prop')} smashed`) };
   },
 };
 export const BATCH8C = [crash];
