@@ -36,7 +36,7 @@ export const TYPES = {
 // What each kind of space does, in two or three words. The key under the board and the map on the phone both use these.
 export const SHORT = { S: 'start', B: '+3 coins', R: '-3 coins', G: '+8 coins', Q: 'surprise', U: 'lucky box', I: 'free item', P: 'shop', V: 'duel', L: 'wheel', W: 'cannon', K: 'bank pot', C: 'security', M: 'slot machine', Z: 'shady deal', T: 'trapdoor', D: 'road closes', X: 'spotlight', '-': 'stairs' };
 
-const RING = 'S B U W R I M Q B R B C K T M Q B P I D X R V B B Q U R M D Q C'.split(' ');
+const RING = 'S B U W R I M Q B R B C K T M Q B P I D X R V B B Z U R M D Q C'.split(' ');
 const WEST = 'B G Z M'.split(' '), EAST = 'Q G C B'.split(' ');
 const CAT = 'G I G G Q G'.split(' ');
 
@@ -96,6 +96,8 @@ NODES.c4.next = [
 ];
 NODES.c5.next = [{ to: 'r22', slide: true }];
 
+// The last turns can change the floor (game.js, finaleFloor). What a space does tonight:
+export const typeAt = (id, twist) => { const ty = NODES[id].type; return twist === 'gold' && ty === 'R' ? 'G' : twist === 'lucky' && ty === 'B' ? 'U' : ty; };
 export const START = 'r0';
 export const JUNCTION_GATE = 'r8';                          // the Director can close one branch here
 export const GATE_AT = { m: 'w0', o: 'r9' };               // where the CLOSED sign goes
@@ -125,6 +127,7 @@ export const PROPS = [
   { kind: 'cards', x: 376, y: 462 },
   { kind: 'dice', x: 868, y: 452 },
   { kind: 'neon', x: 392, y: -86, text: 'LOSE BIG', color: '#ff5fa8' },
+  { kind: 'lurk', ...near('r25', -46, 10) }, // Zimblort is here too. Nobody has seen him walk between the two
   // the machines people can own stand beside their space, on the inside of the track
   { kind: 'machine', at: 'r6', ...near('r6', 44, -22) },
   { kind: 'machine', at: 'w3', ...near('w3', 0, -34) },

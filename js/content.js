@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12212012';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12212033';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -151,7 +151,7 @@ export const WHEEL = [
   { label: '-5', text: '{name} loses 5 coins to the house.' },
   { label: 'ITEM', text: '{name} wins an item.' },
   { label: '+3 ALL', text: "Everybody gets 3 coins. You're welcome, says {name}." },
-  { label: 'SWAP $', text: '{name} swaps coins with a random rival.' },
+  { label: 'BIG SWAP', text: '{name} hit the BIG SWAP. Nobody is safe.' },
   { label: 'NADA', text: 'Nothing for {name}.' },
   { label: '+20', text: 'JACKPOT! 20 coins for {name}.' },
   { label: 'SOUP?!', text: 'A FREE GOLDEN SOUP for {name}! That slice was not supposed to be on there.' },
@@ -283,6 +283,7 @@ export const CAST = {
     bribe: ["I didn't see that. Neither did the wheel.", '{n} coins. Look at that, my foot slipped.'],
     clean: ['Straight spin. Your funeral.', 'No tip. Okay. Round it goes.'] },
   sec: { name: 'PAT', color: '#26365f',
+    badge: ['Clean, {name}. Hold my badge. One file a round, and tell nobody. Or tell everybody.', "You're honest, {name}. That's rare in here. Take the badge."],
     open: ['Evening, {name}. Step up to the machine.', "{name}. Hands where I can see them. You don't have hands. Step up anyway."] },
   bank: { name: 'LEONARD', color: '#5a6b3a',
     open: ['All {n}? I had just finished counting it, {name}.', "{n} coins. That's everyone's fines, {name}. I'd stacked them by year."],
@@ -292,6 +293,7 @@ export const CAST = {
     sold: ['IN YOU GO!', 'THIS NEXT PART IS LOUD!'],
     no: ['WHAT? OKAY!', 'SUIT YOURSELF! I HEARD NOTHING!'] },
   dir: { name: 'THE DIRECTOR', color: '#1f1c26',
+    twist: ["{name}, you're last. That makes you interesting. Change my floor.", 'I need a new set for the ending. {name} is losing, so {name} picks.'],
     m: ['CUT! High Roller Row is closed. The light is wrong.'], o: ['CUT! The Strip is closed. I need it empty.'], open: ["CUT! Every road is open. I've lost interest."] },
   intern: { name: 'THE INTERN', color: '#f0b429',
     open: ["Is this yours, {name}? It can be yours.", 'Free item, {name}. They said get rid of the box.', "Hi {name}. I'm allowed to give you one thing."] },
@@ -307,6 +309,35 @@ export const CARL = {
 };
 // Zimblort sells deals in the middle of the floor. He whispers, and he talks about himself by name.
 export const ZIM_NAME = 'Zimblort';
+// Stealing a soup. {name} pays, {who} loses the can
+export const STEAL = {
+  open: ['Psst, {name}. Somebody here has soup. Somebody here has {n} coins.', 'For {n} coins, {name}, Zimblort takes a soup off anyone. Anyone.'],
+  pick: ['Point, {name}. Zimblort does the rest.', 'Which one, {name}? Zimblort has small quiet hands.'],
+  done: ['{name} took a Golden Soup off {who}.', 'That was {who} dropping to {n}. {name} is not even sorry.'],
+  no: ['Honest people. Zimblort is disgusted.', 'Fine. Zimblort was never here.'],
+};
+// The Big Swap: three reels say who loses, what, and who gets it. {a} loses, {b} gains
+export const BIG_SWAP = { open: ['Three reels. Somebody loses, somebody wins, and {name} is on the buttons.', 'Everybody is on the reels, {name}. Everybody.'], done: ['{a} hands {b} {what}.', '{What}, straight from {a} to {b}.'], same: ['{a} had none of it. The reels are embarrassed.'] };
+// The last turns: whoever is in last place picks what the Director does to the floor
+export const TWISTS = [
+  { id: 'gold', label: 'RED TURNS GOLD', sub: 'every red space pays 8, doubled', pic: 'gold', say: 'Every red space is gold now.' },
+  { id: 'lucky', label: 'BLUE GETS LUCKY', sub: 'every blue space is a lucky box', pic: 'box', say: 'Every blue space is a lucky box now.' },
+  { id: 'sale', label: 'SOUP SALE', sub: 'every can is 10 coins', pic: 'sale', say: 'Every can on the floor is 10 coins now.' },
+  { id: 'cans', label: 'MORE SOUP', sub: 'three more cans on the floor', pic: 'cans', say: 'Three more cans just hit the floor.' },
+];
+// Bonus soups. The show draws them at random at the end. desc is what it was for, stat is what it counts
+export const BONUS = [
+  { title: 'MINIGAME STAR', desc: 'Most coins from minigames', stat: 'mgCoins' },
+  { title: 'RED SPACE MAGNET', desc: 'Landed on the most red spaces', stat: 'reds' },
+  { title: 'MARATHON BLOB', desc: 'Walked the most spaces', stat: 'walked' },
+  { title: 'BIG LOSER', desc: 'Came last in the most minigames', stat: 'mgLast' },
+  { title: 'HAUNTED', desc: 'Most visits from the Tax Ghost', stat: 'ghost' },
+  { title: 'BAD BETS', desc: 'Lost the most coins betting', stat: 'betLost' },
+  { title: 'LANDLORD', desc: 'Made the most from slot machines', stat: 'fed' },
+  { title: 'ROBBED', desc: 'Had the most soup stolen', stat: 'robbed' },
+  { title: 'SHOPPER', desc: 'Spent the most at the counters', stat: 'spent' },
+  { title: 'QUESTION MARK', desc: 'Most surprises', stat: 'events' },
+];
 export const ZIM = {
   open: ['Psst. Wanna make a deal?', 'Psst. Over here. Zimblort has offers.', 'Psst. You look like you need a shortcut.'],
   flip: ['Heads, you win. Tails, Zimblort wins.'],

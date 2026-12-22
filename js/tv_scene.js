@@ -1,13 +1,13 @@
 // The TV's close-ups: the card beside a blob while its player decides, and the counter scenes, where somebody from
 // cast.js pops up to sell a thing. They cover the board (x 0 to 925, y 0 to 596) and nothing else.
-import { ITEMS, CAST } from './content.js?v=12212012';
-import { gnow, SPEED, opts } from './game.js?v=12212012';
-import { bannerOn } from './fx.js?v=12212012';
-import { menuSide } from './tv_board.js?v=12212012';
-import { play } from './audio.js?v=12212012';
-import { drawStaff, CAST_MID, CAST_TALL } from './cast.js?v=12212012';
-import { drawCarl } from './fun_draw.js?v=12212012';
-import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, drawZimblort, quiet, box } from './draw.js?v=12212012';
+import { ITEMS, CAST } from './content.js?v=12212033';
+import { gnow, SPEED, opts } from './game.js?v=12212033';
+import { bannerOn } from './fx.js?v=12212033';
+import { menuSide } from './tv_board.js?v=12212033';
+import { play } from './audio.js?v=12212033';
+import { drawStaff, CAST_MID, CAST_TALL } from './cast.js?v=12212033';
+import { drawCarl } from './fun_draw.js?v=12212033';
+import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, drawZimblort, quiet, box } from './draw.js?v=12212033';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const seg = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
@@ -94,6 +94,10 @@ const PIC = { // the picture on an offer's card, about 80 wide around (x, y)
   flip: (x, y) => { const k = Math.abs(Math.cos(t * 4)); ctx.beginPath(); ctx.ellipse(x, y, 8 + 28 * k, 36, 0, 0, 7); fillStroke('#f0c22a', 5); if (k > 0.35) txt(Math.cos(t * 4) > 0 ? '+' : '-', x, y + 2, 46 * k, INK, 'center'); },
   rob: (x, y) => { wobPath(x, y, 40, 34, 671, 0.04, 16); fillStroke('#fff4d6', 5); wobRect(x - 40, y - 14, 80, 22, 672, 1); fillStroke(INK, 0); for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(x + d * 15, y - 3, 6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); } ctx.beginPath(); ctx.arc(x, y + 12, 9, 0.2 * Math.PI, 0.8 * Math.PI); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); },
   steal: (x, y) => { drawSoup(x, y + 4, 66, true); ctx.save(); ctx.translate(x + 32, y - 20); ctx.rotate(-0.5); for (let i = 0; i < 4; i++) { wobRect(-16 + i * 9, -20, 9, 24, 673 + i, 0.6); fillStroke('#fffaf0', 3); } wobRect(-17, -2, 38, 24, 677, 1); fillStroke('#fffaf0', 4); ctx.restore(); },
+  gold: (x, y) => { for (const [dx, c] of [[-26, '#d9463b'], [22, '#f0c22a']]) { wobPath(x + dx, y + 8, 24, 16, 684 + dx, 0.05, 14); fillStroke('#5a3a1e', 4); wobPath(x + dx, y, 24, 16, 685 + dx, 0.05, 14); fillStroke(c, 4); } txt('-', x - 26, y + 1, 26, '#fff', 'center', 3); const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 5 : 11; p.push([x + 22 + Math.cos(a) * r, y + Math.sin(a) * r * 0.8]); } ctx.beginPath(); p.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); fillStroke('#fff4d6', 3); },
+  box: (x, y) => { wobRect(x - 32, y - 32, 64, 64, 686, 1.5); fillStroke('#ffb03a', 5); txt('7', x, y + 2, 46, '#d9463b', 'center'); for (const [a, b] of [[-23, -23], [23, -23], [-23, 23], [23, 23]]) { ctx.beginPath(); ctx.arc(x + a, y + b, 3.5, 0, 7); ctx.fillStyle = INK; ctx.fill(); } },
+  sale: (x, y) => { drawSoup(x - 12, y, 72, false); ctx.save(); ctx.translate(x + 28, y - 20); ctx.rotate(0.2); wobRect(-24, -16, 48, 32, 687, 1); fillStroke('#d9463b', 4); txt('10', 0, 1, 24, '#fff', 'center'); ctx.restore(); },
+  cans: (x, y) => { drawSoup(x - 28, y + 4, 52, false); drawSoup(x + 28, y + 4, 52, false); drawSoup(x, y - 4, 60, false); },
   cannon: (x, y) => { ctx.save(); ctx.translate(x, y); ctx.rotate(-0.6); wobRect(-40, -22, 86, 44, 681, 1.5); fillStroke('#55506a', 5); wobRect(36, -27, 15, 54, 682, 1.5); fillStroke('#3a3650', 4); ctx.restore(); wobPath(x - 18, y + 26, 22, 22, 683, 0.04, 14); fillStroke('#8e4a24', 5); },
 };
 const picture = (k, x, y) => { if (PIC[k]) PIC[k](x, y); else if (ICON[k]) { ctx.save(); ctx.translate(x, y); ctx.scale(3.1, 3.1); ICON[k](); ctx.restore(); } };
@@ -103,9 +107,9 @@ const picture = (k, x, y) => { if (PIC[k]) PIC[k](x, y); else if (ICON[k]) { ctx
 const OLD_HANDS = { carl: { name: 'CATERING CARL', color: '#e8324a' }, zim: { name: 'ZIMBLORT', color: '#8a5bd1' } }; // they were here first (fun_draw.js, draw.js)
 function counter(who, o, x0 = 430) {
   const c = CAST[who] || OLD_HANDS[who], x = x0, y = 408, w = 886 - x0, h = 96, mid = who === 'zim' || who === 'carl' ? 700 : 690;
-  const feet = 326 + (CAST_MID[who] || 0.5) * 236;
-  quiet(() => (who === 'carl' ? drawCarl(mid, 470, 190, o.talking) : who === 'zim' ? drawZimblort(mid, 438, 230) : drawStaff(who, mid, feet, 236, o)));
-  box('gfx', mid - 130, who === 'carl' ? 240 : who === 'zim' ? 250 : feet - (CAST_TALL[who] || 1.2) * 236, mid + 130, 394, who); // only what shows above the counter
+  const size = S.scene.cards && who === 'dir' ? 180 : 236, feet = size < 236 ? 484 : 326 + (CAST_MID[who] || 0.5) * 236; // a tall one ducks under the cards
+  quiet(() => (who === 'carl' ? drawCarl(mid, 470, 190, o.talking) : who === 'zim' ? drawZimblort(mid, 438, 230) : drawStaff(who, mid, feet, size, o)));
+  box('gfx', mid - 130, who === 'carl' ? 240 : who === 'zim' ? 250 : feet - (CAST_TALL[who] || 1.2) * size, mid + 130, 394, who); // only what shows above the counter
   quiet(() => {
     wobRect(x, y, w, h, 640, 2); fillStroke('#7a4a2a', 6);
     ctx.save(); wobRect(x + 5, y + 5, w - 10, h - 10, 641, 1); ctx.clip(); for (let i = 0; i < 24; i += 2) { ctx.fillStyle = c.color; ctx.fillRect(x + i * 40, y, 40, h); } ctx.fillStyle = 'rgba(20,8,30,.18)'; ctx.fillRect(x, y + h - 26, w, 26); ctx.restore();
@@ -153,12 +157,12 @@ const SCENES = {
     counter(c.who, { talking: talk, mood: c.pick != null ? 'glad' : '' }); buyer({ hop: c.pick != null, mood: c.pick != null ? 'happy' : '', look: [0.7, -0.4] });
     txtFit(c.title, 462, c.cards ? 40 : 66, 760, c.cards ? 36 : 50, '#ffe08a', 'center', 9);
     if (!c.cards) { quiet(() => { wobRect(286, 118, 172, 150, 690, 2); fillStroke(PAPER, 5); picture(c.pic, 372, 188); }); tag(466, 258, c.price); txtFit(c.note || '', 366, 304, 330, 21, '#fff4d6', 'center', 6); return; }
-    const n = c.cards.length, w = n > 2 ? 262 : 300, gap = 18, x0 = 462 - (n * w + (n - 1) * gap) / 2;
+    const n = c.cards.length, w = n > 3 ? 208 : n > 2 ? 262 : 300, gap = n > 3 ? 13 : 18, x0 = 462 - (n * w + (n - 1) * gap) / 2;
     c.cards.forEach((d, i) => {
       const k = back(seg(a, 0.1 + i * 0.12, 0.42 + i * 0.12)), mine = c.pick === i, other = c.pick != null && !mine, x = x0 + i * (w + gap) + w / 2, y = 76 + (1 - k) * -220 - (mine ? 6 + Math.abs(Math.sin(t * 7)) * 8 : 0);
       ctx.globalAlpha = other ? 0.3 : d.off ? 0.62 : 1;
       quiet(() => { wobRect(x - w / 2, y, w, 158, 691 + i, 2); fillStroke(mine ? '#ffe9a8' : PAPER, 5); ctx.save(); ctx.translate(x - w / 2 + 58, y + 56); ctx.scale(0.86, 0.86); ctx.translate(-(x - w / 2 + 58), -(y + 56)); picture(d.pic, x - w / 2 + 58, y + 56); ctx.restore(); });
-      if (k > 0.98) { txtFit(d.label.toUpperCase(), x - w / 2 + 16, y + 116, w - 32, 24, INK); txtFit(d.sub, x - w / 2 + 16, y + 140, w - 32, 16, '#8e4a24'); quiet(() => tag(x + w / 2 - 50, y + 42, d.price, !d.off, 24)); }
+      if (k > 0.98) { txtFit(d.label.toUpperCase(), x - w / 2 + 16, y + 116, w - 32, 24, INK); txtFit(d.sub, x - w / 2 + 16, y + 140, w - 32, 16, '#8e4a24'); if (d.price !== '') quiet(() => tag(x + w / 2 - 46, y + 38, d.price, !d.off, n > 3 ? 20 : 24)); }
       ctx.globalAlpha = 1;
     });
   },
@@ -187,6 +191,72 @@ const SCENES = {
     buyer({ hop: !!c.at, mood: c.at ? 'cheer' : '', look: [0.8, -0.1] }); const N = Math.min(40, 6 + Math.round(c.n * 0.8));
     quiet(() => { for (let i = 0; i < N; i++) { const row = Math.floor((Math.sqrt(8 * i + 1) - 1) / 2), col = i - row * (row + 1) / 2, x0 = 516 - row * 0, q = out(seg(go, i * 0.02, 0.55 + i * 0.02)), bx = x0 + ((i * 37) % 11 - 5) * 9, by = 384 - Math.floor(i / 8) * 13; void col; coin(bx + (190 - bx) * q, by + (360 - by) * q - Math.sin(q * Math.PI) * 130, 13); } });
     wobText('THE BANK', 462, 66, 50, '#ffe08a', 10, 4); txtFit(c.at ? `${(who(c.pid) || {}).name} TAKES ALL ${c.n}` : `${c.n} COINS IN THE VAULT`, 462, 122, 760, 30, '#fff4d6', 'center', 7);
+  },
+  // A robbery. The thief's cursor walks along everybody who has a can, then Zimblort does the rest.
+  steal(c, a, talk) {
+    const b = c.at ? (gnow() - c.at) / SPEED / 1000 : 0, p = who(c.pid), n = c.list.length, take = c.stage === 'take', block = c.stage === 'block';
+    wobText(take ? 'STOLEN!' : block ? 'BLOCKED!' : 'WHOSE SOUP?', 462, 60, 54, take ? '#ff8f7a' : '#ffe08a', 11, 4);
+    const px = 190, vx = take || block ? 640 : 0, k = take ? out(seg(b, 0.35, 0.95)) : 0;
+    if (take && b > 0.9) quiet(() => rays(px, 232, 230, seg(b, 0.9, 1.2)));
+    if (p) drawBlob(px, 512, 150, p.char, { mood: take && b > 0.6 ? 'cheer' : block ? 'sad' : 'smug', hop: take && b > 0.9, look: [1, 0] });
+    quiet(() => drawZimblort(330 + (take ? Math.sin(seg(b, 0, 0.9) * Math.PI) * 240 : 0), 520, 110));
+    if (vx) {
+      const v = who(c.aim); if (v) { drawBlob(vx, 512, 170, v.char, { mood: block ? 'smug' : b < 0.9 ? 'shock' : 'sad' }); txtFit(v.name, vx, 552, 260, 28, '#fff4d6', 'center', 6); }
+      if (take) quiet(() => drawSoup(vx + (px - vx) * k, 250 + -14 * k - Math.sin(k * Math.PI) * 110, 96, true)); else quiet(() => { const sx = vx - 96, sy = 370 + Math.sin(t * 5) * 4; ctx.beginPath(); ctx.moveTo(sx - 60, sy); ctx.lineTo(sx + 60, sy); ctx.lineTo(sx + 56, sy + 80); ctx.lineTo(sx, sy + 132); ctx.lineTo(sx - 56, sy + 80); ctx.closePath(); fillStroke('#4a6fd1', 7); });
+      if (p) txtFit(p.name, px, 552, 260, 28, '#fff4d6', 'center', 6);
+      return;
+    }
+    const cols = n > 4 ? 4 : n, rows = Math.ceil(n / cols), w = 118;
+    c.list.forEach((id, i) => { // everybody with a can, in one or two rows. The hand is over the one the phone points at
+      const v = who(id), r = Math.floor(i / cols), x = 666 - ((Math.min(cols, n - r * cols) - 1) * w) / 2 + (i % cols) * w, y = (rows > 1 ? 330 : 420) + r * 180, on = id === c.aim; if (!v) return;
+      quiet(() => { if (on) { ctx.beginPath(); ctx.ellipse(x, y + 2, 52, 16, 0, 0, 7); ctx.fillStyle = 'rgba(255,224,138,.6)'; ctx.fill(); } drawBlob(x, y, on ? 82 : 66, v.char, { mood: on ? 'scared' : 'worry' }); for (let q = 0; q < Math.min(4, v.soups); q++) drawSoup(x - (Math.min(4, v.soups) - 1) * 10 + q * 20, y - 116, 28, false); });
+      txtFit(v.name, x, y + 24, w - 10, 17, on ? '#ffe08a' : '#cdb8ee', 'center', 4);
+      if (on) quiet(() => { const hy = y - 150 + Math.sin(t * 7) * 6; ctx.beginPath(); ctx.moveTo(x, hy + 20); ctx.lineTo(x - 16, hy - 4); ctx.lineTo(x + 16, hy - 4); ctx.closePath(); fillStroke('#ff8f7a', 5); });
+    });
+    void talk;
+  },
+  // Three reels as tall as the room: who loses, what, who gets it.
+  swap(c, a) {
+    wobText('THE BIG SWAP', 462, 56, 50, '#ffe08a', 10, 4); const b = (gnow() - c.at) / SPEED / 1000, heads = ['LOSES', 'THIS', 'GAINS'];
+    [168, 462, 756].forEach((x, i) => {
+      const still = c.stop > i, fresh = c.stop === i + 1 && b < 0.5, id = i === 0 ? c.from : i === 2 ? c.to : null, w = 264, y = 118, h = 330;
+      quiet(() => { wobRect(x - w / 2, y, w, h, 710 + i, 2); fillStroke('#2a160c', 6); ctx.fillStyle = fresh ? '#ffe9a8' : '#fffaf0'; ctx.fillRect(x - w / 2 + 12, y + 12, w - 24, h - 24); });
+      ctx.save(); ctx.beginPath(); ctx.rect(x - w / 2 + 12, y + 12, w - 24, h - 24); ctx.clip();
+      if (i === 1) { const words = ['5 COINS', 'A GOLDEN SOUP', 'HALF THE COINS', '15 COINS', 'ALL THE COINS', 'A SLOT MACHINE']; if (still) { quiet(() => { if (/SOUP/.test(c.what)) drawSoup(x, y + 128, 110, true); else if (/SLOT/.test(c.what)) drawMachine(x, y + 208, 170, { idle: true }); else for (const [dx, dy] of [[-34, 20], [34, 20], [0, 0], [0, -40], [-20, -20], [22, -22]]) coin(x + dx, y + 140 + dy, 26); }); txtFit(c.what, x, y + 268, w - 40, 34, '#b8221a', 'center'); } else quiet(() => { const o = (t * 7 + i) % words.length; for (let k = -1; k < 3; k++) txtFit(words[(Math.floor(o) + k + words.length) % words.length], x, y + 95 + (k + 1 - (o % 1)) * 96, w - 44, 28, '#8e4a24', 'center'); }); }
+      else { const list = S.players; if (still) { const v = who(id); if (v) { quiet(() => drawBlob(x, y + 236, 140, v.char, { mood: i === 0 ? (c.done ? 'sad' : 'scared') : c.done ? 'cheer' : 'happy', hop: i === 2 && c.done })); txtFit(v.name, x, y + 278, w - 40, 32, INK, 'center'); } } else quiet(() => { const o = (t * (8 + i) + i * 2.3) % list.length; for (let k = -1; k < 3; k++) { const v = list[(Math.floor(o) + k + list.length) % list.length]; drawBlob(x, y + 130 + (k + 1 - (o % 1)) * 128, 86, v.char, { noShadow: true }); } }); }
+      ctx.restore(); txt(heads[i], x, y + h + 34, 28, still ? '#ffe08a' : '#9a86c8', 'center', 6);
+    });
+    quiet(() => { for (const x of [315, 609]) { ctx.beginPath(); ctx.moveTo(x - 9, 268); ctx.lineTo(x + 9, 283); ctx.lineTo(x - 9, 298); ctx.closePath(); fillStroke('#f0c22a', 4); } }); void a;
+  },
+  // The whole show as lines. Everybody's blob rides the end of their own.
+  graph(c, a) {
+    const R = c.rounds, last = R.length - 1, k = clamp(a * 1000 / c.dur, 0, 1) * last, x0 = 96, x1 = 838, y0 = 500, y1 = 150, top = Math.max(2, ...R.flatMap((r) => Object.values(r.s))), n = S.players.length;
+    const X = (i) => x0 + (x1 - x0) * i / Math.max(1, last), Y = (v, j) => y0 - (y0 - y1) * v / top + (j - (n - 1) / 2) * Math.min(7, 34 / n);
+    wobText('GOLDEN SOUP, ROUND BY ROUND', 462, 58, 40, '#ffe08a', 9, 4, 820);
+    quiet(() => { panel(28, 96, 868, 450, PAPER, 720); for (let v = 0; v <= top; v++) { const y = Y(v, (n - 1) / 2); ctx.strokeStyle = 'rgba(42,22,12,.16)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - 12, y); ctx.lineTo(x1 + 20, y); ctx.stroke(); txt(String(v), 62, y, 22, '#8e4a24', 'center'); } R.forEach((r, i) => { if (!i || last <= 10 || i % 2 === 0 || i === last) txt(i ? String(r.t) : 'GO', X(i), 526, 17, '#8e4a24', 'center'); }); });
+    quiet(() => { S.players.forEach((p, j) => {
+      const at = Math.floor(k), f = k - at, V = (i) => (R[Math.min(last, i)].s[p.id] || 0), pts = []; for (let i = 0; i <= at; i++) pts.push([X(i), Y(V(i), j)]);
+      const e = f < 0.4 ? 0 : out((f - 0.4) / 0.6), hx = X(at) + (X(Math.min(last, at + 1)) - X(at)) * f, hy = Y(V(at), j) + (Y(V(at + 1), j) - Y(V(at), j)) * e; pts.push([hx, hy]);
+      for (const [w, col] of [[9, INK], [5, colorOf(p)]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); } ctx.lineCap = 'butt';
+      const drop = V(at + 1) < V(at) && f > 0.4; p.$h = [hx, hy, drop];
+    }); S.players.forEach((p) => { const [x, y, drop] = p.$h; drawBlob(x + 14, y + 20, 38, p.char, { noShadow: true, mood: drop ? 'shock' : '' }); }); });
+  },
+  // Trapdoors. Everybody in a row, the ones who did not win go through the floor, last place first.
+  reveal(c, a) {
+    const n = c.line.length, two = n > 4, per = two ? Math.ceil(n / 2) : n, gap = Math.min(200, 820 / per), gone = Object.fromEntries(c.out.map((o) => [o.pid, o]));
+    wobText(c.won ? `${c.line.filter((id) => !gone[id]).map((id) => (who(id) || {}).name).join(' AND ')} WIN${c.line.length - c.out.length > 1 ? '' : 'S'}!` : c.last ? 'LAST DOOR' : 'WHO WON?', 462, 62, 58, '#ffe08a', 11, 4, 840);
+    c.line.forEach((id, i) => {
+      const p = who(id), r = two && i >= per ? 1 : 0, m = r ? n - per : per, x = 462 + ((i - r * per) - (m - 1) / 2) * gap, y = two ? 300 + r * 200 : 420, s = two ? 86 : 124, o = gone[id], q = o ? (gnow() - o.at) / SPEED / 1000 : 0; if (!p) return;
+      const win = c.won && !o;
+      quiet(() => {
+        if (win) rays(x, y - s * 0.7, s * 2.1, 1);
+        ctx.beginPath(); ctx.ellipse(x, y + 4, s * 0.62, s * 0.2, 0, 0, 7); fillStroke(o ? '#0a0510' : '#7a4a2a', 5); if (!o) { ctx.beginPath(); ctx.moveTo(x, y + 4 - s * 0.19); ctx.lineTo(x, y + 4 + s * 0.19); ctx.lineWidth = 4; ctx.stroke(); }
+        if (!o) drawBlob(x, y, s, p.char, { mood: win ? 'cheer' : c.last ? 'scared' : 'worry', hop: win });
+        else if (q < 0.7) { ctx.save(); ctx.beginPath(); ctx.rect(x - s, y - s * 4, s * 2, s * 4 + 4); ctx.clip(); drawBlob(x, y - Math.sin(Math.min(1, q * 5) * Math.PI) * 18 + Math.max(0, q - 0.2) * s * 5.5, s, p.char, { mood: 'shock', noShadow: true }); ctx.restore(); }
+      });
+      if (o && q > 0.35) { txt('#' + o.place, x, y - s * 0.62, two ? 34 : 46, '#fff4d6', 'center', 7); txtFit(p.name, x, y - s * 0.24, gap - 14, 20, '#cdb8ee', 'center', 5); txtFit(`${p.soups} soup, ${p.coins} coins`, x, y + s * 0.36, gap - 14, 17, '#cdb8ee', 'center', 4); }
+      else if (!o) txtFit(p.name, x, y + s * 0.4, gap - 14, win ? 28 : 20, '#fff4d6', 'center', 5);
+    }); void a;
   },
   // The end of the show: every machine with an owner gives up a can.
   payout(c, a, talk) {

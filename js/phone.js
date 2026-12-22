@@ -1,20 +1,20 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12212012';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12212012';
-import * as OPS from './ops.js?v=12212012';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12212012';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12212012';
-import { CREDIT_ROWS } from './credits.js?v=12212012';
-import { NODES, TYPES } from './board.js?v=12212012';
-import { CHARACTERS } from './content.js?v=12212012';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12212012';
-import { kartScreen } from './phone_kart.js?v=12212012';
-import { padScreen, marketScreen } from './phone_big5.js?v=12212012';
-import { touchScreen } from './phone_touch.js?v=12212012';
-import './phone_apps.js?v=12212012';
-import './phone_apps2.js?v=12212012';
-import './phone_apps3.js?v=12212012';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12212012';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12212033';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12212033';
+import * as OPS from './ops.js?v=12212033';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12212033';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12212033';
+import { CREDIT_ROWS } from './credits.js?v=12212033';
+import { NODES, TYPES, typeAt } from './board.js?v=12212033';
+import { CHARACTERS } from './content.js?v=12212033';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12212033';
+import { kartScreen } from './phone_kart.js?v=12212033';
+import { padScreen, marketScreen } from './phone_big5.js?v=12212033';
+import { touchScreen } from './phone_touch.js?v=12212033';
+import './phone_apps.js?v=12212033';
+import './phone_apps2.js?v=12212033';
+import './phone_apps3.js?v=12212033';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12212033';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -334,6 +334,11 @@ function drawDeals() {
   if (!S.kind) {
     box.append(el('h2', { text: 'THE BACK ROOM' }), el('p', { text: 'The TV does not see any of this.' }));
     if (me && me.dirty) box.append(el('p', { class: 'mine', text: `You hold ${me.dirty} dirty coins. Security can take them.` }));
+    if (deals.badge) { // Pat's badge: one file a round, for these eyes only
+      const d = deals.badge; box.append(el('p', { class: 'file', text: `PAT'S BADGE. ${d.text}` }));
+      const row = el('div', { class: 'row' }, [tapBtn(d.used ? 'USED' : 'POINT IT AT...', () => go({ kind: 'accuse' }), 'btn small'), tapBtn(d.on ? `SELL SILENCE (${d.hush})` : 'NOTHING TO SELL', () => fire({ kind: 'hush', to: d.on }), 'btn small')]);
+      row.firstChild.disabled = d.used; row.lastChild.disabled = !d.on || d.used || !!d.hushed; box.append(row);
+    }
     pickRow('', [['BRIBE', 'bribe', `${range('bribe')}. Slip someone coins. A bribed bot leaves you alone`], ['HIT JOB', 'hit', `${range('hit')}, up front. Pay someone to duel a rival`], ['SIDE BET', 'side', `${range('side')}. You against one rival, next minigame`], [deals.snitched ? 'SNITCH (used this turn)' : 'SNITCH', 'snitch', broke ? `You need ${deals.fine} coins: a wrong tip costs ${deals.fine}` : `Free. Half of a bust is yours. Wrong? Pay ${deals.fine}`, broke || deals.snitched]], (k) => { if (k === 'snitch' && (deals.snitched || broke)) return; go({ kind: k }); });
     for (const line of [...deals.jobs.map((j) => 'YOUR JOB: ' + j), ...deals.hired, ...deals.side.map((s) => 'SIDE BET: ' + s)]) box.append(el('p', { class: 'mine', text: line }));
     return;
@@ -349,6 +354,9 @@ function drawDeals() {
   } else if (S.kind === 'side') {
     if (!S.to) pickRow('Bet against who?', people(), (id) => go({ to: id }), true);
     else { pickRow('Stake:', amounts('side'), (a) => { if (me && a <= me.coins) fire({ kind: 'side', to: S.to, amount: a }); }, true); box.append(el('p', { text: `Whoever places higher in the next minigame takes both stakes.` })); }
+  } else if (S.kind === 'accuse') {
+    pickRow('Point the badge at who?', people(), (id) => fire({ kind: 'accuse', to: id }), true);
+    box.append(el('p', { text: 'Security checks them before the next turn. Dirty: you get half. Clean: they get the badge. Nobody knows what your file says.' }));
   } else if (S.kind === 'snitch') {
     pickRow('Snitch on who?', people(), (id) => fire({ kind: 'snitch', to: id }), true);
     box.append(el('p', { text: `Dirty? Security checks them before the next turn. Clean? You pay them ${deals.fine}.` }));
@@ -527,7 +535,7 @@ function drawMap(g, W, H, dpr, m) {
   const X = (n) => 16 + (n.x - 30) / 940 * (W - 32), Y = (n) => 16 + (n.y - n.z * 0.9 + 10) / 600 * (H - 32), ink = '#2a160c', me0 = me ? me.color : '#f0c22a';
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#4a1838'; g.fillRect(0, 0, W, H); g.lineJoin = 'round'; g.lineCap = 'round';
   for (const [w, c] of [[9, ink], [6, '#d9c49a']]) for (const n of Object.values(NODES)) for (const e of n.next) { if (e.jump) continue; const q = NODES[e.to]; g.strokeStyle = m.gate && e.branch === m.gate ? '#7a3a3a' : c; g.lineWidth = w; g.beginPath(); g.moveTo(X(n), Y(n)); g.lineTo(X(q), Y(q)); g.stroke(); }
-  for (const n of Object.values(NODES)) { if (n.type === '-') continue; g.beginPath(); g.arc(X(n), Y(n), 5.5, 0, 7); g.fillStyle = TYPES[n.type].color; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); }
+  for (const n of Object.values(NODES)) { if (n.type === '-') continue; g.beginPath(); g.arc(X(n), Y(n), 5.5, 0, 7); g.fillStyle = TYPES[typeAt(n.id, m.twist)].color; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); }
   for (const [pos, col] of m.others) { const n = NODES[pos]; if (!n) continue; g.beginPath(); g.arc(X(n), Y(n) - 5, 6, 0, 7); g.fillStyle = col; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
   for (const id of m.soups) { const n = NODES[id]; if (!n) continue; const x = X(n), y = Y(n) - 11; g.fillStyle = '#f0c22a'; g.strokeStyle = ink; g.lineWidth = 2.5; g.beginPath(); g.rect(x - 7, y - 10, 14, 18); g.fill(); g.stroke(); g.fillStyle = '#d9463b'; g.fillRect(x - 6, y - 4, 12, 6); }
   const n = NODES[m.at]; if (n) { const x = X(n), y = Y(n); g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x - 9, y - 21); g.lineTo(x + 9, y - 21); g.closePath(); g.fillStyle = me0; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff4d6'; g.font = '14px VCR, monospace'; g.textAlign = 'center'; g.strokeStyle = ink; g.lineWidth = 4; const ty = y < 46 ? y + 20 : y - 27; g.strokeText('YOU', x, ty); g.fillText('YOU', x, ty); }
@@ -616,6 +624,14 @@ const SCREENS = {
       } else { main.append(line); SCREENS.dice(v, { h: Math.max(150, main.clientHeight - (innerHeight < 620 ? 288 : 312)), roll: () => { row.classList.add('gone'); answer('roll'); }, label: 'YOUR TURN. TAP TO ROLL' }); main.append(row); }
     };
     home();
+  },
+  // Who loses a soup. Tapping a face moves the hand on the TV. The button at the bottom does it.
+  victim(v) {
+    let on = null; const g = el('div', { class: 'grid' + (v.options.length > 6 ? ' tight' : '') });
+    const go = tapBtn('PICK SOMEBODY', () => { if (!on) return; go.disabled = true; go.classList.add('picked'); answer(on); }); go.disabled = true;
+    const sel = (id) => { on = id; g.querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.id === id)); go.disabled = false; go.textContent = `TAKE IT FROM ${v.options.find((o) => o.id === id).label}`; send({ type: 'aim', pid: id }); };
+    for (const o of v.options) { const b = tapBtn(o.label, () => sel(o.id)); b.dataset.id = o.id; if (o.char) b.prepend(faceOf(o.char, o.hat)); if (o.sub) b.append(el('small', { text: o.sub })); g.append(b); }
+    main.append(el('h2', { text: v.prompt }), g, go);
   },
   dice(v, o = {}) {
     // The dice get the whole screen (or o.h of it, on the turn menu). They bounce off the walls for a moment, slow down, then land.
