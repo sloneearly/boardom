@@ -1,7 +1,7 @@
 # Connection fallback tests: the phone must get in even when one route is broken.
 import asyncio, time
 from playwright.async_api import async_playwright
-BASE = 'http://localhost:8080'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080')
 GOOD_PS, GOOD_MQ = 'ps=127.0.0.1:9000', 'mq=ws://127.0.0.1:8888,ws://127.0.0.1:8889'
 CASES = [
     ('both routes fine: uses direct', f'{GOOD_PS}&{GOOD_MQ}', [], 'direct'),

@@ -7,9 +7,9 @@
 // Two players (a duel, or a room of two): a tiebreak to 5, so 4-4 is sudden death.
 // Four players: doubles. A tiebreak to 7, win by 2. Serves go round like a real tiebreak: one, then two each.
 // The court runs left to right. Side 0 is the left half (x < 0). y is across the court, z is up.
-import { tick, sfx, say, setView, SPEED, onInput } from './game.js?v=12192309';
-import { tell, quip, sliced, labelsOf } from './biggames.js?v=12192309';
-import { clamp, gauss, emitter, wires } from './kit.js?v=12192309';
+import { tick, sfx, say, setView, SPEED, onInput } from './game.js?v=12211916';
+import { tell, quip, sliced, labelsOf } from './biggames.js?v=12211916';
+import { clamp, gauss, emitter, wires } from './kit.js?v=12211916';
 
 export const COURT = { LX: 280, LY: 104, LYD: 134, SVC: 146, NET: 27, REACH: 46, RUN: 250 };
 export const SHOTS = [
@@ -18,11 +18,14 @@ export const SHOTS = [
   { id: 'slice', name: 'SLICE', col: '#4a8fd1', v: 430, depth: 0.68, g: 420, e: 0.5, f: 0.52, err: 19, clear: 10 },
   { id: 'drop', name: 'DROP', col: '#f0c22a', v: 300, depth: 0.2, g: 520, e: 0.4, f: 0.3, err: 20, clear: 9 },
 ];
+// The match clock. When it runs out the point in play is finished and whoever leads has won. Level: the next point wins.
+// (Two steady players could go to 15 all and past six minutes on win-by-two alone.)
+const CLOCK = 75;
 const CALLS = { out: 'OUT!', net: 'NET!', winner: 'WINNER!', ace: 'ACE!', fault: 'FAULT', long: 'LONG!', wide: 'WIDE!', miss: 'TWO BOUNCES!' };
 
 const rally = {
   id: 'rally', name: 'RALLY', tag: 'TENNIS', color: '#5bb04a', min: 2, max: 4, sizes: [2, 4], seats: (n) => (n >= 4 ? 4 : 2), format: (n) => (n >= 4 ? 'teams' : 'ffa'), duel: true, big: true, ring: true,
-  desc: ['Tennis. Run with the stick and pick a shot: topspin, flat, slice or drop.', 'Two players: first to 5. Four players: doubles to 7, win by 2.'],
+  desc: ['Tennis. Run with the stick and pick a shot: topspin, flat, slice or drop.', 'Two players: first to 5. Four players: doubles to 7, win by 2. When the clock runs out, whoever leads wins.'],
   async run(d, ps, o) {
     const { LX, LY, LYD, SVC, NET, REACH, RUN } = COURT, dbl = ps.length >= 4, LYc = dbl ? LYD : LY, target = dbl ? 7 : 5;
     const teams = dbl && o.teams ? o.teams : [ps.filter((_, i) => i % 2 === 0).map((p) => p.id), ps.filter((_, i) => i % 2).map((p) => p.id)];
@@ -127,9 +130,11 @@ const rally = {
       for (const p of ps) { const mine = P[p.id].side === side; if (mine) P[p.id].wins++; tell(p, { msg: mine ? 'YOUR POINT. ' + text : text + ' Their point.', buzz: mine ? [40, 40, 40] : 90, flash: mine ? '#5bb04a' : '#d9463b' }); }
       if (o.lobby) return;
       const [a, c] = d.score, lead = Math.abs(a - c), top = Math.max(a, c);
-      if (top >= target && (!dbl || lead >= 2)) { d.won = a > c ? 0 : 1; over = true; endAt = now + 3200; emit('match', { side: d.won }); sfx('fanfare'); say(''); return; }
+      const late = now >= CLOCK;
+      if ((top >= target && (!dbl || lead >= 2)) || (late && lead)) { d.won = a > c ? 0 : 1; over = true; endAt = now + 3200; emit('match', { side: d.won }); sfx('fanfare'); say(''); return; }
       const names = (sd) => (dbl ? (sd ? 'Blue' : 'Red') : ps.find((p) => P[p.id].side === sd).name);
-      if (!dbl && a === 4 && c === 4) { emit('slam', { text: 'SUDDEN DEATH', sub: 'Next point wins' }); say('Four all. Next point wins.'); }
+      if (late) { emit('slam', { text: 'TIME!', sub: 'Next point wins' }); say(`${a} all and the clock is out. Next point wins.`); }
+      else if (!dbl && a === 4 && c === 4) { emit('slam', { text: 'SUDDEN DEATH', sub: 'Next point wins' }); say('Four all. Next point wins.'); }
       else if (dbl && a === c && a >= 6) { emit('slam', { text: `${a} ALL`, sub: 'Win by two' }); say2(`${a} all. Somebody has to win by two.`); }
       else if (top >= target - 1 && (!dbl || lead >= 1) && a !== c) { emit('slam', { text: 'MATCH POINT', sub: names(a > c ? 0 : 1) }); say2(`Match point, ${names(a > c ? 0 : 1)}.`); }
       else say2(why === 'ace' ? 'Ace. Nobody touched it.' : why === 'net' ? 'Net.' : why === 'out' || why === 'long' || why === 'wide' ? 'Out.' : `${a}, ${c}.`);
@@ -233,7 +238,7 @@ const rally = {
 
     setUp(false);
     if (!o.lobby) say(dbl ? 'Doubles. First team to seven, win by two.' : 'First to five. I will be in the chair.');
-    await tick(o.lobby ? (o.dur || 40000) : 420000, (dt, el) => { sliced(dt, step); d.left = 1; d.duration = 1; if (o.lobby) return o.done(); return over && now >= endAt; }, 16);
+    await tick(o.lobby ? (o.dur || 40000) : 180000, (dt, el) => { sliced(dt, step); d.left = 1; d.duration = 1; d.clock = Math.max(0, Math.ceil(CLOCK - now)); if (o.lobby) return o.done(); return over && now >= endAt; }, 16);
     onInput(null);
     if (d.won == null) d.won = d.score[0] === d.score[1] ? null : d.score[0] > d.score[1] ? 0 : 1; // the long stop: whoever leads
     const sc = Object.fromEntries(ps.map((p) => [p.id, d.score[P[p.id].side] * 10 + (d.won === P[p.id].side ? 500 : 0)]));

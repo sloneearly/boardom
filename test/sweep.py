@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 SPEED = sys.argv[1] if len(sys.argv) > 1 else '0.3'
 COUNTS = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else '1,2,3,8').split(',')]
 ONLY = sys.argv[3].split(',') if len(sys.argv) > 3 else None
-BASE = 'http://localhost:8080'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080')
 
 # every frame the TV draws, how long since the last one and how long the draw took
 FRAMES_JS = """(() => {

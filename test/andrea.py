@@ -5,7 +5,7 @@
 # Writes pictures to /tmp/andrea/. usage: python3 test/andrea.py   (needs a server on :8080)
 import asyncio, os
 from playwright.async_api import async_playwright
-BASE = 'http://localhost:8080'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080')
 OUT = '/tmp/andrea'
 os.makedirs(OUT, exist_ok=True)
 results = []

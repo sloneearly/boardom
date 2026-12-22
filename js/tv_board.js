@@ -1,13 +1,13 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12192309';
-import { ITEMS } from './content.js?v=12192309';
-import { gnow, SPEED } from './game.js?v=12192309';
-import { play } from './audio.js?v=12192309';
-import { burst } from './fx.js?v=12192309';
-import { drawCake, drawFamous } from './fun_draw.js?v=12192309';
-import { FAMOUS_NAME } from './content.js?v=12192309';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12192309';
+import * as B from './board.js?v=12211916';
+import { ITEMS } from './content.js?v=12211916';
+import { gnow, SPEED } from './game.js?v=12211916';
+import { play } from './audio.js?v=12211916';
+import { burst } from './fx.js?v=12211916';
+import { drawCake, drawFamous } from './fun_draw.js?v=12211916';
+import { FAMOUS_NAME } from './content.js?v=12211916';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12211916';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -414,13 +414,16 @@ function spaces(high) {
     }
   }
 }
+// The roads out of a fork, along the top: the name, and how many steps down it the nearest soup is.
 function forkKey() {
   const j = S.junction; if (!j || !j.names) return;
-  font(15); const ws = j.names.map((s) => ctx.measureText(s).width + 44), total = ws.reduce((a, c) => a + c, 0) + 16; let x = Math.max(190, 912 - total);
+  const say = j.names.map((s, i) => { const d = j.far && j.far[i]; return d > 0 && d < 90 ? [s, `SOUP IN ${d}`] : [s, '']; });
+  font(15); const ws = say.map(([s, d]) => ctx.measureText(s).width + (d ? ctx.measureText(d).width + 10 : 0) + 48), total = ws.reduce((a, c) => a + c, 0) + 16; let x = Math.max(190, 912 - total);
   quiet(() => { ctx.fillStyle = 'rgba(20,8,30,.92)'; ctx.fillRect(x - 8, 6, total + 8, 36); });
-  j.names.forEach((s, i) => {
-    quiet(() => { ctx.beginPath(); ctx.moveTo(x + 22, 24); ctx.lineTo(x + 4, 13); ctx.lineTo(x + 4, 35); ctx.closePath(); fillStroke(i === 0 ? '#ffe08a' : '#ff9ad0', 3); });
-    txt(s, x + 30, 25, 15, i === 0 ? '#ffe08a' : '#ff9ad0', 'left', 0); x += ws[i];
+  say.forEach(([s, d], i) => {
+    const col = i === 0 ? '#ffe08a' : '#ff9ad0';
+    quiet(() => { ctx.beginPath(); ctx.moveTo(x + 22, 24); ctx.lineTo(x + 4, 13); ctx.lineTo(x + 4, 35); ctx.closePath(); fillStroke(col, 3); });
+    txt(s, x + 30, 25, 15, col, 'left', 0); if (d) { font(15); txt(d, x + 40 + ctx.measureText(s).width, 25, 15, '#fff', 'left', 0); } x += ws[i];
   });
 }
 function arrows() {
@@ -432,8 +435,14 @@ function arrows() {
     ctx.save(); ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d - 8 * z); ctx.rotate(a);
     ctx.beginPath(); ctx.moveTo(18 * z, 0); ctx.lineTo(-8 * z, -13 * z); ctx.lineTo(-8 * z, 13 * z); ctx.closePath(); fillStroke(i === 0 ? '#ffe08a' : '#ff9ad0', 3 * z);
     ctx.restore();
-    if (name) { const lx = Math.min(840, Math.max(90, x + Math.cos(a) * 74 * z)), ly = y + Math.sin(a) * 58 * z - 8 * z + (Math.abs(Math.sin(a)) < 0.4 ? (i ? 22 : -22) * z : 0); font(15); const tw = ctx.measureText(name).width + 16; quiet(() => { ctx.fillStyle = 'rgba(20,8,30,.88)'; ctx.fillRect(lx - tw / 2, ly - 12, tw, 24); }); txt(name, lx, ly, 15, i === 0 ? '#ffe08a' : '#ff9ad0', 'center', 0); }
   });
+}
+// Over the blob whose turn it is: a little can and how many steps away it is. Gone while they walk (the steps card is up).
+function soupTag(p, w, size) {
+  if (p.toSoup == null || p.toSoup > 90 || flying(p) || moving(p) || S.wheel || S.show) return;
+  const z = cam.z, [x, y] = P(w[0], w[1], w[2]), s = String(p.toSoup), W2 = (s.length > 1 ? 27 : 22) * z, ty = y - size * 1.22 - 12 * z;
+  quiet(() => { wobRect(x - W2, ty - 11 * z, W2 * 2, 22 * z, 98, 1); fillStroke(PAPER, 2.5 * z); drawSoup(x - W2 + 12 * z, ty + 1 * z, 13 * z, false); });
+  txt(s, x + 8 * z, ty + 0.5 * z, 16 * z, INK, 'center');
 }
 function token(p, w, isCur) {
   const z = cam.z, a = anim[p.id], [x, y] = P(w[0], w[1], w[2]);
@@ -451,6 +460,7 @@ function token(p, w, isCur) {
   ctx.scale(1 + sk, 1 - sk);
   drawBlob(0, 0, size, p.char, { walk: moving(p) && !flying(p), alpha: (p.connected ? 1 : 0.45) * (a ? a.pop : 1) });
   ctx.restore();
+  if (isCur && ld == null) soupTag(p, w, size);
   if (p.sidekick && !flying(p) && ld == null) { // a tiny copy that tags along a step behind and hops when they hop
     const h = hops[p.id] != null ? Math.abs(Math.sin(Math.max(0, hops[p.id] - 0.12) * 9)) * 18 * z : 0;
     drawBlob(x - size * 0.62, y + 6 * z - h, size * 0.42, p.char, { walk: moving(p), alpha: p.connected ? 1 : 0.45 });

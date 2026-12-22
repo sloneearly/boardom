@@ -9,7 +9,7 @@
 # usage: python3 test/robust.py
 import asyncio, time
 from playwright.async_api import async_playwright
-BASE = 'http://localhost:8080'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080')
 SPEED = '0.35'
 results = []
 def check(name, ok, info=''):

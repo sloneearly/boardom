@@ -9,7 +9,7 @@
 # Writes pictures to /tmp/pt1/. usage: python3 test/playtest1.py   (needs a server on :8080)
 import asyncio, os, time
 from playwright.async_api import async_playwright
-BASE = 'http://localhost:8080'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080')
 SPEED = '0.5'
 OUT = '/tmp/pt1'
 os.makedirs(OUT, exist_ok=True)
@@ -55,6 +55,7 @@ async def steering(b):
         await ph.wait_for_selector('.chars'); await ph.click(f'.char >> nth={i}'); await ph.wait_for_selector('.hats'); await ph.click('.hats .btn >> nth=0')
         phones.append(ph)
     A = phones[0]
+    await tv.wait_for_function("window.__state().players.filter(p => ['ALPHA', 'BRAVO'].includes(p.name)).length === 2")
     pid = await tv.evaluate("window.__state().players.find(p => p.name === 'ALPHA').id")
     ids = await tv.evaluate("window.__state().players.map(p => p.id)")
     await tv.evaluate(f"window.__admin({{cmd:'arcade', id:'steer', pids:{ids}, bots:0}})")

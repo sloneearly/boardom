@@ -97,7 +97,7 @@ export const JUNCTION_GATE = 'r8';                          // the Director can 
 export const GATE_AT = { m: 'w0', o: 'r9' };               // where the CLOSED sign goes
 export const MIDDLE = ['w0', 'w1', 'w2', 'w3', 'hub', 'e0', 'e1', 'e2', 'e3']; // where the Spotlight hits
 export const BALCONY = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5'];
-export const SOUP_SPOTS = ['r4', 'r11', 'r14', 'r19', 'r23', 'r28', 'e1', 's0', 'c3', 'w1'];
+export const SOUP_SPOTS = ['r4', 'r6', 'r9', 'r11', 'r14', 'r19', 'r23', 'r28', 'e1', 's0', 'c3', 'w1'];
 export const CANNON_AT = 'r3', CANNON_TO = 'r19';
 export const TRAP_EXITS = ['r2', 'r21', 'w0', 'c1', 'r27', 's0'];
 export const LIGHT_START = 5;
@@ -122,22 +122,27 @@ export const PROPS = [
   { kind: 'neon', x: 392, y: -86, text: 'LOSE BIG', color: '#ff5fa8' },
 ];
 
-// Shortest number of steps from a to b following exits (for bots and the Soup Magnet).
-export function stepsBetween(a, b) {
-  const seen = new Set([a]); let frontier = [a], d = 0;
-  while (frontier.length && d < 80) {
-    if (frontier.includes(b)) return d;
-    const next = [];
-    for (const id of frontier) for (const e of NODES[id].next) if (!seen.has(e.to)) { seen.add(e.to); next.push(e.to); }
-    frontier = next; d++;
+// The ways out of a space. gate: the branch the Director has closed ('m' or 'o'), if any.
+export function exits(id, gate) { const n = NODES[id]; return gate && id === JUNCTION_GATE ? n.next.filter((e) => e.branch !== gate) : n.next; }
+// Shortest number of steps from a to b following exits. The TV prints this for every blob every frame, so each
+// start's distances are worked out once and kept.
+const tables = new Map();
+export function stepsBetween(a, b, gate) {
+  if (!NODES[a]) return 99;
+  const key = a + '|' + (gate || '');
+  let T = tables.get(key);
+  if (!T) {
+    T = { [a]: 0 }; let frontier = [a], d = 0;
+    while (frontier.length) { d++; const next = []; for (const id of frontier) for (const e of exits(id, gate)) if (T[e.to] === undefined) { T[e.to] = d; next.push(e.to); } frontier = next; }
+    tables.set(key, T);
   }
-  return 99;
+  return T[b] === undefined ? 99 : T[b];
 }
 // The space you would be on k steps before reaching target (walking the default exits backwards).
 export function before(target, k) {
   let cur = target;
   for (let i = 0; i < k; i++) {
-    const prev = ORDER.find((id) => NODES[id].next[0].to === cur && !NODES[id].next[0].jump);
+    const prev = ORDER.find((id) => NODES[id].next[0].to === cur && !NODES[id].next[0].jump) || ORDER.find((id) => NODES[id].next.some((e) => e.to === cur && !e.jump)); // a road that starts at a fork's second exit counts too, or the Soup Magnet lands on the can and walks away from it
     if (!prev) break; cur = prev;
   }
   return cur;

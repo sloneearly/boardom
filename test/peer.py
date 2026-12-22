@@ -3,7 +3,7 @@
 import asyncio, sys, time, os
 from playwright.async_api import async_playwright
 import os as _os
-BASE = 'http://localhost:8080'; PS = _os.environ.get('QS', 'ps=127.0.0.1:9000&mq=ws://127.0.0.1:8888,ws://127.0.0.1:8889')
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080'); PS = _os.environ.get('QS', 'ps=127.0.0.1:9000&mq=ws://127.0.0.1:8888,ws://127.0.0.1:8889')
 OUT = '/tmp/peer'; os.makedirs(OUT, exist_ok=True)
 ok = []
 def check(name, cond):

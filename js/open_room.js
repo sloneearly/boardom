@@ -2,9 +2,9 @@
 // A game night that died: a couch along the back wall, the TV in the corner turned to face it, a coffee table with
 // an abandoned board game, bunting that has come off the wall at one end. Fifteen blobs with nothing to do.
 // The phones still draw the old flat room (room.js) for one of the things that should not be there.
-import { ctx, t, INK, PAPER, hash, wobPath, fillStroke, txt, quiet, drawSoup } from './draw.js?v=12192309';
-import { cam, P, poly, line3, box3, onPlane, pool, put, lit, ink, facing, add, sub, mul, mix, clamp, LIGHT, setLight, rgb, css } from './cine.js?v=12192309';
-import { drawDie } from './fx.js?v=12192309';
+import { ctx, t, INK, PAPER, hash, wobPath, fillStroke, txt, quiet, drawSoup } from './draw.js?v=12211916';
+import { cam, P, poly, line3, box3, onPlane, pool, put, lit, ink, facing, add, sub, mul, mix, clamp, LIGHT, setLight, rgb, css } from './cine.js?v=12211916';
+import { drawDie } from './fx.js?v=12211916';
 
 // ---------------------------------------------------------------- where everything is
 export const RW = 460, RD = 720, RH = 360;                 // half the width, the depth, the height

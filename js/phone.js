@@ -1,19 +1,19 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12192309';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12192309';
-import * as OPS from './ops.js?v=12192309';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12192309';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12192309';
-import { CREDIT_ROWS } from './credits.js?v=12192309';
-import { CHARACTERS } from './content.js?v=12192309';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12192309';
-import { kartScreen } from './phone_kart.js?v=12192309';
-import { padScreen, marketScreen } from './phone_big5.js?v=12192309';
-import { touchScreen } from './phone_touch.js?v=12192309';
-import './phone_apps.js?v=12192309';
-import './phone_apps2.js?v=12192309';
-import './phone_apps3.js?v=12192309';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12192309';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12211916';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12211916';
+import * as OPS from './ops.js?v=12211916';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12211916';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12211916';
+import { CREDIT_ROWS } from './credits.js?v=12211916';
+import { CHARACTERS } from './content.js?v=12211916';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12211916';
+import { kartScreen } from './phone_kart.js?v=12211916';
+import { padScreen, marketScreen } from './phone_big5.js?v=12211916';
+import { touchScreen } from './phone_touch.js?v=12211916';
+import './phone_apps.js?v=12211916';
+import './phone_apps2.js?v=12211916';
+import './phone_apps3.js?v=12211916';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12211916';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -228,7 +228,7 @@ function showPaused(on) {
 function placeActs() {
   if (!me || !me.vip) return [];
   if (me.arcade) return [['QUIT THIS MINIGAME', () => send({ type: 'quitmg' }), 'warn']];
-  if (me.inGame) return [['END THE SHOW NOW', () => send({ type: 'endshow', how: 'results' }), 'warn', true], ['BACK TO THE LOBBY', () => send({ type: 'endshow', how: 'lobby' }), 'warn', true]];
+  if (me.inGame) return [...(me.warmup ? [['START IT NOW', () => send({ type: 'startnow' })]] : []), ['END THE SHOW NOW', () => send({ type: 'endshow', how: 'results' }), 'warn', true], ['BACK TO THE LOBBY', () => send({ type: 'endshow', how: 'lobby' }), 'warn', true]];
   return [['MAIN MENU', () => send({ type: 'menu' })]];
 }
 // [label, fn, class, ask first]. A button that cannot be undone asks for a second tap.
@@ -461,6 +461,8 @@ function statusBar(v) {
   const s = v.status; if (!s) return;
   main.append(el('div', { class: 'status' + (s.mine ? ' mine' : '') }, [el('b', { text: s.big }), el('span', { text: s.line })]));
 }
+// The VIP can cut a title or a how-to card short for the whole room.
+function skipBtn(v) { if (v.skip) main.append(tapBtn(v.skip, (b) => { b.disabled = true; send({ type: 'startnow' }); snd('ok'); }, 'btn small')); }
 // NOW IT COUNTS and the 3, 2, 1: big words over the controls, which stay where the thumbs are.
 let holdTimer = 0;
 function showHold(text, ms) {
@@ -508,6 +510,7 @@ const SCREENS = {
     if (v.final) main.append(el('h2', { text: `You placed #${v.final}` }));
     if (v.photo) main.append(photoBox(v.photo)); else { const mb = myBlob(); if (mb) main.append(mb); }
     main.append(el('p', { text: v.msg || 'Look at the TV.' }));
+    skipBtn(v);
     if (v.canRepick) main.append(el('div', { class: 'row3' }, [tapBtn('Blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Outfit', () => send({ type: 'pickhat', hat: null }), 'btn small'), tapBtn('Sound: ' + phoneVolLabel(), (b) => { phoneVol = phoneVol >= 1 ? 0.4 : phoneVol > 0 ? 0 : 1; store.set('pvol', String(phoneVol)); b.textContent = 'Sound: ' + phoneVolLabel(); snd('ok'); }, 'btn small')]));
     crowdTools(v);
     if (!v.final) main.append(awardBox());
@@ -518,6 +521,7 @@ const SCREENS = {
     statusBar(v);
     main.append(el('h1', { class: v.text.length > 9 ? 'mid' : '', text: v.text }));
     if (v.sub) main.append(el('p', { text: v.sub }));
+    skipBtn(v);
     crowdTools(v);
   },
   ready(v) {
