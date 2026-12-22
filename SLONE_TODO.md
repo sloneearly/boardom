@@ -91,7 +91,7 @@ These were changed in the anti-slop pass. Each one is easy to put back.
 
 The AI can build these, but each one is a design decision, so they were left alone in this pass.
 
-- [ ] **A different control for each big game.** Eight big games use the same stick and one button. Pick a signature input for each (tilt, swipe, hold and release, draw) or cut the ones that feel the same.
+- [ ] **A different control for each big game.** Eight big games use the same stick and one button. Pick a signature input for each (swipe, hold and release, draw) or cut the ones that feel the same.
 - [ ] **Draw the minigame on the phone.** Greed Machine, Janken, Color Panic and the bet screen are grids of buttons. They could be the actual boxes, hands and chips.
 - [ ] **Stage each small game its own way.** Most of them still put eight blobs in a row along the bottom.
 - [ ] **A real TV view for Blob Ops and Inebriated Steering.** The TV shows a flat map and a progress chart while the fun is on the phones.
