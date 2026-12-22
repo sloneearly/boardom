@@ -12,29 +12,41 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 - Host is **Hosto Mosto**: floating showman, comically large top hat, curly mustache, bow tie, floating hands, microphone.
 - Zimblort is a side character and easter egg (shady dealer on the board, star of one minigame). No more desert theme.
 - Golden Soup stays as the "star".
-- 2.5D look. Full 3D only for the over-the-top minigames.
+- 2.5D look. Full 3D only for the over-the-top minigames. (Built without Three.js: the board, the first-person games and the opening are all plain canvas.)
 - Up to 8 players. Balance the board and every minigame for that.
 - In-game text: short, plain, no em-dashes.
 
+**Changed since then, by Slone:**
+
+- Mostly big, skill-based, over-the-top minigames, with Blob Ops and Inebriated Steering as the models. This replaces the early mix of 40% simple, 20% luck, 30% skill, 10% over the top.
+- A shady casino game show for adults. This replaces the plain studio lot.
+- One player's turn at a time, each a choice with a clock. This replaces everyone rolling at once.
+- No tilt, shake, pinch or microphone controls.
+- Show, don't tell: one sentence of text unless a second is needed.
+
 ## Milestones
+
+**In** means merged and live. It does not mean people have played it. Real people so far: Slone alone with bots, Andrea alone with bots (3.9), and three people in free play (3.10). Nobody has played a whole board game with a group, and nobody has played 3.14 at all.
 
 | # | What | Status |
 | --- | --- | --- |
 | 1 | Hosting on GitHub Pages, 4-letter room codes over WebRTC, autosave and resume, admin page, bots, one-window debug page, Hosto Mosto, new look | **Done** |
 | 2 | New board (branching paths, items, shops, hazards), simultaneous rolls, minigame framework (how-to card + practice round, teams, duels), 11 more games (20 total), relay connection for strict Wi-Fi | **Done** (see below for what moved to later) |
 | 2.5 | The feel pass: sound and talking noises, shake, particles, banners, a stage curtain, dice you roll on your phone, minigame sets with cutscenes, slower pacing, less text, shout box | **Done** |
-| 3 | The big games. Inebriated Steering and Blob Ops (first-person shooter) are **in**. Real recorded sound and music are **in**. Real-time TV games started in 3.2 (Bumper Blobs, Paint the Set, Blob Derby, Soup's Up). Next: Hosto Kaiju, more TV games (Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party), Three.js | In progress |
+| 3 | The big games. Inebriated Steering and Blob Ops (first-person shooter) are **in**. Real recorded sound and music are **in**. Real-time TV games started in 3.2 (Bumper Blobs, Paint the Set, Blob Derby, Soup's Up). Hosto Kaiju became Monster Movie. Dodge Pool, Sharpshooter, Hurdle Hustle, Block Party and Three.js were never built, and nothing is waiting on them | **Done** |
 | 3.1 | Three rounds of harsh reviews by six personas (`dev/REVIEWERS.md`, `dev/REVIEWS.md`): quicker bots, quieter host, icons for spaces and items, room settings for streams and accessibility, shorter long minigames, host lines that name players | **Done** |
 | 3.2 | Slone's own playtest notes, all twelve: casino board with a new route (`js/board.js`), four big minigames on the TV with the phone as a gamepad (`js/biggames.js`), a warm-up screen before big games, bets on yourself and Security, lucky boxes, the slot-style event list, roaming dice, the Blob Ops gun and scope, cannon flight, tongues. Then two more review rounds | **Done** |
 | 3.3 | Slone's second set of playtest notes, all eighteen, then three **blind** review rounds by seven reviewers (rounds 6 to 8 in `dev/REVIEWS.md`): Tax Ghost and Money Laundry, bets that cost a stake, lie detector Security, the Back Room (bribes, hit jobs, side bets, snitching), duels when you walk past someone, outfits, pause from the VIP phone, a warm-up for every minigame, a Blob Ops kill cam, four more big games (`js/biggames2.js`), credits, a legend under the board, VIP hand-over | **Done** |
-| 3.5 | The minigame research and the list of 50 ideas (`claude/boardom-minigame-research.md` and `claude/boardom-minigame-ideas.md` in the project docs). Slone ticked the first 26: 24 in, 2 out. Batch one of the approved games is **in**: Capture the Soup, Props Department, Catch the Intern, Lava Lamp Floor, Pyrotechnics, Standoff. Plus a minigame menu on the admin page that plays any game at any time with any players. Batch two is **in**: Ghost in the Machine Room, King of the Charts, Cops and Robbers, Prop Tanks, Night of the Living Extras, Balloon Brawl | Batches 1 and 2 of 4 **done** |
+| 3.5 | The minigame research and the list of 50 ideas (`claude/boardom-minigame-research.md` and `claude/boardom-minigame-ideas.md` in the project docs). Slone ticked the first 26: 24 in, 2 out. Batch one of the approved games is **in**: Capture the Soup, Props Department, Catch the Intern, Lava Lamp Floor, Pyrotechnics, Standoff. Plus a minigame menu on the admin page that plays any game at any time with any players. Batch two is **in**: Ghost in the Machine Room, King of the Charts, Cops and Robbers, Prop Tanks, Night of the Living Extras, Balloon Brawl. The other 36 approved games went in on 17 December as production batches 1 to 7 (PRs #17 to #22, roster rows 52 to 87) | **Done**, every approved idea is in |
 | 3.6 | Maintenance pass while waiting on a playtest: every minigame swept at 1 to 8 players, game-night failure tests, loop and loudness fixes for the music, seven new tracks, cutscene gags for the 14 big games that had none, a 1080p cap and fewer draw calls on the TV | **Done** |
-| 3.7 | BOARDOM's own music: a theme, a board theme, a Back Room theme, a last-turns remix, a winner sting, then results music, end music, eleven jingles and five minigame songs, all from one motif, made in Bosca Ceoil Blue on Slone's computer (`dev/music/`) | **In review** (nobody has listened in the game yet) |
+| 3.7 | BOARDOM's own music: a theme, a board theme, a Back Room theme, a last-turns remix, a winner sting, then results music, end music, eleven jingles and five minigame songs, all from one motif, made in Bosca Ceoil Blue on Slone's computer (`dev/music/`) | **In** (PRs #6, #7, #9). Slone has heard the first two batches. The five minigame songs still need his ear |
 | 3.8 | Fixes from the first AI playtest (eight AI players, one full show, `claude/boardom-playtest-1.md` in the project docs): a status line on every waiting phone, one walk-past duel a round, controls that stay up through the countdown, a team tie that says so, and smaller fixes to the Back Room, bets, steering and the lobby | **Done** |
-| 3.10 | Slone's third playtest (three people, every minigame): a live TV picture for watchers, a VIP menu, a searchable free play list, seven more blobs, volume controls, and changes to fourteen minigames, including first-person Blob Derby and a scary ghost game. See below | **In review** |
-| 3.12 | The opening, shot again as a film: about a minute, all fifteen blobs in it, a real camera moving round sets built in 3D, cel shading, and Hosto with two hands in every shot (`js/tv_opening.js`, `js/cine.js`). See below | **In review** (nobody has watched it on a real TV yet) |
+| 3.9 | Fixes from the video of that playtest (ties give bets back, shouts at the sides, small phones) and from the first human playtest (JUMP in Kitchen Flood, full-width banners). See below | **Done** (PRs #13, #14) |
+| 3.10 | Slone's third playtest (three people, every minigame): a live TV picture for watchers, a VIP menu, a searchable free play list, seven more blobs, volume controls, and changes to fourteen minigames, including first-person Blob Derby and a scary ghost game. See below | **In** (PR #15) |
+| 3.11 | The presentation pass on the 35 older minigames: live backdrops, faces, hit effects, the bow after FINISH!. No rule changed. See below | **In** (PR #23), not watched on a real TV with people |
+| 3.12 | The opening, shot again as a film: about a minute, all fifteen blobs in it, a real camera moving round sets built in 3D, cel shading, and Hosto with two hands in every shot (`js/tv_opening.js`, `js/cine.js`). See below | **In** (PR #24), not watched on a real TV yet |
 | 3.13 | The end screen bug that `test/robust.py` kept failing: PLAY AGAIN worked the instant the end screen came up, so one stray tap from the VIP threw the podium away. It is greyed out for the first 5 seconds now | **Done** |
-| 3.14 | What the Mario Party and Jackbox footage changed (`claude/boardom-footage-research.md` in the project docs), in six chunks: soup from round one and minigames that do not come back, a turn that is a choice, slot machines with a cast behind every counter, soup you can steal and an ending that hides the winner, who-am-I fixes and what the TV remembers, and a **Doubles** prototype. See below | **In review** (bots and scripted phones only, nobody has played it) |
+| 3.14 | What the Mario Party and Jackbox footage changed (`claude/boardom-footage-research.md` in the project docs), in six chunks: soup from round one and minigames that do not come back, a turn that is a choice, slot machines with a cast behind every counter, soup you can steal and an ending that hides the winner, who-am-I fixes and what the TV remembers, and a **Doubles** prototype. See below | **In** (PRs #27 to #32). Bots and scripted phones only, nobody has played it |
 
 ## What milestone 1 built
 
@@ -183,6 +195,8 @@ What the blind rounds taught:
 - **Known limits.** No teams yet. A phone could cheat (it reports its own position and hits), which is fine among friends. On the relay route other blobs may trail by a fraction of a second.
 
 ## Milestone 2 plan (as written before building)
+
+> History. The board, the pacing, the minigame mix and the rendering plan below were all replaced later. Use it for where ideas came from, not for what to build. In the roster table, the rows from 52 on describe the games as built. Older rows can be out of date: later sections and the code win.
 
 ### The board: proposed theme "The Backlot"
 

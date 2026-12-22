@@ -115,7 +115,7 @@ In that browser only, nothing is sent anywhere: which minigames have been on (no
 
 ### Minigames
 
-There are 42 in the code and 35 switched on. The seven that are off each shared their idea with a game that stayed ([`CUTS.md`](CUTS.md) says which and why). The host can tick any of them back on from the admin page. Twenty-one are big ones that last around a minute and take real play. The game picks a big one about five times as often as anything else, and a game that is not big only comes up after two big ones.
+There are 78 in the code and 71 switched on. The seven that are off each shared their idea with a game that stayed ([`CUTS.md`](CUTS.md) says which and why). The host can tick any of them back on from the admin page. Fifty-seven are big ones that last around a minute and take real play. The game picks a big one about five times as often as anything else, and a game that is not big only comes up after two big ones.
 
 | Big game | What you do |
 | --- | --- |
@@ -178,7 +178,7 @@ There are 42 in the code and 35 switched on. The seven that are off each shared 
 | Getaway | Four, six or eight players in crews of two. The driver drives from the driver's seat. The passenger's phone is the back window: tap a cop or a rival car to throw a money bag at it. A cop that catches you slows you down, and more cops join as it goes. Three laps to the docks |
 | Set Builders | First everyone puts one trap on the obstacle course, from a map on their phone: a fan, a spring, a fake floor or a cannon. Then everyone runs the course on the TV. Reach the flag to score. A trap that drops a rival pays its builder. If everybody reaches the flag, nobody scores for it. If nobody does, the nastiest trap is cut. Whoever is out or home goes up to the rafters and drops sandbags. The traps stay for the next round |
 
-The eleven games above are the "production" batches: they paint the whole screen and use the show kit in `js/show.js` (expressive faces, crowds that watch, dust, bursts, old TV sets). The older games use the same kit for faces, knocks and big moments, drawn inside their own playfields (see "The presentation pass on the older games" in `DESIGN.md`). Rally breaks the one-stick-one-button rule on purpose. In every one of them a player who is out keeps a job.
+The games from Rally down are the "production" batches: they paint the whole screen and use the show kit in `js/show.js` (expressive faces, crowds that watch, dust, bursts, old TV sets). The older games use the same kit for faces, knocks and big moments, drawn inside their own playfields (see "The presentation pass on the older games" in `DESIGN.md`). Rally breaks the one-stick-one-button rule on purpose. In every one of them a player who is out keeps a job.
 
 The first-person games (Blob Ops, Capture the Soup, Props Department, the hunters in Catch the Intern and the crew in Ghost in the Machine Room), Blob Derby and Inebriated Steering are played on your own phone screen. In every other big game the game is on the TV and your phone is a gamepad: a thumb stick on the left and one button on the right. A quick tap on the stick side also presses the button, so one thumb is enough for most of them.
 
@@ -186,7 +186,7 @@ One more new game is not big: **Standoff**, a duel for two. Keep a thumb on the 
 
 **On a laptop:** the gamepad and the first-person screens also take a keyboard. WASD moves, the arrow keys (or Q and E) turn in first person, SPACE is the red button, F or SHIFT is the blue button, ENTER is READY. A mouse works wherever a thumb does.
 
-Every big game except Blob Ops and Inebriated Steering, and Standoff, has only been tuned against bots and a stopwatch. Expect their numbers to change after real play. They borrow openly from party game staples: sumo on a shrinking platform, turf painting, a top-down race, a rising-water climb, ball in the goal, light cycles, mini golf, a stealth grab, capture the flag, prop hunt, one hidden runner against a pack, a floor that falls away, bombs in a crate maze, a quick-draw, a hidden ghost, king of the hill, a jailbreak, bouncing tank shells, a zombie horde and balloon popping.
+The 42 oldest games have had one free play session with three people. The 36 newer ones have only been tuned against bots and a stopwatch. Expect their numbers to change after real play. They borrow openly from party game staples: sumo on a shrinking platform, turf painting, a top-down race, a rising-water climb, ball in the goal, light cycles, mini golf, a stealth grab, capture the flag, prop hunt, one hidden runner against a pack, a floor that falls away, bombs in a crate maze, a quick-draw, a hidden ghost, king of the hill, a jailbreak, bouncing tank shells, a zombie horde and balloon popping.
 
 ## TV keys
 
@@ -302,13 +302,19 @@ To watch eight AI players play a whole show and report back: `python bench/playt
 | `js/fpgames.js`, `js/tv_fp.js`, `js/phone_fp.js` | Capture the Soup, Props Department, Catch the Intern and Ghost in the Machine Room: the rules, the TV map view, and the phone screens (first person, maze map, Standoff) |
 | `js/biggames3.js`, `js/tv_big3.js` | Lava Lamp Floor, Pyrotechnics and Standoff |
 | `js/biggames4.js`, `js/tv_big4.js` | King of the Charts, Cops and Robbers, Prop Tanks, Night of the Living Extras and Balloon Brawl |
+| `js/batch7a.js` to `js/batch11.js`, `js/fpgames2.js`, `js/fpgames3.js`, and the matching `js/tv_batch*.js` and `js/tv_fp*.js` | The rest of the production batches: the rules, and how they look on the TV |
+| `js/phone_touch.js`, `js/phone_apps*.js`, `js/phone_kart.js` | Phone screens for the games played by touch, and the first-person racer |
+| `js/cast.js`, `js/tv_scene.js` | The people behind the counters on the board, and their scenes |
+| `js/pairs.js`, `js/tv_pairs.js` | Doubles |
+| `js/memory.js` | What the TV remembers between shows |
 | `js/net.js` | Room codes and connections |
 | `js/content.js` | Characters, jokes, host lines, prompts. Edit freely |
 | `admin/`, `js/admin.js` | Admin page |
 | `debug/` | One-window test page |
 | `bench/` | The AI playtest bench: eight AI players play a whole show on real phone pages while you watch on a dashboard. See [`bench/README.md`](bench/README.md). The players are in `.claude/agents/` and [`dev/PLAYTESTERS.md`](dev/PLAYTESTERS.md) |
 | `test/` | Automated tests (Playwright): full bot game, layout and overlap check, real connection run, route fallback, every minigame at 1 to 8 players (`sweep.py`), game-night failures like a TV refresh or a phone dropping out (`robust.py`), the opening, the main menu and free play (`front.py`), the hidden things (`eggs.py`, spoilers), the friendly surprises (`fun.py`), and how hard the TV and phones work (`prof.py`, `phoneprof.py`) |
-| `DESIGN.md` | Design notes and the plan for the next milestones |
+| `DESIGN.md` | Design notes: every milestone, what changed and why |
+| `CLAUDE.md` | Working notes for the AI |
 | `SLONE_TODO.md` | The parts only Slone can do (his lines, prompts, recordings, sketches, playtests) and where each goes |
 | `js/slone.js` | The slots for those parts. Empty slots fall back to the built-in lines and stock sounds |
 | `js/credits.js` | Who made what. One list for the TV and the phones |
@@ -337,11 +343,11 @@ Plainly, so nobody has to dig for it:
 - Most of the words: the built-in host lines, prompts and rule cards. They live in `js/content.js`. Slone's own lines live in `js/slone.js` and are used first.
 - The reviewer write-ups in `dev/`.
 
-Every commit made by the AI says so in its message.
+Every commit made by the AI is authored by Claude or says so in its message.
 
 **Kenney (kenney.nl)**
 
-- Every stock sound and the stock music: real recordings, public domain, not generated.
+- Every stock sound: real recordings, public domain, not generated. Kenney's music loops were used until December 2026. All the music that plays now is BOARDOM's own.
 
 **Original music (the AI, on Slone's computer)**
 

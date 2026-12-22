@@ -4,7 +4,7 @@
   cli      Claude Code in print mode (`claude -p`), signed in on this computer. Slower: each beat is a new process.
   scripted No AI at all. Simple rules per character, for a free dry run of the bench itself.
 """
-import asyncio, base64, json, os, pathlib, random, re, shutil, time, urllib.request, urllib.error
+import asyncio, base64, json, os, pathlib, random, re, shutil, tempfile, time, urllib.request, urllib.error
 
 BENCH_RULES = """
 
@@ -129,6 +129,9 @@ class CliBrain(Brain):
             raise RuntimeError('The cli backend needs Claude Code installed and signed in (the `claude` command).')
         self.dir = pathlib.Path(workdir) / 'cli'
         self.dir.mkdir(parents=True, exist_ok=True)
+        # Claude Code reads CLAUDE.md from the folder it starts in and every folder above it. The players are guests who
+        # have never seen this repo, so they start in an empty folder outside it.
+        self.cwd = tempfile.mkdtemp(prefix='boardom-player-')
         self.n = 0
 
     async def _run(self, seat, system, prompt, allow_read):
@@ -138,7 +141,7 @@ class CliBrain(Brain):
         args = [self.exe, '-p', '--output-format', 'json', '--model', seat.model or self.model,
                 '--system-prompt-file', str(sp), '--no-session-persistence', '--add-dir', str(self.dir)]
         args += ['--allowedTools', 'Read'] if allow_read else ['--disallowedTools', 'Bash,Edit,Write,WebFetch,WebSearch']
-        proc = await asyncio.create_subprocess_exec(*args, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        proc = await asyncio.create_subprocess_exec(*args, cwd=self.cwd, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
         out, err = await asyncio.wait_for(proc.communicate(prompt.encode()), timeout=240)
         try:
             res = json.loads(out.decode())
