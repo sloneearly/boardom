@@ -3,22 +3,24 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12211916';
-import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES } from './content.js?v=12211916';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE } from './draw.js?v=12211916';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken } from './tv_board.js?v=12211916';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12211916';
-import * as A from './audio.js?v=12211916';
-import * as FX from './fx.js?v=12211916';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12211916';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12211916';
-import { SKETCHES } from './slone.js?v=12211916';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu, chooseMode } from './tv_front.js?v=12211916';
-import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12211916';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12211916';
-import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12211916';
-import { star } from './fun_draw.js?v=12211916';
-import { clearFx } from './show.js?v=12211916';
+import * as Game from './game.js?v=12211952';
+import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES, CAST } from './content.js?v=12211952';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE } from './draw.js?v=12211952';
+import { drawStaff, isStaff } from './cast.js?v=12211952';
+import { drawScene, drawTurnCard, drawFocus } from './tv_scene.js?v=12211952';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken, nodeScreen, camNow } from './tv_board.js?v=12211952';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12211952';
+import * as A from './audio.js?v=12211952';
+import * as FX from './fx.js?v=12211952';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12211952';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12211952';
+import { SKETCHES } from './slone.js?v=12211952';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu, chooseMode } from './tv_front.js?v=12211952';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12211952';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12211952';
+import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12211952';
+import { star } from './fun_draw.js?v=12211952';
+import { clearFx } from './show.js?v=12211952';
 
 // /tv/?watch=CODE: this screen only watches another TV. The watch page lives with the phone page (playtest 3).
 { const w = new URLSearchParams(location.search).get('watch'); if (w) location.replace('../' + location.search); }
@@ -144,7 +146,7 @@ const JUICE = {
 const FXH = {
   banner: (m) => FX.banner(m.text, { ...m, full: m.full || isFull() }),
   curtain: (m) => FX.curtain(m.close),
-  dice: (m) => FX.dice(m.vals, { fast: m.fast, wild: m.wild, gold: m.gold, edge: m.edge }),
+  dice: (m) => FX.dice(m.vals, { cx: m.cx, fast: m.fast, wild: m.wild, gold: m.gold, edge: m.edge }),
   turn: (m) => { if (m.ghost) { FX.banner(m.name, { char: 'nobody', bg: '#55525a', hold: 1.0 }); return; } const p = playerById(m.pid); if (!p) return; FX.banner(p.name, { char: p.char, bg: charById(p.char).color, sfx: 'swish', shake: m.fast ? 0 : 0.12, hold: m.fast ? 0.35 : 1.0 }); if (!m.fast) speak(m.pid, p.name); },
   land: (m) => {
     const [x, y] = tokenXY(m.pid); FX.burst('dust', x, y + 6, 8, { w: 44 }); squashToken(m.pid); splash(x, y);
@@ -152,6 +154,7 @@ const FXH = {
   },
   fork: (m) => hopToken(m.pid),
   clear: () => FX.clear(),
+  soup: (m) => { FX.burst('confetti', m.x, m.y, 46, { speed: 560, life: 1.4 }); FX.burst('star', m.x, m.y, 16, { speed: 520 }); },
   cannon: (m) => cannonFx(m.pid),
   ghost: (m) => { ghostFx(m.pid); FX.shake(0.5); },
   count: () => FX.bump('count'),
@@ -219,7 +222,9 @@ function pickMusic() {
   A.music(S.paused ? null : ph === 'lobby' ? 'lobby' : ph === 'resume' ? null : isFull() ? (ph === 'mg_results' ? 'results' : tuneOf(S.mg.id)) : ph === 'awards' ? 'results' : ph === 'end' ? 'end' : S.show && S.show.kind === 'check' ? 'backroom' : S.frenzy ? 'frenzy' : 'board');
 }
 // Typing and talking: how much of the host's line is on screen, with a voice blip per letter.
-const SPEAKER = { hosto: HOST_NAME, zim: 'ZIMBLORT', carl: 'CATERING CARL', tax: 'THE TAX GHOST', zam: 'ZAMBLORT' };
+const SPEAKER = { hosto: HOST_NAME, zim: 'ZIMBLORT', carl: 'CATERING CARL', tax: 'THE TAX GHOST', zam: 'ZAMBLORT', ...Object.fromEntries(Object.entries(CAST).map(([k, c]) => [k, c.name])) };
+// Is this one talking right now? The scenes move their mouth with it.
+const talkingNow = (who) => S.sayWho === who && !!S.say && (Game.gnow() - S.sayAt) / Game.SPEED < S.say.length * 30 + 120;
 function talk(stay) {
   if (!S.say) return null;
   const el = (Game.gnow() - S.sayAt) / Game.SPEED, full = S.say.length;
@@ -264,7 +269,7 @@ function drawTopBar() {
   if (S.frenzy) { panel(236, 12, 264, 40, '#d9463b', 5); txt('SPACES PAY DOUBLE', 368, 33, 18, '#fff', 'center'); }
   // steps left: a card over the head of whoever is walking
   const mover = S.players[S.cur];
-  if (S.phase === 'board' && S.dice > 0 && mover && !S.wheel && !S.show && !FX.diceBusy()) {
+  if (S.phase === 'board' && S.dice > 0 && mover && !S.wheel && !S.show && !S.focus && !FX.diceBusy()) {
     FX.setTarget('steps', S.dice);
     const [tx, ty] = tokenScreen(mover), x = Math.max(40, Math.min(885, tx)), y = Math.max(96, ty - 92);
     quiet(() => { const k = FX.bumpScale('steps', 0.5); ctx.save(); ctx.translate(x, y); ctx.scale(k, k); wobRect(-22, -22, 44, 44, 9, 2); fillStroke('#fffaf0', 4); txt(String(S.dice), 0, 2, S.dice > 9 ? 20 : 28, '#d9463b', 'center'); ctx.beginPath(); ctx.moveTo(-7, 22); ctx.lineTo(0, 31); ctx.lineTo(7, 22); fillStroke('#fffaf0', 0); ctx.restore(); });
@@ -329,7 +334,7 @@ const codeText = () => (S.opts && S.opts.hide ? '????' : S.code);
 function drawHostBubble() {
   const pr = talk(); if (!pr) { if (S.phase === 'board') drawLegend(22, 612, 886); return; }
   const k = FX.bumpScale('say', 0.12);
-  quiet(() => { if (S.sayWho === 'zim') drawZimblort(72, 700, 96); else if (S.sayWho === 'tax') drawGhost(72, 712, 104, { look: [0.6, 0], open: pr.talking ? 0.35 + 0.3 * Math.sin(t * 16) : 0 }); else drawSpeaker(S.sayWho, 72, 668, 50 * k, pr.talking); });
+  quiet(() => { if (S.sayWho === 'zim') drawZimblort(72, 700, 96); else if (S.sayWho === 'tax') drawGhost(72, 712, 104, { look: [0.6, 0], open: pr.talking ? 0.35 + 0.3 * Math.sin(t * 16) : 0 }); else if (isStaff(S.sayWho)) drawStaff(S.sayWho, 72, 706, 78 * k, { talking: pr.talking, noShadow: true }); else drawSpeaker(S.sayWho, 72, 668, 50 * k, pr.talking); });
   panel(150, 600, 760, 100, PAPER, 7);
   ctx.beginPath(); ctx.moveTo(152, 652); ctx.lineTo(128, 660); ctx.lineTo(152, 672); fillStroke(PAPER, 0);
   txt(SPEAKER[S.sayWho] || HOST_NAME, 168, 617, 14, '#8a5bd1');
@@ -375,7 +380,7 @@ function drawPops(dt) {
     for (let i = pops.length - 1; i >= 0; i--) {
       const p = pops[i];
       if (S.phase === 'end') { pops.splice(i, 1); continue; } // the scoreboard is gone on the last screen, so there is no row to pin a number to
-      if (S.show || S.wheel) { if (p.tag) pops.splice(i, 1); continue; } // an overlay covers the board: the numbers wait and pop when it lifts
+      if (S.show || S.wheel || S.scene) { if (p.tag) pops.splice(i, 1); continue; } // an overlay covers the board: the numbers wait and pop when it lifts
       p.age += dt;
       if (p.age > (p.tag ? 1.5 : 2)) { pops.splice(i, 1); continue; }
       const pl = playerById(p.pid); if (!pl || full) continue;
@@ -640,10 +645,13 @@ function drawRoom(dt) {
     if (S.phase === 'end') { if (!lastEndAt) { lastEndAt = time; endWall = performance.now(); reelReset(); } stepReel((performance.now() - endWall) / 1000); if (reelOn() && drawReel()) return; } else lastEndAt = 0;
     if (S.phase !== 'end') { drawBoard(overlay ? 0 : dt); drawWeather(dt); drawCameo(); drawAudience(); }
     if (S.odd && S.odd.last && S.phase !== 'end') halfLit();
-    if (S.wheel || S.show) FX.noDie();
+    if (S.wheel || S.show || S.scene) FX.noDie();
+    if (S.focus) drawFocus((id) => nodeScreen(id));
     if (S.wheel) drawWheel();
     if (S.show) drawShow();
-    if (!overlay) drawTopBar();
+    if (S.scene) drawScene(!!(S.scene && talkingNow(S.scene.who || S.scene.kind)));
+    if (!overlay && !S.scene) drawTopBar();
+    if (S.menu) drawTurnCard(ITEM_ICONS);
     if (S.phase === 'end') FX.drawParticles(); // confetti falls behind the scores
     if (S.phase !== 'end') drawSidebar();
     if (S.phase === 'awards') { ctx.fillStyle = 'rgba(20,8,30,.55)'; ctx.fillRect(0, 0, 925, 596); drawAwards(); }
@@ -658,6 +666,7 @@ function drawRoom(dt) {
 let partsDrawn = false;
 
 window.__state = () => S;
+window.__cam = camNow;
 window.__front = () => frontKind(); // test hook: 'gate', 'opening', 'menu' or null
 // The opening and the main menu play when the TV is switched on fresh. A TV tab that was refreshed in the middle of a
 // show, or in a lobby people were just sitting in, goes straight back to the room: nobody wants the opening then.

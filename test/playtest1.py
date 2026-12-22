@@ -147,7 +147,7 @@ async def main():
                         seen['bet'] = await ph.evaluate("document.getElementById('main').innerText")
                         seen['betface'] = await ph.evaluate("document.querySelectorAll('#main canvas.face').length")
                         await asyncio.sleep(0.9); await ph.screenshot(path=f'{OUT}/bet-{i}.png')
-                    if seen['dicecheck'] is i and scr == 'dice' and seen['closed'] is None:
+                    if seen['dicecheck'] is i and scr in ('dice', 'turn') and seen['closed'] is None:
                         seen['closed'] = await ph.evaluate("document.getElementById('deals').style.display !== 'flex'")
                         await asyncio.sleep(0.9); await ph.screenshot(path=f'{OUT}/dice-after-deals-{i}.png')
                     hold = await ph.evaluate("(() => { const h = document.getElementById('hold'); return h && h.style.display === 'flex' ? h.textContent + ' over ' + document.body.dataset.screen : ''; })()")

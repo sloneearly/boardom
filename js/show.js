@@ -9,8 +9,8 @@
 //   spot / vignette / glow / sky           light
 //   crt(...)            a picture inside an old TV set, with scan lines
 //   slam / drawSlam     a word that hits the screen
-import { ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel } from './draw.js?v=12211916';
-import { shake, ease, opts as FXO } from './fx.js?v=12211916';
+import { ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel } from './draw.js?v=12211952';
+import { shake, ease, opts as FXO } from './fx.js?v=12211952';
 
 export const OX = 165;
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));

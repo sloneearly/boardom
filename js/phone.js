@@ -1,19 +1,20 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12211916';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12211916';
-import * as OPS from './ops.js?v=12211916';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12211916';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12211916';
-import { CREDIT_ROWS } from './credits.js?v=12211916';
-import { CHARACTERS } from './content.js?v=12211916';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12211916';
-import { kartScreen } from './phone_kart.js?v=12211916';
-import { padScreen, marketScreen } from './phone_big5.js?v=12211916';
-import { touchScreen } from './phone_touch.js?v=12211916';
-import './phone_apps.js?v=12211916';
-import './phone_apps2.js?v=12211916';
-import './phone_apps3.js?v=12211916';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12211916';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12211952';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12211952';
+import * as OPS from './ops.js?v=12211952';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12211952';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12211952';
+import { CREDIT_ROWS } from './credits.js?v=12211952';
+import { NODES, TYPES } from './board.js?v=12211952';
+import { CHARACTERS } from './content.js?v=12211952';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12211952';
+import { kartScreen } from './phone_kart.js?v=12211952';
+import { padScreen, marketScreen } from './phone_big5.js?v=12211952';
+import { touchScreen } from './phone_touch.js?v=12211952';
+import './phone_apps.js?v=12211952';
+import './phone_apps2.js?v=12211952';
+import './phone_apps3.js?v=12211952';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12211952';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -202,15 +203,17 @@ function clearScreen() {
   localTimers.forEach(clearInterval); localTimers = [];
   cleanups.forEach((f) => f()); cleanups = []; mgHandler = null;
   if (timerRAF) { cancelAnimationFrame(timerRAF); timerRAF = null; }
-  $('timer').style.width = '0'; if ($('tleft')) $('tleft').textContent = '';
+  document.body.classList.remove('hurry'); $('timer').style.width = '0'; if ($('tleft')) $('tleft').textContent = '';
 }
-function startTimerBar(duration) {
+// warn: seconds left when it starts to tick and buzz (the turn menu)
+function startTimerBar(duration, warn) {
   if (!duration) return;
-  const start = performance.now(), bar = $('timer');
+  const start = performance.now(), bar = $('timer'); let beat = 0;
   const tick = () => {
     const k = Math.max(0, 1 - (performance.now() - start) / duration);
     bar.style.width = k * 100 + '%'; bar.style.background = k < 0.25 ? '#d9463b' : '#5bb04a';
     const s = Math.ceil(k * duration / 1000), tl = $('tleft'); if (tl) { tl.textContent = k > 0 && duration >= 4000 ? s + 's' : ''; tl.style.color = k < 0.25 ? '#ff9a8a' : '#cdb8ee'; }
+    if (warn && s <= warn && s !== beat && k > 0) { if (!beat || beat > s) { if (!beat) { flash('#d9463b'); buzz([120, 60, 120]); } else buzz(20); snd('tap', 1.5, 0.6); } beat = s; document.body.classList.add('hurry'); }
     if (k > 0) timerRAF = requestAnimationFrame(tick);
   };
   tick();
@@ -450,7 +453,7 @@ function render() {
   document.body.dataset.screen = view.screen || 'wait'; // the stylesheet gives each kind of screen its own material
   if (view.vibrate) { buzz([60, 40, 60]); snd('turn'); flash('#ffe08a'); }
   if (view.flash) { snd('turn'); flash(me ? me.color : '#fff'); buzz([80, 50, 80]); }
-  if (duration && view.token) startTimerBar(duration);
+  if (duration && view.token && view.limit !== false) startTimerBar(duration, view.warn);
   (SCREENS[view.screen] || SCREENS.wait)(view);
 }
 function colorBig(b) { if (me) b.style.background = me.color; }
@@ -504,6 +507,31 @@ function myBlob() {
   c.getContext('2d').drawImage(blobPic, 0, 0);
   return c;
 }
+// The bet slip. done gets { on, stake } or 'none'. On the turn menu it also has a way back.
+function betForm(v, done, cancel, onCancel) {
+  let on = null, stake = v.stakes[0] || 0;
+  const who = el('div', { class: 'grid' + (v.options.length > (innerHeight < 700 ? 4 : 6) ? ' tight' : '') }), row = el('div', { class: 'stakes' });
+  const place = tapBtn('PICK SOMEONE', (btn) => { if (!on) return; btn.disabled = true; btn.classList.add('picked'); done({ on, stake }); });
+  place.disabled = true;
+  const sync = () => {
+    who.querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.id === on)); row.querySelectorAll('button').forEach((b) => b.classList.toggle('sel', Number(b.dataset.s) === stake));
+    place.disabled = !on; if (on) place.textContent = `BET ${stake} TO WIN ${stake * (on === v.self ? v.sx : v.x)}`;
+  };
+  for (const o of v.options) { const b = tapBtn(o.label, () => { on = o.id; sync(); }); b.dataset.id = o.id; if (o.char) b.prepend(faceOf(o.char, o.hat)); if (o.id === v.self) b.append(el('small', { text: `illegal. pays x${v.sx}. Security can take it` })); who.append(b); }
+  for (const s of v.stakes) { const b = tapBtn(String(s), () => { stake = s; sync(); }, 'btn small'); b.dataset.s = s; row.append(b); }
+  main.append(el('h2', { text: v.prompt }), el('p', { class: 'small', text: `Right: your stake back, plus ${v.x}x. Wrong: you lose it.` }), who, row, place, el('div', { class: cancel ? 'row' : '' }, [tapBtn('No bet', () => done('none'), 'btn small'), cancel ? tapBtn(cancel, onCancel, 'btn small') : null]));
+  sync();
+}
+// The casino floor on a phone: a dot for every space, cans where the soup is, everybody's blob color, and you.
+function drawMap(g, W, H, dpr, m) {
+  const X = (n) => 16 + (n.x - 30) / 940 * (W - 32), Y = (n) => 16 + (n.y - n.z * 0.9 + 10) / 600 * (H - 32), ink = '#2a160c', me0 = me ? me.color : '#f0c22a';
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#4a1838'; g.fillRect(0, 0, W, H); g.lineJoin = 'round'; g.lineCap = 'round';
+  for (const [w, c] of [[9, ink], [6, '#d9c49a']]) for (const n of Object.values(NODES)) for (const e of n.next) { if (e.jump) continue; const q = NODES[e.to]; g.strokeStyle = m.gate && e.branch === m.gate ? '#7a3a3a' : c; g.lineWidth = w; g.beginPath(); g.moveTo(X(n), Y(n)); g.lineTo(X(q), Y(q)); g.stroke(); }
+  for (const n of Object.values(NODES)) { if (n.type === '-') continue; g.beginPath(); g.arc(X(n), Y(n), 5.5, 0, 7); g.fillStyle = TYPES[n.type].color; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); }
+  for (const [pos, col] of m.others) { const n = NODES[pos]; if (!n) continue; g.beginPath(); g.arc(X(n), Y(n) - 5, 6, 0, 7); g.fillStyle = col; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+  for (const id of m.soups) { const n = NODES[id]; if (!n) continue; const x = X(n), y = Y(n) - 11; g.fillStyle = '#f0c22a'; g.strokeStyle = ink; g.lineWidth = 2.5; g.beginPath(); g.rect(x - 7, y - 10, 14, 18); g.fill(); g.stroke(); g.fillStyle = '#d9463b'; g.fillRect(x - 6, y - 4, 12, 6); }
+  const n = NODES[m.at]; if (n) { const x = X(n), y = Y(n); g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x - 9, y - 21); g.lineTo(x + 9, y - 21); g.closePath(); g.fillStyle = me0; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff4d6'; g.font = '14px VCR, monospace'; g.textAlign = 'center'; g.strokeStyle = ink; g.lineWidth = 4; const ty = y < 46 ? y + 20 : y - 27; g.strokeText('YOU', x, ty); g.fillText('YOU', x, ty); }
+}
 const SCREENS = {
   wait(v) {
     statusBar(v);
@@ -546,27 +574,56 @@ const SCREENS = {
     main.append(el('h2', { text: 'Dress your blob' }), el('p', { class: 'small', text: 'Tap one to finish.' }), grid, tapBtn('Change blob', () => send({ type: 'pickchar', char: null }), 'btn small'));
   },
   // A bet slip: pick who wins, pick a stake, place it. The stake leaves your pocket right away.
-  bet(v) {
-    let on = null, stake = v.stakes[0] || 0;
-    const who = el('div', { class: 'grid' + (v.options.length > 6 ? ' tight' : '') }), row = el('div', { class: 'stakes' });
-    const place = tapBtn('PICK SOMEONE', (btn) => { if (!on) return; btn.disabled = true; btn.classList.add('picked'); answer({ on, stake }); });
-    place.disabled = true;
-    const sync = () => {
-      who.querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.id === on)); row.querySelectorAll('button').forEach((b) => b.classList.toggle('sel', Number(b.dataset.s) === stake));
-      place.disabled = !on; if (on) place.textContent = `BET ${stake} TO WIN ${stake * (on === v.self ? v.sx : v.x)}`;
+  bet(v) { betForm(v, answer); },
+  // Your turn: the die, and four doors. Nothing happens until the die is tapped, or the clock runs out. Using an item or
+  // placing a bet brings you back here with the same clock. The map page also pulls the TV's camera back.
+  turn(v) {
+    const page = (fn) => { main.innerHTML = ''; fn(); };
+    const back = () => tapBtn('BACK', () => { looking(false); page(home); }, 'btn small');
+    let look = false; const looking = (on) => { if (look !== on) { look = on; send({ type: 'look', on }); } };
+    cleanups.push(() => looking(false));
+    const door = (label, sub, fn, off) => { const b = tapBtn(label, fn); b.append(el('small', { text: sub })); if (off) b.disabled = true; return b; };
+    const items = () => {
+      main.append(el('h2', { text: 'YOUR ITEMS' }), el('p', { class: 'small', text: v.used ? `You used your ${v.used}. One a turn.` : 'One a turn, before you roll.' }));
+      const box = el('div', { class: 'list' });
+      for (const it of v.items) box.append(door(it.name.toUpperCase(), it.use ? it.short : `${it.short} Works by itself.`, (b) => { if (it.target) return page(() => victim(it)); b.classList.add('picked'); answer({ item: it.id }); }, !it.use || !!v.used || (it.target && !v.others.length)));
+      main.append(box, back());
     };
-    for (const o of v.options) { const b = tapBtn(o.label, () => { on = o.id; sync(); }); b.dataset.id = o.id; if (o.char) b.prepend(faceOf(o.char, o.hat)); if (o.id === v.self) b.append(el('small', { text: `illegal. pays x${v.sx}. Security can take it` })); who.append(b); }
-    for (const s of v.stakes) { const b = tapBtn(String(s), () => { stake = s; sync(); }, 'btn small'); b.dataset.s = s; row.append(b); }
-    main.append(el('h2', { text: v.prompt }), el('p', { class: 'small', text: `Right: your stake back, plus ${v.x}x. Wrong: you lose it.` }), who, row, place, tapBtn('No bet', () => answer('none'), 'btn small'));
-    sync();
+    const victim = (it) => {
+      const g = el('div', { class: 'grid' + (v.others.length > 6 ? ' tight' : '') });
+      for (const o of v.others) { const b = tapBtn(o.name, () => { b.classList.add('picked'); answer({ item: it.id, target: o.id }); }); if (o.char) b.prepend(faceOf(o.char, o.hat)); b.append(el('small', { text: `${o.coins} coins, ${o.soups} soup` })); g.append(b); }
+      main.append(el('h2', { text: `${it.name.toUpperCase()}: on who?` }), g, back());
+    };
+    const map = () => {
+      looking(true); const W = Math.min(520, main.clientWidth - 32), H = Math.round(W * 0.66), dpr = Math.min(2, devicePixelRatio || 1);
+      const cv = el('canvas', { width: W * dpr, height: H * dpr, class: 'mapcv', style: `width:${W}px;height:${H}px`, 'aria-label': 'Map of the casino floor' });
+      const rows = el('div', { class: 'ahead' }); v.ahead.forEach((a, i) => rows.append(el('div', {}, [el('b', { text: String(i + 1) }), el('span', { text: a.map((s) => s.replace('SOUP. ', 'a soup, ').replace('TAX GHOST. ', 'the Tax Ghost, ')).join(' or ') })])));
+      main.append(el('h2', { text: v.soup ? `SOUP IN ${v.soup.d} STEP${v.soup.d === 1 ? '' : 'S'}` : 'THE FLOOR' }), cv, el('p', { class: 'small', text: v.slow ? 'What each number lands you on:' : 'If you roll...' }), rows, back());
+      drawMap(cv.getContext('2d'), W, H, dpr, v.map);
+    };
+    const bet = () => betForm(v.bet, (b) => answer(b === 'none' ? { bet: 'none' } : { bet: b }), 'Back', () => page(home));
+    const home = () => {
+      const s = v.soup, row = el('div', { class: 'grid doors' }), n = v.items.length;
+      row.append(
+        door(n ? `ITEMS (${n})` : 'ITEMS', v.used ? `used: ${v.used}` : n ? v.items.map((i) => i.name).join(', ') : 'none yet', () => page(items), !n),
+        door('MAP', 'what each roll hits', () => page(map)),
+        door('DEALS', 'the Back Room', () => { dealsOn = true; dealStep = {}; drawDeals(); }, !(deals && deals.open)),
+        door('BET', !v.bet ? 'needs 3 players' : v.bet.done ? v.bet.done : 'next minigame', () => page(bet), !v.bet || !!v.bet.done));
+      const line = el('p', { class: 'small', text: s ? `Soup in ${s.d} step${s.d === 1 ? '' : 's'}. ${s.cost} coins${s.short ? `, and you are ${s.short} short` : ''}.` : 'No soup on the floor.' });
+      if (v.slow) {
+        const g = el('div', { class: 'row3' }); for (const k of [1, 2, 3]) { const b = tapBtn(String(k), () => { g.querySelectorAll('button').forEach((x) => { x.disabled = true; }); b.classList.add('picked'); answer({ num: k }); }, 'btn num'); g.append(b); }
+        main.append(el('h2', { text: 'PICK YOUR ROLL' }), line, g, row);
+      } else { main.append(line); SCREENS.dice(v, { h: Math.max(150, main.clientHeight - (innerHeight < 620 ? 288 : 312)), roll: () => { row.classList.add('gone'); answer('roll'); }, label: 'YOUR TURN. TAP TO ROLL' }); main.append(row); }
+    };
+    home();
   },
-  dice(v) {
-    // The dice get the whole screen. They bounce off the walls for a moment, slow down, then land.
+  dice(v, o = {}) {
+    // The dice get the whole screen (or o.h of it, on the turn menu). They bounce off the walls for a moment, slow down, then land.
     const n = v.n || 1, r = main.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = Math.round(Math.max(240, Math.min(520, r.width - 32))), Hh = Math.round(Math.max(240, r.height - 120));
+    const W = Math.round(Math.max(240, Math.min(520, r.width - 32))), Hh = Math.round(o.h || Math.max(240, r.height - 120));
     const size = Math.min(128, W * 0.34, Hh * 0.34), pad = size * 0.74, ROLL = 1.9;
     const cvs = el('canvas', { width: W * dpr, height: Hh * dpr, class: 'dicecv', style: `width:${W}px;height:${Hh}px`, 'aria-label': 'Tap to roll the dice' });
-    const g = cvs.getContext('2d'), label = el('h1', { text: 'TAP TO ROLL' });
+    const g = cvs.getContext('2d'), label = el('h1', { text: o.label || 'TAP TO ROLL' }); if (o.label) label.classList.add('tight');
     label.classList.add('mid');
     const home = (i) => [W / 2 + (i - (n - 1) / 2) * size * 1.35, Hh / 2];
     const dice = Array.from({ length: n }, (_, i) => ({ x: home(i)[0], y: home(i)[1], vx: 0, vy: 0, rot: 0, vr: 0, f: 1 + i, sw: 0 }));
@@ -574,7 +631,7 @@ const SCREENS = {
       throwAll() { ui.state = 'tumble'; ui.t0 = performance.now(); snd('rattle'); label.textContent = '...';
         for (const d of dice) { const a = Math.random() * 6.283, sp = 900 + Math.random() * 500; d.vx = Math.cos(a) * sp; d.vy = Math.sin(a) * sp; d.vr = (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 8); } },
       land(vals) { ui.vals = vals; if (ui.state === 'idle') ui.throwAll(); } };
-    const roll = () => { if (ui.state !== 'idle') return; ui.throwAll(); buzz(30); answer(true); };
+    const roll = () => { if (ui.state !== 'idle') return; ui.throwAll(); buzz(30); if (o.roll) o.roll(); else answer(true); };
     cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); roll(); });
     const face = (x, y, s, f, rot) => {
       // the shadow is on the table, not on the die: same offset, straight down and right, however the die spins
@@ -673,6 +730,8 @@ const SCREENS = {
       const r = el('div', { class: 'row3' });
       for (const [turns, label] of [[5, 'QUICK'], [10, 'NORMAL'], [15, 'LONG']]) { const b = tapBtn(label, () => send({ type: 'start', turns })); b.append(el('small', { text: turns + ' turns' })); r.append(b); }
       main.append(el('p', { class: 'small', text: 'Start the show:' }), r);
+      const secs = v.secs || [45], at = Math.max(0, secs.indexOf(v.turn)), step = (d) => send({ type: 'opt', k: 'turn', v: secs[(at + d + secs.length) % secs.length] });
+      main.append(el('div', { class: 'volrow turnrow' }, [el('span', { text: 'TIME PER TURN' }), tapBtn('-', () => step(-1), 'btn small'), el('b', { text: v.turn ? `${v.turn} s` : 'NO LIMIT' }), tapBtn('+', () => step(1), 'btn small')]));
     }
     main.append(el('p', { class: 'small', text: v.bots ? 'Bots. Tap one to take it out:' : 'Short on people? Add a bot:' }), botChips());
     main.append(el('div', { class: 'row3' }, [tapBtn('BLOB', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('MAIN MENU', () => send({ type: 'menu' }), 'btn small'), tapBtn('VIP MENU', () => openVip(), 'btn small')]));

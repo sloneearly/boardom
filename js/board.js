@@ -32,6 +32,9 @@ export const TYPES = {
   '-': { name: 'Stairs',     color: '#b08a5a', icon: '' },
 };
 
+// What each kind of space does, in two or three words. The key under the board and the map on the phone both use these.
+export const SHORT = { S: 'start', B: '+3 coins', R: '-3 coins', G: '+8 coins', Q: 'surprise', U: 'lucky box', I: 'free item', P: 'shop', V: 'duel', L: 'wheel', W: 'cannon', K: 'bank pot', C: 'security', Z: 'shady deal', T: 'trapdoor', D: 'road closes', X: 'spotlight', '-': 'stairs' };
+
 const RING = 'S B U W R I B Q B R B C K T B Q B P I D X R V B B Q U R B D Q C'.split(' ');
 const WEST = 'B G Z R'.split(' '), EAST = 'Q G C B'.split(' ');
 const CAT = 'G I G G Q G'.split(' ');
@@ -124,6 +127,12 @@ export const PROPS = [
 
 // The ways out of a space. gate: the branch the Director has closed ('m' or 'o'), if any.
 export function exits(id, gate) { const n = NODES[id]; return gate && id === JUNCTION_GATE ? n.next.filter((e) => e.branch !== gate) : n.next; }
+// Every space you could be standing on after exactly 1, 2, 3... n steps. One list per number.
+export function reach(from, n, gate) {
+  const out = []; let at = [from];
+  for (let k = 0; k < n; k++) { at = [...new Set(at.flatMap((id) => exits(id, gate).map((e) => e.to)))]; out.push(at); }
+  return out;
+}
 // Shortest number of steps from a to b following exits. The TV prints this for every blob every frame, so each
 // start's distances are worked out once and kept.
 const tables = new Map();
