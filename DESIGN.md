@@ -47,7 +47,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.12 | The opening, shot again as a film: about a minute, all fifteen blobs in it, a real camera moving round sets built in 3D, cel shading, and Hosto with two hands in every shot (`js/tv_opening.js`, `js/cine.js`). See below | **In** (PR #24), not watched on a real TV yet |
 | 3.13 | The end screen bug that `test/robust.py` kept failing: PLAY AGAIN worked the instant the end screen came up, so one stray tap from the VIP threw the podium away. It is greyed out for the first 5 seconds now | **Done** |
 | 3.14 | What the Mario Party and Jackbox footage changed (`claude/boardom-footage-research.md` in the project docs), in six chunks: soup from round one and minigames that do not come back, a turn that is a choice, slot machines with a cast behind every counter, soup you can steal and an ending that hides the winner, who-am-I fixes and what the TV remembers, and a **Doubles** prototype. See below | **In** (PRs #27 to #32). Bots and scripted phones only, nobody has played it |
-| 3.15 | Life on the board: a crowd that plays the slots and wanders, three people losing to Zimblort, a Bank you can recognize, a WIN BIG sign that slips to LOSE BIG, the Intern on errands, and PAT chasing thieves. Pictures only, no rule changed. See below | Bots only, nobody has watched it on a real TV |
+| 3.16 | Life on the board: a crowd that plays the slots and wanders, three people losing to Zimblort, a Bank you can recognize, a WIN BIG sign that slips to LOSE BIG, the Intern on errands, and PAT chasing thieves. Pictures only, no rule changed. See below | Bots only, nobody has watched it on a real TV |
 
 ## What milestone 1 built
 
@@ -666,7 +666,7 @@ Things to watch when people play it:
 
 **Checks:** `test/footage1.py` to `test/footage5.py` and `test/doubles.py`. `test/shows.py` plays whole bot shows and prints when soup sold, who had none and whether a minigame came back (`python3 test/shows.py 8 5 2 0.02 doubles`).
 
-## Life on the board (milestone 3.15)
+## Life on the board (milestone 3.16)
 
 Slone asked for more going on in the background of the board, without it being distracting. Everything is in `js/tv_life.js`, drawn by the TV alone. It reads the game and never writes to it, so no rule, coin or save knows it is there.
 
