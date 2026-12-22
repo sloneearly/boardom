@@ -1,15 +1,15 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12221634';
-import { ITEMS } from './content.js?v=12221634';
-import { gnow, SPEED, opts } from './game.js?v=12221634';
-import { play } from './audio.js?v=12221634';
-import { drawStaff } from './cast.js?v=12221634';
-import { burst } from './fx.js?v=12221634';
-import { drawCake, drawFamous } from './fun_draw.js?v=12221634';
-import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12221634';
-import { FAMOUS_NAME } from './content.js?v=12221634';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12221634';
+import * as B from './board.js?v=12221636';
+import { ITEMS } from './content.js?v=12221636';
+import { gnow, SPEED, opts } from './game.js?v=12221636';
+import { play } from './audio.js?v=12221636';
+import { drawStaff } from './cast.js?v=12221636';
+import { burst } from './fx.js?v=12221636';
+import { drawCake, drawFamous } from './fun_draw.js?v=12221636';
+import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12221636';
+import { FAMOUS_NAME } from './content.js?v=12221636';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12221636';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
