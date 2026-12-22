@@ -302,3 +302,5 @@ body.hurry #timer { height: 12px; }
 @media (max-height: 700px) { body[data-screen="vip"] #main { gap: 6px; padding-top: 8px; padding-bottom: 6px; } body[data-screen="vip"] #main .btn { padding-top: 7px; padding-bottom: 6px; min-height: 38px; } body[data-screen="vip"] #main h2 { font-size: 20px; margin: 0; } body[data-screen="vip"] #main p { margin: 0; } }
 @media (max-height: 700px) { body[data-screen="vip"] #main .startlab { display: none; } body[data-screen="vip"] #main .row3 .btn { font-size: 17px; } body[data-screen="vip"] #main .row3 .btn.small, body[data-screen="vip"] #main .modes .btn { font-size: 14px; padding-left: 3px; padding-right: 3px; } }
 @media (max-height: 645px) { body[data-screen="vip"] #main { gap: 5px; } body[data-screen="vip"] #main .chips { gap: 5px; } body[data-screen="vip"] #main .btn { padding-top: 5px; padding-bottom: 4px; min-height: 34px; } body[data-screen="vip"] #main .btn .face { width: 26px; height: 26px; } }
+/* the seventh heckle (a rare surprise) makes one more row: the award line under it goes on short phones */
+@media (max-height: 700px) { #main:has(.heckles button:nth-child(7)) .award p.small { display: none; } }

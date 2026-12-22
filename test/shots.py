@@ -63,7 +63,12 @@ ACT_JS = """(() => {
   return t ? 'tap' : '';
 })()"""
 
-problems = []
+class Problems(list): # said as soon as it is found, so a run that is cut short still tells what it saw
+    def append(self, x):
+        if x not in self: print('  ', x, flush=True)
+        super().append(x)
+    def extend(self, xs): [self.append(x) for x in xs]
+problems = Problems()
 shots = 0
 async def main():
     global shots

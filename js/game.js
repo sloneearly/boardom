@@ -5,16 +5,16 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12212144';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12212144';
-import * as B from './board.js?v=12212144';
-import { MINIGAMES } from './minigames.js?v=12212144';
-import { blocked } from './words.js?v=12212144';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12212144';
-import * as FUN from './fun.js?v=12212144';
-import { HOSTO, CAST_LINES } from './slone.js?v=12212144';
-import * as MEM from './memory.js?v=12212144';
-import * as PAIR from './pairs.js?v=12212144';
+import * as C from './content.js?v=12220042';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12220042';
+import * as B from './board.js?v=12220042';
+import { MINIGAMES } from './minigames.js?v=12220042';
+import { blocked } from './words.js?v=12220042';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12220042';
+import * as FUN from './fun.js?v=12220042';
+import { HOSTO, CAST_LINES } from './slone.js?v=12220042';
+import * as MEM from './memory.js?v=12220042';
+import * as PAIR from './pairs.js?v=12220042';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -2043,7 +2043,7 @@ async function runMinigame(o = {}) {
   G.mg.rated = {};
   const duelTie = !!o.duel && tops.length === 2; // a split pot is a tie too, not two winners
   for (const p of ps) setView(p, teamTie ? bigView('A TIE!', `Everybody gets ${coins(best)}.`) : duelTie ? bigView('A TIE!', `You split the pot: ${coins(best)} each.`) : { ...bigView(tops.includes(p.id) ? 'YOU WIN!' : tops.length ? 'Not this time.' : 'Oof.'), rate: true });
-  await sleep(o.duel ? 1500 : 2500, true);
+  await sleep(o.duel ? 1900 : 2900, true); // the table has to be all the way in before the coins drop on it (drawResults)
   G.mg.paid = true;
   if (!G.mg.free) { for (const r of G.mg.results) { const p = byId(r.pid); if (p) addCoins(p, r.delta, 'mg'); } sfx('coin'); }
   if (!o.arcade) {
@@ -2057,7 +2057,7 @@ async function runMinigame(o = {}) {
     }
     if (!o.duel) { G.b.bets = {}; settleSide(G.mg.results); }
   }
-  await sleep(o.duel ? 3000 : 3800, true);
+  await sleep(o.duel ? 2700 : 3500, true);
   fx('curtain', { close: true }); await sleep(800, true);
   if (o.arcade === 'lobby') return; // the arcade puts the lobby back itself
   G.mg = null; G.phase = 'board'; say('');

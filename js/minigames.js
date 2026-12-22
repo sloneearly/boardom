@@ -10,18 +10,18 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12212144';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12212144';
-import { BIG } from './biggames.js?v=12212144';
-import { HOUSE_PROMPTS } from './slone.js?v=12212144';
-import { BIG2 } from './biggames2.js?v=12212144';
-import * as OPS from './ops.js?v=12212144';
-import { FPGAMES } from './fpgames.js?v=12212144';
-import { FPGAMES2 } from './fpgames2.js?v=12212144';
-import { FPGAMES3 } from './fpgames3.js?v=12212144';
-import { BIG3 } from './biggames3.js?v=12212144';
-import { BIG4 } from './biggames4.js?v=12212144';
-import { BIG5 } from './biggames5.js?v=12212144';
+import * as C from './content.js?v=12220042';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12220042';
+import { BIG } from './biggames.js?v=12220042';
+import { HOUSE_PROMPTS } from './slone.js?v=12220042';
+import { BIG2 } from './biggames2.js?v=12220042';
+import * as OPS from './ops.js?v=12220042';
+import { FPGAMES } from './fpgames.js?v=12220042';
+import { FPGAMES2 } from './fpgames2.js?v=12220042';
+import { FPGAMES3 } from './fpgames3.js?v=12220042';
+import { BIG3 } from './biggames3.js?v=12220042';
+import { BIG4 } from './biggames4.js?v=12220042';
+import { BIG5 } from './biggames5.js?v=12220042';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));

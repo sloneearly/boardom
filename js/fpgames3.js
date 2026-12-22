@@ -4,12 +4,12 @@
 //   MONSTER MOVIE   one player in the rubber suit sees the city from above and stomps. The army is at street level and has to get behind it
 //   LIGHT FINGERS   a gala. Everyone lifts wallets. Anyone can call security on anyone
 //   QUIET ON SET    one director cutting between four cameras. Everyone else sneaks to the script. Move in the live shot and you are fired
-import { tick, sleep, sfx, say, setView, onInput, cast, ask, SPEED, pick, shuffle, rand } from './game.js?v=12212144';
-import * as OPS from './ops.js?v=12212144';
-import { sliced, quip, labelsOf } from './biggames.js?v=12212144';
-import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12212144';
-import { emitter, plural, clamp } from './kit.js?v=12212144';
-import { voteNum } from './batch8a.js?v=12212144';
+import { tick, sleep, sfx, say, setView, onInput, cast, ask, SPEED, pick, shuffle, rand } from './game.js?v=12220042';
+import * as OPS from './ops.js?v=12220042';
+import { sliced, quip, labelsOf } from './biggames.js?v=12220042';
+import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12220042';
+import { emitter, plural, clamp } from './kit.js?v=12220042';
+import { voteNum } from './batch8a.js?v=12220042';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };
@@ -265,7 +265,7 @@ const rat = {
     if (real) { say(`${rats.length > 1 ? 'Two of you are Rats' : 'One of you is a Rat'}. Your phone knows. Everyone else: chips.`); for (const p of rats) tell(p, { fl: '#8a8296', bz: [60, 60, 60] }); }
     const meeting = async ({ by, body }) => {
       const dead = ps.find((p) => p.id === body.pid), voters = alive(), mt = d.meet = { by: by.id, body: body.pid, votes: {}, n: 0, of: voters.length, out: null, wasRat: null, phase: 'vote' }; d.meetings++; emit('meeting'); sfx('whistle'); say(`${by.name} found ${dead ? dead.name : 'a body'}. Who did it? Vote on your phone.`);
-      await Promise.all(voters.map((p) => ask(p, { screen: 'choice', prompt: 'Who is the Rat?', options: [...voters.filter((q) => q !== p).map((q) => ({ id: q.id, label: q.name, char: q.char })), { id: 'skip', label: 'NOT SURE. SKIP' }] }, RAT.VOTE, 'skip',
+      await Promise.all(voters.map((p) => ask(p, { screen: 'choice', prompt: 'Who is the Rat?', options: [...voters.filter((q) => q !== p).map((q) => ({ id: q.id, label: q.name, char: q.char })), { id: 'skip', label: 'NOT SURE. SKIP' }], grid: voters.length > 5 }, RAT.VOTE, 'skip',
         () => ({ value: Math.random() < 0.4 ? 'skip' : pick(voters.filter((q) => q !== p && !(isRat(p) && isRat(q)))).id })).then((v) => { mt.votes[p.id] = v; mt.n++; sfx('pick'); })));
       const tally = {}; for (const v of Object.values(mt.votes)) tally[v] = (tally[v] || 0) + 1; const top = Object.entries(tally).sort((a, b) => b[1] - a[1]); mt.tally = tally;
       const outId = top.length && top[0][0] !== 'skip' && (top.length === 1 || top[0][1] > top[1][1]) ? top[0][0] : null, outP = outId && ps.find((p) => p.id === outId);
