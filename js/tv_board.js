@@ -1,14 +1,14 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12212012';
-import { ITEMS } from './content.js?v=12212012';
-import { gnow, SPEED, opts } from './game.js?v=12212012';
-import { play } from './audio.js?v=12212012';
-import { drawStaff } from './cast.js?v=12212012';
-import { burst } from './fx.js?v=12212012';
-import { drawCake, drawFamous } from './fun_draw.js?v=12212012';
-import { FAMOUS_NAME } from './content.js?v=12212012';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12212012';
+import * as B from './board.js?v=12212033';
+import { ITEMS } from './content.js?v=12212033';
+import { gnow, SPEED, opts } from './game.js?v=12212033';
+import { play } from './audio.js?v=12212033';
+import { drawStaff } from './cast.js?v=12212033';
+import { burst } from './fx.js?v=12212033';
+import { drawCake, drawFamous } from './fun_draw.js?v=12212033';
+import { FAMOUS_NAME } from './content.js?v=12212033';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12212033';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -244,6 +244,7 @@ function prop(p) {
       ctx.beginPath(); ctx.arc(x + (dx + 23) * z, y - 46 * z, 3.5 * z, 0, 7); fillStroke('#f0c22a', 2 * z);
       ctx.beginPath(); ctx.arc(x + dx * z, y - 62 * z, 5 * z, Math.PI, 0); fillStroke(Math.floor(t * 2 + i) % 2 ? '#ffe08a' : '#ff8a4a', 2 * z);
     }
+  } else if (p.kind === 'lurk') { ctx.beginPath(); ctx.ellipse(x, y + 1 * z, 25 * z, 9 * z, 0, 0, 7); fillStroke('#0a0510', 3 * z); ctx.save(); ctx.beginPath(); ctx.rect(x - 60 * z, y - 90 * z, 120 * z, 92 * z); ctx.clip(); drawZimblort(x, y + (13 + 4 * Math.sin(t * 1.1)) * z, 42 * z); ctx.restore(); // a hole in the felt, and half of him
   } else if (p.kind === 'machine') { // one of Grumbo's. The owner's color, their face on top, and what it costs now
     const s = (S.b.slots || {})[p.at], owner = s && S.players.find((q) => q.id === s.owner), c = owner ? (S.characters.find((q) => q.id === owner.char) || {}).color : '#8a7a70';
     miniMachine(x, y, 46 * z, c); if (owner) drawBlob(x, y - 45 * z, 21 * z, owner.char, { noShadow: true });
@@ -415,16 +416,16 @@ function spaces(high) {
   const z = cam.z;
   for (const n of Object.values(B.NODES)) {
     if ((n.z > 0) !== high) continue;
-    const [x, y] = P(n.x, n.y, n.z), ty = B.TYPES[n.type];
+    const nt = B.typeAt(n.id, S.b.twist), [x, y] = P(n.x, n.y, n.z), ty = B.TYPES[nt];
     const rx = (n.type === 'S' || n.id === 'hub' ? 26 : 21) * z, ry = rx * 0.66, th = 6 * z;
     if (n.type === '-') { wobRect(x - 12 * z, y - 5 * z, 24 * z, 10 * z, n.x, 0.6); fillStroke(ty.color, 2.5 * z); continue; }
     ctx.fillStyle = 'rgba(20,8,30,.35)'; ctx.beginPath(); ctx.ellipse(x + 3 * z, y + th + 4 * z, rx, ry, 0, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.ellipse(x, y + th, rx, ry, 0, 0, Math.PI); ctx.lineTo(x - rx, y); ctx.lineTo(x + rx, y); ctx.closePath(); fillStroke(shade(ty.color), 3 * z);
     wobPath(x, y, rx, ry, n.x * 3 + n.y, 0.05, 16); fillStroke(ty.color, 3 * z);
-    const pale = ['S', 'X', 'G', 'U'].includes(n.type);
+    const pale = ['S', 'X', 'G', 'U'].includes(nt);
     ctx.strokeStyle = pale ? 'rgba(42,22,12,.3)' : 'rgba(255,255,255,.75)'; ctx.lineWidth = 3.5 * z;
     ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.52; ctx.moveTo(x + Math.cos(a) * rx * 0.8, y + Math.sin(a) * ry * 0.8); ctx.lineTo(x + Math.cos(a) * rx * 0.96, y + Math.sin(a) * ry * 0.96); } ctx.stroke();
-    if (ICONS[n.type]) { ctx.save(); ctx.translate(x, y - 1 * z); ctx.scale(z, z); ctx.lineJoin = 'round'; ICONS[n.type](); ctx.restore(); }
+    if (ICONS[nt]) { ctx.save(); ctx.translate(x, y - 1 * z); ctx.scale(z, z); ctx.lineJoin = 'round'; ICONS[nt](); ctx.restore(); }
     else if (ty.icon) txt(ty.icon, x, y + 1, (ty.icon.length > 1 ? 12 : 18) * z, pale ? INK : '#fff', 'center', pale ? 0 : 3.5);
     if (S.b.traps[n.id]) { // banana peel
       ctx.strokeStyle = INK; ctx.lineWidth = 5 * z; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x + 14 * z, y - 12 * z, 9 * z, 0.2, 2.4); ctx.stroke();

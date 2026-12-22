@@ -28,7 +28,8 @@ class Kit:
     async def until(self, js, secs=20, step=0.1, page=None):
         t0 = time.time()
         while time.time() - t0 < secs:
-            v = await (page.evaluate(js) if page else self.st(js))
+            try: v = await (page.evaluate(js) if page else self.st(js))
+            except Exception: v = None # the thing it looks at is not there yet
             if v: return v
             await asyncio.sleep(step)
         return None

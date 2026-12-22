@@ -275,3 +275,7 @@ h1.tight { font-size: 24px; letter-spacing: 1px; }
 body.hurry #tleft { font-size: 30px; top: 66px; color: #ffb0a0 !important; text-shadow: 2px 2px 0 #2a160c, -1px -1px 0 #2a160c; }
 body.hurry #timer { height: 12px; }
 .turnrow b { min-width: 92px; }
+
+/* the file Pat slides over with the badge */
+#deals p.file { background: #fff4d6; color: #2a160c; border: 3px solid #2a160c; border-left: 14px solid #4a6fd1; border-radius: 6px; padding: 9px 10px; font-size: 15px; text-align: left; }
+#deals .row .btn { text-align: center; font-size: 15px; }

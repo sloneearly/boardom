@@ -58,7 +58,7 @@ async def main(p, k):
     await k.tap(a, 'BUY 2'); k.check('two cans', await k.until("s.scene && s.scene.stage === 'buy' && s.scene.k === 2", 4)); await tv.wait_for_timeout(1800); await k.shot(tv, 'soup2'); await k.layout('the can goes up', [a])
     k.check('then the camera finds the next one', await k.until("s.focus && s.b.soups.includes(s.focus.id)", 8)); await tv.wait_for_timeout(1300); await k.shot(tv, 'next'); await k.layout('the next soup'); c = await cam(); k.check('up close', c['z'] > 1.4, round(c['z'], 2))
     k.check('the scene lasts six to ten seconds', await k.until('!s.focus && !s.scene', 8) and 5 < time.time() - t0 < 11, round(time.time() - t0, 1))
-    k.check('coins and soups add up', await k.st(f"(() => {{ const p = s.players.find(p => p.id === '{me}'); return p.soups === 2 && p.coins <= 45 - 40 + 8; }})()"))
+    k.check('coins and soups add up', await k.st(f"(() => {{ const p = s.players.find(p => p.id === '{me}'); return p.soups === 2 && p.coins <= 45 - 30 + 8; }})()"))
     # ---- calm mode keeps the camera still
     await k.admin(cmd='opt', k='calm', v=True); await turn('SLONE', pos='r26', coins=5); await k.until('s.menu', 5); await tv.wait_for_timeout(2200); c = await cam(); k.check('calm mode: no zoom', c['z'] < 0.95, round(c['z'], 2)); await k.shot(tv, 'calm'); await k.layout('the turn card in calm mode'); await k.admin(cmd='opt', k='calm', v=False)
     await k.done()

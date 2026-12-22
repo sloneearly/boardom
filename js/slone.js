@@ -60,10 +60,10 @@ export const CAST_LINES = {
   slot: { open: [], taken: [], sold: [], no: [], broke: [], pay: [], own: [] }, // taken: it is {owner}'s. pay: {name} landed on {owner}'s and paid {n}. own: {name} landed on their own
   soup: { open: [], sold: [], no: [], broke: [] },
   wheel: { open: [], bribe: [], clean: [] },  // bribe: she took {n}. clean: no bribe
-  sec: { open: [] },
+  sec: { open: [], badge: [] },   // badge: {name} passed and holds the badge now
   bank: { open: [], empty: [] },  // open: {name} takes the {n} coins. empty: there was nothing
   cannon: { open: [], sold: [], no: [] },
-  dir: { open: [] },
+  dir: { open: [], m: [], o: [], twist: [] }, // m: closes High Roller Row. o: closes the Strip. twist: {name} is last and picks the ending
   intern: { open: [] },
 };
 

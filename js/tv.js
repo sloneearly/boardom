@@ -3,24 +3,24 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12212012';
-import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES, CAST } from './content.js?v=12212012';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE } from './draw.js?v=12212012';
-import { drawStaff, isStaff } from './cast.js?v=12212012';
-import { drawScene, drawTurnCard, drawFocus, setIcons } from './tv_scene.js?v=12212012';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken, nodeScreen, camNow, miniMachine } from './tv_board.js?v=12212012';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12212012';
-import * as A from './audio.js?v=12212012';
-import * as FX from './fx.js?v=12212012';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12212012';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12212012';
-import { SKETCHES } from './slone.js?v=12212012';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu, chooseMode } from './tv_front.js?v=12212012';
-import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12212012';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12212012';
-import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12212012';
-import { star } from './fun_draw.js?v=12212012';
-import { clearFx } from './show.js?v=12212012';
+import * as Game from './game.js?v=12212033';
+import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES, CAST } from './content.js?v=12212033';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE } from './draw.js?v=12212033';
+import { drawStaff, isStaff } from './cast.js?v=12212033';
+import { drawScene, drawTurnCard, drawFocus, setIcons } from './tv_scene.js?v=12212033';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken, nodeScreen, camNow, miniMachine } from './tv_board.js?v=12212033';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12212033';
+import * as A from './audio.js?v=12212033';
+import * as FX from './fx.js?v=12212033';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12212033';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12212033';
+import { SKETCHES } from './slone.js?v=12212033';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu, chooseMode } from './tv_front.js?v=12212033';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12212033';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12212033';
+import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12212033';
+import { star } from './fun_draw.js?v=12212033';
+import { clearFx } from './show.js?v=12212033';
 
 // /tv/?watch=CODE: this screen only watches another TV. The watch page lives with the phone page (playtest 3).
 { const w = new URLSearchParams(location.search).get('watch'); if (w) location.replace('../' + location.search); }
@@ -291,10 +291,11 @@ const ITEM_ICONS = {
   shield() { ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(7, -7); ctx.lineTo(7, 0); ctx.lineTo(0, 8); ctx.lineTo(-7, 0); ctx.closePath(); fillStroke('#4a6fd1', 2); },
 };
 setIcons(ITEM_ICONS);
+function badgeStar(x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); fillStroke('#f0c22a', 2.5); }
 function drawSidebar() {
   const ps = sbList(); if (!S.players.length) return;
   const { x, w } = SB;
-  const curP = S.players[S.cur];
+  const curP = S.players[S.cur], hide = !!S.b.hide; // the ending: names only
   const ranked = ps.some((p) => p.place !== 1); // no point in eight '#1' tags before anybody has scored
   ps.forEach((p, i) => {
     const { y, h } = sbRow(i);
@@ -305,9 +306,11 @@ function drawSidebar() {
     const own = Object.values(S.b.slots || {}).filter((q) => q.owner === p.id).length; // their slot machines
     txtFit(p.name, x + 72, y + h * 0.32, own ? 126 - (own - 1) * 18 : p.egg ? 172 : 196, 22, !p.connected ? '#9a7a60' : p.bot ? '#6a3fb0' : INK);
     if (p.egg) quiet(() => drawEgg(x + w - 48, y + h * 0.32, 16)); // it changes nothing. It is just there
-    if (own) quiet(() => { for (let k = 0; k < own; k++) miniMachine(x + 214 - k * 18, y + h * 0.32 + 9, 20, charById(p.char).color); });
-    if (ranked) txt('#' + p.place, x + w - 12, y + h * 0.32, 20, p.place === 1 ? '#d9463b' : '#8e4a24', 'right');
-    if (!p.connected) txt('(phone asleep?)', x + 72, y2, 14, '#b04a2a');
+    if (own && !hide) quiet(() => { for (let k = 0; k < own; k++) miniMachine(x + 214 - k * 18, y + h * 0.32 + 9, 20, charById(p.char).color); });
+    if (p.badge && !hide) quiet(() => badgeStar(x + 18, y + 16, 11)); // whoever is holding Pat's badge
+    if (ranked && !hide) txt('#' + p.place, x + w - 12, y + h * 0.32, 20, p.place === 1 ? '#d9463b' : '#8e4a24', 'right');
+    if (hide) txt('? ? ?', x + 72, y2, 19, '#a08a68');
+    else if (!p.connected) txt('(phone asleep?)', x + 72, y2, 14, '#b04a2a');
     else {
       drawSoup(x + 82, y2, 18, false); txtFit('x' + p.soups, x + 95, y2, 42, 19 * FX.bumpScale('s' + p.id, 0.4), INK);
       ctx.beginPath(); ctx.arc(x + 148, y2, 9, 0, 7); fillStroke('#f0c22a', 2);
@@ -503,7 +506,7 @@ function drawAwards() {
     const ws = a.winners.map(playerById).filter(Boolean);
     const gap = Math.min(64, 330 / Math.max(1, ws.length));
     ws.forEach((p, k) => drawBlob(520 + k * gap, y + 26, 46, p.char, { hop: true }));
-    txtFit(ws.map((p) => p.name).join(' & '), 500, y + 50, 330, 18, INK);
+    if (ws.length) txtFit(ws.map((p) => p.name).join(' & '), 500, y + 50, 330, 18, INK); else txt('?', 560, y + 8, 54, '#d9463b', 'center'); // the reason first, the name after a drumroll
   });
 }
 function drawEnd() {
