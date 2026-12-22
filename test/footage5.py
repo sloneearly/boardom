@@ -28,7 +28,7 @@ async def main(p, k):
     for pos in ('r10', 'r16', 'hub', 'c2', 'c4'):
         await turn('SLONE', 1, pos=pos, coins=5); await k.until('s.junction', 9); await tv.wait_for_timeout(2600); await k.shot(tv, 'fork_' + pos); await k.layout('fork at ' + pos)
     # ---- the lead changes hands
-    await tv.evaluate("(m) => { const G = window.__G; for (const q of G.players) q.soups = 0; G.players.find((q) => q.id !== m).soups = 1; G.b.lead = G.players.find((q) => q.id !== m).id; G.players.find((q) => q.id === m).soups = 3; G.b.soups = ['c3']; }", me); await turn('SLONE', 1, pos='r0'); k.check('a new leader gets a moment', await k.until(f"s.b.lead === '{me}' && /first|top/.test(s.say)", 12), await k.st('s.say'))
+    await tv.evaluate("(m) => { const G = window.__G; for (const q of G.players) q.soups = 0; G.players.find((q) => q.id !== m).soups = 1; G.b.lead = G.players.find((q) => q.id !== m).id; G.players.find((q) => q.id === m).soups = 3; G.b.soups = ['c3']; }", me); await turn('SLONE', 1, pos='r3'); k.check('a new leader gets a moment', await k.until(f"s.b.lead === '{me}' && /first|top/.test(s.say)", 12), await k.st('s.say'))
     # ---- a minigame: names over the blobs, your blob on your phone, a record, a thumb
     async def play(gid, sizes=None):
         await k.admin(cmd='nextmg', id=gid); await tv.evaluate("window.__jump({ kind: 'mg', turn: 4 })"); await k.until(f"s.mg && s.mg.id === '{gid}'", 12)
