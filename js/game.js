@@ -5,21 +5,21 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12211952';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12211952';
-import * as B from './board.js?v=12211952';
-import { MINIGAMES } from './minigames.js?v=12211952';
-import { blocked } from './words.js?v=12211952';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12211952';
-import * as FUN from './fun.js?v=12211952';
-import { HOSTO, CAST_LINES } from './slone.js?v=12211952';
-import * as MEM from './memory.js?v=12211952';
+import * as C from './content.js?v=12212012';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12212012';
+import * as B from './board.js?v=12212012';
+import { MINIGAMES } from './minigames.js?v=12212012';
+import { blocked } from './words.js?v=12212012';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12212012';
+import * as FUN from './fun.js?v=12212012';
+import { HOSTO, CAST_LINES } from './slone.js?v=12212012';
+import * as MEM from './memory.js?v=12212012';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
 const ONLY = params.get('only');                       // test hook: always play this minigame
 const SAVE_KEY = LOCAL ? 'boardom_save_local' : 'boardom_save';
-const SOUP_COST = 20, SOUP_OPENER = 10; // the first soup sold in a QUICK show goes for the opening price
+const SOUP_COST = 20, SOUP_OPENER = 10; // each player's first soup goes for the opening price
 const MAX_PLAYERS = 8;
 const MAX_ITEMS = 2;
 const ABORT = { abort: true };
@@ -51,7 +51,7 @@ const newId = () => Math.random().toString(36).slice(2, 10) + Math.random().toSt
 // pals: 'bot>player' pairs: a bribed bot will not pick a fight with whoever paid it.
 // log: what went on in the Back Room, read out at the end of the show.
 const freshDeals = () => ({ offers: [], jobs: [], side: [], tips: [], snitched: {}, pals: [], log: [] });
-const freshBoard = () => ({ soups: [], tax: null, gate: null, light: B.LIGHT_START, traps: {}, bank: 0, plan: {}, order: [], bets: {}, seen: [], deals: freshDeals(), sold: 0 });
+const freshBoard = () => ({ soups: [], tax: null, gate: null, light: B.LIGHT_START, traps: {}, bank: 0, plan: {}, order: [], bets: {}, seen: [], deals: freshDeals(), sold: 0, slots: {}, gateTill: 0 });
 const G = {
   code: '', pin: '', vipId: null, net: 'opening',
   phase: 'lobby', // lobby | free | resume | intro | roll | board | mg_intro | mg | mg_results | awards | end
@@ -210,7 +210,7 @@ export function state() {
     players: G.players.map(publicPlayer), turn: G.turn, maxTurns: G.maxTurns,
     cur: G.cur, dice: G.dice, junction: G.junction, wheel: G.wheel, show: G.show, menu: G.menu, scene: G.scene, focus: G.focus, stage: G.stage, b: G.b,
     say: G.sayText, sayId: G.sayId, sayAt: G.sayAt, sayWho: G.sayWho, frenzy: G.frenzy,
-    mg: G.mg, awards: G.awards, tapes: G.tapes || [], characters: C.CHARACTERS, soupCost: soupPrice(), paused: G.paused, resumeLeft: G.resumeLeft,
+    mg: G.mg, awards: G.awards, tapes: G.tapes || [], characters: C.CHARACTERS, soupCost: soupPrice(1, G.players[G.cur]), paused: G.paused, resumeLeft: G.resumeLeft,
     maxPlayers: MAX_PLAYERS, opts, mode: G.mode, watching: watchers.size, freeSel: G.freeSel, arcade: !!arcade, odd: oddPublic(), voidAt: G.voidAt || 0, fun: funPublic(),
   };
 }
@@ -652,7 +652,7 @@ function startGame(turns) {
   G.players = shuffle(G.players);
   G.b = freshBoard();
   // A short game gets more soups on the floor, or nobody reaches one before it ends. Big groups get one more.
-  const want = (G.maxTurns <= 5 ? 3 : G.maxTurns <= 10 ? 2 : 1) + (G.players.length >= 5 ? 1 : 0);
+  const want = (G.maxTurns <= 10 ? 3 : 2) + (G.players.length >= 5 ? 1 : 0);
   while (G.b.soups.length < want) G.b.soups.push(newSoupSpot(B.START, !G.b.soups.length));
   G.b.tax = ghostSpot(); // the Tax Ghost is on the floor from the first turn
   for (const p of G.players) if (!p.hat) p.hat = (charOf(p) || {}).hat || 'none';
@@ -689,7 +689,7 @@ async function runLoop() {
         G.phase = 'intro';
         fx('curtain', { close: false }); fx('banner', { text: 'BOARDOM', sub: G.odd && G.odd.last ? 'THE LAST SHOW' : `${G.maxTurns} TURNS`, bg: G.odd && G.odd.last ? '#3a3440' : '#8a5bd1', hold: 1.6, sfx: 'round' });
         await sleep(2400, true);
-        for (const line of G.maxTurns <= 5 ? C.INTRO_QUICK : C.INTRO_LINES) { say(fmt(line, { cost: SOUP_COST, first: SOUP_OPENER, bonus: bonusCount() })); await sleep(1800); }
+        for (const line of C.INTRO_LINES) { say(fmt(line, { cost: SOUP_COST, first: SOUP_OPENER, bonus: bonusCount() })); await sleep(1800); }
         if (HOSTO.intro && HOSTO.intro.length) { say(vary(HOSTO.intro)); await sleep(1800); }
       } else if (st.kind === 'roll') {
         G.turn = st.turn; G.mg = null;
@@ -762,6 +762,7 @@ async function frenzyIntro() {
 async function rollPhase(turn) {
   G.phase = 'board';
   G.b.plan = {}; G.b.bets = {};
+  if (G.b.gate && turn > (G.b.gateTill || 0)) { G.b.gate = null; } // the Director's two rounds are up
   const n = G.players.length, off = (turn - 1) % n; // a different player moves first each turn
   G.b.order = G.players.map((_, i) => G.players[(i + off) % n].id);
   expireJobs(turn);
@@ -780,7 +781,7 @@ async function rollPhase(turn) {
 const TURN_WARN = 10; // seconds left when the TV and the phone start making noise about it
 function turnView(p, plan, first) {
   const others = G.players.filter((q) => q !== p).map((q) => ({ id: q.id, name: q.name, char: q.char, hat: q.hat, coins: q.coins, soups: q.soups }));
-  const n = plan.item === 'double' ? 2 : 1, slow = plan.item === 'slow', cost = soupPrice(), bet = G.b.bets[p.id];
+  const n = plan.item === 'double' ? 2 : 1, slow = plan.item === 'slow', cost = soupPrice(1, p), bet = G.b.bets[p.id];
   const ahead = B.reach(p.pos, slow ? 3 : n * 6, G.b.gate).map((ids) => ids.map((id) => (G.b.soups.includes(id) ? 'SOUP. ' : G.b.tax === id ? 'TAX GHOST. ' : '') + B.SHORT[B.NODES[id].type]));
   return {
     screen: 'turn', exact: true, keep: true, n, slow, gold: !!p.golddie, vibrate: first, limit: !!opts.turn, warn: TURN_WARN,
@@ -882,7 +883,7 @@ function settleBets(store, tops, tie) {
 }
 
 // ---------------------------------------------------------------- moving
-let foughtThisTurn = false;
+let foughtThisTurn = false, sawGrumbo = false;
 // What the host says when a person's turn starts. He talks about how their game is going when there is
 // something to say (stuck in last, in the lead, broke, loaded, carrying dirty money), and stays quiet most other times.
 function turnLine(p) {
@@ -898,7 +899,7 @@ function turnLine(p) {
   return fmt(line, o);
 }
 async function playerTurn(p) {
-  G.phase = 'board'; foughtThisTurn = false;
+  G.phase = 'board'; foughtThisTurn = false; sawGrumbo = false;
   G.stage = 'start'; // the camera closes in while they decide, follows them while they walk, and pulls back when it is over
   // Bots do not get a show: short banner, quick dice. People should not sit through a robot's big moment.
   fx('turn', { pid: p.id, fast: !!p.bot }); sfx('turn');
@@ -948,7 +949,7 @@ async function useItem(p, plan) {
 const exitsOf = (node) => B.exits(node.id, G.b.gate);
 function botDir(p, opts) {
   // Bots head for the nearest soup when they can afford it. Otherwise they wander.
-  if (p.coins >= soupPrice() && G.b.soups.length && Math.random() < 0.8) {
+  if (p.coins >= soupPrice(1, p) && G.b.soups.length && Math.random() < 0.8) {
     const dist = toSoup;
     return String(opts.map((o, i) => [dist(o.to), i]).sort((a, b) => a[0] - b[0])[0][1]);
   }
@@ -1005,14 +1006,16 @@ async function passing(p, left) {
   else if (G.b.tax === id && p.coins > 0) await ghostTouch([p]);
   await meetRivals(p, id);
   if (node.type === 'P') await shop(p);
+  if (node.type === 'M' && left > 0) await grumbo(p, id);
   if (node.type === 'X') await lightSwitch(p);
   if (node.type === 'K' && left > 0 && p.coins > 0) { const d = -addCoins(p, -2); G.b.bank += d; sfx('step'); }
   return false;
 }
 
-// What the next k soups cost. In a QUICK show the first one sold is cheap: ten coins is what everybody starts with, so
-// the race is on from the first round. (Footage notes: 13 of 14 short bot shows sold nothing in the first two rounds.)
-const soupPrice = (k = 1) => SOUP_COST * k - (G.maxTurns <= 5 && !G.b.sold ? SOUP_COST - SOUP_OPENER : 0);
+// What k soups cost this player. Everybody's first can is half price: ten coins is what they start with, so everybody is
+// in the race from the first round. (Footage notes: in 14 short bot shows one can sold in the first two
+// rounds, and more than half the table ended the night with none.)
+const soupPrice = (k = 1, p) => SOUP_COST * k - (p && p.stats.cans ? 0 : SOUP_COST - SOUP_OPENER);
 // Steps to the nearest soup from a space, with the roads as they are right now. 99: there is no soup.
 const toSoup = (id) => Math.min(99, ...G.b.soups.map((s) => (s === id ? 1 + Math.min(...B.exits(id, G.b.gate).map((e) => B.stepsBetween(e.to, s, G.b.gate))) : B.stepsBetween(id, s, G.b.gate)))); // standing on one: all the way round again
 // Where a soup goes next. first: the opening one, close enough to Start to be fought over in the first two rounds.
@@ -1020,7 +1023,7 @@ const toSoup = (id) => Math.min(99, ...G.b.soups.map((s) => (s === id ? 1 + Math
 function newSoupSpot(avoid, first) {
   const taken = new Set([...G.b.soups, G.b.tax, avoid]), d = (a, b) => B.stepsBetween(a, b, G.b.gate);
   const free = B.SOUP_SPOTS.filter((s) => !taken.has(s));
-  if (first) { const near = free.filter((s) => d(avoid, s) >= 6 && d(avoid, s) <= 10); if (near.length) return pick(near); }
+  if (first) { const near = free.filter((s) => d(avoid, s) >= 4 && d(avoid, s) <= 8); if (near.length) return pick(near); }
   const far = free.filter((s) => !avoid || d(avoid, s) >= 6);
   const near = far.filter((s) => G.players.some((p) => p.pos !== avoid && d(p.pos, s) >= 3 && d(p.pos, s) <= 9));
   return pick(near.length ? near : far.length ? far : free.length ? free : B.SOUP_SPOTS);
@@ -1031,7 +1034,7 @@ const castLine = (who, kind, o) => say(fmt(own((CAST_LINES[who] || {})[kind], va
 async function lookAt(id, label, ms) { G.focus = { id, label, z: 1.9 }; touch(); await sleep(ms); G.focus = null; }
 // Reaching a Golden Soup stops the show: the seller, the offer, the can over their head, then where the next one went.
 async function soupStop(p, id) {
-  const cost = soupPrice(1), cost2 = soupPrice(2);
+  const cost = soupPrice(1, p), cost2 = soupPrice(2, p);
   if (isVip(p) && G.odd && p.coins >= cost) G.odd.could = true; // step two of the route watches the VIP here
   if (p.coins < cost) { castLine('soup', 'broke', { name: p.name, need: cost - p.coins }); sfx('sad'); await sleep(p.bot ? 1300 : 2000); return; }
   const canTwo = p.coins >= cost2, s = G.scene = { kind: 'soup', pid: p.id, t0: gnow(), stage: 'ask', cost, cost2, full: SOUP_COST, two: canTwo, had: p.soups, k: 0, at: 0 };
@@ -1043,7 +1046,7 @@ async function soupStop(p, id) {
   if (v !== '1' && v !== '2') { G.scene = null; castLine('soup', 'no', { name: p.name, coins: p.coins }); await sleep(1600); return; }
   const k = v === '2' && canTwo ? 2 : 1;
   Object.assign(s, { stage: 'buy', k, at: gnow() }); say(''); sfx('coin'); touch();
-  addCoins(p, -soupPrice(k)); G.b.sold += k; p.soups += k; sendView(p);
+  addCoins(p, -soupPrice(k, p)); p.stats.cans = (p.stats.cans || 0) + k; G.b.sold += k; p.soups += k; sendView(p);
   await sleep(900, true); sfx('soup'); fx('soup', { x: 190, y: 250 }); // the can is over their head
   if (isVip(p)) vipBoughtSoup();
   if (G.fun && G.fun.birthday) fx('party');
@@ -1053,22 +1056,24 @@ async function soupStop(p, id) {
   G.scene = null; await sleep(250, true);
   const next = newSoupSpot(id); G.b.soups = G.b.soups.filter((q) => q !== id); G.b.soups.push(next); G.b.tax = id; sfx('haunt');
   const near = G.players.slice().sort((a, b) => B.stepsBetween(a.pos, next, G.b.gate) - B.stepsBetween(b.pos, next, G.b.gate))[0];
-  say(cost < SOUP_COST ? `That was the opening price. From now on it is ${SOUP_COST}.` : fmt(vary(C.SOUP_MOVED), { name: near.name, n: B.stepsBetween(near.pos, next, G.b.gate) }));
+  say(cost < SOUP_COST ? `That was ${p.name}'s cheap one. The next can is ${SOUP_COST}.` : fmt(vary(C.SOUP_MOVED), { name: near.name, n: B.stepsBetween(near.pos, next, G.b.gate) }));
   await lookAt(next, 'THE NEXT SOUP', p.bot ? 1900 : 2700);
 }
 
 async function shop(p) {
   if (p.items.length >= MAX_ITEMS || p.coins < 4) return;
-  const stock = shuffle(Object.keys(C.ITEMS)).slice(0, 3);
+  const stock = shuffle(Object.keys(C.ITEMS)).slice(0, 3), afford = stock.filter((it) => C.ITEMS[it].price <= p.coins), wants = afford.length && p.coins >= 26 ? pick(afford) : null;
+  if (p.bot && !wants) return; // a bot that would only look does not hold up the line
+  const c = G.scene = { kind: 'offer', who: 'carl', pid: p.id, t0: gnow(), title: 'SNACKS AND ITEMS', cards: stock.map((it) => ({ pic: it, label: C.ITEMS[it].name, sub: C.ITEMS[it].short, price: C.ITEMS[it].price, off: C.ITEMS[it].price > p.coins })), pick: null };
   say(vary(C.CARL.open), 'carl');
   const options = stock.map((it) => ({ id: it, label: `${C.ITEMS[it].name.toUpperCase()}  ${C.ITEMS[it].price}`, sub: C.ITEMS[it].short }));
   options.push({ id: 'no', label: 'No thanks' });
-  const afford = stock.filter((it) => C.ITEMS[it].price <= p.coins);
-  const v = await ask(p, { screen: 'choice', prompt: `SHOP (you have ${p.coins})`, options, vibrate: true }, 14000, 'no', () => ({ value: afford.length && p.coins >= 26 ? pick(afford) : 'no' }));
+  const v = await ask(p, { screen: 'choice', prompt: `SHOP (you have ${p.coins})`, options, vibrate: true }, 18000, 'no', () => ({ delay: 1100, value: wants || 'no' }));
   const it = C.ITEMS[v];
-  if (it && stock.includes(v) && it.price <= p.coins) { addCoins(p, -it.price); giveItem(p, v); sfx('coin'); say(fmt(vary(C.CARL.sold), { item: it.name }), 'carl'); await sleep(1500); }
+  if (it && stock.includes(v) && it.price <= p.coins) { c.pick = stock.indexOf(v); touch(); addCoins(p, -it.price); giveItem(p, v); sfx('coin'); say(fmt(vary(C.CARL.sold), { item: it.name }), 'carl'); await sleep(p.bot ? 1100 : 1700); }
   else if (it) { say(vary(C.CARL.broke), 'carl'); await sleep(1400); }
-  else if (!p.bot) { say(vary(C.CARL.no), 'carl'); await sleep(1200); }
+  else { G.scene = null; if (!p.bot) { say(vary(C.CARL.no), 'carl'); await sleep(1200); } }
+  G.scene = null;
 }
 
 // Every time someone walks past the light switch the Spotlight counts down.
@@ -1114,19 +1119,22 @@ async function landOn(p) {
     if (p.items.length >= MAX_ITEMS) { addCoins(p, 3); sfx('coin'); say('Pockets full. Have 3 coins instead.'); await sleep(1500); }
     else {
       const pool = shuffle([...new Set(C.ITEM_DROPS)]).slice(0, 5), k = rand(pool.length), it = pool[k];
-      say(fmt(vary(C.INTERN_LINES), { name: p.name }));
-      await slotPick(p, 'FREE ITEM', pool.map((x) => C.ITEMS[x].name.toUpperCase()), k);
+      castLine('intern', 'open', { name: p.name });
+      await slotPick(p, 'FREE ITEM', pool.map((x) => C.ITEMS[x].name.toUpperCase()), k, 'intern');
       giveItem(p, it); sfx('coin'); say(`${p.name} gets a ${C.ITEMS[it].name}.`); await sleep(1700);
     }
-  } else if (t === 'P') { await gain(3, 'Free sample from Craft Services. +3 coins.'); }
+  } else if (t === 'M') await machine(p, p.pos);
+  else if (t === 'P') { await gain(3, 'Free sample from Craft Services. +3 coins.'); }
   else if (t === 'K') {
-    if (G.b.bank > 0) { const n = G.b.bank; G.b.bank = 0; sfx('soup'); addCoins(p, n); say(`BANK! ${p.name} takes all ${n} coins!`); await sleep(2200); }
-    else await gain(3, 'The Bank vault is empty. Here are 3 pity coins.');
+    if (G.b.bank > 0) { // everything the fines, the tolls and the lost bets piled up
+      const n = G.b.bank; G.scene = { kind: 'bank', pid: p.id, t0: gnow(), n, at: 0 }; castLine('bank', 'open', { name: p.name, n }); sfx('event'); await sleep(p.bot ? 1100 : 2000);
+      G.scene.at = gnow(); G.b.bank = 0; sfx('soup'); addCoins(p, n); touch(); await sleep(p.bot ? 1500 : 2300); G.scene = null;
+    } else { castLine('bank', 'empty', { name: p.name }); addCoins(p, 3); sfx('coin'); await sleep(1700); }
   } else if (t === 'D') {
-    const states = ['m', 'o', null].filter((s) => s !== G.b.gate);
-    G.b.gate = pick(states); sfx('event'); addCoins(p, 2);
-    say(G.b.gate === 'm' ? 'CUT! The Director closes High Roller Row. Everybody takes the Strip.' : G.b.gate === 'o' ? 'CUT! The Director closes the Strip. Everybody takes High Roller Row.' : 'CUT! The Director opens every road. Go wherever.');
-    await sleep(2400);
+    // He closes one of the two ways out of the first fork, for two rounds, and never the only way to a soup.
+    const states = ['m', 'o', null].filter((g) => g !== G.b.gate && G.b.soups.every((q) => B.stepsBetween(B.START, q, g) < 99));
+    G.b.gate = states.length ? pick(states) : null; G.b.gateTill = G.turn + 2; sfx('event'); addCoins(p, 2);
+    castLine('dir', G.b.gate || 'open'); await lookAt(G.b.gate ? B.GATE_AT[G.b.gate] : B.JUNCTION_GATE, G.b.gate ? 'CLOSED FOR 2 ROUNDS' : 'OPEN', p.bot ? 1900 : 2700);
   } else if (t === 'W') await cannon(p);
   else if (t === 'T') {
     const to = pick(B.TRAP_EXITS); sfx('bomb');
@@ -1138,36 +1146,103 @@ async function landOn(p) {
 }
 
 async function cannon(p) {
-  if (p.coins < 5) { await sleep(200); addCoins(p, 3); say('The cannon costs 5. Have 3 pity coins.'); await sleep(1500); return; }
-  say(vary(C.CANNON_LINES));
-  const v = await ask(p, { screen: 'choice', prompt: 'CANNON?', options: [{ id: 'yes', label: 'FIRE! (5 coins)' }, { id: 'no', label: 'No thanks' }], vibrate: true }, 12000, 'no', () => ({ value: Math.random() < 0.6 ? 'yes' : 'no' }));
+  if (p.coins < 5) { await sleep(200); addCoins(p, 3); say(`FIVE COINS, ${p.name}! OH. YOU ARE POOR! HAVE THREE!`, 'cannon'); await sleep(1500); return; }
+  G.scene = { kind: 'offer', who: 'cannon', pid: p.id, t0: gnow(), title: 'THE CANNON', note: 'IT LANDS ACROSS THE FLOOR', price: 5, pic: 'cannon' }; castLine('cannon', 'open', { name: p.name });
+  const v = await ask(p, { screen: 'choice', prompt: 'CANNON?', options: [{ id: 'yes', label: 'FIRE! (5 coins)', sub: 'You land across the floor' }, { id: 'no', label: 'No thanks' }], vibrate: true }, 14000, 'no', () => ({ delay: 1000, value: Math.random() < 0.6 ? 'yes' : 'no' }));
+  G.scene = null;
   if (v === 'yes') {
     // in goes the blob, the fuse burns, and it flies right across the floor
-    addCoins(p, -5); say('In you go.'); fx('cannon', { pid: p.id }); sfx('whoosh'); await sleep(1500, true);
+    addCoins(p, -5); castLine('cannon', 'sold'); fx('cannon', { pid: p.id }); sfx('whoosh'); await sleep(1500, true);
     sfx('bomb'); p.pos = B.CANNON_TO; touch(); await sleep(1650, true);
     sfx('land'); say(`BOOM! ${p.name} lands on the far side of the floor.`); await sleep(1700);
   }
-  else { say(`${p.name} will walk.`); await sleep(1300); }
+  else { castLine('cannon', 'no'); await sleep(1300); }
 }
 
+// ---------------------------------------------------------------- Grumbo's slot machines
+// Four spaces have a machine on them (B.MACHINES). Walk past or land on one and Grumbo will sell it to you. Whoever owns it
+// when the show ends gets a Golden Soup out of it. A rival who lands on it feeds it 5 coins, which go to the owner, and
+// gets one pull. Anybody can take it off you: the price goes up by 5 every time, and it is paid to the owner, not to the house.
+const SLOT_PRICE = 10, SLOT_STEP = 5, SLOT_FEED = 5;
+const slotAt = (id) => G.b.slots[id] || (G.b.slots[id] = { owner: null, price: 0 });
+const slotCost = (id) => { const s = slotAt(id); return byId(s.owner) ? s.price + SLOT_STEP : SLOT_PRICE; };
+async function grumbo(p, id, landed) {
+  const s = slotAt(id), owner = byId(s.owner), cost = slotCost(id);
+  if (owner === p || (sawGrumbo && !landed)) return;
+  if (p.coins < cost) { if (landed) { castLine('slot', 'broke', { name: p.name, need: cost - p.coins }); await sleep(p.bot ? 1200 : 1900); } return; }
+  const wants = p.coins >= cost + soupPrice(1, p) || (p.stats.cans && Math.random() < 0.5);
+  if (p.bot && !wants) return; // a bot that would say no does not get a scene
+  sawGrumbo = true;
+  const c = G.scene = { kind: 'slot', pid: p.id, t0: gnow(), stage: 'ask', at: 0, cost, owner: owner ? owner.id : null }; sfx('event');
+  castLine('slot', owner ? 'taken' : 'open', { name: p.name, cost, owner: owner && owner.name });
+  const v = await ask(p, { screen: 'choice', prompt: owner ? `${owner.name}'S SLOT MACHINE` : 'BUY A SLOT MACHINE?', sub: `Own it when the show ends: 1 Golden Soup. Rivals who land on it pay you ${SLOT_FEED}.`,
+    options: [{ id: 'buy', label: owner ? `TAKE IT (${cost})` : `BUY IT (${cost})`, sub: owner ? `${owner.name} gets the coins` : `You have ${coins(p.coins)}` }, { id: 'no', label: 'No thanks' }], vibrate: true }, 16000, 'no', () => ({ delay: 900, value: 'buy' }));
+  if (v !== 'buy' || p.coins < cost) { G.scene = null; castLine('slot', 'no', { name: p.name }); await sleep(1400); return; }
+  if (owner) { pay(p, owner, cost); toast(owner, `${p.name} bought your slot machine. The ${cost} coins are yours.`, true); } else G.b.bank += -addCoins(p, -cost);
+  Object.assign(s, { owner: p.id, price: cost }); Object.assign(c, { stage: 'sold', at: gnow() });
+  G.b.deals.log.push({ k: 'slot', a: p.id, b: owner ? owner.id : null, n: cost });
+  sfx('soup'); fx('soup', { x: 520, y: 300 }); castLine('slot', 'sold', { name: p.name }); touch(); await sleep(p.bot ? 1600 : 2600);
+  G.scene = null;
+}
+// Three reels. Three the same pays 15, a pair pays 3.
+const REELS = 4;
+async function pull(p, line) {
+  const syms = [0, 1, 2].map(() => rand(REELS)), same = new Set(syms).size, mult = G.frenzy ? 2 : 1, n = (same === 1 ? 15 : same === 2 ? 3 : 0) * mult;
+  const c = G.scene = { kind: 'reels', pid: p.id, t0: gnow(), syms, stops: p.bot ? [500, 800, 1100] : [900, 1500, 2300], n: null }; sfx('drum'); if (line) line();
+  await sleep(c.stops[2] + 150, true); c.n = n; c.at = gnow(); fx('reveal'); if (n) { addCoins(p, n); sfx(same === 1 ? 'soup' : 'coin'); } else sfx('sad'); touch();
+  if (same === 1) say(`Three in a row. ${p.name} takes ${n} coins off the house.`, 'slot');
+  await sleep(p.bot ? 900 : 1700, true); G.scene = null;
+}
+async function machine(p, id) {
+  const s = slotAt(id), owner = byId(s.owner);
+  if (owner === p) return pull(p, () => castLine('slot', 'own', { name: p.name }));
+  if (owner) {
+    const n = pay(p, owner, SLOT_FEED * (G.frenzy ? 2 : 1)); sfx('bad'); owner.stats.fed = (owner.stats.fed || 0) + n;
+    if (n) toast(owner, `${p.name} fed your slot machine. +${n}.`, true);
+    await pull(p, () => (n ? castLine('slot', 'pay', { name: p.name, owner: owner.name, n }) : say(`${p.name} has nothing to feed it. One pull anyway.`, 'slot')));
+  }
+  if (p.coins >= slotCost(id)) await grumbo(p, id, true);
+  else if (!owner) { castLine('slot', 'broke', { name: p.name, need: slotCost(id) - p.coins }); await sleep(p.bot ? 1200 : 1900); }
+}
+// The end of the show: every machine with an owner pays out one soup.
+async function slotPayout() {
+  const list = B.MACHINES.map((id) => ({ id, p: byId((G.b.slots[id] || {}).owner) })).filter((x) => x.p); if (!list.length) return;
+  const c = G.scene = { kind: 'payout', pid: list[0].p.id, t0: gnow(), list: list.map((x) => x.p.id), shown: 0 };
+  for (const p of G.players) setView(p, bigView('THE MACHINES PAY OUT', list.some((x) => x.p === p) ? 'One of them is yours' : 'Look at the TV'));
+  say(list.length === 1 ? `One machine has an owner. One soup, ${list[0].p.name}.` : 'The machines pay out. One soup each. I counted twice.', 'slot'); sfx('round'); await sleep(2200);
+  for (const x of list) { c.shown++; c.at = gnow(); x.p.soups++; sendView(x.p); sfx('soup'); touch(); await sleep(1500, true); }
+  await sleep(900); G.scene = null;
+}
+
+// ---------------------------------------------------------------- Bev's wheel
+// The odds are what the TV shows: eight slices, one spin. Bev will change the slices for money.
+const BRIBES = [5, 15];
 async function wheel(p) {
-  G.wheel = { labels: C.WHEEL.map((w) => w.label), idx: null, pid: p.id, t0: gnow() };
-  say('WHEEL OF WHATEVER!'); sfx('drum');
+  let slices = C.WHEEL.slice();
+  const w = G.wheel = { labels: slices.map((x) => x.label), idx: null, pid: p.id, t0: gnow(), ask: true }; sfx('event'); castLine('wheel', 'open', { name: p.name });
+  const can = BRIBES.filter((n) => p.coins >= n);
+  const v = can.length ? await ask(p, { screen: 'choice', prompt: 'THE WHEEL OF WHATEVER', options: [{ id: '0', label: 'SPIN IT', sub: 'free' }, ...can.map((n) => ({ id: String(n), label: `SLIP ${C.CAST.wheel.name} ${n}`, sub: n === 5 ? 'the two bad slices go away' : 'they turn into Golden Soup' }))], vibrate: true }, 15000, '0',
+    () => ({ delay: 900, value: p.coins >= 25 && Math.random() < 0.5 ? '15' : p.coins >= 5 && Math.random() < 0.4 ? '5' : '0' })) : '0';
+  const n = can.includes(Number(v)) ? Number(v) : 0;
+  if (n) { // the bribe is hers. It does not go to the Bank
+    addCoins(p, -n); sfx('coin'); p.stats.bribed = (p.stats.bribed || 0) + n;
+    const soup = C.WHEEL.find((x) => x.label === 'SOUP?!'); slices = slices.map((x) => (x.label === 'NADA' || x.label === '-5' ? (n === 5 ? C.WHEEL_NICE : soup) : x));
+    w.labels = slices.map((x) => x.label); w.bribe = n; castLine('wheel', 'bribe', { name: p.name, n }); touch(); await sleep(p.bot ? 900 : 1800);
+  } else if (can.length && !p.bot) castLine('wheel', 'clean', { name: p.name });
+  w.ask = false; w.t0 = gnow(); sfx('drum'); touch();
   await sleep(2600, true);
-  // The free soup slice is real but rare.
-  let idx = rand(C.WHEEL.length); if (C.WHEEL[idx].label === 'SOUP?!' && Math.random() < 0.6) idx = 5;
-  G.wheel.idx = idx; const w = C.WHEEL[idx];
+  const idx = rand(slices.length), got = slices[idx]; w.idx = idx;
   fx('reveal'); await sleep(500, true);
-  say(fmt(w.text, p));
-  if (w.label === '+10') { addCoins(p, 10); sfx('coin'); }
-  else if (w.label === '-5') { addCoins(p, -5); sfx('bad'); }
-  else if (w.label === 'ITEM') { if (!giveItem(p, pick(C.ITEM_DROPS))) addCoins(p, 4); sfx('coin'); }
-  else if (w.label === '+3 ALL') { for (const q of G.players) addCoins(q, 3); sfx('coin'); }
-  else if (w.label === 'SWAP $') { const o = pick(G.players.filter((q) => q !== p)); if (o) { const a = p.coins, b = o.coins; addCoins(p, b - a); addCoins(o, a - b); } sfx('whoosh'); }
-  else if (w.label === '+20') { addCoins(p, 20); sfx('soup'); }
-  else if (w.label === 'SOUP?!') { p.soups++; pop(p, '+1 SOUP', '#ffe08a'); sfx('soup'); sendView(p); }
+  say(fmt(got.text, p));
+  if (got.label === '+10' || got.label === '+5') { addCoins(p, Number(got.label)); sfx('coin'); }
+  else if (got.label === '-5') { addCoins(p, -5); sfx('bad'); }
+  else if (got.label === 'ITEM') { if (!giveItem(p, pick(C.ITEM_DROPS))) addCoins(p, 4); sfx('coin'); }
+  else if (got.label === '+3 ALL') { for (const q of G.players) addCoins(q, 3); sfx('coin'); }
+  else if (got.label === 'SWAP $') { const o = pick(G.players.filter((q) => q !== p)); if (o) { const a = p.coins, b = o.coins; addCoins(p, b - a); addCoins(o, a - b); } sfx('whoosh'); }
+  else if (got.label === '+20') { addCoins(p, 20); sfx('soup'); }
+  else if (got.label === 'SOUP?!') { p.soups++; pop(p, '+1 SOUP', '#ffe08a'); sfx('soup'); sendView(p); }
   else sfx('sad');
-  await sleep(2600);
+  await sleep(p.bot ? 1900 : 2600);
   G.wheel = null;
 }
 
@@ -1293,9 +1368,9 @@ const EVENTS = [
 ];
 // The TV lists a few things that could happen. A highlight runs down the list like a slot machine
 // and stops on the real one, holds a moment so everyone can read it, then gets out of the way.
-async function slotPick(p, title, labels, idx) {
+async function slotPick(p, title, labels, idx, who) { // who: somebody from cast.js holding the list
   const dur = p.bot ? 1600 : 3400;
-  G.show = { kind: 'slot', title, pid: p.id, opts: labels, idx, t0: gnow(), dur, done: false };
+  G.show = { kind: 'slot', title, who, pid: p.id, opts: labels, idx, t0: gnow(), dur, done: false };
   sfx('drum'); touch();
   await sleep(dur, true);
   G.show.done = true; fx('reveal');
@@ -1346,7 +1421,7 @@ async function security(p, o = {}) {
     p.dirty = 0; sendView(p); await sleep(1900); return;
   }
   const sh = G.show = { kind: 'check', pid: p.id, dirty, t0: gnow(), res: null, q: '', k: 0, n, marks: [], stop: null, zone: [0.38, 0.62] };
-  say(o.tip ? `An anonymous tip. Security wants a word with ${p.name}.` : `SECURITY! ${p.name}, keep calm. The machine reads your pulse.`);
+  if (o.tip) say(`An anonymous tip, ${p.name}. Security would like a word.`, 'sec'); else castLine('sec', 'open', { name: p.name });
   await sleep(p.bot ? 1300 : 2000);
   let pass = true;
   for (let k = 0; k < n && pass; k++) {
@@ -1512,12 +1587,14 @@ function handleDealAs(p, m) { p.lastDeal = 0; handleDeal(p, { type: 'deal', ...m
 
 async function zimblortDeal(p) {
   sfx('event');
-  say(vary(C.ZIM.open), 'zim');
-  await sleep(1300);
   const rich = G.players.filter((q) => q !== p && q.coins > 0).sort((a, b) => b.coins - a.coins)[0];
-  const options = [{ id: 'safe', label: 'SAFE: +4 coins' }, { id: 'risky', label: 'RISKY: 50/50 for +15 or -10' }];
-  if (rich && p.coins >= 5) options.push({ id: 'rob', label: `PAY 5: Zimblort robs ${rich.name} for you` });
-  const v = await ask(p, { screen: 'choice', prompt: 'Zimblort whispers a deal:', options, vibrate: true }, 14000, 'safe');
+  const deals = [{ id: 'safe', label: 'SAFE', sub: '+4 coins', price: 0, pic: 'coins' }, { id: 'risky', label: 'COIN FLIP', sub: '+15 or -10', price: 0, pic: 'flip' }];
+  if (rich && p.coins >= 5) deals.push({ id: 'rob', label: 'A ROBBERY', sub: `${rich.name} pays for it`, price: 5, pic: 'rob' });
+  const c = G.scene = { kind: 'offer', who: 'zim', pid: p.id, t0: gnow(), title: 'A SHADY DEAL', cards: deals.map((d) => ({ pic: d.pic, label: d.label, sub: d.sub, price: d.price || 'free' })), pick: null };
+  say(vary(C.ZIM.open), 'zim');
+  await sleep(p.bot ? 500 : 900);
+  const v = await ask(p, { screen: 'choice', prompt: `${C.ZIM_NAME} whispers a deal:`, options: deals.map((d) => ({ id: d.id, label: d.price ? `${d.label} (${d.price})` : d.label, sub: d.id === 'rob' ? `Zimblort takes 8 to 15 off ${rich.name} for you` : d.sub })), vibrate: true }, 18000, 'safe');
+  c.pick = Math.max(0, deals.findIndex((d) => d.id === v)); touch(); await sleep(p.bot ? 500 : 900, true); G.scene = null;
   if (v === 'risky') {
     say(vary(C.ZIM.flip), 'zim'); sfx('drum'); await sleep(2000);
     if (Math.random() < 0.5) { addCoins(p, 15); sfx('coin'); say(vary(C.ZIM.heads), 'zim'); }
@@ -1762,6 +1839,7 @@ function resultLine(ps, tops, winner, loser) {
 // In a short game the board should decide the winner, not the end screen.
 const bonusCount = () => (G.maxTurns <= 5 ? 1 : G.maxTurns <= 10 ? 2 : 3);
 async function runAwards() {
+  G.phase = 'board'; G.cur = -1; G.mg = null; await slotPayout();
   G.phase = 'awards'; G.awards = []; G.cur = -1; G.mg = null;
   for (const p of G.players) setView(p, bigView('BONUS SOUPS', 'Fingers crossed'));
   sfx('round'); say(bonusCount() === 1 ? 'One last thing. One bonus soup.' : 'One last thing. Bonus soups.');
@@ -2065,6 +2143,10 @@ function adminState() {
   };
 }
 if (LOCAL) window.__admin = (m) => { adminCmd(m); touch(); }; // test hook, debug mode only
+if (LOCAL) window.__do = (name, pid, ...args) => { // plays one stop on the floor, without waiting for somebody to land there
+  const p = byId(pid); interrupt(); G.phase = 'board'; G.cur = G.players.indexOf(p); G.stage = 'go';
+  ({ shop, grumbo, machine, wheel, cannon, zimblortDeal, slotPayout, landOn, soupStop, security })[name](p, ...args).catch(() => {});
+};
 if (LOCAL) { window.__G = G; window.__jump = (step) => { interrupt(); Object.assign(G.step, step); if (step.kind) G.step = step; runLoop(); }; } // test hooks: the game itself, and straight to any step of a show
 if (LOCAL) window.__bets = (store, tops, tie) => ({ ...settleBets(store, tops, tie), coins: G.players.map((p) => [p.id, p.coins]) }); // test hook: test/video1.py
 const inGame = () => !['lobby', 'free', 'resume'].includes(G.phase) && G.step;

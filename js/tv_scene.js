@@ -1,13 +1,13 @@
 // The TV's close-ups: the card beside a blob while its player decides, and the counter scenes, where somebody from
 // cast.js pops up to sell a thing. They cover the board (x 0 to 925, y 0 to 596) and nothing else.
-import * as B from './board.js?v=12211952';
-import { ITEMS, CAST } from './content.js?v=12211952';
-import { gnow, SPEED, opts } from './game.js?v=12211952';
-import { bannerOn } from './fx.js?v=12211952';
-import { menuSide } from './tv_board.js?v=12211952';
-import { play } from './audio.js?v=12211952';
-import { drawStaff, CAST_MID } from './cast.js?v=12211952';
-import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, quiet } from './draw.js?v=12211952';
+import { ITEMS, CAST } from './content.js?v=12212012';
+import { gnow, SPEED, opts } from './game.js?v=12212012';
+import { bannerOn } from './fx.js?v=12212012';
+import { menuSide } from './tv_board.js?v=12212012';
+import { play } from './audio.js?v=12212012';
+import { drawStaff, CAST_MID, CAST_TALL } from './cast.js?v=12212012';
+import { drawCarl } from './fun_draw.js?v=12212012';
+import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, drawZimblort, quiet, box } from './draw.js?v=12212012';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const seg = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
@@ -68,20 +68,55 @@ export function drawFocus(at) {
   txtFit(f.label, clamp(x, 210, 715), Math.max(92, y - up - 28), 620, 38, '#ffe08a', 'center', 9);
 }
 
+// ---------------------------------------------------------------- pictures
+let ICON = {}; export const setIcons = (o) => { ICON = o; }; // the little item pictures live in tv.js
+// Grumbo's machine. (x, y) is the floor under it, h how tall. syms: what the reels show, or null for spinning. p: whose it is.
+export const SYMS = ['soup', 'cherry', 'seven', 'eye'];
+function sym(k, x, y, r) {
+  if (k === 0) drawSoup(x, y, r * 1.7, false);
+  else if (k === 1) { ctx.strokeStyle = '#2f7a3a'; ctx.lineWidth = Math.max(2, r * 0.16); ctx.beginPath(); ctx.moveTo(x - r * 0.4, y + r * 0.2); ctx.quadraticCurveTo(x - r * 0.1, y - r * 0.6, x + r * 0.35, y - r * 0.85); ctx.moveTo(x + r * 0.45, y + r * 0.35); ctx.quadraticCurveTo(x + r * 0.4, y - r * 0.4, x + r * 0.35, y - r * 0.85); ctx.stroke(); for (const [dx, dy] of [[-0.42, 0.42], [0.46, 0.52]]) { wobPath(x + dx * r, y + dy * r, r * 0.4, r * 0.38, 660, 0.05, 10); fillStroke('#d9263b', Math.max(2, r * 0.13)); } }
+  else if (k === 2) txt('7', x, y + r * 0.08, r * 2.1, '#d9463b', 'center', Math.max(3, r * 0.22));
+  else { wobPath(x, y, r * 0.78, r * 0.78, 661, 0.04, 14); fillStroke('#fff', Math.max(3, r * 0.16)); wobPath(x - r * 0.16, y + r * 0.12, r * 0.32, r * 0.32, 662, 0.05, 10); fillStroke(INK, 0); ctx.strokeStyle = '#d9a92c'; ctx.lineWidth = Math.max(3, r * 0.22); ctx.beginPath(); ctx.arc(x, y, r * 0.95, 0, 7); ctx.stroke(); }
+}
+export function drawMachine(x, y, h, o = {}) {
+  const w = h * 0.62, col = o.color || '#8a7a70', lw = Math.max(2, h * 0.022), sp = (i) => Math.floor(t * (9 + i * 2) + i * 1.7) % SYMS.length;
+  // the lamp, the body, the window with three reels, the tray, the arm
+  ctx.beginPath(); ctx.arc(x, y - h * 0.94, h * 0.07, Math.PI, 0); fillStroke(o.lit || Math.floor(t * 2) % 2 ? '#ffe08a' : '#ff8a4a', lw);
+  wobRect(x - w / 2, y - h * 0.94, w, h * 0.94, 663, h * 0.008); fillStroke(col, lw * 1.4);
+  wobRect(x - w * 0.42, y - h * 0.9, w * 0.84, h * 0.17, 664, 1); fillStroke(PAPER, lw); if (o.p) { txtFit(o.p.name, x, y - h * 0.81, w * 0.76, h * 0.1, INK, 'center'); } else txt('FOR SALE', x, y - h * 0.81, h * 0.085, '#b8221a', 'center');
+  wobRect(x - w * 0.42, y - h * 0.68, w * 0.84, h * 0.32, 665, 1); fillStroke('#2a160c', lw);
+  for (let i = 0; i < 3; i++) { const rx = x + (i - 1) * w * 0.27, still = o.syms && (o.stopped == null || i < o.stopped); ctx.fillStyle = '#fffaf0'; ctx.fillRect(rx - w * 0.12, y - h * 0.65, w * 0.24, h * 0.26); ctx.save(); ctx.beginPath(); ctx.rect(rx - w * 0.12, y - h * 0.65, w * 0.24, h * 0.26); ctx.clip(); const off = still || (o.idle && !o.syms) ? 0 : ((t * (5 + i)) % 1 - 0.5) * h * 0.2; sym(still ? o.syms[i] : o.idle ? (i * 2 + Math.round(x)) % 4 : sp(i), rx, y - h * 0.52 + off, h * 0.075); ctx.restore(); }
+  wobRect(x - w * 0.3, y - h * 0.24, w * 0.6, h * 0.12, 666, 1); fillStroke('#3a2418', lw); if (o.pay) for (let i = 0; i < 5; i++) coin(x - w * 0.2 + i * w * 0.1, y - h * 0.18, h * 0.035);
+  const pull = o.pulled ? h * 0.18 : 0; ctx.strokeStyle = INK; ctx.lineWidth = lw * 2; ctx.beginPath(); ctx.moveTo(x + w / 2, y - h * 0.46); ctx.lineTo(x + w * 0.66, y - h * 0.64 + pull); ctx.stroke(); wobPath(x + w * 0.67, y - h * 0.68 + pull, h * 0.055, h * 0.055, 667, 0.04, 10); fillStroke('#d9463b', lw);
+}
+const PIC = { // the picture on an offer's card, about 80 wide around (x, y)
+  coins: (x, y) => { for (const [dx, dy] of [[-20, 12], [20, 12], [0, -2], [0, -26]]) coin(x + dx, y + dy, 18); },
+  flip: (x, y) => { const k = Math.abs(Math.cos(t * 4)); ctx.beginPath(); ctx.ellipse(x, y, 8 + 28 * k, 36, 0, 0, 7); fillStroke('#f0c22a', 5); if (k > 0.35) txt(Math.cos(t * 4) > 0 ? '+' : '-', x, y + 2, 46 * k, INK, 'center'); },
+  rob: (x, y) => { wobPath(x, y, 40, 34, 671, 0.04, 16); fillStroke('#fff4d6', 5); wobRect(x - 40, y - 14, 80, 22, 672, 1); fillStroke(INK, 0); for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(x + d * 15, y - 3, 6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); } ctx.beginPath(); ctx.arc(x, y + 12, 9, 0.2 * Math.PI, 0.8 * Math.PI); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); },
+  steal: (x, y) => { drawSoup(x, y + 4, 66, true); ctx.save(); ctx.translate(x + 32, y - 20); ctx.rotate(-0.5); for (let i = 0; i < 4; i++) { wobRect(-16 + i * 9, -20, 9, 24, 673 + i, 0.6); fillStroke('#fffaf0', 3); } wobRect(-17, -2, 38, 24, 677, 1); fillStroke('#fffaf0', 4); ctx.restore(); },
+  cannon: (x, y) => { ctx.save(); ctx.translate(x, y); ctx.rotate(-0.6); wobRect(-40, -22, 86, 44, 681, 1.5); fillStroke('#55506a', 5); wobRect(36, -27, 15, 54, 682, 1.5); fillStroke('#3a3650', 4); ctx.restore(); wobPath(x - 18, y + 26, 22, 22, 683, 0.04, 14); fillStroke('#8e4a24', 5); },
+};
+const picture = (k, x, y) => { if (PIC[k]) PIC[k](x, y); else if (ICON[k]) { ctx.save(); ctx.translate(x, y); ctx.scale(3.1, 3.1); ICON[k](); ctx.restore(); } };
+
 // ---------------------------------------------------------------- counters
 // Who is behind it, their name on the front, and a cloth in their color.
-function counter(who, o) {
-  const c = CAST[who], x = 430, y = 408, w = 456, h = 96;
-  drawStaff(who, 690, 326 + (CAST_MID[who] || 0.5) * 236, 236, o);
+const OLD_HANDS = { carl: { name: 'CATERING CARL', color: '#e8324a' }, zim: { name: 'ZIMBLORT', color: '#8a5bd1' } }; // they were here first (fun_draw.js, draw.js)
+function counter(who, o, x0 = 430) {
+  const c = CAST[who] || OLD_HANDS[who], x = x0, y = 408, w = 886 - x0, h = 96, mid = who === 'zim' || who === 'carl' ? 700 : 690;
+  const feet = 326 + (CAST_MID[who] || 0.5) * 236;
+  quiet(() => (who === 'carl' ? drawCarl(mid, 470, 190, o.talking) : who === 'zim' ? drawZimblort(mid, 438, 230) : drawStaff(who, mid, feet, 236, o)));
+  box('gfx', mid - 130, who === 'carl' ? 240 : who === 'zim' ? 250 : feet - (CAST_TALL[who] || 1.2) * 236, mid + 130, 394, who); // only what shows above the counter
   quiet(() => {
     wobRect(x, y, w, h, 640, 2); fillStroke('#7a4a2a', 6);
-    ctx.save(); wobRect(x + 5, y + 5, w - 10, h - 10, 641, 1); ctx.clip(); for (let i = 0; i < 12; i += 2) { ctx.fillStyle = c.color; ctx.fillRect(x + i * 40, y, 40, h); } ctx.fillStyle = 'rgba(20,8,30,.18)'; ctx.fillRect(x, y + h - 26, w, 26); ctx.restore();
+    ctx.save(); wobRect(x + 5, y + 5, w - 10, h - 10, 641, 1); ctx.clip(); for (let i = 0; i < 24; i += 2) { ctx.fillStyle = c.color; ctx.fillRect(x + i * 40, y, 40, h); } ctx.fillStyle = 'rgba(20,8,30,.18)'; ctx.fillRect(x, y + h - 26, w, 26); ctx.restore();
     wobRect(x - 14, y - 14, w + 28, 26, 642, 2); fillStroke('#a86a3a', 5);
-    const nw = Math.max(120, c.name.length * 16 + 34); wobRect(690 - nw / 2, y + 34, nw, 40, 643, 1.5); fillStroke(PAPER, 4);
+    const nw = Math.max(120, c.name.length * 15 + 34); wobRect(mid - nw / 2, y + 34, nw, 40, 643, 1.5); fillStroke(PAPER, 4);
   });
-  txt(c.name, 690, y + 55, 24, INK, 'center');
+  txt(c.name, mid, y + 55, 23, INK, 'center');
 }
-const buyer = (o = {}) => { const p = S.players.find((q) => q.id === S.scene.pid); if (p) drawBlob(190, 512, 150, p.char, o); return p; };
+const who = (id) => S.players.find((q) => q.id === id);
+const colorOf = (p) => (p && (S.characters.find((c) => c.id === p.char) || {}).color) || '#8a7a70';
+const buyer = (o = {}, x = 190, s = 150) => { const p = who(S.scene.pid); if (p) drawBlob(x, 512, s, p.char, o); return p; };
 function backdrop(a) {
   ctx.fillStyle = `rgba(20,8,30,${0.86 * out(seg(a, 0, 0.35))})`; ctx.fillRect(0, 0, 925, 596);
   quiet(() => { // two follow spots
@@ -107,11 +142,58 @@ const SCENES = {
       for (let i = 0; i < cans; i++) { const mine = i < k, x0 = 486 + i * 74, y0 = 352, q = mine ? lift : 0, x = x0 + (px + (k > 1 ? (i ? 46 : -46) : 0) - x0) * q, y = y0 + (py - y0) * q - Math.sin(q * Math.PI) * 70; drawSoup(x, y, 76 + q * 46, true); }
       if (got) for (let i = 0; i < 9; i++) { const q = seg(b, i * 0.05, 0.4 + i * 0.05); if (q > 0 && q < 1) coin(px + 40 + (560 - px) * q, 430 - Math.sin(q * Math.PI) * 150 + (i % 3) * 10, 13); }
     });
-    if (!got) { tag(c.two ? 530 : 486, 458, c.two ? `${c.cost}, 2 for ${c.cost2}` : c.cost, true, c.two ? 19 : 28); wobText('GOLDEN SOUP', 462, 66, 52, '#ffe08a', 10, 4); if (c.cost < c.full) txtFit(`OPENING PRICE. ${c.full} AFTER THIS ONE`, 462, 116, 700, 24, '#fff4d6', 'center', 6); }
+    if (!got) { tag(c.two ? 530 : 486, 458, c.two ? `${c.cost}, 2 for ${c.cost2}` : c.cost, true, c.two ? 19 : 28); wobText('GOLDEN SOUP', 462, 66, 52, '#ffe08a', 10, 4); if (c.cost < c.full) txtFit(`FIRST CAN HALF PRICE. ${c.full} AFTER THIS`, 462, 116, 700, 24, '#fff4d6', 'center', 6); }
     else if (b > 0.9) {
       wobText(k > 1 ? 'TWO GOLDEN SOUPS!' : 'GOLDEN SOUP!', 462, 66, 58 * back(seg(b, 0.9, 1.2)), '#ffe08a', 11, 4);
       if (p) txtFit(`${p.name} HAS ${c.had + k}`, 424, 190, 222, 36, '#fff4d6', 'center', 8);
     }
+  },
+  // An offer: a title, and up to three cards over the counter. The one they take jumps, the others fade.
+  offer(c, a, talk) {
+    counter(c.who, { talking: talk, mood: c.pick != null ? 'glad' : '' }); buyer({ hop: c.pick != null, mood: c.pick != null ? 'happy' : '', look: [0.7, -0.4] });
+    txtFit(c.title, 462, c.cards ? 40 : 66, 760, c.cards ? 36 : 50, '#ffe08a', 'center', 9);
+    if (!c.cards) { quiet(() => { wobRect(286, 118, 172, 150, 690, 2); fillStroke(PAPER, 5); picture(c.pic, 372, 188); }); tag(466, 258, c.price); txtFit(c.note || '', 366, 304, 330, 21, '#fff4d6', 'center', 6); return; }
+    const n = c.cards.length, w = n > 2 ? 262 : 300, gap = 18, x0 = 462 - (n * w + (n - 1) * gap) / 2;
+    c.cards.forEach((d, i) => {
+      const k = back(seg(a, 0.1 + i * 0.12, 0.42 + i * 0.12)), mine = c.pick === i, other = c.pick != null && !mine, x = x0 + i * (w + gap) + w / 2, y = 76 + (1 - k) * -220 - (mine ? 6 + Math.abs(Math.sin(t * 7)) * 8 : 0);
+      ctx.globalAlpha = other ? 0.3 : d.off ? 0.62 : 1;
+      quiet(() => { wobRect(x - w / 2, y, w, 158, 691 + i, 2); fillStroke(mine ? '#ffe9a8' : PAPER, 5); ctx.save(); ctx.translate(x - w / 2 + 58, y + 56); ctx.scale(0.86, 0.86); ctx.translate(-(x - w / 2 + 58), -(y + 56)); picture(d.pic, x - w / 2 + 58, y + 56); ctx.restore(); });
+      if (k > 0.98) { txtFit(d.label.toUpperCase(), x - w / 2 + 16, y + 116, w - 32, 24, INK); txtFit(d.sub, x - w / 2 + 16, y + 140, w - 32, 16, '#8e4a24'); quiet(() => tag(x + w / 2 - 50, y + 42, d.price, !d.off, 24)); }
+      ctx.globalAlpha = 1;
+    });
+  },
+  // Grumbo and one machine.
+  slot(c, a, talk) {
+    const sold = c.stage === 'sold', b = sold ? (gnow() - c.at) / SPEED / 1000 : 0, p = who(c.pid), owner = who(c.owner), mine = sold ? p : owner, k = sold ? seg(b, 0, 0.5) : 0;
+    counter('slot', { talking: talk, mood: sold ? 'glad' : '' });
+    buyer({ hop: sold, mood: sold ? 'cheer' : '', look: [0.7, -0.2] });
+    if (sold) quiet(() => rays(424, 300, 210, k));
+    quiet(() => drawMachine(424, 506, 268, { color: colorOf(mine), p: mine, idle: true, lit: sold }));
+    if (owner && !sold) quiet(() => drawBlob(548, 396, 62, owner.char, { mood: 'worry', look: [-0.8, 0] }));
+    wobText(sold ? `${p ? p.name : ''} OWNS IT` : owner ? `${owner.name}'S MACHINE` : 'A SLOT MACHINE', 462, 60, 46, '#ffe08a', 10, 4, 820);
+    txtFit(sold ? 'KEEP IT TO THE END FOR A GOLDEN SOUP' : 'OWN IT AT THE END: 1 GOLDEN SOUP. RIVALS WHO LAND ON IT PAY YOU', 462, 112, 840, 22, '#fff4d6', 'center', 6);
+    if (!sold) tag(322, 214, c.cost, true, 34); else if (owner) txtFit(`${owner.name} GETS ${c.cost}`, 176, 262, 270, 26, '#ffe08a', 'center', 7);
+  },
+  // One pull. The reels stop left to right.
+  reels(c, a) {
+    const ms = a * 1000, stopped = c.stops.filter((q) => ms >= q).length, done = c.n != null;
+    buyer({ look: [0.7, -0.2], mood: done ? (c.n ? 'cheer' : 'sad') : '', hop: done && c.n > 3 });
+    quiet(() => { if (done && c.n > 10) rays(520, 280, 300, 1); drawMachine(520, 548, 430, { color: colorOf(who((S.b.slots[(who(c.pid) || {}).pos] || {}).owner)), p: who((S.b.slots[(who(c.pid) || {}).pos] || {}).owner), syms: c.syms, stopped, pulled: ms < 500, pay: done && c.n > 0, lit: done }); });
+    if (done) wobText(c.n ? `+${c.n}` : 'NOTHING', 790, 270, 58 * back(seg((gnow() - c.at) / SPEED / 1000, 0, 0.3)), c.n ? '#ffe08a' : '#c9b8e0', 10, 3, 220);
+  },
+  // The Bank empties itself into one pocket.
+  bank(c, a, talk) {
+    const go = c.at ? (gnow() - c.at) / SPEED / 1000 : 0; counter('bank', { talking: talk, mood: '' });
+    buyer({ hop: !!c.at, mood: c.at ? 'cheer' : '', look: [0.8, -0.1] }); const N = Math.min(40, 6 + Math.round(c.n * 0.8));
+    quiet(() => { for (let i = 0; i < N; i++) { const row = Math.floor((Math.sqrt(8 * i + 1) - 1) / 2), col = i - row * (row + 1) / 2, x0 = 516 - row * 0, q = out(seg(go, i * 0.02, 0.55 + i * 0.02)), bx = x0 + ((i * 37) % 11 - 5) * 9, by = 384 - Math.floor(i / 8) * 13; void col; coin(bx + (190 - bx) * q, by + (360 - by) * q - Math.sin(q * Math.PI) * 130, 13); } });
+    wobText('THE BANK', 462, 66, 50, '#ffe08a', 10, 4); txtFit(c.at ? `${(who(c.pid) || {}).name} TAKES ALL ${c.n}` : `${c.n} COINS IN THE VAULT`, 462, 122, 760, 30, '#fff4d6', 'center', 7);
+  },
+  // The end of the show: every machine with an owner gives up a can.
+  payout(c, a, talk) {
+    const n = c.list.length, gap = 215, x0 = 462 - (n - 1) * gap / 2, b = c.at ? (gnow() - c.at) / SPEED / 1000 : 0;
+    wobText('THE MACHINES PAY OUT', 462, 58, 46, '#ffe08a', 10, 4, 840);
+    c.list.forEach((pid, i) => { const p = who(pid), x = x0 + i * gap, open = i < c.shown, k = i === c.shown - 1 ? out(seg(b, 0.1, 0.7)) : open ? 1 : 0; quiet(() => { if (open) rays(x, 200, 120, k); drawMachine(x, 520, 250, { color: colorOf(p), p, idle: !open, syms: open ? [0, 0, 0] : null, lit: open, pulled: i === c.shown - 1 && b < 0.4 }); if (open) drawSoup(x, 470 - 280 * k, 40 + 36 * k, true); if (p) drawBlob(x + 88, 536, 62, p.char, { hop: open, mood: open ? 'cheer' : '' }); }); });
+    void talk; void a;
   },
 };
 let was = null;
@@ -124,4 +206,3 @@ export function drawScene(talking) {
   (SCENES[c.kind] || SCENES.soup)(c, a, talking);
   ctx.restore();
 }
-void B;
