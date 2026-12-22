@@ -6,9 +6,12 @@
 //            the room has had its turn, then starts over.
 //   last     when each game was last on, as a counter. Used when repeats cannot be avoided (duels draw from a short list).
 //   met      which people have played a whole show here before.
+//   recs     the house record of every game that has a number to beat: who, and what it said.
+//   night    the last show that was played to the end: who won, who stole from whom, who was there.
+//   rate     thumbs from phones after each minigame. Duels are counted apart (admin page).
 const KEY = 'boardom_memory';
 const MAX_NAMES = 60; // the least recently seen names drop off
-const fresh = () => ({ v: 1, n: 0, known: {}, cycle: [], last: {}, met: {} });
+const fresh = () => ({ v: 1, n: 0, known: {}, cycle: [], last: {}, met: {}, recs: {}, night: null, rate: {} });
 let M = fresh();
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) M = { ...fresh(), ...s }; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) {} };
@@ -46,6 +49,27 @@ export const cycleLeft = (ids) => ids.filter((id) => !M.cycle.includes(id)).leng
 
 export function meet(ps) { for (const n of ps.map(who).filter(Boolean)) M.met[n] = (M.met[n] || 0) + 1; const all = Object.keys(M.met); if (all.length > MAX_NAMES) delete M.met[all[0]]; save(); }
 export function newcomers(ps) { return ps.filter((p) => who(p) && !M.met[who(p)]); }
+
+// ---- house records. A label like "42 taps" or "17.3 s" has a number to beat. For times and for "off by", less is better.
+export function numberIn(label) {
+  const off = /off by (\d+(?:\.\d+)?)/.exec(label || ''); if (off) return { v: Number(off[1]), low: true };
+  const time = /^(\d+(?:\.\d+)?) s$/.exec(label || ''); if (time) return { v: Number(time[1]), low: true };
+  const m = /^(\d+(?:\.\d+)?)(%| pts?\b| taps\b| swats\b| cans?\b| splats?\b| hits?\b| chips?\b| damage\b| flags?\b| pops?\b)/.exec(label || ''); return m ? { v: Number(m[1]), low: false } : null;
+}
+export const record = (id) => M.recs[id] || null;
+// results: [{ name, bot, label }]. Returns the new record if somebody just set one. The first time a game is played only sets the mark.
+export function tryRecord(id, results) {
+  let best = null; for (const r of results) { const n = !r.bot && numberIn(r.label); if (n && n.v > 0 && (!best || (n.low ? n.v < best.v : n.v > best.v))) best = { ...n, who: r.name, label: r.label.split(',')[n.low && /off by/.test(r.label) ? 1 : 0].trim() }; }
+  if (!best) return null; const old = M.recs[id]; if (old && (old.low !== best.low || (best.low ? best.v >= old.v : best.v <= old.v))) return null;
+  M.recs[id] = { ...best, t: Date.now() }; save(); if (results.some((r) => { const n = r.bot && numberIn(r.label); return n && (best.low ? n.v > 0 && n.v < best.v : n.v > best.v); })) return null; // a bot did better in the same round: the mark counts, but nobody makes a fuss
+  return old ? { ...best, old } : null;
+}
+// ---- last night
+export function keepNight(n) { M.night = { ...n, t: Date.now() }; save(); }
+export const lastNight = () => M.night;
+// ---- thumbs
+export function rate(id, up, duel) { const r = M.rate[id] || (M.rate[id] = { up: 0, down: 0, dup: 0, ddown: 0 }); r[(duel ? 'd' : '') + (up ? 'up' : 'down')]++; save(); }
+export const ratings = () => M.rate;
 
 export function forget() { M = fresh(); save(); }
 export const peek = () => JSON.parse(JSON.stringify(M)); // tests

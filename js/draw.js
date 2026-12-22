@@ -86,6 +86,7 @@ export function panel(x, y, w, h, fill = CREAM, seed = 1) {
 }
 export const font = (size) => { ctx.font = `${size}px VCR, monospace`; };
 export function txt(s, x, y, size = 24, color = INK, align = 'left', outline = 0, oc = INK) {
+  if (ARENA.on) { const m = ctx.getTransform(); ARENA.names.push([String(s), m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]); } // the names a minigame writes itself (tv.js, whoIsWho)
   s = String(s);
   font(size); ctx.textAlign = align; ctx.textBaseline = 'middle';
   if (outline) { ctx.lineWidth = outline; ctx.strokeStyle = oc; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
@@ -166,6 +167,9 @@ function poseFront(x, top, s, win) {
   for (const [dx, dy, r] of [[-0.2, 0.02, 0.15], [0, -0.06, 0.2], [0.21, 0.02, 0.14]]) { ctx.moveTo(cx + dx * s + r * s, cy + dy * s); ctx.arc(cx + dx * s, cy + dy * s, r * s, 0, 7); }
   ctx.strokeStyle = INK; ctx.lineWidth = Math.max(3, s * 0.1); ctx.stroke(); ctx.fillStyle = '#9aa3b5'; ctx.fill();
 }
+// During a minigame every blob gets a pale edge, so it stands off any floor, and the TV remembers where each one was drawn
+// (the name tags at the start of a round point there).
+export const ARENA = { on: false, at: {}, names: [] };
 export function drawBlob(x, y, s, cid, o = {}) {
   const pose = o.noPose ? null : POSE[cid];
   if (pose === 'win') o = { ...o, mood: 'cheer', hop: true, walk: false, rot: 0 };
@@ -195,7 +199,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   ctx.save();
   if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
   // shadow
-  if (!o.noShadow) { ctx.fillStyle = 'rgba(20,8,30,.3)'; ctx.beginPath(); ctx.ellipse(x, y + 2, rx * 0.9, s * 0.1, 0, 0, Math.PI * 2); ctx.fill(); }
+  if (!o.noShadow) { ctx.fillStyle = ARENA.on ? 'rgba(20,8,30,.5)' : 'rgba(20,8,30,.3)'; ctx.beginPath(); ctx.ellipse(x, y + 2, rx * (ARENA.on ? 1.02 : 0.9), s * (ARENA.on ? 0.13 : 0.1), 0, 0, Math.PI * 2); ctx.fill(); }
   const frame = o.walk ? Math.floor(t * 7) % 2 : -1;
   if (o.walk) { hop = frame ? s * 0.1 : 0; ctx.translate(x, y); ctx.rotate(frame ? 0.17 : -0.17); ctx.translate(-x, -y); }
   if (o.rot) { ctx.translate(x, y); ctx.rotate(o.rot); ctx.translate(-x, -y); } // lean, from the feet
@@ -203,6 +207,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   // feet
   ctx.fillStyle = INK;
   [-0.4, 0.4].forEach((fx, i) => { const lift = frame === i ? s * 0.1 : 0; ctx.beginPath(); ctx.ellipse(x + fx * rx, y - hop - 1 - lift, s * 0.13, s * 0.07, 0, 0, Math.PI * 2); ctx.fill(); });
+  if (ARENA.on) { if (!o.noTrack && (!ARENA.at[cid] || ARENA.at[cid][2] < s)) { const m = ctx.getTransform(); ARENA.at[cid] = [m.a * x + m.c * cy + m.e, m.b * x + m.d * cy + m.f, s, ry * m.d]; } if (s < 100) { wobPath(x, cy, rx, ry, seed, 0.04, 22, fn); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, s * 0.07) + Math.max(5, s * 0.12); ctx.strokeStyle = '#fff4d6'; ctx.stroke(); } }
   wobPath(x, cy, rx, ry, seed, 0.04, 22, fn); fillStroke(c.color, Math.max(2, s * 0.07));
   if (!o.back) { // o.back: seen from behind (the opening). No shine, no face
   // belly shine: a loose wobbly patch, not a perfect ellipse
