@@ -1,13 +1,12 @@
 // How production batch 4, second half, looks on the TV. Rules in batch8b.js.
 //   CATCH OF THE DAY: the studio water tank from the side. LIVE ON AIR: Hosto's show going out, and going wrong.
-import { TANK, FISH, AIR } from './batch8b.js?v=12220054';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12220054';
-import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12220054';
+import { TANK, FISH, AIR } from './batch8b.js?v=12221622';
+import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12221622';
+import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12221622';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color;
-const strip = (ps, val, y = 612, hi = null) => { const n = ps.length, bw = Math.min(112, 900 / n), sx = 475 - (n * bw) / 2; ps.forEach((p, i) => { const x = sx + i * bw; quiet(() => { wobRect(x + 2, y, bw - 4, 40, 40 + i, 1.5); fillStroke(p.id === hi ? '#ffe08a' : PAPER, 3.5); drawBlob(x + 19, y + 37, 28, p.char, {}); }); txtFit(p.name, x + 36, y + 13, bw - 42, 11, INK); txt(String(val(p)), x + bw - 10, y + 27, 17, INK, 'right'); }); };
 const clock = (d, x = 68, y = 126) => { const s = Math.ceil(d.left / 1000); quiet(() => { wobRect(x - 48, y - 18, 96, 34, 60, 1.5); fillStroke('#17121f', 4); }); txt(String(clamp(s, 0, 999)), x, y, 20, s <= 10 ? '#ff9a8a' : '#ffe08a', 'center'); };
 
 // ---------------------------------------------------------------- CATCH OF THE DAY
@@ -147,11 +146,10 @@ function drawAir(d, ps) {
   // a bot's order, out loud. Only two at a time so they can be read
   const bots = ps.map((p, i) => [p, i]).filter(([p]) => p.bot && d.pl[p.id].ord).sort((a, b) => d.pl[a[0].id].ord.at - d.pl[b[0].id].ord.at).slice(0, 2);
   bots.forEach(([p, i], q) => { const x = clamp(px(i), 170, 780), y = 468 + q * 32; quiet(() => { wobRect(x - 160, y - 16, 320, 30, 90 + i, 1.5); fillStroke('#fffaf0', 4); ctx.beginPath(); ctx.moveTo(px(i) - 8, y + 12); ctx.lineTo(px(i), y + 28 + (q ? 0 : 20)); ctx.lineTo(px(i) + 8, y + 12); ctx.closePath(); ctx.fillStyle = '#fffaf0'; ctx.fill(); }); txtFit(d.pl[p.id].ord.text + '!', x, y, 300, 15, INK, 'center'); });
-  ps.forEach((p, i) => txtFit(p.name, px(i), 622, Math.min(100, 780 / n), 11, '#fff4d6', 'center'));
   txt('RATINGS', 897, 104, 13, '#fff4d6', 'center');
   drawFx(); marquee('LIVE ON AIR', '#ff9a8a');
   if (!d.lobby) { clock(d, 60, 76); txt(`SEGMENT ${d.seg + 1} OF ${d.segs}`, 800, 66, 15, '#fff4d6', 'center', 4); } else tagAt('WARM UP', 66, 76, 15);
-  strip(ps, (p) => d.pts[p.id] || 0, 640);
+  strip(ps, (p) => d.pts[p.id] || 0, 614);
   drawSlam();
 }
 export const DRAW8B = { fish: drawFish, air: drawAir };

@@ -2,10 +2,10 @@
 //   CATERING CHAOS        fetch, chop and serve what your tickets ask for. The tickets are on your phone only
 //   DOGFIGHT OVER THE LOT paper biplanes. They never stop flying. Shoot rivals and the blimp. No tilt (Slone's note)
 //   HOUSE BAND            a rhythm game on three lanes. The notes are on your phone and are judged there
-import { sleep, sfx, say, shuffle, setView, onInput, SPEED } from './game.js?v=12220054';
-import { tell, quip, labelsOf } from './biggames.js?v=12220054';
-import { emitter, wrapPi, plural } from './kit.js?v=12220054';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12220054';
+import { sleep, sfx, say, shuffle, setView, onInput, SPEED } from './game.js?v=12221622';
+import { tell, quip, labelsOf } from './biggames.js?v=12221622';
+import { emitter, wrapPi, plural } from './kit.js?v=12221622';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12221622';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const rnd = (n) => Math.floor(Math.random() * n);
@@ -40,7 +40,7 @@ const cater = {
     };
     await play(o, dur, (dt, el) => {
       now += dt * 1000; d.now = now; d.left = dur - el;
-      if (!d.rush && d.left < 20000 && !o.lobby) { d.rush = true; emit('rush'); sfx('bell'); quip('Last twenty seconds. Plates count double!'); }
+      if (!d.rush && d.left < 20000 && !o.lobby) { d.rush = true; emit('rush'); sfx('bell'); quip('Plates count double for the last twenty seconds!'); }
       stockT -= dt; if (stockT <= 0) { stockT = Math.max(0.8, 5.5 / n); const low = Math.min(...d.crates), pick = shuffle([0, 1, 2, 3]).find((i) => d.crates[i] === low); d.crates[pick] = Math.min(3, d.crates[pick] + 1); if (low === 0) emit('stock', { i: pick }); }
       // the rat takes whatever has sat on a board too long
       ratT -= dt; const old = d.boards.findIndex((b) => b && b.done && b.age > 7); if (ratT <= 0 && old >= 0 && !d.rat) { d.rat = { i: old, x: HOLE[0], y: HOLE[1], got: false }; ratT = 9; }
@@ -82,7 +82,7 @@ const dogs = {
     const wrap = (s) => { if (s.x < AR.X0 - 30) s.x = AR.X1 + 30; if (s.x > AR.X1 + 30) s.x = AR.X0 - 30; if (s.y < AR.Y0 - 30) s.y = AR.Y1 + 30; if (s.y > AR.Y1 + 30) s.y = AR.Y0 - 30; };
     await play(o, dur, (dt, el) => {
       now += dt * 1000; d.now = now; d.left = dur - el;
-      blimpT -= dt; if (blimpT <= 0 && !d.blimp) { const dir = Math.random() < 0.5 ? 1 : -1; d.blimp = { x: dir > 0 ? AR.X0 - 90 : AR.X1 + 90, y: AR.Y0 + 70 + Math.random() * (AR.H - 140), dir, hp: 10 }; emit('blimp'); if (!o.lobby) quip('The blimp! Every hit pays.'); }
+      blimpT -= dt; if (blimpT <= 0 && !d.blimp) { const dir = Math.random() < 0.5 ? 1 : -1; d.blimp = { x: dir > 0 ? AR.X0 - 90 : AR.X1 + 90, y: AR.Y0 + 70 + Math.random() * (AR.H - 140), dir, hp: 10 }; emit('blimp'); if (!o.lobby) quip("That's my blimp. It pays for every hit, so please don't."); }
       if (d.blimp) { const b = d.blimp; b.x += b.dir * 60 * dt; if (b.x < AR.X0 - 120 || b.x > AR.X1 + 120) { d.blimp = null; blimpT = 14; } }
       cloudT -= dt; if (cloudT <= 0 && !o.lobby) { cloudT = 16; d.clouds.push({ x: AR.X0 + 100 + Math.random() * (AR.W - 200), y: AR.Y0 + 60 + Math.random() * (AR.H - 120), r: 64, life: 14, zap: 1.5 }); emit('cloud'); sfx('ghost'); }
       for (const c of d.clouds) { c.life -= dt; c.zap -= dt; c.x += 14 * dt; if (c.zap <= 0) { c.zap = 1.6; for (const p of ps) { const s = P[p.id]; if (s.down <= 0 && s.safe <= 0 && Math.hypot(s.x - c.x, s.y - c.y) < c.r) { s.spin = 1; emit('zap', { x: s.x, y: s.y }); sfx('zap'); tell(p, { buzz: [40, 40, 40], msg: 'ZAPPED. Stay out of the storm.' }); } } } }
@@ -138,12 +138,12 @@ const band = {
     const score = (p, kind, solo) => { const s = P[p.id], k = solo ? 2 : 1; if (kind === 2) { s.perfect++; s.hits++; s.combo++; if (!o.lobby) pts[p.id] += 2 * k; s.pulse = d.now; } else if (kind === 1) { s.hits++; s.combo++; if (!o.lobby) pts[p.id] += 1 * k; s.pulse = d.now; } else if (kind === 0) { s.miss++; s.combo = 0; } else { s.bad++; s.combo = 0; if (!o.lobby) pts[p.id] = Math.max(0, pts[p.id] - 1); s.sour = d.now; emit('sour', { pid: p.id }); sfx('honk'); } s.best = Math.max(s.best, s.combo); d.meter = clamp(d.meter + (kind >= 1 ? 0.02 : -0.05), 0, 1); };
     onInput((p, m) => { const s = P[p.id]; if (!s || m.type !== 'g') return; if (m.rdy && o.ready) o.ready(p); if (m.act === 'note' && d.started) score(p, m.q | 0, !!m.s); });
     for (const p of ps) setView(p, { screen: 'pad', title: 'HOUSE BAND', hud: 'lanes', tall: true, stick: null, row: true, btns: [['1', '#e8553a'], ['2', '#f0c22a'], ['3', '#4a8fd1']], keys: ['j', 'k', 'l'], ready: !!o.lobby, lobbyMs: o.lobby ? (o.dur || 0) * SPEED : 0, chart: P[p.id].chart, lead: LEAD * SPEED, speed: SPEED, swapAt, inst: INSTR[P[p.id].inst] });
-    if (!o.lobby) say('The house band. Tap when the note hits the line.');
+    if (!o.lobby) say('I hired you as the band. Did nobody say?');
     let now = -LEAD;
     await play(o, len + LEAD + 1200, (dt) => {
       now += dt * 1000; d.now = now; d.left = len - now; d.started = now > -400; const b0 = d.beat; d.beat = Math.floor(now / BEAT); if (d.beat !== b0 && now > -2100 && now < len) sfx(d.beat % 2 ? 'clap' : 'tick'); d.swap = now >= swapAt;
       const so = order.find((p) => now >= P[p.id].soloAt && now < P[p.id].soloAt + BEAT * 8); if ((so ? so.id : null) !== d.solo) { d.solo = so ? so.id : null; if (so && !o.lobby) { emit('solo', { pid: so.id }); tell(so, { msg: 'YOUR SOLO! Double points.', buzz: [40, 40, 40], glow: '#ffe08a' }); } }
-      if (d.swap && !d.swapSaid && !o.lobby) { d.swapSaid = true; emit('swap'); sfx('whistle'); quip('Key change! The lanes swap sides.'); }
+      if (d.swap && !d.swapSaid && !o.lobby) { d.swapSaid = true; emit('swap'); sfx('whistle'); quip('Key change! Your lanes just swapped sides.'); }
       for (const p of ps) { const s = P[p.id]; if (!s.ai) continue; while (s.ci < s.chart.length && s.chart[s.ci][0] <= now) { const r = Math.random(); score(p, r < s.ai.sk * 0.6 ? 2 : r < s.ai.sk ? 1 : 0, !!s.chart[s.ci][2]); s.ci++; } }
       return false;
     });

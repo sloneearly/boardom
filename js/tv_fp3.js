@@ -1,17 +1,17 @@
 // How the games in fpgames3.js look on the TV. The room from above on the left, as in the other first-person games.
-import * as OPS from './ops.js?v=12220054';
-import { DOLLY, MONSTER, FINGERS, QUIET } from './fpgames3.js?v=12220054';
-import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12220054';
-import { TEAM_COL } from './phone_fp.js?v=12220054';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12220054';
-import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12220054';
+import * as OPS from './ops.js?v=12221622';
+import { DOLLY, MONSTER, FINGERS, QUIET } from './fpgames3.js?v=12221622';
+import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12221622';
+import { TEAM_COL } from './phone_fp.js?v=12221622';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12221622';
+import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12221622';
 const roster = (ps, title, y, val, col) => { const step = Math.min(34, 250 / Math.max(1, ps.length)); panel(704, y, 216, ps.length * step + 44, PAPER, 6); txt(title, 812, y + 18, 16, '#8e4a24', 'center'); ps.forEach((p, i) => { const yy = y + 46 + i * step; quiet(() => drawBlob(726, yy + 10, Math.min(26, step * 0.7), p.char, {})); txtFit(p.name, 746, yy, 120, 15, col ? col(p) : INK); txt(String(val(p)), 908, yy, 18, '#8e4a24', 'right'); }); };
 
 // ---------------------------------------------------------------- ROLL CAMERA
 function drawDolly(d, ps) {
   if (!d.pl) return; let M; const side = (p) => (d.teams[0].includes(p.id) ? 0 : 1);
   quiet(() => {
-    M = plan('#e6e0f0');
+    M = plan();
     const [x0, x1, y] = d.track; ctx.strokeStyle = '#6a5a8a'; ctx.lineWidth = 5; for (const dy of [-0.22, 0.22]) { ctx.beginPath(); ctx.moveTo(M.X(x0), M.Y(y + dy)); ctx.lineTo(M.X(x1), M.Y(y + dy)); ctx.stroke(); } for (let x = x0; x <= x1; x += 0.5) { ctx.fillStyle = '#8a7aaa'; ctx.fillRect(M.X(x) - 2, M.Y(y - 0.32), 4, M.CS * 0.64); }
     for (const k of DOLLY.CHECK) { const cx = M.X(d.push ? x1 - (x1 - x0) * k : x0 + (x1 - x0) * k); ctx.fillStyle = '#ffd23a'; ctx.fillRect(cx - 3, M.Y(y - 0.6), 6, M.CS * 1.2); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(cx - 3, M.Y(y - 0.6), 6, M.CS * 1.2); }
     const ex = M.X(d.push ? x0 : x1), ey = M.Y(y); glow(ex, ey, M.CS * 1.4, 'rgba(255,224,90,.9)', 0.4); tagAt('STAGE', ex, ey - M.CS, 11, '#ffe08a');
@@ -37,7 +37,7 @@ function drawDolly(d, ps) {
 function drawMonster(d, ps) {
   if (!d.pl) return; let M; const it = ps.find((p) => p.id === d.it), G = d.pl[d.it];
   quiet(() => {
-    M = plan('#d9ecd0');
+    M = plan();
     // little buildings painted on the floor: it is a model city
     for (let i = 0; i < 26; i++) { const c = OPS.openCells[(i * 7) % OPS.openCells.length]; ctx.fillStyle = 'rgba(60,80,60,.12)'; ctx.fillRect(M.X(c[0] + 0.2), M.Y(c[1] + 0.2), M.CS * 0.6, M.CS * 0.6); }
     if (d.stomp) { const k = clamp(1 - (d.stomp.at - d.now) / MONSTER.WIND), x = M.X(d.stomp.x), y = M.Y(d.stomp.y); ctx.fillStyle = `rgba(20,10,10,${0.2 + 0.4 * k})`; ctx.beginPath(); ctx.arc(x, y, MONSTER.STOMP_R * M.CS * (0.4 + 0.6 * k), 0, 7); ctx.fill(); ctx.strokeStyle = '#d9463b'; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.arc(x, y, MONSTER.STOMP_R * M.CS, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
@@ -51,14 +51,14 @@ function drawMonster(d, ps) {
   events(d, {
     stomp(e) { pow(M.X(e.x), M.Y(e.y), 130, '#ffe08a', 'STOMP'); shake(0.7); spark('dust', M.X(e.x), M.Y(e.y), 18, { speed: 220, size: 11, life: 0.9 }); },
     weak(e) { pow(M.X(e.x), M.Y(e.y) - 20, 50, '#7dff8a', ''); },
-    clang(e) { pop('ARMOUR', M.X(e.x), M.Y(e.y) - 50, { size: 15, color: '#cdb8ee', life: 0.6 }); },
+    clang(e) { pop('CLANG', M.X(e.x), M.Y(e.y) - 50, { size: 15, color: '#cdb8ee', life: 0.6 }); },
     broke(e) { slam(MONSTER.SPOTS[e.i] + ' BROKEN', { size: 54, color: '#7dff8a', y: 170, life: 1.3 }); shake(0.4); },
     end(e) { slam(e.won ? 'CUT! ARMY WINS' : 'THE MONSTER WINS', { size: 64, color: e.won ? '#7dff8a' : '#ff5a3a', y: 300, life: 2.4 }); },
     wind() { }, breath() { },
   });
   panel(704, 136, 216, 190, PAPER, 5); txt('IN THE SUIT', 812, 154, 16, '#2f6a2f', 'center'); if (it) { quiet(() => drawBlob(736, 200, 40, it.char, {})); txtFit(it.name, 764, 186, 146, 18, INK); }
   MONSTER.SPOTS.forEach((nm, i) => { const y = 226 + i * 30, left = d.spots[i]; txt(nm, 716, y, 13, left > 0 ? INK : '#9a9aa6'); quiet(() => { for (let k = 0; k < d.HITS; k++) { wobRect(820 + k * (84 / d.HITS), y - 8, 84 / d.HITS - 4, 16, 780 + i * 9 + k, 1); fillStroke(k < left ? '#d9463b' : '#c9c4d6', 2.5); } }); });
-  txtFit(d.lobby ? 'WARM UP' : 'Shots count from behind (green)', 812, 312, 200, 11, '#2f6a2f', 'center');
+  txtFit(d.lobby ? 'WARM UP' : 'SHOOT IT IN THE BACK', 812, 312, 196, 17, '#2f6a2f', 'center');
   roster(ps.filter((p) => p.id !== d.it), 'THE ARMY', 338, (p) => d.hits[p.id] || 0);
   drawFx(); feedLine(d); drawSlam();
 }
@@ -67,7 +67,7 @@ function drawMonster(d, ps) {
 function drawFingers(d, ps) {
   if (!d.pl) return; let M;
   quiet(() => {
-    M = plan('#3a2a5a'); const list = [];
+    M = plan(); const list = [];
     for (let i = 0; i < 5; i++) { const c = OPS.openCells[(i * 23 + 11) % OPS.openCells.length]; glow(M.X(c[0] + 0.5), M.Y(c[1] + 0.5), M.CS * 2, 'rgba(255,224,138,.9)', d.dim ? 0.08 : 0.2); }
     // everybody from the ceiling looks the same: a top hat and a mask. A name only comes up when somebody is caught
     const guest = (x, y, a, lifting) => { ctx.beginPath(); ctx.ellipse(x, y, M.CS * 0.34, M.CS * 0.34, 0, 0, 7); fillStroke('#3a3050', 3); ctx.beginPath(); ctx.arc(x, y, M.CS * 0.2, 0, 7); fillStroke('#17121f', 2.5); ctx.strokeStyle = '#d9463b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, M.CS * 0.2, 0, 7); ctx.stroke(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * M.CS * 0.42, y + Math.sin(a) * M.CS * 0.42); ctx.stroke(); if (lifting) { ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, M.CS * (0.5 + 0.1 * Math.sin(t * 20)), 0, 7); ctx.stroke(); } };
@@ -82,7 +82,7 @@ function drawFingers(d, ps) {
     wrong(e) { pop('WRONG CALL', M.X(e.x), M.Y(e.y) - 40, { size: 16, color: '#ff9a8a', life: 1 }); },
     lift(e) { }, guard() { }, dim() { slam('LIGHTS DOWN', { size: 50, color: '#cdb8ee', y: 170, life: 1.2 }); },
   });
-  panel(704, 136, 216, 74, PAPER, 5); txt(d.lobby ? 'WARM UP' : 'THE GALA', 812, 154, 16, '#5a3fa8', 'center'); txtFit('Who is who? Your phone knows you', 812, 184, 200, 11, INK, 'center');
+  panel(704, 136, 216, 74, PAPER, 5); txt(d.lobby ? 'WARM UP' : 'THE GALA', 812, 154, 16, '#5a3fa8', 'center'); txtFit('YOU ARE ON YOUR PHONE', 812, 184, 196, 17, INK, 'center');
   roster(ps, 'WALLETS', 222, (p) => d.pts[p.id] || 0);
   drawFx(); feedLine(d); drawSlam();
 }
@@ -91,7 +91,7 @@ function drawFingers(d, ps) {
 function drawQuiet(d, ps) {
   if (!d.pl) return; let M; const it = ps.find((p) => p.id === d.it);
   quiet(() => {
-    M = plan('#e8dcc0'); const hw = OPS.MW / 2, hh = OPS.MH / 2, zr = (z) => [M.X(z % 2 ? hw : 0), M.Y(z > 1 ? hh : 0), M.CS * hw, M.CS * hh];
+    M = plan(); const hw = OPS.MW / 2, hh = OPS.MH / 2, zr = (z) => [M.X(z % 2 ? hw : 0), M.Y(z > 1 ? hh : 0), M.CS * hw, M.CS * hh];
     const dx = M.X(d.desk[0]), dy = M.Y(d.desk[1]); wobRect(dx - M.CS * 0.5, dy - M.CS * 0.3, M.CS, M.CS * 0.6, 790, 1); fillStroke('#8a5a3a', 4); wobRect(dx - 9, dy - 12, 18, 22, 791, 1); fillStroke('#fffaf0', 2.5);
     const ox = M.X(d.door[0]), oy = M.Y(d.door[1]); wobRect(ox - M.CS * 0.6, oy - M.CS * 0.9, M.CS * 0.3, M.CS * 1.8, 792, 1); fillStroke('#5bb04a', 3);
     // the TV is the broadcast: only who is in the live shot is on it. In the warm-up everybody is
@@ -119,7 +119,7 @@ function drawQuiet(d, ps) {
 function drawRat(d, ps) {
   if (!d.pl) return; let M;
   quiet(() => {
-    M = plan('#2a2440');
+    M = plan();
     for (const c of d.chips) { glow(M.X(c.x), M.Y(c.y), M.CS * 0.6, 'rgba(255,224,138,.9)', 0.3); prop(15, M.X(c.x), M.Y(c.y) + M.CS * 0.36, M.CS * 0.95); }
     for (const b of d.bodies) if (b.found || d.lobby) prop(16, M.X(b.x), M.Y(b.y) + M.CS * 0.3, M.CS * 0.9);
     for (const r of d.rattles) { const k = (d.now - r.at) / 1500; if (k > 1 || k < 0) continue; ctx.strokeStyle = `rgba(255,224,138,${1 - k})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(M.X(r.x), M.Y(r.y), M.CS * (0.4 + k * 1.4), 0, 7); ctx.stroke(); }

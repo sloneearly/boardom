@@ -120,7 +120,7 @@ export const PROPS = [
   { kind: 'shop', ...near('r17', 18, -74) },
   { kind: 'slots', x: 742, y: -52 },
   { kind: 'cannon', ...near('r3', -84, 84) },
-  { kind: 'booth', ...near('e2', 22, 134) },
+  { kind: 'booth', ...near('e2', -40, 138) },
   { kind: 'table', ...near('w2', -34, 128) },
   { kind: 'spotlight', x: 626, y: 428 },
   { kind: 'chips', x: 196, y: 446 },
@@ -128,10 +128,10 @@ export const PROPS = [
   { kind: 'dice', x: 868, y: 452 },
   { kind: 'neon', x: 392, y: -86, text: 'LOSE BIG', color: '#ff5fa8' },
   { kind: 'lurk', ...near('r25', -46, 10) }, // Zimblort is here too. Nobody has seen him walk between the two
-  // the machines people can own stand beside their space, on the inside of the track
+  // the machines people can own stand beside their space, never on top of it or of whoever is standing there
   { kind: 'machine', at: 'r6', ...near('r6', 44, -22) },
   { kind: 'machine', at: 'w3', ...near('w3', 0, -34) },
-  { kind: 'machine', at: 'r14', ...near('r14', 8, 52) },
+  { kind: 'machine', at: 'r14', ...near('r14', -4, -32) },
   { kind: 'machine', at: 'r28', ...near('r28', -14, -34) },
 ];
 

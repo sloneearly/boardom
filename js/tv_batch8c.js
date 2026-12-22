@@ -1,12 +1,11 @@
 // How CRASH TEST BLOBS looks on the TV: the whole set from the side, a cannon, every flight. Rules in batch8c.js.
-import { CRASH, PROPS } from './crash_sim.js?v=12220054';
-import { drawVote } from './tv_batch8a.js?v=12220054';
-import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12220054';
-import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12220054';
+import { CRASH, PROPS } from './crash_sim.js?v=12221622';
+import { drawVote } from './tv_batch8a.js?v=12221622';
+import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12221622';
+import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12221622';
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color;
-const strip = (ps, val, y = 612, hi = null) => { const n = ps.length, bw = Math.min(112, 900 / n), sx = 475 - (n * bw) / 2; ps.forEach((p, i) => { const x = sx + i * bw; quiet(() => { wobRect(x + 2, y, bw - 4, 40, 40 + i, 1.5); fillStroke(p.id === hi ? '#ffe08a' : PAPER, 3.5); drawBlob(x + 19, y + 37, 28, p.char, {}); }); txtFit(p.name, x + 36, y + 13, bw - 42, 11, INK); txt(String(val(p)), x + bw - 10, y + 27, 17, INK, 'right'); }); };
 function prop(p, x, y, s, wreck) {
   const P = PROPS[p.kind], w = P[1] * 1.1 * s, h = P[2] * s;
   if (wreck) { ctx.fillStyle = 'rgba(42,22,12,.3)'; for (let i = 0; i < 5; i++) { ctx.save(); ctx.translate(x + (hash(p.id, i) - 0.5) * w * 2.4, y - 3 - hash(p.id, i, 2) * 6 * s); ctx.rotate(hash(p.id, i, 3) * 6); ctx.fillStyle = P[4]; ctx.fillRect(-w * 0.3, -3 * s, w * 0.6, 6 * s); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(-w * 0.3, -3 * s, w * 0.6, 6 * s); ctx.restore(); } return; }

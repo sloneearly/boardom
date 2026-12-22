@@ -42,6 +42,7 @@ but the voice is still not yours. Any line you write is used about half the time
 - [ ] `HOSTO.signoff`: a catchphrase he says at the very end of every show.
 - [ ] **A speech habit for Hosto.** Carl calls everybody "hon". Zimblort whispers and talks about himself by name. Hosto does not have a habit yet. Pick one and use it in the lines above.
 - [ ] **Read `js/content.js` top to bottom once and rewrite any line that does not sound like your show.** It is one file of plain text. Good material: the things people yelled at the TV in your last playtest.
+- [ ] **The minigame host lines were rewritten in December** (milestone 3.15) so they sound spoken. They are still the AI's words. Search for `say(` in the `js/batch*.js` and `js/fpgames*.js` files and change any that do not sound like Hosto.
 - [ ] `HOUSE_CRASHES`: things from your town to crash into in Inebriated Steering ("SLONE hit ...").
 - [ ] `HOUSE_FAKE_DRAWS`: words Hosto says in Standoff before DRAW to make people flinch. Yours are mixed in with the built-in ones (DRAPES, DRAWER, DRAGON...). Names from your group that start like DRAW are the best ones.
 - [ ] **The same for batch two** (Ghost in the Machine Room, King of the Charts, Cops and Robbers, Prop Tanks, Night of the Living Extras, Balloon Brawl): the host's remarks are in `js/fpgames.js` and `js/biggames4.js`.

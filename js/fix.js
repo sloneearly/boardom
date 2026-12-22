@@ -6,10 +6,10 @@
 // On the last lap anyone whose order is slipping away gets one more whip. Fifteen seconds after the first horse
 // is home the stragglers are placed where they stand, so two people who both want to be last cannot wait for ever.
 // Afterwards everyone guesses what one rival was up to (4 more points), and the stewards open every envelope.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, ask, shuffle, SPEED } from './game.js?v=12220054';
-import { tell, labelsOf } from './biggames.js?v=12220054';
-import { TRACK, trackSpot } from './track.js?v=12220054';
-import { clamp, emitter, ORD } from './kit.js?v=12220054';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, ask, shuffle, SPEED } from './game.js?v=12221622';
+import { tell, labelsOf } from './biggames.js?v=12221622';
+import { TRACK, trackSpot } from './track.js?v=12221622';
+import { clamp, emitter, ORD } from './kit.js?v=12221622';
 
 export const FIX = { LAPS: 3, GATE: 6500, TAIL: 15000 };
 const textOf = (o, name) => (o.type === 'win' ? 'WIN THE RACE' : o.type === 'last' ? 'FINISH LAST' : o.type === 'notlast' ? 'DO NOT|FINISH LAST' : o.type === 'nth' ? `FINISH EXACTLY|${ORD[o.k - 1].toUpperCase()}` : o.type === 'beat' ? `FINISH AHEAD OF|${name(o.x)}` : `FINISH BEHIND|${name(o.x)}`);
@@ -63,7 +63,7 @@ const fix = {
     });
     const gateMs = real ? FIX.GATE : 0;
     ps.forEach((p, i) => setView(p, { screen: 'kart', horse: 1, brake: 1, boostName: 'WHIP', gate: gateMs * SPEED, note: real ? orders[p.id].text : null, me: i, names: ps.map((q) => q.name), chars: ps.map((q) => q.char), hats: ps.map((q) => q.hat || 'none'), spawn: [P[p.id].x, P[p.id].y, P[p.id].h, P[p.id].idx], laps: o.lobby ? 0 : LAPS, duration: dur * SPEED }));
-    if (real) { say('Secret orders. Read your phone. Tell nobody.'); sfx('rattle'); d.gate = gateMs; }
+    if (real) { say('There\'s a secret order on your phone. Keep a straight face.'); sfx('rattle'); d.gate = gateMs; }
 
     const step = (dt) => {
       const pl = real && gateOpen ? places() : null;
@@ -119,7 +119,7 @@ const fix = {
     const place = places(), fin = running(); d.place = place; d.phase = 'photo'; emit('photo'); sfx('whistle'); talk('PHOTO FINISH!');
     for (const p of ps) setView(p, waitView(`You finished ${ORD[place[p.id] - 1]}. Watch the TV.`));
     await sleep(3400);
-    d.phase = 'guess'; d.guess = { ms: 11000, at: Date.now(), n: 0 }; say('Now. Who was up to what? Guess on your phone.'); sfx('event');
+    d.phase = 'guess'; d.guess = { ms: 11000, at: Date.now(), n: 0 }; say('So who was cheating, and how? Guess on your phone.'); sfx('event');
     const got = {}, target = {}, sh2 = shuffle(ps);
     await Promise.all(sh2.map((p, i) => {
       const q = sh2[(i + 1) % n]; target[p.id] = q.id;

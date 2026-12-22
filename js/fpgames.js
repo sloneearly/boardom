@@ -4,9 +4,9 @@
 //   PROPS DEPARTMENT    one seeker, everyone else is a prop
 //   CATCH THE INTERN    one runner who sees the whole maze, hunters who only get a distance meter
 // As in Blob Ops, each phone moves its own body and reports where it is. The TV is the referee and runs the bots.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED, pick, shuffle } from './game.js?v=12220054';
-import * as OPS from './ops.js?v=12220054';
-import { sliced } from './biggames.js?v=12220054';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED, pick, shuffle } from './game.js?v=12221622';
+import * as OPS from './ops.js?v=12221622';
+import { sliced } from './biggames.js?v=12221622';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -144,7 +144,7 @@ const ctf = {
     const run = (dt, el) => { let end = false; sliced(dt, (h) => { if (step(h, el)) end = true; }); return end; }; // small slices, so a fast test clock does not walk bots through walls
     await tick(dur, (dt, el) => { leftMs = dur - el; d.left = leftMs; return run(dt, el) || (o.lobby && o.done()); });
     if (real && d.score[0] === d.score[1]) { // level at the whistle: twenty more seconds, and the next soup home wins it
-      d.sudden = true; d.duration = 20000; sfx('whistle'); say('All square. Next soup home wins it.');
+      d.sudden = true; d.duration = 20000; sfx('whistle'); say('All square, so the next soup home wins.');
       if (!d.doors) { d.doors = true; OPS.setDoors(true); }
       const t1 = now;
       await tick(20000, (dt, el) => { leftMs = 20000 - el; d.left = leftMs; return run(dt, t1 + el); });
@@ -249,7 +249,7 @@ async function propsRound(d, ps, o, boss, many) {
       }
     };
     if (HIDE) {
-      P[boss.id].hold = true; say(`${boss.name}, eyes shut. Props, hide.`);
+      P[boss.id].hold = true; say(`Eyes shut, ${boss.name}. Everybody else, be a lamp.`);
       await tick(HIDE, (dt, el) => { now = el; d.hideLeft = HIDE - el; for (const p of ps) { const s = P[p.id]; if (s.inv > 0) s.inv -= dt * 1000; } sliced(dt, bots); send(el, HIDE - el + HUNT); });
       P[boss.id].hold = false; d.phase = 'hunt'; d.hideLeft = 0; sfx('opsstart'); say('');
     }
@@ -369,7 +369,7 @@ const ghost = {
     const flashAt = zero(ps, -9999);
     let now = 0, lastCast = -999, over = false, hot = null;
     const note = (text) => { d.feed.push({ text, at: now }); if (d.feed.length > 4) d.feed.shift(); };
-    const surge = () => { if (d.surges <= 0 || d.surge > 0 || d.stun > 0) return; d.surges--; d.surge = 3; sfx('zap'); note('The lights are out'); tell(it, { sn: 'ok' }); if (real) quip('The ghost pulls a fuse. Lights out.'); };
+    const surge = () => { if (d.surges <= 0 || d.surge > 0 || d.stun > 0) return; d.surges--; d.surge = 3; sfx('zap'); note('The lights are out'); tell(it, { sn: 'ok' }); if (real) quip('The ghost pulled a fuse.'); };
     const flash = (h) => { // a hit needs the ghost close, in view, and in front of the camera
       const s = P[h.id]; if (now - flashAt[h.id] < FLASH_CD || s.hold || d.surge > 0) return;
       flashAt[h.id] = now; d.flashes[h.id]++; sfx('draw'); tell(h, { fl: '#ffffff', bz: 30 });

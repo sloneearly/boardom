@@ -85,7 +85,13 @@ export function panel(x, y, w, h, fill = CREAM, seed = 1) {
   wobRect(x, y, w, h, seed, 3); fillStroke(fill, 4);
 }
 export const font = (size) => { ctx.font = `${size}px VCR, monospace`; };
+// Small letters in a dark or middling color turn to mud inside a dark outline, so those get a pale one.
+const lums = new Map();
+function lum(c) { let v = lums.get(c); if (v == null) { v = /^#[0-9a-f]{6}$/i.test(c) ? (0.299 * parseInt(c.slice(1, 3), 16) + 0.587 * parseInt(c.slice(3, 5), 16) + 0.114 * parseInt(c.slice(5, 7), 16)) / 255 : 1; lums.set(c, v); } return v; }
+// The same color, light enough to read on a dark sign.
+export const onDark = (c) => { const l = lum(c), k = l >= 0.68 ? 0 : (0.68 - l) / (1 - l); return '#' + [1, 3, 5].map((i) => { const v = parseInt(c.slice(i, i + 2), 16); return Math.round(v + (255 - v) * k).toString(16).padStart(2, '0'); }).join(''); };
 export function txt(s, x, y, size = 24, color = INK, align = 'left', outline = 0, oc = INK) {
+  if (outline && oc === INK && size <= 28 && lum(color) < 0.55) oc = '#fff4d6';
   if (ARENA.on) { const m = ctx.getTransform(); ARENA.names.push([String(s), m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]); } // the names a minigame writes itself (tv.js, whoIsWho)
   s = String(s);
   font(size); ctx.textAlign = align; ctx.textBaseline = 'middle';

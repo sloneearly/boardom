@@ -47,6 +47,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.12 | The opening, shot again as a film: about a minute, all fifteen blobs in it, a real camera moving round sets built in 3D, cel shading, and Hosto with two hands in every shot (`js/tv_opening.js`, `js/cine.js`). See below | **In** (PR #24), not watched on a real TV yet |
 | 3.13 | The end screen bug that `test/robust.py` kept failing: PLAY AGAIN worked the instant the end screen came up, so one stray tap from the VIP threw the podium away. It is greyed out for the first 5 seconds now | **Done** |
 | 3.14 | What the Mario Party and Jackbox footage changed (`claude/boardom-footage-research.md` in the project docs), in six chunks: soup from round one and minigames that do not come back, a turn that is a choice, slot machines with a cast behind every counter, soup you can steal and an ending that hides the winner, who-am-I fixes and what the TV remembers, and a **Doubles** prototype. See below | **In** (PRs #27 to #32). Bots and scripted phones only, nobody has played it |
+| 3.15 | A de-slop and polish round over every live minigame, the board and the ending: Moon Landing's crash fixed, a look of its own for each first-person place (`js/places.js`), a bigger cast in the row games, one set of score cards, host lines rewritten. See below | **In review**. Bots and scripted phones only |
 
 ## What milestone 1 built
 
@@ -664,6 +665,35 @@ Things to watch when people play it:
 **Not done:** a second board (it waits until this one has been played), and any change to the duel games.
 
 **Checks:** `test/footage1.py` to `test/footage5.py` and `test/doubles.py`. `test/shows.py` plays whole bot shows and prints when soup sold, who had none and whether a minigame came back (`python3 test/shows.py 8 5 2 0.02 doubles`).
+
+## The de-slop and polish round (milestone 3.15)
+
+Every live minigame was played by eight bots and looked at, one sheet of pictures at a time, then every line of text was read in one sitting. The board and the row games were measured against `claude/boardom-footage-research.md`. A few rules moved with it, listed under "What changes how it plays".
+
+**What Slone reported**
+
+- Moon Landing, Take 3: a crash moved the lander to a fixed spot in mid-air (about 240 px up and 48 px sideways in one frame). It now lies where it hit, then its own wire hauls it straight up. A swinging wreck also pushed a flyer on every step, 50 times a second, which threw people across the set. It is one knock now.
+- The High Roller Row signs were drawn before the balcony's posts. They stand nearer, so they go on after.
+
+**Where the sameness came from**
+
+| Found | Cause | Now |
+| --- | --- | --- |
+| Twelve first-person games looked like one purple room | One color table shared by the TV and the phones | `js/places.js`: floor, walls and what is painted on them, by game. The floor plans and the rules are the same. Blob Ops and Catch the Intern keep their colors |
+| Eight tiny blobs in a line under an empty set | The row used 930 of 1280 px | The row uses the whole stage and the blobs are about 1.7 times the size (`rowW`, `big` in `js/tv_mg.js`) |
+| Hits hid the players | `pow` drew 2.4 times the size it was given | About as wide as the blob it hits, as the footage said |
+| Titles and small colored words turned to mud | Every outline was dark, on dark letters too | `txt` gives small dark letters a pale outline, and every game has the lit sign |
+| Ten copies of the score strip, with 11 px names | Pasted from file to file | `strip` in `js/show.js`, 15 px names |
+| Every host line had the same beat ("Office chairs. Three laps. Mind the wrecking ball.") | Written as captions | Rewritten as things a person would say. The pattern is in `dev/BANNED_PATTERNS.md` |
+
+**Also:** the final screen is about the winner (half again as big, and the name is the headline), machines and signs on the board no longer cover a space or a word, Kitchen Flood's camera keeps up with the leader, the moving pad in Moon Landing bounces off the other pads, the same shout twice in one spot is shown once.
+
+### What changes how it plays
+
+- Moon Landing: one knock from a wreck instead of dozens. Wrecks hang at 250, not 300. A light tips you away from it, not always to the right. The moving pad stays between its neighbors.
+- Kitchen Flood: the camera only. The soup rises as before.
+
+**Not done:** the TV view of Inebriated Steering is still a progress chart, and Blob Derby and Rat in the Casino still show the couch their least interesting view (the footage research suggests a short first-person clip at each crash). Stack Attack keeps the old narrow row because of its scenery.
 
 ## Open questions for Slone
 

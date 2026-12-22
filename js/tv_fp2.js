@@ -1,11 +1,11 @@
 // How the first-person games of the production batches look on the TV (rules in fpgames2.js). The room from above
 // on the left, as in the other first-person games, with what matters beside it.
-import * as OPS from './ops.js?v=12220054';
-import { SHOP, HOTEL, CREW } from './fpgames2.js?v=12220054';
-import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12220054';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12220054';
-import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12220054';
-import { drawVote } from './tv_batch8a.js?v=12220054';
+import * as OPS from './ops.js?v=12221622';
+import { SHOP, HOTEL, CREW } from './fpgames2.js?v=12221622';
+import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12221622';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12221622';
+import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12221622';
+import { drawVote } from './tv_batch8a.js?v=12221622';
 const col = (p) => charById(p.char).color;
 const roster = (ps, title, y, val, hi) => { const step = Math.min(34, 250 / Math.max(1, ps.length)); panel(704, y, 216, ps.length * step + 44, PAPER, 6); txt(title, 812, y + 18, 16, '#8e4a24', 'center'); ps.forEach((p, i) => { const yy = y + 46 + i * step; quiet(() => drawBlob(726, yy + 10, Math.min(26, step * 0.7), p.char, {})); txtFit(p.name, 746, yy, 120, 15, hi && hi(p) ? '#2f8a2f' : INK); txt(String(val(p)), 908, yy, 18, '#8e4a24', 'right'); }); };
 
@@ -13,7 +13,7 @@ const roster = (ps, title, y, val, hi) => { const step = Math.min(34, 250 / Math
 function drawShop(d, ps) {
   if (drawVote(d) || !d.pl) return; let M;
   quiet(() => {
-    M = plan('#e9f4f0'); const list = [];
+    M = plan(); const list = [];
     // the till, with Hosto on it
     const tx = M.X(d.till[0]), ty = M.Y(d.till[1]); glow(tx, ty, M.CS * 1.6, 'rgba(125,255,138,.9)', 0.3 + 0.15 * Math.sin(t * 5)); wobRect(tx - M.CS * 0.5, ty - M.CS * 0.36, M.CS, M.CS * 0.72, 700, 1); fillStroke('#5bb04a', 4); drawHosto(tx - M.CS * 0.1, ty + M.CS * 0.1, M.CS * 0.9, false); tagAt('TILL', tx, ty - M.CS * 0.8, 12);
     for (const it of d.items) if (!it.held) list.push([it.y, () => { if (d.want.includes(it.k)) glow(M.X(it.x), M.Y(it.y), M.CS * 0.7, 'rgba(255,224,90,.9)', 0.35); prop(it.k, M.X(it.x), M.Y(it.y) + M.CS * 0.3, M.CS * 0.8); }]);
@@ -36,7 +36,7 @@ function drawShop(d, ps) {
 function drawRoom(d, ps) {
   if (!d.pl) return; let M;
   quiet(() => {
-    M = plan('#f3e6c8');
+    M = plan();
     for (const w of d.wet) { ctx.fillStyle = 'rgba(90,170,220,.45)'; ctx.beginPath(); ctx.ellipse(M.X(w[0]), M.Y(w[1]), M.CS * 0.9, M.CS * 0.5, 0, 0, 7); ctx.fill(); tagAt('WET', M.X(w[0]), M.Y(w[1]), 10, '#ffe08a'); }
     const kx = M.X(d.kitchen[0]), ky = M.Y(d.kitchen[1]); wobRect(kx - M.CS * 0.45, ky - M.CS * 0.8, M.CS * 0.9, M.CS * 1.6, 720, 1); fillStroke('#c2ccd4', 4); tagAt('KITCHEN', kx + 6, ky - M.CS * 1.1, 11);
     d.rooms.forEach((r, i) => { const wanted = ps.some((p) => d.pl[p.id].full && !d.pl[p.id].pent && d.pl[p.id].to === i); if (wanted) glow(M.X(r[0]), M.Y(r[1]), M.CS, 'rgba(255,224,90,.9)', 0.4); ctx.font = '13px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = wanted ? '#8e4a24' : 'rgba(42,22,12,.4)'; ctx.fillText(String(i < 4 ? 101 + i : i < 8 ? 201 + i - 4 : 105), M.X(r[0]), M.Y(r[1]) + 5); });
@@ -51,7 +51,7 @@ function drawRoom(d, ps) {
     bump(e) { pow(M.X(e.x), M.Y(e.y), 44, '#fff4d6', 'OOF'); },
     pent() { slam('THE PENTHOUSE', { size: 60, color: '#ffd23a', y: 180, life: 1.6, sub: 'Double for every glass' }); },
   });
-  panel(704, 136, 216, 74, PAPER, 5); txt(d.lobby ? 'WARM UP' : 'ROOM SERVICE', 812, 154, 16, '#8e4a24', 'center'); txtFit('A glass that arrives is a point', 812, 184, 200, 12, INK, 'center');
+  panel(704, 136, 216, 74, PAPER, 5); txt(d.lobby ? 'WARM UP' : 'ROOM SERVICE', 812, 154, 16, '#8e4a24', 'center'); txtFit('ONE GLASS, ONE POINT', 812, 184, 196, 17, INK, 'center');
   roster(ps, 'GLASSES SERVED', 222, (p) => d.pts[p.id] || 0, (p) => d.pl[p.id].full && d.pl[p.id].glasses >= 5);
   drawFx(); feedLine(d); drawSlam();
 }
@@ -60,7 +60,7 @@ function drawRoom(d, ps) {
 function drawCrew(d, ps) {
   if (drawVote(d) || !d.pl) return; let M;
   quiet(() => {
-    M = plan('#e8dcc0');
+    M = plan();
     const tx = M.X(d.truck[0]), ty = M.Y(d.truck[1]); wobRect(tx - M.CS * 0.5, ty - M.CS * 0.9, M.CS, M.CS * 1.8, 730, 1); fillStroke('#4a8fd1', 4); tagAt('TRUCK', tx + 8, ty - M.CS * 1.2, 11);
     const sx = M.X(d.set[0]), sy = M.Y(d.set[1]); glow(sx, sy, M.CS * 1.5, 'rgba(255,224,90,.9)', 0.35 + 0.15 * Math.sin(t * 5)); ctx.setLineDash([8, 6]); ctx.strokeStyle = '#d9463b'; ctx.lineWidth = 4; ctx.strokeRect(sx - M.CS * 0.7, sy - M.CS * 0.7, M.CS * 1.4, M.CS * 1.4); ctx.setLineDash([]); tagAt('THE SET', sx, sy - M.CS, 12, '#ffe08a');
     for (const q of d.loose) { ctx.save(); ctx.translate(M.X(q.x), M.Y(q.y)); ctx.rotate(0.5); ctx.fillStyle = '#c98a4a'; ctx.fillRect(-M.CS * 0.5, -4, M.CS, 8); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(-M.CS * 0.5, -4, M.CS, 8); ctx.restore(); }
@@ -76,7 +76,7 @@ function drawCrew(d, ps) {
     deliver(e) { const x = M.X(d.set[0]), y = M.Y(d.set[1]); spark('confetti', x, y, 16, { speed: 320, life: 0.9 }); pop('+' + e.v, x, y - 40, { size: 26, color: '#7dff8a' }); if (e.place === 1 && !d.lobby) slam('FIRST ON SET', { size: 56, color: '#ffe08a', y: 180, life: 1.2 }); },
     piano(e) { slam('THE PIANO IS IN', { size: 56, color: '#ffe08a', y: 180, life: 1.8, sub: `+${e.v} each` }); spark('confetti', M.X(d.set[0]), M.Y(d.set[1]), 40, { speed: 440, life: 1.3 }); },
   });
-  panel(704, 136, 216, 96, PAPER, 5); txt(d.lobby ? 'WARM UP' : `DELIVERY ${d.k + 1} OF ${d.jobs}`, 812, 154, 16, '#8e4a24', 'center'); txtFit(d.name, 812, 188, 190, 26, '#d9463b', 'center'); txtFit(d.piano ? 'Needs two of you' : 'The back end swings', 812, 214, 196, 12, INK, 'center');
+  panel(704, 136, 216, 96, PAPER, 5); txt(d.lobby ? 'WARM UP' : `DELIVERY ${d.k + 1} OF ${d.jobs}`, 812, 154, 16, '#8e4a24', 'center'); txtFit(d.name, 812, 188, 190, 26, '#d9463b', 'center'); txtFit(d.piano ? 'TAKES TWO' : 'MIND THE BACK END', 812, 214, 196, 17, INK, 'center');
   roster(ps, 'CREW', 244, (p) => d.pts[p.id] || 0, (p) => d.pl[p.id].done);
   drawFx(); feedLine(d); drawSlam();
 }

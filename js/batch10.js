@@ -3,10 +3,10 @@
 //   GETAWAY                 crews of two. The driver drives from the driver's seat. The passenger looks out of the back
 //                           window (phone_apps3.js, the "rear" app) and throws money bags at cops and rival cars
 // Each driver's phone moves its own car and tells the TV where it is. The TV is the referee and runs the bots.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, shuffle, SPEED } from './game.js?v=12220054';
-import { tell, quip, labelsOf } from './biggames.js?v=12220054';
-import { TRACK, trackSpot } from './track.js?v=12220054';
-import { clamp, emitter, ORD, plural } from './kit.js?v=12220054';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, shuffle, SPEED } from './game.js?v=12221622';
+import { tell, quip, labelsOf } from './biggames.js?v=12221622';
+import { TRACK, trackSpot } from './track.js?v=12221622';
+import { clamp, emitter, ORD, plural } from './kit.js?v=12221622';
 
 const { N, pts: TP } = TRACK, at = (i) => TP[((Math.round(i) % N) + N) % N];
 // Put the racers on the grid, listen to the phones, and step the bots. Returns what both games need.
@@ -56,7 +56,7 @@ const chairs = {
     const onLap = (p, s) => { const lap = lapOf(s); if (lap <= s.lap) return; s.lap = lap; if (lap < 1) return; if (real && lap > CHAIRS.LAPS) { s.fin = now; const nth = ps.filter((q) => P[q.id].fin).length; pts[p.id] = CHAIRS.PTS[nth - 1] || 1; if (!firstFin) { firstFin = now; emit('first', { pid: p.id }); sfx('fanfare'); quip(`${p.name} is down first!`); } else sfx('coin'); emit('home', { pid: p.id, nth }); tell(p, { fin: nth, buzz: [60, 40, 120], flash: '#ffe08a' }); return; } tell(p, { lap }); if (lap > 1) { s.boosts++; tell(p, { whip: 1 }); } };
     listen(P, o, () => gateOpen, onLap);
     ps.forEach((p, i) => setView(p, kartView(p, i, ps, P, { chair: 1, boostName: 'TUCK', gate: (real ? CHAIRS.GATE : 0) * SPEED, laps: o.lobby ? 0 : CHAIRS.LAPS, duration: dur * SPEED })));
-    if (real) say('Office chairs. Three laps. Mind the wrecking ball.');
+    if (real) say("Three laps on office chairs. I've borrowed a wrecking ball.");
     await tick(dur + d.gate, (dt, el) => {
       now = el; d.now = el; if (!gateOpen) { d.gate = CHAIRS.GATE - el; if (el >= CHAIRS.GATE) { gateOpen = true; d.gate = 0; d.phase = 'race'; emit('off'); sfx('go'); } }
       d.left = dur - Math.max(0, el - (real ? CHAIRS.GATE : 0));
@@ -67,7 +67,7 @@ const chairs = {
         if (gateOpen && real) { const racing = ps.filter((p) => !P[p.id].fin), lead = Math.max(...ps.map((p) => P[p.id].prog)); ballHold -= h;
           if (ballHold <= 0) ballProg = Math.max(ballProg + CHAIRS.BALL * h * (1 + el / 90000), lead - CHAIRS.HEAD - 30);
           const [bx, by] = at(ballProg); d.ball = { x: bx, y: by, prog: ballProg, hold: ballHold > 0 };
-          for (const p of racing) { const s = P[p.id]; if (s.prog > ballProg + 4) s.passed = false; if (s.prog < ballProg + 1.5 && !s.passed && s.spin <= 0 && (s.safe || 0) < now) { s.passed = true; s.safe = now + 5000; s.spin = 0.9; s.slow = 0.9; s.boosts += 2; hits[p.id]++; ballHold = 2.2; ballProg -= 5; emit('ball', { x: s.x, y: s.y, pid: p.id }); sfx('crash'); tell(p, { whip: 2, buzz: [120, 60, 200], flash: '#d9463b' }); quip(`The ball gets ${p.name}. Two free tucks.`); } } } }
+          for (const p of racing) { const s = P[p.id]; if (s.prog > ballProg + 4) s.passed = false; if (s.prog < ballProg + 1.5 && !s.passed && s.spin <= 0 && (s.safe || 0) < now) { s.passed = true; s.safe = now + 5000; s.spin = 0.9; s.slow = 0.9; s.boosts += 2; hits[p.id]++; ballHold = 2.2; ballProg -= 5; emit('ball', { x: s.x, y: s.y, pid: p.id }); sfx('crash'); tell(p, { whip: 2, buzz: [120, 60, 200], flash: '#d9463b' }); quip(`The ball gets ${p.name}. That's worth two free tucks.`); } } } }
       d.order = running().map((p) => p.id); if (firstFin) d.tail = Math.max(0, CHAIRS.TAIL - (el - firstFin));
       if (el - lastCast >= 90) { lastCast = el; const rows = rowsOf(ps, P); for (const p of ps) if (!p.bot) cast(p, { c: rows, r: d.order.indexOf(p.id) + 1, l: Math.round(d.left * SPEED) }); }
       if (o.lobby) return o.done();
@@ -101,7 +101,7 @@ const getaway = {
     listen(P, o, () => gateOpen, onLap, (p, m) => { if (m.type === 'g' && m.act === 'throw') throwAt(p, m.kind | 0, m.id | 0); });
     crews.forEach((c, i) => { setView(c.drv, kartView(c.drv, i, drivers, P, { boostName: 'NITRO', gate: (real ? GETAWAY.GATE : 0) * SPEED, laps: o.lobby ? 0 : GETAWAY.LAPS, duration: dur * SPEED, note: `DRIVE. ${c.pas.name}|HAS THE BACK WINDOW` }));
       setView(c.pas, { screen: 'touch', app: 'rear', title: 'GETAWAY', ready: !!o.lobby, lobbyMs: o.lobby ? (o.dur || 0) * SPEED : 0, range: GETAWAY.RANGE, driver: c.drv.name, status: '' }); });
-    if (real) say('Crews of two. Drivers, drive. Passengers, the back window is yours: throw money at the cops.');
+    if (real) say('Whoever isn\'t driving gets the back window and a bag of money for the cops.');
     await tick(dur + d.gate, (dt, el) => {
       now = el; d.now = el; if (!gateOpen) { d.gate = GETAWAY.GATE - el; if (el >= GETAWAY.GATE) { gateOpen = true; d.gate = 0; d.phase = 'race'; emit('off'); sfx('go'); } }
       d.left = dur - Math.max(0, el - (real ? GETAWAY.GATE : 0));

@@ -1,10 +1,10 @@
 // Production batch 5, first part (tv_batch9a.js draws these; phone: HUDS.hitmap in phone_big5.js, scope and gallery in phone_apps3.js).
 //   THE HIT                 one hitman with a scope against a red carpet of look-alikes. Three of them are your friends
 //   STUDIO TOUR SHOOTOUT    everyone on one tram through a haunted set, shooting what pops up
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12220054';
-import { tell, quip, labelsOf } from './biggames.js?v=12220054';
-import { emitter, plural, clamp } from './kit.js?v=12220054';
-import { AR, padsFor, play, toward } from './arena.js?v=12220054';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12221622';
+import { tell, quip, labelsOf } from './biggames.js?v=12221622';
+import { emitter, plural, clamp } from './kit.js?v=12221622';
+import { AR, padsFor, play, toward } from './arena.js?v=12221622';
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 
 // ---------------------------------------------------------------- THE HIT
@@ -35,11 +35,11 @@ const hit = {
       b.gone = true; b.fall = now; const hp = b.pid && ps.find((q) => q.id === b.pid);
       if (hp) { P[hp.id].out = true; if (!o.lobby) pts[it.id] += 5; d.reveal.push({ pid: hp.id, x: b.x, y: b.y, at: now }); emit('shot', { x: b.x, y: b.y, what: 'hit', pid: hp.id }); sfx('crash'); tell(it, { h: { shots: d.shots }, msg: `GOT ${hp.name}! +5`, buzz: [60, 40, 120], glow: '#7dff8a' }); tell(hp, { off: 0, lab: ['FLASH'], msg: 'You are out. FLASH blinds the scope.', buzz: [100, 50, 100], flash: '#d9463b' }); if (!o.lobby) quip(`${it.name} got ${hp.name}.`);
         if (o.lobby) { const nb = pick(B.filter((q) => !q.gone && q.pid == null)); if (nb) { nb.pid = hp.id; P[hp.id].b = nb; P[hp.id].out = false; tell(hp, { lab: ['WAVE'], msg: 'A new you. Find yourself on the map.' }); } d.shots = shots0; } }
-      else { emit('shot', { x: b.x, y: b.y, what: 'extra' }); sfx('aww'); tell(it, { h: { shots: d.shots }, msg: 'Just an extra. A shot wasted.', buzz: 60 }); if (!o.lobby) quip('That was an extra. They had a family.'); if (o.lobby && d.shots <= 0) d.shots = shots0; } };
+      else { emit('shot', { x: b.x, y: b.y, what: 'extra' }); sfx('aww'); tell(it, { h: { shots: d.shots }, msg: 'Just an extra. A shot wasted.', buzz: 60 }); if (!o.lobby) quip('That one was an extra. He was on his first day.'); if (o.lobby && d.shots <= 0) d.shots = shots0; } };
     onInput((p, m) => { if (m.type !== 'g') return; if (m.rdy && o.ready) o.ready(p); const s = P[p.id]; if (!s) return;
       if (p === it) { if (m.act === 'aim') { d.scope.x = clamp(Number(m.x) || 0, X0, X1); d.scope.y = clamp(Number(m.y) || 0, Y0, Y1); } else if (m.act === 'fire') fire(); return; }
       const w = I[p.id]; if (!w) return; if (m.x != null) { w.x = clamp(Number(m.x) || 0, -1, 1); w.y = clamp(Number(m.y) || 0, -1, 1); } if (m.n > w.n) { w.n = m.n; if (s.out) { if (now - s.flashAt > 6000) { s.flashAt = now; d.blind = now + 1300; emit('flash', { pid: p.id }); sfx('draw'); tell(it, { blind: 1300 * SPEED }); tell(p, { cd: 6 }); } } else hiderWave(p); } });
-    if (!o.lobby) say(`${it.name} has ${shots0} shots. Everyone else: touch the gold marks and do not get noticed.`);
+    if (!o.lobby) say(`${it.name} has ${shots0} shots and doesn't know which of you is real.`);
     await play(o, dur, (dt, el) => {
       now = el; d.now = el; d.left = dur - el;
       thinT -= dt; if (thinT <= 0 && !o.lobby) { thinT = 8; const out = shuffle(B.filter((q) => !q.gone && q.pid == null && !q.leave)).slice(0, 2); for (const q of out) { q.leave = true; q.tx = q.x < 475 ? X0 - 80 : X1 + 80; q.ty = q.y; q.wait = 0; } }
@@ -94,15 +94,15 @@ const tour = {
       const live = d.T.filter((q) => now > q[1] + 350 && now < q[1] + q[2] && (q[6] < 0 || q[6] === P[p.id].seat) && !(d.gone[q[0]] && (q[5] === 2 || d.gone[q[0]][p.id]))), good = live.filter((q) => TOUR.PTS[q[5]] > 0 || q[5] >= 5), tg = Math.random() < ai.sk ? pick(good.length ? good : []) : pick(live);
       if (tg && Math.random() < 0.5 + ai.sk * 0.4) { award(p, tg[0]); d.shots.push({ seat: P[p.id].seat, x: tg[3], y: tg[4], at: now }); } } };
     const ride = async (ms, label) => { d.duration = ms; const t0 = now; await play(o, ms, (dt, el) => { now = t0 + el; d.now = now; d.left = ms - el; bots(dt); return false; }); now = t0 + ms; };
-    if (!o.lobby) say('All aboard the studio tour. Shoot the ghosts. Not the staff.');
+    if (!o.lobby) say('Shoot what pops up on the tour, but not my staff.');
     if (o.lobby) { add(section(1500, 600000, 0, 0, n, id0)); d.phase = 'ride'; await ride(600000); }
     else for (let k = 0; k < 3; k++) {
       d.k = k; d.phase = 'ride'; add(section(now + (k ? 0 : 1500), TOUR.SEC[k] + (k ? 0 : 1500), k, d.route, n, id0)); await ride(TOUR.SEC[k] + (k ? 0 : 1500));
-      if (k < 2) { vote = [0, 0]; d.phase = 'fork'; d.fork = { at: now, vote, names: k === 0 ? ['THE CRYPT', 'THE LAB'] : ['THE ATTIC', 'THE VAULT'] }; add([[id0, now + 400, TOUR.FORK - 800, 0.25, 0.45, 5, -1], [id0 + 1, now + 400, TOUR.FORK - 800, 0.75, 0.45, 6, -1]]); sfx('whistle'); say(`A fork. Shoot the sign you want: ${d.fork.names[0]} or ${d.fork.names[1]}.`); await ride(TOUR.FORK);
+      if (k < 2) { vote = [0, 0]; d.phase = 'fork'; d.fork = { at: now, vote, names: k === 0 ? ['THE CRYPT', 'THE LAB'] : ['THE ATTIC', 'THE VAULT'] }; add([[id0, now + 400, TOUR.FORK - 800, 0.25, 0.45, 5, -1], [id0 + 1, now + 400, TOUR.FORK - 800, 0.75, 0.45, 6, -1]]); sfx('whistle'); say(`Shoot a sign to pick the way: ${d.fork.names[0]} or ${d.fork.names[1]}.`); await ride(TOUR.FORK);
         d.route = vote[1] > vote[0] ? 1 : vote[1] === vote[0] ? rand(2) : 0; d.fork.pick = d.route; emit('route', { r: d.route }); sfx('rattle'); quip(`${d.fork.names[d.route]} it is.${d.route ? ' More gold, more Zimblort.' : ''}`); await sleep(1300, true); d.fork = null; } }
     if (!o.lobby) { d.phase = 'train'; d.train = { hp: 14 + n * 9, max: 14 + n * 9, by: {}, last: null, at: now }; add([[id0, now + 600, TOUR.TRAIN - 900, 0.5, 0.45, 7, -1]]); sfx('haunt'); say('The ghost train! Everybody fire!'); await ride(TOUR.TRAIN);
       for (const p of ps) { const v = Math.floor((d.train.by[p.id] || 0) / 3); pts[p.id] += v; hits[p.id] += d.train.by[p.id] || 0; }
-      d.phase = 'end'; emit('end'); for (const p of ps) tell(p, { off: 1, msg: 'End of the line.' }); sfx('fanfare'); say(d.train.hp <= 0 ? 'The ghost train is scrap. Mind the gap.' : 'It got away. Mind the gap.'); await sleep(2600, true); }
+      d.phase = 'end'; emit('end'); for (const p of ps) tell(p, { off: 1, msg: 'End of the line.' }); sfx('fanfare'); say(d.train.hp <= 0 ? 'That was a real train, you know.' : 'It got away. It always does.'); await sleep(2600, true); }
     onInput(null);
     return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(hits[p.id], 'hit')}`) };
   },

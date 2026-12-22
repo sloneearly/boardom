@@ -3,11 +3,11 @@
 //                  Traps stay, so every round is nastier. A trap that drops a rival pays its builder.
 //                  Whoever is out, or already at the flag, goes up to the rafters and drops sandbags on the rest.
 //                  If nobody reaches the flag, the trap that dropped the most runners is cut before the next round.
-import { sleep, sfx, say, setView, onInput, SPEED, pick } from './game.js?v=12220054';
-import { tell, quip, labelsOf } from './biggames.js?v=12220054';
-import { emitter, plural, clamp, ORD } from './kit.js?v=12220054';
-import { play } from './arena.js?v=12220054';
-import { LEVEL, surfaceAt } from './sets_level.js?v=12220054';
+import { sleep, sfx, say, setView, onInput, SPEED, pick } from './game.js?v=12221622';
+import { tell, quip, labelsOf } from './biggames.js?v=12221622';
+import { emitter, plural, clamp, ORD } from './kit.js?v=12221622';
+import { play } from './arena.js?v=12221622';
+import { LEVEL, surfaceAt } from './sets_level.js?v=12221622';
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 export const SETS = { ROUNDS: 3, BUILD: 20000, RUN: 34000, SPEED: 195, G: 1500, JUMP: 570, FIN: [5, 4, 3, 2, 2, 1, 1, 1], CATCH: 2, WIND: 320, BAG_CD: 2.4, RAFT: 196 };
 const sets = {
@@ -41,7 +41,7 @@ const sets = {
       d.round = r; d.phase = 'build'; d.placedBy = {}; d.balls = []; d.bags = []; d.order = []; d.all = false; for (const tr of d.traps) { tr.gone = false; tr.on = false; tr.rn = 0; }
       ps.forEach((p, i) => { Object.assign(P[p.id], { x: LEVEL.START + (i % 4) * 12 - 12, y: LEVEL.FLOOR, vx: 0, vy: 0, on: true, out: false, fin: 0, stun: 0, safe: 0, by: null, ix: 0, jump: false, raft: false, f: 1 });
         setView(p, { screen: 'touch', app: 'builder', title: 'SET BUILDERS', ready: !!o.lobby && !rd[p.id], lobbyMs: o.lobby ? (o.dur || 0) * SPEED : 0, traps: d.traps.map((q) => [q.kind, q.x, q.y, q.by === p.id ? 1 : 0]), ms: (o.lobby ? 10000 : SETS.BUILD) * SPEED, status: o.lobby ? (rd[p.id] ? 'Ready! Keep practicing.' : '') : `Round ${r + 1} of ${rounds}. One trap.` }); });
-      if (!o.lobby) say(r === 0 ? 'Builders! One trap each, on your phone. Make it nasty.' : r === rounds - 1 ? 'Last round. One more trap each.' : 'Build again. The old traps stay.'); sfx('rattle');
+      if (!o.lobby) say(r === 0 ? 'Everybody builds one trap. You\'ll be running through it too.' : r === rounds - 1 ? 'One more trap each, and this is the last run.' : 'Add another one. The old traps stay up.'); sfx('rattle');
       const buildMs = o.lobby ? 10000 : SETS.BUILD;
       await play({ ...o, lobby: false }, buildMs, (dt, el) => { d.left = buildMs - el; d.duration = buildMs;
         for (const p of ps) { const ai = P[p.id].ai; if (ai && !d.placedBy[p.id] && el > 1500 + ai.sk * 5000) for (let k = 0; k < 30 && !d.placedBy[p.id]; k++) { const pl = pick(LEVEL.PLATS); addTrap(p, Math.floor(Math.random() * 4), pl[0] + 20 + Math.random() * (pl[2] - pl[0] - 40), pl[1]); } }
@@ -106,7 +106,7 @@ const sets = {
       for (const p of ps) tell(p, { off: 1, msg: P[p.id].fin ? (all ? 'Everybody made it. No points for the flag.' : `+${SETS.FIN[P[p.id].fin - 1] || 1} for the flag.`) : 'No flag this round.' });
       emit('tally', { all, n: got.length }); sfx(all ? 'aww' : 'whistle');
       const worst = Math.max(0, ...d.traps.map((q) => q.rn || 0)), cut = !got.length && r < rounds - 1 && worst > 0 ? d.traps.filter((q) => (q.rn || 0) === worst) : [];
-      say(all ? 'Everybody made it. Too easy. Nobody scores for the flag.' : got.length ? `${plural(got.length, 'runner')} made it.` : cut.length ? 'Nobody made it. Too nasty. The worst of it is cut.' : 'Nobody made it. Lovely work, builders.'); await sleep(cut.length ? 2000 : 3400, true);
+      say(all ? "Everybody made it, so the flag's worth nothing." : got.length ? `${plural(got.length, 'runner')} made it.` : cut.length ? "Not one of you finished. I'm having the worst trap taken out." : 'Not one of you finished. Lovely building.'); await sleep(cut.length ? 2000 : 3400, true);
       if (cut.length) { d.traps = d.traps.filter((q) => !cut.includes(q)); for (const q of cut) emit('cut', { x: q.x, y: q.y }); sfx('crash'); await sleep(1800, true); } // nobody at the flag: the trap that dropped the most runners goes, so the course cannot stay impossible
     }
     onInput(null);

@@ -7,10 +7,10 @@
 //   5  Nine of a kind: RING THE BELL. You win the round and score what your goods are worth.
 //   6  The ZIMBLORT card: whoever holds it at the bell loses 3. From round 2 there is a TAX GHOST card too: minus 4.
 // Nobody else scores much: a point for every card past five in their best set. Three rounds. A talking game.
-import { tick, sleep, sfx, say, setView, onInput, cast, shuffle, SPEED } from './game.js?v=12220054';
-import { tell, labelsOf } from './biggames.js?v=12220054';
-import { emitter, plural } from './kit.js?v=12220054';
-import { GOODS } from './market_art.js?v=12220054';
+import { tick, sleep, sfx, say, setView, onInput, cast, shuffle, SPEED } from './game.js?v=12221622';
+import { tell, labelsOf } from './biggames.js?v=12221622';
+import { emitter, plural } from './kit.js?v=12221622';
+import { GOODS } from './market_art.js?v=12221622';
 
 export const MARKET = { SET: 9, ROUND: 60000, ZIM: 3, TAX: 4 };
 
@@ -66,7 +66,7 @@ const market = {
       const worth = shuffle([8, 9, 10, 11, 12, 13, 14, 15]).slice(0, n); d.vals = Object.fromEntries(kinds.map((k, i) => [k, worth[i]]));
       Object.assign(d, { round: r, phase: 'deal', offers: {}, bell: null, left: MARKET.ROUND }); belled = null; live = false;
       emit('deal', { r }); sfx('rattle'); syncAll();
-      if (!o.lobby) say(r === 1 ? 'Nine of a kind and ring the bell. Trade!' : r === 2 ? 'Round two. The Tax Ghost is in the deck.' : 'Last round.');
+      if (!o.lobby) say(r === 1 ? 'Trade until you have nine the same, then ring that bell.' : r === 2 ? 'Somebody shuffled the Tax Ghost into this deck.' : 'Last round.');
       await sleep(o.lobby ? 1200 : 2600);
       d.phase = 'trade'; live = true; emit('open'); sfx('bell'); syncAll();
       const t0 = now;
@@ -97,7 +97,7 @@ const market = {
       if (belled) wins[belled.p.id]++;
       d.bell = { pid: belled ? belled.p.id : null, kind: belled ? belled.kind : null, res, zim, tax };
       emit('bell', { pid: d.bell.pid }); sfx(belled ? 'bell' : 'whistle'); if (belled) sfx('fanfare');
-      say(belled ? `${belled.p.name} rings the bell with nine ${GOODS[belled.kind]}!` : 'Time. Nobody rang the bell.');
+      say(belled ? `${belled.p.name} rings the bell with nine ${GOODS[belled.kind]}!` : 'Not one of you rang my bell.');
       for (const p of ps) { const x = res[p.id]; tell(p, { buzz: belled && belled.p === p ? [60, 40, 120] : x.add < 0 ? 200 : 30 }); sync(p, belled && belled.p === p ? `YOU RANG THE BELL! +${x.add}` : `Round over. ${x.add >= 0 ? '+' : ''}${x.add}${x.z ? ' (Zimblort)' : ''}${x.t ? ' (Tax Ghost)' : ''}`); }
       await sleep(5200);
     }
