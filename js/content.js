@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12211916';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12211952';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -170,6 +170,8 @@ export const TURN_LINES = [
   "{name}, you're up.",
 ];
 // Turn lines that depend on how the game is going. {n} is a count, {coins} is what they hold.
+// Ten seconds left on the turn clock, and the dice will roll by themselves. {n} is the seconds
+export const TURN_HURRY = ['{n} seconds, {name}. Then I roll for you.', '{name}. {n} seconds. The dice are getting restless.', 'We do have other guests, {name}. {n} seconds.'];
 export const TURN_STATE = {
   last: ['{name} has been in last place for {n} turns.', "Still last, {name}. I've checked twice.", '{n} turns at the bottom for {name}. Somebody send a bribe.'],
   lead: ['Everybody is chasing {name}.', "{name} is in the lead. Don't look down."],
@@ -242,7 +244,8 @@ export const MG_FACTS = {
   none: ['Nobody wins that one.', 'No winner. The coins stay with the house.'],
 };
 export const SOUP_LINES = ['GOLDEN SOUP! {cost} coins.', '{name} has reached a Golden Soup. {cost} coins.'];
-export const SOUP_MOVED = ['A new Golden Soup is out. The Tax Ghost took the old spot.', 'The can is gone. The ghost moved in.'];
+// The camera goes to where the next can is. {name} is the closest player, {n} is their steps
+export const SOUP_MOVED = ['The next can is out. {name} is closest, {n} steps away.', 'New can, new spot. {n} steps for {name}, more for everybody else.', 'There it is. {name} could be there in {n} steps.'];
 export const GOLD_LINES = ['Gold space! +{n} coins.', '+{n} coins on gold. Security is watching.'];
 export const CANNON_LINES = ['Prop Cannon. 5 coins a ride.', '5 coins to skip the walk.'];
 
@@ -263,6 +266,25 @@ export const SECURITY_QS = ['Is this your money?', 'Did you bet on yourself?', '
 export const BRIBE_NOTES = ['No reason.', 'Leave me alone.', 'You know what to do.', 'Go duel someone else.', 'Bet on me.', 'We are even.'];
 // Every accessory a blob can wear. Picked in the lobby.
 export const HATS = ['none', 'top', 'bow', 'cone', 'leaf', 'antenna', 'crown', 'propeller', 'flower', 'cap', 'halo', 'chef', 'horns', 'beanie'];
+
+// The people on the casino floor (cast.js draws them). Slone can rename any of them and give them lines in slone.js.
+// {name} is the player, {n} coins, {need} what they are short, {cost} the price.
+export const CAST = {
+  soup: { name: 'DOTTIE', color: '#e8a03a',
+    open: ['Golden Soup, {name}. {cost} coins. Careful, the can is hot.', "You look thin, {name}. It's {cost} coins.", "{cost} coins. And I'll want the can back."],
+    first: ['First can of the night, {name}. {cost} coins, just this once.'],
+    broke: ["You're {need} short, {name}. I'll be here.", '{need} more coins, dear. I had a line earlier.'],
+    sold: ["Blow on it first.", 'There. Eat it while the lights are on you.'],
+    no: ['Suit yourself. {coins} coins in that pocket and an empty stomach.', '{name} walked past hot soup. I saw it.'] },
+  slot: { name: 'GRUMBO', color: '#7a1f3a' },
+  wheel: { name: 'BEV', color: '#2f8f86' },
+  sec: { name: 'PAT', color: '#26365f' },
+  bank: { name: 'LEONARD', color: '#5a6b3a' },
+  cannon: { name: 'GUNNAR', color: '#4a5a3a' },
+  dir: { name: 'THE DIRECTOR', color: '#1f1c26' },
+  intern: { name: 'THE INTERN', color: '#f0b429' },
+};
+for (const k in CAST) if (CAST_NAMES[k]) CAST[k].name = CAST_NAMES[k];
 
 // Catering Carl runs the shop. He calls everybody hon and has no patience.
 export const CARL = {

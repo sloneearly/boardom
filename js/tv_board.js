@@ -1,13 +1,13 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12211916';
-import { ITEMS } from './content.js?v=12211916';
-import { gnow, SPEED } from './game.js?v=12211916';
-import { play } from './audio.js?v=12211916';
-import { burst } from './fx.js?v=12211916';
-import { drawCake, drawFamous } from './fun_draw.js?v=12211916';
-import { FAMOUS_NAME } from './content.js?v=12211916';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12211916';
+import * as B from './board.js?v=12211952';
+import { ITEMS } from './content.js?v=12211952';
+import { gnow, SPEED, opts } from './game.js?v=12211952';
+import { play } from './audio.js?v=12211952';
+import { burst } from './fx.js?v=12211952';
+import { drawCake, drawFamous } from './fun_draw.js?v=12211952';
+import { FAMOUS_NAME } from './content.js?v=12211952';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12211952';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -76,15 +76,28 @@ function tokenWorld(p) {
 // Where a player's token is on screen right now (used for the floating +coins text).
 export function tokenScreen(p) { const [x, y, z] = tokenWorld(p); return P(x, y, z); }
 
+// The camera that puts a point of the floor at (sx, sy) on screen, without ever showing past the edge of the carpet.
+// Which side of the screen the turn card goes on: true is the right. A blob out on the right of the floor gets it on the left.
+export const menuSide = (p) => (B.NODES[p.pos] || B.NODES[B.START]).x < (opts.calm ? 500 : 760);
+export const camNow = () => ({ ...cam }); // tests
+export const nodeScreen = (id) => PN(id);
+function aim(x, y, h, z, sx, sy) {
+  const cx = x - (sx - VIEW.x) / z, cy = y - ((sy - VIEW.y) / z + h * KZ) / KY;
+  return { z, x: Math.max(VIEW.x / z + FLOOR.x0, Math.min(FLOOR.x1 - (925 - VIEW.x) / z, cx)), y: Math.max(FLOOR.y0 + (VIEW.y / z - WALL_H * KZ) / KY, Math.min(FLOOR.y1 + 40 - (596 - VIEW.y) / z / KY, cy)) };
+}
 function stepCamera(dt) {
-  let target = FIT;
+  let target = FIT, rate = 2.6;
   const cur = S.players[S.cur];
   if (boom > 0) boom = Math.max(0, boom - dt * 2.5);
   if (S.phase === 'board' && cur && !S.wheel && !flying(cur)) {
-    const [x, y] = tokenWorld(cur);
-    void x; void y; target = WIDE; // the whole floor, always. A view that follows the player crops the track against the scoreboard
+    target = WIDE; // the whole floor: at a fork, on the map, between turns, and always in calm mode
+    if (!opts.calm && !S.junction && !(S.menu && S.menu.look)) {
+      if (S.focus && B.NODES[S.focus.id]) { const n = B.NODES[S.focus.id]; target = aim(n.x, n.y, n.z, S.focus.z || 1.8, 462, 380); rate = 3.4; }
+      else if (S.stage === 'start') { const [x, y, z] = tokenWorld(cur); target = cur.bot ? aim(x, y, z, 1.5, 462, 380) : aim(x, y, z, 2.3, menuSide(cur) ? 250 : 680, 440); }
+      else if (S.stage === 'go') { const [x, y, z] = tokenWorld(cur); target = aim(x, y, z, 1.35, 462, 372); }
+    }
   }
-  const k = Math.min(1, dt * 2.6);
+  const k = Math.min(1, dt * rate);
   cam.x += (target.x - cam.x) * k; cam.y += (target.y - cam.y) * k; cam.z += (target.z - cam.z) * k;
 }
 
@@ -378,8 +391,7 @@ const ICONS = {
   U() { shape([[-9, -8], [9, -8], [9, 8], [-9, 8]], '#ffe08a'); txt('7', 0, 1, 15, '#d9463b', 'center'); for (const [x, y] of [[-6.5, -5.5], [6.5, -5.5], [-6.5, 5.5], [6.5, 5.5]]) dot(x, y, 1, INK, 0); },                                                 // lucky box
 };
 // What each space does, in two rows under the board. Shown while the host has nothing to say.
-const LEGEND = [['B', '+3 coins'], ['R', '-3 coins'], ['G', '+8 coins'], ['Q', 'surprise'], ['U', 'lucky box'], ['I', 'free item'], ['P', 'shop'], ['V', 'duel'],
-  ['L', 'wheel'], ['W', 'cannon'], ['K', 'bank pot'], ['C', 'security'], ['Z', 'shady deal'], ['T', 'trapdoor'], ['D', 'road closes'], ['X', 'spotlight']];
+const LEGEND = ['B', 'R', 'G', 'Q', 'U', 'I', 'P', 'V', 'L', 'W', 'K', 'C', 'Z', 'T', 'D', 'X'].map((ty) => [ty, B.SHORT[ty]]);
 export function drawLegend(x0, y0, w) {
   const cols = 6, cw = w / cols;
   LEGEND.forEach(([ty, label], i) => {
@@ -426,6 +438,18 @@ function forkKey() {
     txt(s, x + 30, 25, 15, col, 'left', 0); if (d) { font(15); txt(d, x + 40 + ctx.measureText(s).width, 25, 15, '#fff', 'left', 0); } x += ws[i];
   });
 }
+// The map page is open on somebody's phone: every space they could land on gets the number that lands there.
+function mapMarks() {
+  const m = S.menu; if (!m || !m.look) return;
+  const p = S.players.find((q) => q.id === m.pid), z = cam.z, nums = {};
+  m.ahead.forEach((ids, i) => ids.forEach((id) => { (nums[id] = nums[id] || []).push(i + 1); }));
+  const col = (S.characters.find((c) => c.id === (p || {}).char) || {}).color || '#f0c22a';
+  for (const [id, list] of Object.entries(nums)) {
+    const [x, y] = PN(id), s = list.join(' '), w = 13 + s.length * 6, by = y - 27 * z + Math.sin(t * 4 + list[0]) * 2;
+    ctx.beginPath(); ctx.moveTo(x, y - 6 * z); ctx.lineTo(x - 6, by + 8); ctx.lineTo(x + 6, by + 8); ctx.closePath(); fillStroke(PAPER, 3);
+    wobRect(x - w, by - 13, w * 2, 26, 700 + list[0], 1); fillStroke(PAPER, 3, col); txt(s, x, by + 1, 20, INK, 'center');
+  }
+}
 function arrows() {
   const j = S.junction; if (!j) return;
   const z = cam.z, n = B.NODES[j.node], [x, y] = P(n.x, n.y, n.z);
@@ -439,7 +463,7 @@ function arrows() {
 }
 // Over the blob whose turn it is: a little can and how many steps away it is. Gone while they walk (the steps card is up).
 function soupTag(p, w, size) {
-  if (p.toSoup == null || p.toSoup > 90 || flying(p) || moving(p) || S.wheel || S.show) return;
+  if (p.toSoup == null || p.toSoup > 90 || flying(p) || moving(p) || S.wheel || S.show || (S.menu && !S.menu.look)) return;
   const z = cam.z, [x, y] = P(w[0], w[1], w[2]), s = String(p.toSoup), W2 = (s.length > 1 ? 27 : 22) * z, ty = y - size * 1.22 - 12 * z;
   quiet(() => { wobRect(x - W2, ty - 11 * z, W2 * 2, 22 * z, 98, 1); fillStroke(PAPER, 2.5 * z); drawSoup(x - W2 + 12 * z, ty + 1 * z, 13 * z, false); });
   txt(s, x + 8 * z, ty + 0.5 * z, 16 * z, INK, 'center');
@@ -493,7 +517,7 @@ export function drawBoard(dt) {
     items.push({ y: B.NODES.c0.y + 34, fn: () => { roads(true); spaces(true); up.sort((a, b) => a.y - b.y || a.x - b.x); for (const it of up) it.fn(); } });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.fn();
-    arrows(); forkKey();
+    arrows(); forkKey(); mapMarks();
     for (const it of top) it.fn();
     ghostScare();
     ctx.restore();

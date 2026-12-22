@@ -42,6 +42,31 @@ export const HOSTO = {
   signoff: '',
 };
 
+// ---------------------------------------------------------------- 3b. The people on the casino floor
+// Grumbo is yours. The rest of these names are placeholders the AI picked. Type a new one to rename them everywhere.
+// SLONE-TODO: rename anyone you like (ALL CAPS, 12 letters or fewer), and give them lines in their own voice.
+export const CAST_NAMES = {
+  slot: 'GRUMBO',  // the snob who sells the slot machines
+  soup: '',        // sells the Golden Soup. Old, small, hairnet, ladle (DOTTIE)
+  wheel: '',       // runs the wheel. Beehive hair, gum, takes bribes (BEV)
+  sec: '',         // Security. A square with a tiny cap (PAT)
+  bank: '',        // the Bank. Green visor, sad about it (LEONARD)
+  cannon: '',      // fires the cannon. One eyebrow left (GUNNAR)
+  dir: '',         // closes the roads. Beret and megaphone (THE DIRECTOR)
+  intern: '',      // hands out free items. Has not slept (THE INTERN)
+};
+// Their lines. Yours are used about half the time once a list has any. {name} is the player, {n} is a number of coins.
+export const CAST_LINES = {
+  slot: { open: [], sold: [], no: [], broke: [], pay: [] },   // pay: somebody landed on an owned machine. {name} lost {n} to {owner}
+  soup: { open: [], sold: [], no: [], broke: [] },
+  wheel: { open: [], bribe: [] },
+  sec: { open: [] },
+  bank: { open: [] },
+  cannon: { open: [] },
+  dir: { open: [] },
+  intern: { open: [] },
+};
+
 // ---------------------------------------------------------------- 4. Things to crash into
 // SLONE-TODO: places and things from your town for Inebriated Steering ("SLONE hit ...").
 // Written so they fit after "hit": 'the water tower', 'a rental scooter'.

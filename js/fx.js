@@ -1,7 +1,7 @@
 // BOARDOM TV "juice": screen shake, particles, flashes, banners, the stage curtain and the dice.
 // Nothing in here changes the rules. It only makes things that happen feel like they happened.
-import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12211916';
-import { play } from './audio.js?v=12211916';
+import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12211952';
+import { play } from './audio.js?v=12211952';
 
 export const opts = { shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), calm: false };
 export const ease = {
@@ -68,6 +68,7 @@ export function banner(text, o = {}) {
   ban = { text, sub: o.sub || '', bg: o.bg || '#d9463b', color: o.color || '#fff4d6', hold: o.hold || 1.3, age: 0, char: o.char || null, full: !!o.full, y: o.y || 300 };
   play(o.sfx || 'slam'); shake(o.shake == null ? 0.3 : o.shake);
 }
+export const bannerOn = () => !!ban;
 function drawBanner() {
   if (!ban) return;
   const b = ban, wd = b.full ? W : 925, inK = ease.outBack(seg(b.age, 0, 0.32)), outK = ease.inCubic(seg(b.age, 0.32 + b.hold, 0.6 + b.hold));

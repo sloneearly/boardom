@@ -6,7 +6,7 @@ Run before each commit that changes js/ or css/:   python3 tools/stamp.py
 import re, pathlib, time
 root = pathlib.Path(__file__).resolve().parent.parent
 v = time.strftime('%m%d%H%M')
-files = [*root.glob('*.html'), *root.glob('*/index.html'), *root.glob('js/*.js')]
+files = [*root.glob('*.html'), *root.glob('*/index.html'), *root.glob('dev/*.html'), *root.glob('js/*.js')]
 for f in files:
     s = f.read_text()
     n = re.sub(r"((?:js|css)/[\w.-]+\.(?:js|css)|\./[\w.-]+\.js)(\?v=\d+)?(?=['\"])", lambda m: f"{m.group(1)}?v={v}", s)
