@@ -1,20 +1,20 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12212108';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12212108';
-import * as OPS from './ops.js?v=12212108';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12212108';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12212108';
-import { CREDIT_ROWS } from './credits.js?v=12212108';
-import { NODES, TYPES, typeAt } from './board.js?v=12212108';
-import { CHARACTERS } from './content.js?v=12212108';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12212108';
-import { kartScreen } from './phone_kart.js?v=12212108';
-import { padScreen, marketScreen } from './phone_big5.js?v=12212108';
-import { touchScreen } from './phone_touch.js?v=12212108';
-import './phone_apps.js?v=12212108';
-import './phone_apps2.js?v=12212108';
-import './phone_apps3.js?v=12212108';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12212108';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12220054';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12220054';
+import * as OPS from './ops.js?v=12220054';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12220054';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12220054';
+import { CREDIT_ROWS } from './credits.js?v=12220054';
+import { NODES, TYPES, typeAt } from './board.js?v=12220054';
+import { CHARACTERS } from './content.js?v=12220054';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12220054';
+import { kartScreen } from './phone_kart.js?v=12220054';
+import { padScreen, marketScreen } from './phone_big5.js?v=12220054';
+import { touchScreen } from './phone_touch.js?v=12220054';
+import './phone_apps.js?v=12220054';
+import './phone_apps2.js?v=12220054';
+import './phone_apps3.js?v=12220054';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12220054';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -203,7 +203,7 @@ function clearScreen() {
   localTimers.forEach(clearInterval); localTimers = [];
   cleanups.forEach((f) => f()); cleanups = []; mgHandler = null;
   if (timerRAF) { cancelAnimationFrame(timerRAF); timerRAF = null; }
-  if (peekClose && view && view.screen !== 'wait') { peekClose(); peekClose = null; } // your turn: the sheet goes away
+  if (peekClose && view && view.screen !== 'wait' && view.screen !== 'vip') { peekClose(); peekClose = null; } // your turn: the sheet goes away
   document.body.classList.remove('hurry'); $('timer').style.width = '0'; if ($('tleft')) $('tleft').textContent = '';
 }
 // warn: seconds left when it starts to tick and buzz (the turn menu)
@@ -357,7 +357,7 @@ function drawDeals() {
     else { pickRow('Stake:', amounts('side'), (a) => { if (me && a <= me.coins) fire({ kind: 'side', to: S.to, amount: a }); }, true); box.append(el('p', { text: `Whoever places higher in the next minigame takes both stakes.` })); }
   } else if (S.kind === 'accuse') {
     pickRow('Point the badge at who?', people(), (id) => fire({ kind: 'accuse', to: id }), true);
-    box.append(el('p', { text: 'Security checks them before the next turn. Dirty: you get half. Clean: they get the badge. Nobody knows what your file says.' }));
+    box.append(el('p', { text: 'Dirty: you get half. Clean: they get the badge.' }));
   } else if (S.kind === 'snitch') {
     pickRow('Snitch on who?', people(), (id) => fire({ kind: 'snitch', to: id }), true);
     box.append(el('p', { text: `Dirty? Security checks them before the next turn. Clean? You pay them ${deals.fine}.` }));
@@ -450,7 +450,7 @@ function showInProgress() {
 
 // ---------------------------------------------------------------- game screens
 // A question that has just come up ignores taps for a third of a second: the thumb was already on its way to something else.
-const GUARDED = ['choice', 'bet', 'turn', 'victim', 'vote'];
+const GUARDED = ['choice', 'bet', 'turn', 'victim', 'vote', 'cut'];
 let guardUntil = 0;
 for (const ev of ['pointerdown', 'click']) document.addEventListener(ev, (e) => { if (performance.now() < guardUntil && e.target && e.target.closest && e.target.closest('#main button, #main .dicecv')) { e.stopPropagation(); e.preventDefault(); } }, true);
 function render() {
@@ -484,16 +484,29 @@ function skipBtn(v) { if (v.skip) main.append(tapBtn(v.skip, (b) => { b.disabled
 function peekPage(kind) {
   const p = view && view.peek; if (!p) return; let box = $('peek'); if (!box) { box = el('div', { id: 'peek' }); document.body.append(box); }
   box.innerHTML = ''; box.style.display = 'flex'; const close = () => { box.style.display = 'none'; box.innerHTML = ''; }; peekClose = close;
-  if (kind === 'map') mapPage(p, box); else { box.append(el('h2', { text: 'YOUR ITEMS' })); if (!p.items.length) box.append(el('p', { text: 'Nothing yet. Carl sells them, and the Intern gives them away.' })); for (const i of p.items) box.append(el('div', { class: 'itemrow' }, [el('b', { text: i.name }), el('span', { text: i.short })])); }
+  if (kind === 'map') mapPage(p, box); else { box.append(el('h2', { text: 'YOUR ITEMS' })); if (!p.items.length) box.append(el('p', { text: 'Nothing yet.' })); for (const i of p.items) box.append(el('div', { class: 'itemrow' }, [el('b', { text: i.name }), el('span', { text: i.short })])); }
   box.append(tapBtn('BACK', close, 'btn small'));
 }
 let peekClose = null;
+// Doubles, in the lobby: tap the person you want. When both of you have, you are a pair.
+function partnerDoor(v) {
+  const q = v.partner; if (!q) return null;
+  const b = tapBtn(q.mate ? `WITH ${q.mate}` : q.asked.length ? `${q.asked[0]} WANTS YOU` : q.wish ? `ASKED ${q.wish}` : 'PICK A PARTNER', () => partnerSheet(), 'btn' + (q.asked.length ? ' pulse' : ''));
+  if (q.mate) b.classList.add('sel'); return b;
+}
+function partnerSheet() {
+  const q = view && view.partner; if (!q) return; let box = $('peek'); if (!box) { box = el('div', { id: 'peek' }); document.body.append(box); }
+  box.innerHTML = ''; box.style.display = 'flex'; box.dataset.kind = 'partner'; const close = () => { box.style.display = 'none'; box.innerHTML = ''; box.dataset.kind = ''; }; peekClose = close;
+  const g = el('div', { class: 'grid' + (q.list.length > 6 ? ' tight' : '') });
+  for (const o of q.list) { const b = tapBtn(o.label, () => send({ type: 'mate', pid: o.id })); if (o.char) b.prepend(faceOf(o.char, o.hat)); b.append(el('small', { text: o.mine ? 'YOUR PARTNER' : o.taken ? 'taken' : o.asks ? 'wants you' : o.picked ? 'asked' : o.bot ? 'bot' : '' })); b.classList.toggle('sel', o.mine || o.picked); if (o.asks) b.classList.add('pulse'); b.disabled = o.taken; g.append(b); }
+  box.append(el('h2', { text: q.mate ? `YOU AND ${q.mate}` : 'WHO DO YOU WANT?' }), el('p', { class: 'small', text: q.list.length ? 'If they tap you back, you are a pair.' : 'Nobody else is here yet.' }), g, tapBtn('DONE', close, 'btn small'));
+}
 // The floor from above, and what each roll would land on. On the turn menu and on the waiting screen.
 function mapPage(v, box) {
   const W = Math.min(520, innerWidth - 32), H = Math.round(W * 0.66), dpr = Math.min(2, devicePixelRatio || 1);
   const cv = el('canvas', { width: W * dpr, height: H * dpr, class: 'mapcv', style: `width:${W}px;height:${H}px`, 'aria-label': 'Map of the casino floor' });
   const rows = el('div', { class: 'ahead' }); v.ahead.forEach((a, i) => rows.append(el('div', {}, [el('b', { text: String(i + 1) }), el('span', { text: a.map((s) => s.replace('SOUP. ', 'a soup, ').replace('TAX GHOST. ', 'the Tax Ghost, ')).join(' or ') })])));
-  box.append(el('h2', { text: v.soup ? `SOUP IN ${v.soup.d} STEP${v.soup.d === 1 ? '' : 'S'}` : 'THE FLOOR' }), cv, el('p', { class: 'small', text: v.slow ? 'What each number lands you on:' : 'If you roll...' }), rows);
+  box.append(el('h2', { text: v.soup ? `SOUP IN ${v.soup.d} STEP${v.soup.d === 1 ? '' : 'S'}` : 'THE FLOOR' }), cv, el('p', { class: 'small', text: 'If you roll...' }), rows);
   drawMap(cv.getContext('2d'), W, H, dpr, v.map);
 }
 // NOW IT COUNTS and the 3, 2, 1: big words over the controls, which stay where the thumbs are.
@@ -568,7 +581,7 @@ const SCREENS = {
     if (v.final) main.append(el('h2', { text: `You placed #${v.final}` }));
     if (v.photo) main.append(photoBox(v.photo)); else { const mb = myBlob(); if (mb) main.append(mb); }
     main.append(el('p', { text: v.msg || 'Look at the TV.' }));
-    skipBtn(v);
+    skipBtn(v); { const d = partnerDoor(v); if (d) main.append(d); if ($('peek') && $('peek').dataset.kind === 'partner') { if (v.partner) partnerSheet(); else if (peekClose) peekClose(); } }
     if (v.peek) main.append(el('div', { class: 'row peek' }, [tapBtn('MY MAP', () => peekPage('map'), 'btn small'), tapBtn(`MY ITEMS (${view.peek.items.length})`, () => peekPage('items'), 'btn small')]));
     if (v.canRepick) main.append(el('div', { class: 'row3' }, [tapBtn('Blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Outfit', () => send({ type: 'pickhat', hat: null }), 'btn small'), tapBtn('Sound: ' + phoneVolLabel(), (b) => { phoneVol = phoneVol >= 1 ? 0.4 : phoneVol > 0 ? 0 : 1; store.set('pvol', String(phoneVol)); b.textContent = 'Sound: ' + phoneVolLabel(); snd('ok'); }, 'btn small')]));
     crowdTools(v);
@@ -617,11 +630,11 @@ const SCREENS = {
     const back = () => tapBtn('BACK', () => { looking(false); page(home); }, 'btn small');
     let look = false; const looking = (on) => { if (look !== on) { look = on; send({ type: 'look', on }); } };
     cleanups.push(() => looking(false));
-    const door = (label, sub, fn, off) => { const b = tapBtn(label, fn); b.append(el('small', { text: sub })); if (off) b.disabled = true; return b; };
+    const door = (label, sub, fn, off) => { const b = tapBtn(label, fn); if (sub) b.append(el('small', { text: sub })); if (off) b.disabled = true; return b; };
     const items = () => {
-      main.append(el('h2', { text: 'YOUR ITEMS' }), el('p', { class: 'small', text: v.used ? `You used your ${v.used}. One a turn.` : 'One a turn, before you roll.' }));
+      main.append(el('h2', { text: 'YOUR ITEMS' }), el('p', { class: 'small', text: v.used ? `Used: ${v.used}` : 'One a turn' }));
       const box = el('div', { class: 'list' });
-      for (const it of v.items) box.append(door(it.name.toUpperCase(), it.use ? it.short : `${it.short} Works by itself.`, (b) => { if (it.target) return page(() => victim(it)); b.classList.add('picked'); answer({ item: it.id }); }, !it.use || !!v.used || (it.target && !v.others.length)));
+      for (const it of v.items) box.append(door(it.name.toUpperCase(), it.short, (b) => { if (it.target) return page(() => victim(it)); b.classList.add('picked'); answer({ item: it.id }); }, !it.use || !!v.used || (it.target && !v.others.length)));
       main.append(box, back());
     };
     const victim = (it) => {
@@ -634,17 +647,39 @@ const SCREENS = {
     const home = () => {
       const s = v.soup, row = el('div', { class: 'grid doors' }), n = v.items.length;
       row.append(
-        door(n ? `ITEMS (${n})` : 'ITEMS', v.used ? `used: ${v.used}` : n ? v.items.map((i) => i.name).join(', ') : 'none yet', () => page(items), !n),
-        door('MAP', 'what each roll hits', () => page(map)),
-        door('DEALS', 'the Back Room', () => { dealsOn = true; dealStep = {}; drawDeals(); }, !(deals && deals.open)),
-        door('BET', !v.bet ? 'needs 3 players' : v.bet.done ? v.bet.done : 'next minigame', () => page(bet), !v.bet || !!v.bet.done));
-      const line = el('p', { class: 'small', text: s ? `Soup in ${s.d} step${s.d === 1 ? '' : 's'}. ${s.cost} coins${s.short ? `, and you are ${s.short} short` : ''}.` : 'No soup on the floor.' });
+        door(n ? `ITEMS (${n})` : 'ITEMS', v.used ? `used: ${v.used}` : n ? v.items.map((i) => i.name).join(', ') : '', () => page(items), !n),
+        door('MAP', '', () => page(map)),
+        door('DEALS', '', () => { dealsOn = true; dealStep = {}; drawDeals(); }, !(deals && deals.open)),
+        door('BET', !v.bet ? 'needs 3 players' : v.bet.done ? v.bet.done : '', () => page(bet), !v.bet || !!v.bet.done));
+      const line = el('p', { class: 'small', text: s ? `Soup in ${s.d} step${s.d === 1 ? '' : 's'}, ${s.cost} coins${s.short ? ` (${s.short} short)` : ''}` : 'No soup on the floor' });
       if (v.slow) {
         const g = el('div', { class: 'row3' }); for (const k of [1, 2, 3]) { const b = tapBtn(String(k), () => { g.querySelectorAll('button').forEach((x) => { x.disabled = true; }); b.classList.add('picked'); answer({ num: k }); }, 'btn num'); g.append(b); }
         main.append(el('h2', { text: 'PICK YOUR ROLL' }), line, g, row);
       } else { main.append(line); SCREENS.dice(v, { h: Math.max(150, main.clientHeight - (innerHeight < 620 ? 288 : 312)), roll: () => { row.classList.add('gone'); answer('roll'); }, label: 'YOUR TURN. TAP TO ROLL' }); main.append(row); }
     };
     home();
+  },
+  // Doubles: one pot of steps, two blobs. Tap a blob to give it one more, or drag along the bar. Both phones show the same cut.
+  cut(v) {
+    const [a, b] = v.two; let n = v.cut, yes = [], drag = false;
+    const tile = (q, i) => { const t = tapBtn('', () => put(n + (i ? -1 : 1)), 'btn cutt'); t.append(faceOf(q.char, q.hat), el('b'), el('span', { text: q.me ? 'YOU' : q.name }), el('small')); return t; };
+    const ta = tile(a, 0), tb = tile(b, 1), bar = el('div', { class: 'cutbar', role: 'slider', 'aria-label': 'Split the steps' });
+    for (let i = 0; i < v.total; i++) bar.append(el('i'));
+    const ca = (CHARACTERS.find((c) => c.id === a.char) || {}).color || '#5bb04a', cb = (CHARACTERS.find((c) => c.id === b.char) || {}).color || '#4a6fd1';
+    const mate = el('p', { class: 'small', text: '' }), go = tapBtn('GO WITH THIS', () => { go.disabled = true; go.classList.add('picked'); send({ type: 'cut', yes: 1 }); });
+    const show = () => {
+      [[ta, n, 0], [tb, v.total - n, 1]].forEach(([t, k, i]) => { t.querySelector('b').textContent = k; const s = t.querySelector('small'); s.textContent = v.labels[i][k]; t.classList.toggle('soup', v.soup[i] <= k); });
+      [...bar.children].forEach((d, i) => { d.style.background = i < n ? ca : cb; });
+      const mine = v.two.find((q) => q.me), other = v.two.find((q) => !q.me), said = yes.includes(mine.id), them = yes.includes(other.id);
+      go.disabled = said; go.classList.toggle('picked', said); go.textContent = said ? 'WAITING FOR ' + other.name : 'GO WITH THIS';
+      mate.textContent = !v.alone && them ? `${other.name} says yes` : '';
+    };
+    const put = (k) => { k = Math.max(0, Math.min(v.total, k)); if (k === n) return; n = k; yes = []; buzz(8); show(); send({ type: 'cut', n }); };
+    const at = (e) => { const r = bar.getBoundingClientRect(); put(Math.round((e.clientX - r.left) / r.width * v.total)); };
+    bar.addEventListener('pointerdown', (e) => { e.preventDefault(); drag = true; try { bar.setPointerCapture(e.pointerId); } catch (err) {} at(e); });
+    bar.addEventListener('pointermove', (e) => { if (drag) at(e); }); for (const ev of ['pointerup', 'pointercancel']) bar.addEventListener(ev, () => { drag = false; });
+    mgHandler = (d) => { if (d.cut == null) return; if (!drag) n = d.cut; yes = d.yes || []; show(); };
+    main.append(el('h2', { text: `${v.total} STEPS TO SHARE` }), el('div', { class: 'cuts' }, [ta, tb]), bar, mate, go); show();
   },
   // Who loses a soup. Tapping a face moves the hand on the TV. The button at the bottom does it.
   victim(v) {
@@ -766,7 +801,9 @@ const SCREENS = {
     else {
       const r = el('div', { class: 'row3' });
       for (const [turns, label] of [[5, 'QUICK'], [10, 'NORMAL'], [15, 'LONG']]) { const b = tapBtn(label, () => send({ type: 'start', turns })); b.append(el('small', { text: turns + ' turns' })); r.append(b); }
-      main.append(el('p', { class: 'small', text: 'Start the show:' }), r);
+      const mode = el('div', { class: 'row modes' }); for (const [on, label] of [[false, 'SINGLES'], [true, 'DOUBLES']]) { const b = tapBtn(label, () => send({ type: 'opt', k: 'pairs', v: on }), 'btn small'); b.classList.toggle('sel', !!v.pairs === on); mode.append(b); }
+      main.append(mode); { const d = partnerDoor(v); if (d) { d.classList.add('small'); mode.className = 'row3 modes'; mode.append(d); } if ($('peek') && $('peek').dataset.kind === 'partner') { if (v.partner) partnerSheet(); else if (peekClose) peekClose(); } }
+      main.append(r);
       const secs = v.secs || [45], at = Math.max(0, secs.indexOf(v.turn)), step = (d) => send({ type: 'opt', k: 'turn', v: secs[(at + d + secs.length) % secs.length] });
       main.append(el('div', { class: 'volrow turnrow' }, [el('span', { text: 'TIME PER TURN' }), tapBtn('-', () => step(-1), 'btn small'), el('b', { text: v.turn ? `${v.turn} s` : 'NO LIMIT' }), tapBtn('+', () => step(1), 'btn small')]));
     }

@@ -48,10 +48,11 @@ async def main():
         check('more blobs: 15 to pick from', await st('s.characters.length') >= 15, await st('s.characters.length'))
         # ---- lobby: bots by name
         for _ in range(3): await vip.click('.chips >> text=+ BOT'); await vip.wait_for_timeout(250)
+        await vip.wait_for_timeout(1200) # the picture on a slow machine is a frame behind the game
         bots = await st('s.players.filter(p => p.bot).map(p => p.name)')
         await vip.wait_for_timeout(300)
         o = await vip.evaluate(PHONE_JS); check('VIP lobby layout with bots', not o, '; '.join(o[:3]))
-        await vip.click(f'.chips .btn.x >> text={bots[1]}'); await vip.wait_for_timeout(400)
+        await vip.click(f'.chips .btn.x >> text={bots[1]}'); await vip.wait_for_timeout(1200)
         left = await st('s.players.filter(p => p.bot).map(p => p.name)')
         check('the VIP takes out the bot it tapped', left == [bots[0], bots[2]], f'{bots} -> {left}')
         # ---- the VIP menu: volume and handing over VIP

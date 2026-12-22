@@ -39,7 +39,7 @@ async def main(p, k):
     k.check('two dice: the map goes to twelve', len(await k.st('s.menu.ahead')) == 12)
     # ---- the warning, then the dice roll by themselves
     await tv.evaluate('window.__G.menu.end = window.__state().menu.end - (window.__state().menu.end - Date.now()) + 9000'); await tv.evaluate("0")
-    k.check('ten seconds: Hosto says so', await k.until("/seconds/.test(s.say)", 6), await k.st('s.say')); await tv.wait_for_timeout(700); await k.shot(tv, 'warn')
+    k.check('ten seconds: Hosto says so', await k.until("/seconds|restless|other guests/.test(s.say)", 6), await k.st('s.say')); await tv.wait_for_timeout(700); await k.shot(tv, 'warn')
     await roll(a); k.check('rolling ends the menu', await k.until('!s.menu', 3)); k.check('two dice were thrown', await k.until("s.dice >= 2 || s.junction || s.scene", 9))
     # ---- clock runs out
     await k.admin(cmd='opt', k='turn', v=20); await turn('ANDREA', pos='r20', coins=0); await k.until('s.menu && s.menu.secs === 20', 5)

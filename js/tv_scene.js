@@ -1,13 +1,14 @@
 // The TV's close-ups: the card beside a blob while its player decides, and the counter scenes, where somebody from
 // cast.js pops up to sell a thing. They cover the board (x 0 to 925, y 0 to 596) and nothing else.
-import { ITEMS, CAST } from './content.js?v=12212108';
-import { gnow, SPEED, opts } from './game.js?v=12212108';
-import { bannerOn } from './fx.js?v=12212108';
-import { menuSide } from './tv_board.js?v=12212108';
-import { play } from './audio.js?v=12212108';
-import { drawStaff, CAST_MID, CAST_TALL } from './cast.js?v=12212108';
-import { drawCarl } from './fun_draw.js?v=12212108';
-import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, drawZimblort, quiet, box } from './draw.js?v=12212108';
+import { ITEMS, CAST } from './content.js?v=12220054';
+import { gnow, SPEED, opts } from './game.js?v=12220054';
+import { bannerOn } from './fx.js?v=12220054';
+import { menuSide } from './tv_board.js?v=12220054';
+import { play } from './audio.js?v=12220054';
+import { drawStaff, CAST_MID, CAST_TALL } from './cast.js?v=12220054';
+import { sides, sideName, pairWith, mates, pairs } from './tv_pairs.js?v=12220054';
+import { drawCarl } from './fun_draw.js?v=12220054';
+import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, drawZimblort, quiet, box } from './draw.js?v=12220054';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const seg = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
@@ -37,7 +38,7 @@ export function drawTurnCard(icons) {
   const p = S.players.find((q) => q.id === m.pid); if (!p) return;
   if (m.look) { stopwatch(866, 108, 34); return; } // the map is up: only the clock stays
   if (bannerOn()) return; // their name is still going by
-  const x = menuSide(p) ? 486 : 24, y = 92, w = 414, h = 300; // on the side the blob is not on
+  const x = menuSide(p) ? 486 : 24, y = 92, w = 414, h = 256; // on the side the blob is not on
   panel(x, y, w, h, PAPER, 620);
   txtFit(p.name, x + 24, y + 42, 250, 38, INK);
   if (S.players.some((q) => q.place !== 1)) txt(`#${p.place}`, x + 24, y + 80, 22, p.place === 1 ? '#d9463b' : '#8e4a24');
@@ -50,7 +51,7 @@ export function drawTurnCard(icons) {
   quiet(() => drawSoup(x + 48, y + 142, 36, false));
   const d = p.toSoup, short = S.soupCost - p.coins;
   txtFit(d == null || d > 90 ? 'NO SOUP OUT' : `SOUP IN ${d} STEP${d === 1 ? '' : 'S'}`, x + 74, y + 131, w - 110, 24, INK);
-  txtFit(short > 0 ? `${S.soupCost} coins. ${short} short` : `${S.soupCost} coins. They have it`, x + 74, y + 155, w - 110, 17, short > 0 ? '#b8221a' : '#2f7a3a');
+  txtFit(short > 0 ? `${S.soupCost} coins, ${short} short` : `${S.soupCost} coins`, x + 74, y + 155, w - 110, 17, short > 0 ? '#b8221a' : '#2f7a3a');
   // the pocket, with names, so the table knows what is coming
   for (let i = 0; i < 2; i++) {
     const it = p.items[i], bx = x + 20 + i * ((w - 40) / 2 + 3), bw = (w - 46) / 2;
@@ -58,7 +59,6 @@ export function drawTurnCard(icons) {
     if (it) { quiet(() => { ctx.save(); ctx.translate(bx + 28, y + 210); ctx.scale(1.35, 1.35); if (icons[it]) icons[it](); ctx.restore(); }); txtFit(ITEMS[it].name, bx + 54, y + 211, bw - 64, 18, INK); }
     else txt('empty', bx + bw / 2, y + 211, 16, '#a08a68', 'center');
   }
-  const n = secsLeft(); txtFit(n != null && n <= 10 ? 'THE DICE ROLL WHEN THE CLOCK RUNS OUT' : 'ROLL, ITEMS, MAP, DEALS OR A BET', x + w / 2, y + 268, w - 40, 17, n != null && n <= 10 ? '#b8221a' : '#8e4a24', 'center');
 }
 // Where the next soup went, over the board while the camera is on it.
 export function drawFocus(at) {
@@ -175,7 +175,7 @@ const SCENES = {
     quiet(() => drawMachine(424, 506, 268, { color: colorOf(mine), p: mine, idle: true, lit: sold }));
     if (owner && !sold) quiet(() => drawBlob(548, 396, 62, owner.char, { mood: 'worry', look: [-0.8, 0] }));
     wobText(sold ? `${p ? p.name : ''} OWNS IT` : owner ? `${owner.name}'S MACHINE` : 'A SLOT MACHINE', 462, 60, 46, '#ffe08a', 10, 4, 820);
-    txtFit(sold ? 'KEEP IT TO THE END FOR A GOLDEN SOUP' : 'OWN IT AT THE END: 1 GOLDEN SOUP. RIVALS WHO LAND ON IT PAY YOU', 462, 112, 840, 22, '#fff4d6', 'center', 6);
+    txtFit(sold ? '1 SOUP AT THE END' : '1 SOUP AT THE END. RIVALS PAY YOU', 462, 112, 840, 22, '#fff4d6', 'center', 6);
     if (!sold) tag(322, 214, c.cost, true, 34); else if (owner) txtFit(`${owner.name} GETS ${c.cost}`, 176, 262, 270, 26, '#ffe08a', 'center', 7);
   },
   // One pull. The reels stop left to right.
@@ -230,21 +230,21 @@ const SCENES = {
   },
   // The whole show as lines. Everybody's blob rides the end of their own.
   graph(c, a) {
-    const R = c.rounds, last = R.length - 1, k = clamp(a * 1000 / c.dur, 0, 1) * last, x0 = 96, x1 = 838, y0 = 500, y1 = 150, top = Math.max(2, ...R.flatMap((r) => Object.values(r.s))), n = S.players.length;
+    const R = c.rounds, last = R.length - 1, k = clamp(a * 1000 / c.dur, 0, 1) * last, x0 = 96, x1 = 838, y0 = 500, y1 = 150, top = Math.max(2, ...R.flatMap((r) => Object.values(r.s))), row = sides(S.players), n = row.length;
     const X = (i) => x0 + (x1 - x0) * i / Math.max(1, last), Y = (v, j) => y0 - (y0 - y1) * v / top + (j - (n - 1) / 2) * Math.min(7, 34 / n);
     wobText('GOLDEN SOUP, ROUND BY ROUND', 462, 58, 40, '#ffe08a', 9, 4, 820);
     quiet(() => { panel(28, 96, 868, 450, PAPER, 720); for (let v = 0; v <= top; v++) { const y = Y(v, (n - 1) / 2); ctx.strokeStyle = 'rgba(42,22,12,.16)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - 12, y); ctx.lineTo(x1 + 20, y); ctx.stroke(); txt(String(v), 62, y, 22, '#8e4a24', 'center'); } R.forEach((r, i) => { if (!i || last <= 10 || i % 2 === 0 || i === last) txt(i ? String(r.t) : 'GO', X(i), 526, 17, '#8e4a24', 'center'); }); });
-    quiet(() => { S.players.forEach((p, j) => {
+    quiet(() => { row.forEach((p, j) => {
       const at = Math.floor(k), f = k - at, V = (i) => (R[Math.min(last, i)].s[p.id] || 0), pts = []; for (let i = 0; i <= at; i++) pts.push([X(i), Y(V(i), j)]);
       const e = f < 0.4 ? 0 : out((f - 0.4) / 0.6), hx = X(at) + (X(Math.min(last, at + 1)) - X(at)) * f, hy = Y(V(at), j) + (Y(V(at + 1), j) - Y(V(at), j)) * e; pts.push([hx, hy]);
       for (const [w, col] of [[9, INK], [5, colorOf(p)]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); } ctx.lineCap = 'butt';
       const drop = V(at + 1) < V(at) && f > 0.4; p.$h = [hx, hy, drop];
-    }); S.players.forEach((p) => { const [x, y, drop] = p.$h; drawBlob(x + 14, y + 20, 38, p.char, { noShadow: true, mood: drop ? 'shock' : '' }); }); });
+    }); row.forEach((p) => { const [x, y, drop] = p.$h; (pairs() ? mates(pairWith(p.id)) : [p]).slice().reverse().forEach((q, i, all) => drawBlob(x + 14 + (all.length - 1 - i) * 24, y + 20, 38, q.char, { noShadow: true, mood: drop ? 'shock' : '' })); }); });
   },
   // Trapdoors. Everybody in a row, the ones who did not win go through the floor, last place first.
   reveal(c, a) {
     const n = c.line.length, two = n > 4, per = two ? Math.ceil(n / 2) : n, gap = Math.min(200, 820 / per), gone = Object.fromEntries(c.out.map((o) => [o.pid, o]));
-    wobText(c.won ? `${c.line.filter((id) => !gone[id]).map((id) => (who(id) || {}).name).join(' AND ')} WIN${c.line.length - c.out.length > 1 ? '' : 'S'}!` : c.last ? 'LAST DOOR' : 'WHO WON?', 462, 62, 58, '#ffe08a', 11, 4, 840);
+    wobText(c.won ? `${sides(c.line.filter((id) => !gone[id]).map(who).filter(Boolean)).map(sideName).join(' AND ')} WIN${c.line.length - c.out.length > 1 ? '' : 'S'}!` : c.last ? 'LAST DOOR' : 'WHO WON?', 462, 62, 58, '#ffe08a', 11, 4, 840);
     c.line.forEach((id, i) => {
       const p = who(id), r = two && i >= per ? 1 : 0, m = r ? n - per : per, x = 462 + ((i - r * per) - (m - 1) / 2) * gap, y = two ? 300 + r * 200 : 420, s = two ? 86 : 124, o = gone[id], q = o ? (gnow() - o.at) / SPEED / 1000 : 0; if (!p) return;
       const win = c.won && !o;

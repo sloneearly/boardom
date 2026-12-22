@@ -1,6 +1,6 @@
 // BOARDOM admin page. Connects to the TV like a phone does, but with the admin PIN,
 // and can fix things while the game is running.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12212108';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12220054';
 
 const $ = (id) => document.getElementById(id);
 let link = null, st = null, authed = false;
@@ -217,7 +217,7 @@ function render() {
       return el('label', { class: 'check' }, [c, el('span', { text: m.name })]);
     }));
     p.append(el('section', {}, [el('h2', { text: 'Room settings' }),
-      el('div', { class: 'btns' }, [btn(o.hide ? 'Room code: HIDDEN on TV' : 'Room code: shown on TV', () => set('hide', !o.hide), o.hide ? 'on' : ''), btn(o.calm ? 'Calm mode: ON' : 'Calm mode: off', () => set('calm', !o.calm), o.calm ? 'on' : ''), btn(o.slow ? 'Long timers: ON' : 'Long timers: off', () => set('slow', !o.slow), o.slow ? 'on' : ''), btn(o.warm === 'all' ? 'Warm-ups: every time' : 'Warm-ups: new games only', () => set('warm', o.warm === 'all' ? 'new' : 'all'), o.warm === 'all' ? 'on' : ''), btn(o.turn ? `Turn timer: ${o.turn} s` : 'Turn timer: no limit', () => { const l = [20, 30, 45, 60, 90, 0]; set('turn', l[(l.indexOf(o.turn) + 1) % l.length]); }, o.turn === 45 ? '' : 'on'), btn(o.lock ? 'Room: LOCKED' : 'Room: open', () => set('lock', !o.lock), o.lock ? 'on' : '')]),
+      el('div', { class: 'btns' }, [btn(o.hide ? 'Room code: HIDDEN on TV' : 'Room code: shown on TV', () => set('hide', !o.hide), o.hide ? 'on' : ''), btn(o.pairs ? 'Doubles: ON for the next show' : 'Doubles: off', () => set('pairs', !o.pairs), o.pairs ? 'on' : ''), btn(o.calm ? 'Calm mode: ON' : 'Calm mode: off', () => set('calm', !o.calm), o.calm ? 'on' : ''), btn(o.slow ? 'Long timers: ON' : 'Long timers: off', () => set('slow', !o.slow), o.slow ? 'on' : ''), btn(o.warm === 'all' ? 'Warm-ups: every time' : 'Warm-ups: new games only', () => set('warm', o.warm === 'all' ? 'new' : 'all'), o.warm === 'all' ? 'on' : ''), btn(o.turn ? `Turn timer: ${o.turn} s` : 'Turn timer: no limit', () => { const l = [20, 30, 45, 60, 90, 0]; set('turn', l[(l.indexOf(o.turn) + 1) % l.length]); }, o.turn === 45 ? '' : 'on'), btn(o.lock ? 'Room: LOCKED' : 'Room: open', () => set('lock', !o.lock), o.lock ? 'on' : '')]),
       el('div', { class: 'rowline' }, [el('label', { text: 'Names, shouts and written answers' }), talk]),
       el('div', { class: 'hint', text: 'Calm mode turns off screen shake, flashes, confetti and the sway in Inebriated Steering, on the TV and every phone. Long timers give everyone more time to answer and slow the Lucky Box bar and the lie detector needle. New games only means a minigame everybody here has already played on this TV gets a three-second card instead of a warm-up. The turn timer is how long a player has to roll before the dice roll by themselves. Lock the room once your people are in and nobody new can join. Untick a minigame and it will not be picked.' }),
       games]));
@@ -230,6 +230,8 @@ function render() {
     rows.sort((a, b) => (b[1] - b[2]) - (a[1] - a[2]));
     p.append(el('section', {}, [el('h2', { text: 'What people think of the games' }), el('div', { class: 'hint', text: 'Every phone can tap MORE LIKE THIS or LESS LIKE THIS once after a minigame. Duels are counted apart. Kept on this TV.' }), ...rows.map(([n, up, down]) => el('div', { class: 'rowline' }, [el('label', { text: n }), el('span', { text: `${up} more, ${down} less` })]))]));
   }
+
+  p.append(el('section', {}, [el('h2', { text: 'What this TV remembers' }), el('div', { class: 'hint', text: `Which minigames have been on, who has played them, house records, the last show and the thumbs. ${st.known} name${st.known === 1 ? '' : 's'}, ${st.recs} house record${st.recs === 1 ? '' : 's'}.` }), el('div', { class: 'btns' }, [sure('Forget everything', () => cmd('forget'), 'danger')])]));
 
   // players
   const ps = el('section', {}, [el('h2', { text: `Players (${st.players.length})` })]);

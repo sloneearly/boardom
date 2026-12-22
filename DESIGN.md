@@ -34,6 +34,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.10 | Slone's third playtest (three people, every minigame): a live TV picture for watchers, a VIP menu, a searchable free play list, seven more blobs, volume controls, and changes to fourteen minigames, including first-person Blob Derby and a scary ghost game. See below | **In review** |
 | 3.12 | The opening, shot again as a film: about a minute, all fifteen blobs in it, a real camera moving round sets built in 3D, cel shading, and Hosto with two hands in every shot (`js/tv_opening.js`, `js/cine.js`). See below | **In review** (nobody has watched it on a real TV yet) |
 | 3.13 | The end screen bug that `test/robust.py` kept failing: PLAY AGAIN worked the instant the end screen came up, so one stray tap from the VIP threw the podium away. It is greyed out for the first 5 seconds now | **Done** |
+| 3.14 | What the Mario Party and Jackbox footage changed (`claude/boardom-footage-research.md` in the project docs), in six chunks: soup from round one and minigames that do not come back, a turn that is a choice, slot machines with a cast behind every counter, soup you can steal and an ending that hides the winner, who-am-I fixes and what the TV remembers, and a **Doubles** prototype. See below | **In review** (bots and scripted phones only, nobody has played it) |
 
 ## What milestone 1 built
 
@@ -610,6 +611,45 @@ Same story and the same order of events as before. About 64 seconds now (it was 
 - **The fix.** PLAY AGAIN is greyed out for the first 5 seconds of the end screen (`END_HOLD` in `js/game.js`), then lights up. The TV checks it too, so a tap already on its way is ignored. Every other way out (the VIP's pause screen, the admin page) works as before.
 - **Tested.** `test/robust.py` 21 of 21, with two new checks: the button is grey when the end screen appears, and the end screen stays up for its hold while the phone keeps tapping. `fun.py` 40 of 40, `playtest1.py` 17 of 17, `video1.py` 8 of 8, `andrea.py` 8 of 8, `eggs.py` 39 of 39.
 - **To judge at a game night.** Whether 5 seconds is right. Long enough that nobody skips the podium by accident, short enough that nobody waits on a grey button.
+
+## What the footage changed (milestone 3.14)
+
+The research watched people play Mario Party and Jackbox. The findings are in the project docs. Slone's notes on them: keep the duel games as they are until real players have judged them, prototype doubles next to singles, no repeated minigames until all have been on, new characters for the spaces you deal with, and turns that feel like a choice. His four answers: 45 seconds a turn with a warning and a setting, a slot machine pays a soup at the end and coins from rivals until then, a pair rolls together and splits the steps, and all four board ideas (a wheel you can bribe, the three-reel swap, the Security badge, a floor that changes for the last turns).
+
+| Chunk | What went in | Where |
+| --- | --- | --- |
+| 1 Soup and memory | The first can is 10 coins for everybody and close to Start. Steps to the nearest soup on phones, blobs and forks. A minigame does not come back until every game that fits the room has been on, across shows. A short card for games the whole room knows. Rally stops at 75 seconds | `js/memory.js`, `soupStop`, `nextMinigame` |
+| 2 Turns | The camera closes in, the phone opens the turn menu, the clock runs. After a sale the camera goes to where the next soup is | `menuFor`, `js/tv_scene.js`, `stepCamera` |
+| 3 Slot machines and the cast | Grumbo, Dottie, Bev, Pat, Leonard, Gunnar, the Director and the Intern, each with their own scene. The wheel shows its real odds and takes bribes | `js/cast.js`, `grumbo`, `wheel` |
+| 4 Stakes and the ending | Zimblort steals soup for 25 coins, THE BIG SWAP, Pat's badge, last place picks the final floor, the graph, bonus soups drawn from what happened, trapdoors | `zimPass`, `bigSwap`, `finaleFloor`, `soupGraph`, `finalReveal` |
+| 5 The room | Name tags over blobs when a round starts, THIS IS YOU on the phone, house records, thumbs, last night, bets and the Back Room open one round at a time for new people, MY MAP while you wait, a third of a second where a new question ignores taps, Open Mic reads answers one by one | `whoIsWho`, `openSystems`, `peekOf` |
+| 6 Doubles | See below | `js/pairs.js`, `js/tv_pairs.js`, `pairTurn` |
+
+### Numbers to argue with
+
+| Number | Now | Why |
+| --- | --- | --- |
+| Soup | 10 for the first can, 20 after | In bot shows half the table ended with no soup at all when every can was 20. Now it is about one in four at 4 players and 5 turns |
+| Cans on the floor | 3 up to 10 turns, 2 at 15, one more with 5 players | Same reason |
+| Slot machine | 10, then 5 more each time it changes hands. Rivals pay 5 | It has to be worth less than a can during the game and exactly one at the end |
+| Theft | 25 coins, one can per victim per round, a Shield stops it | Stolen stars drive the talk in seven of the Mario Party groups on video, so it is in. The cap is a guess that keeps one player from being cleaned out in a single round |
+| Turn clock | 45 s, warning at 10 | Slone's call |
+| Splitting the pot | 25 s | Long enough to argue |
+
+### Doubles
+
+One wallet is one object: both blobs of a pair read and write the same coins and soups (`share` in `js/pairs.js`), so every rule that pays or charges a player pays or charges the pair without knowing about it. `sides()` is one player per wallet, for places, the turn order, the scoreboard, the graph and the podium. `foes(p)` is everybody except you and your partner, and every rule that picks a victim asks it. In singles both give the plain answer, so singles runs the same code as before.
+
+Things to watch when people play it:
+
+- Does one person decide everything? If so, try hiding the split from the TV until both say yes, or let each blob veto its own steps.
+- Eight people make four turns a round, not eight. That was the point. Time a real round.
+- A pair earns from two payouts, so soup sells faster than in singles. In bot shows a pair ends a 10-turn game with 3 to 10 cans. If it feels cheap, raise the price in doubles first.
+- Team games only come up with two or four pairs. With three pairs somebody would have to play against their partner.
+
+**Not done:** a second board (it waits until this one has been played), and any change to the duel games.
+
+**Checks:** `test/footage1.py` to `test/footage5.py` and `test/doubles.py`. `test/shows.py` plays whole bot shows and prints when soup sold, who had none and whether a minigame came back (`python3 test/shows.py 8 5 2 0.02 doubles`).
 
 ## Open questions for Slone
 

@@ -5,7 +5,7 @@
 # usage: python3 test/fun.py [shots folder]   (with the site served on localhost:8080)
 import asyncio, sys, json
 from playwright.async_api import async_playwright
-BASE, OUT = 'http://localhost:8080', (sys.argv[1] if len(sys.argv) > 1 else '/tmp/fun')
+BASE, OUT = __import__('os').environ.get('BASE', 'http://localhost:8080'), (sys.argv[1] if len(sys.argv) > 1 else '/tmp/fun')
 results = []
 import os
 ONLY = [int(x) for x in os.environ.get('ONLY', '').split(',') if x]  # ONLY=6,8 runs just those sections
