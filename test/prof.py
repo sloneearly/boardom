@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 W, H = int(sys.argv[1]) if len(sys.argv) > 1 else 1920, int(sys.argv[2]) if len(sys.argv) > 2 else 1080
 DPR = float(sys.argv[3]) if len(sys.argv) > 3 else 1
 ONLY = sys.argv[4].split(',') if len(sys.argv) > 4 else None
-BASE = 'http://localhost:8080'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080')
 SAMPLE = 8
 
 def stats(ft):

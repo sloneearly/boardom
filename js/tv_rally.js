@@ -1,9 +1,9 @@
 // RALLY on the TV: a tennis court taped out on the asphalt of the Backlot at golden hour.
 // The court runs left to right and the camera stands a little to one side, so the net has a face.
 // Hosto is in the umpire's chair. Everyone not playing is in the stands, and they all watch the ball.
-import { COURT, SHOTS } from './rally.js?v=12192309';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel } from './draw.js?v=12192309';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, spectators, fan, cone, cstand, crate, marquee, shake, clamp, lerp, colorOf } from './show.js?v=12192309';
+import { COURT, SHOTS } from './rally.js?v=12211916';
+import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel } from './draw.js?v=12211916';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, spectators, fan, cone, cstand, crate, marquee, shake, clamp, lerp, colorOf } from './show.js?v=12211916';
 
 const { LX, LY, SVC, NET } = COURT;
 const CX = 475, GY = 424, KX = 1.3, KY = 0.84, SKEW = 0.3;
@@ -184,7 +184,8 @@ function board(d, ps) {
     if (who.length > 1) { txtFit(who[0].name, x + 36, ry - 9, w - 100, 14, '#fff4d6'); txtFit(who[1].name, x + 36, ry + 9, w - 100, 14, '#fff4d6'); } else if (who[0]) txtFit(who[0].name, x + 36, ry, w - 100, 17, '#fff4d6');
     txt(d.lobby ? '-' : String(d.score[sd]), x + w - 33, ry + 1, 30, INK, 'center');
   });
-  quiet(() => { wobRect(x + 22, y + 104, w - 44, 22, 74, 1); fillStroke('#ffe08a', 3); }); txt(d.lobby ? 'WARM UP' : d.dbl ? 'TO 7, WIN BY 2' : 'FIRST TO 5', x + w / 2, y + 116, 14, INK, 'center');
+  const late = !d.lobby && d.clock != null && d.clock <= 15;
+  quiet(() => { wobRect(x + 22, y + 104, w - 44, 22, 74, 1); fillStroke(late ? '#ff8f8f' : '#ffe08a', 3); }); txt(d.lobby ? 'WARM UP' : late ? (d.clock > 0 ? `TIME LEFT: ${d.clock}` : 'LAST POINT') : d.dbl ? 'TO 7, WIN BY 2' : 'FIRST TO 5', x + w / 2, y + 116, 14, INK, 'center');
   // which color is which shot, on a clapperboard
   const lx = 790, ly = 128;
   quiet(() => { wobRect(lx, ly, 150, 108, 75, 2); fillStroke('#2a2233', 5); for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#2a2233' : PAPER; ctx.beginPath(); ctx.moveTo(lx + 3 + i * 24, ly + 3); ctx.lineTo(lx + 27 + i * 24, ly + 3); ctx.lineTo(lx + 19 + i * 24, ly + 17); ctx.lineTo(lx - 5 + i * 24, ly + 17); ctx.closePath(); ctx.fill(); } });

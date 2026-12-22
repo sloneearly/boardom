@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12192309';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES } from './slone.js?v=12211916';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -43,6 +43,13 @@ export const INTRO_LINES = [
   "Welcome to BOARDOM! I'm Hosto Mosto.",
   "The studio is a casino now. Don't ask.",
   'Buy Golden Soup. {cost} coins a can. Most soup wins.',
+];
+
+// A QUICK show: the first soup is cheap.
+export const INTRO_QUICK = [
+  "Welcome to BOARDOM! I'm Hosto Mosto.",
+  "The studio is a casino now. Don't ask.",
+  'Buy Golden Soup. The first can is {first} coins. After that, {cost}. Most soup wins.',
 ];
 
 // The one line on a minigame's how-to card. Show, don't tell: the TV has a picture for the rest.

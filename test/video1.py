@@ -5,7 +5,7 @@
 # Writes pictures to /tmp/v1/. usage: python3 test/video1.py   (needs a server on :8080)
 import asyncio, os, json
 from playwright.async_api import async_playwright
-BASE = 'http://localhost:8080'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080')
 OUT = '/tmp/v1'
 os.makedirs(OUT, exist_ok=True)
 results = []

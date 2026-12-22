@@ -5,7 +5,7 @@
 import asyncio, sys, re, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from playwright.async_api import async_playwright
-BASE = 'http://localhost:8080'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080')
 results = []
 def check(name, ok, info=''):
     results.append(ok); print(('PASS ' if ok else 'FAIL ') + name + (f' | {info}' if info else ''))

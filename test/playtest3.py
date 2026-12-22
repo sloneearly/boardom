@@ -10,7 +10,7 @@
 # usage: python3 test/playtest3.py   (needs a server on :8080. Optional: QS='ps=127.0.0.1:9000&mq=ws://127.0.0.1:8888' for the live picture)
 import asyncio, os, time
 from playwright.async_api import async_playwright
-BASE = 'http://localhost:8080'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080')
 OUT = '/tmp/playtest3'
 os.makedirs(OUT, exist_ok=True)
 PHONE_JS = open(__file__.replace('playtest3.py', 'shots.py')).read().split('PHONE_JS = """')[1].split('"""')[0]

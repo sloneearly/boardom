@@ -3,7 +3,7 @@
 # usage: python3 test/front.py   (with the site served on localhost:8080)
 import asyncio, sys
 from playwright.async_api import async_playwright
-BASE = 'http://localhost:8080'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080')
 OVERLAP_JS = """(() => {
   const bs = window.__boxes || [], out = [];
   for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {

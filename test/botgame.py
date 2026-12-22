@@ -4,7 +4,7 @@ import asyncio, sys, time
 from playwright.async_api import async_playwright
 BOTS = int(sys.argv[1]) if len(sys.argv) > 1 else 4
 SPEED = sys.argv[2] if len(sys.argv) > 2 else '0.04'
-BASE = 'http://localhost:8080'
+BASE = __import__('os').environ.get('BASE', 'http://localhost:8080')
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])

@@ -3,12 +3,12 @@
 //   SAFECRACKER          turn a dial, feel for three numbers, jam a rival
 //   MAKEUP DEPARTMENT    put a face back together from memory
 //   CLIMB THE BILLBOARD  pick your next hold. The ones you leave crumble
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, ask, SPEED } from './game.js?v=12192309';
-import { tell, quip, labelsOf } from './biggames.js?v=12192309';
-import { emitter, plural, clamp } from './kit.js?v=12192309';
-import { play } from './arena.js?v=12192309';
-import { FACES, homeOf, matchFace } from './face_art.js?v=12192309';
-import { CHARACTERS } from './content.js?v=12192309';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, ask, SPEED } from './game.js?v=12211916';
+import { tell, quip, labelsOf } from './biggames.js?v=12211916';
+import { emitter, plural, clamp } from './kit.js?v=12211916';
+import { play } from './arena.js?v=12211916';
+import { FACES, homeOf, matchFace } from './face_art.js?v=12211916';
+import { CHARACTERS } from './content.js?v=12211916';
 const colOf = (p) => (CHARACTERS.find((c) => c.id === p.char) || { color: '#999' }).color;
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));

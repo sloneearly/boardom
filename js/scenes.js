@@ -2,10 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12192309';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12192309';
-import { play, crowd } from './audio.js?v=12192309';
-import { drawIntern } from './fun_draw.js?v=12192309';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12211916';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12211916';
+import { play, crowd } from './audio.js?v=12211916';
+import { drawIntern } from './fun_draw.js?v=12211916';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -672,10 +672,11 @@ export function drawHow(HOW) {
   drawSet(metaOf(m.id).set, 0.55);
   quiet(() => phonePic(metaOf(m.id).ctl, W / 2 - 250, 300, 1.05));
   wobText(m.name, W / 2, 96, 54, m.color, 9, 4, 900);
-  panel(W / 2 - 160, 216, 520, m.practice || m.teams || m.duel ? 164 : 104, PAPER, 77); // the one line you need, on a card so no set can hide it
+  panel(W / 2 - 160, 216, 520, m.practice || m.teams || m.duel || m.known ? 164 : 104, PAPER, 77); // the one line you need, on a card so no set can hide it
   txtFit(HOW[m.id] || m.desc[0], W / 2 + 100, 270, 480, 46, INK, 'center');
   if (m.practice) txt('PRACTICE', W / 2 + 100, 340, 26, '#d9463b', 'center');
-  else if (m.teams) txt('RED vs BLUE', W / 2 + 100, 340, 26, '#4a6fd1', 'center');
+  else if (m.teams) txt(m.known ? 'YOU KNOW THIS ONE. RED vs BLUE' : 'RED vs BLUE', W / 2 + 100, 340, 26, '#4a6fd1', 'center');
+  else if (m.known) txt('YOU ALL KNOW THIS ONE', W / 2 + 100, 340, 22, '#2f8f5a', 'center');
   else if (m.duel) txtFit(`WINNER TAKES ${m.duel.pot}`, W / 2 + 100, 340, 420, 26, '#d9463b', 'center');
   ps.forEach((p, i) => {
     const x = W / 2 + (i - (n - 1) / 2) * Math.min(120, 900 / n);
