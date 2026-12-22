@@ -1,10 +1,10 @@
 // How the games in fpgames3.js look on the TV. The room from above on the left, as in the other first-person games.
-import * as OPS from './ops.js?v=12220042';
-import { DOLLY, MONSTER, FINGERS, QUIET } from './fpgames3.js?v=12220042';
-import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12220042';
-import { TEAM_COL } from './phone_fp.js?v=12220042';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12220042';
-import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12220042';
+import * as OPS from './ops.js?v=12220054';
+import { DOLLY, MONSTER, FINGERS, QUIET } from './fpgames3.js?v=12220054';
+import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12220054';
+import { TEAM_COL } from './phone_fp.js?v=12220054';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12220054';
+import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12220054';
 const roster = (ps, title, y, val, col) => { const step = Math.min(34, 250 / Math.max(1, ps.length)); panel(704, y, 216, ps.length * step + 44, PAPER, 6); txt(title, 812, y + 18, 16, '#8e4a24', 'center'); ps.forEach((p, i) => { const yy = y + 46 + i * step; quiet(() => drawBlob(726, yy + 10, Math.min(26, step * 0.7), p.char, {})); txtFit(p.name, 746, yy, 120, 15, col ? col(p) : INK); txt(String(val(p)), 908, yy, 18, '#8e4a24', 'right'); }); };
 
 // ---------------------------------------------------------------- ROLL CAMERA

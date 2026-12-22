@@ -15,7 +15,7 @@ async def main(p, k):
     # ---- buying one
     await tv.evaluate("window.__G.b.bank = 0"); await do('grumbo', 'r6', True, coins=40, pos='r6')
     k.check('Grumbo pops up', await k.until("s.scene && s.scene.kind === 'slot' && s.sayWho === 'slot'", 4)); await tv.wait_for_timeout(700); await k.shot(tv, 'grumbo'); await k.layout('Grumbo sells', [a])
-    k.check('the phone says what it is for', 'when the show ends: 1 Golden Soup' in await k.text(a)); await k.tap(a, 'BUY IT (10)')
+    k.check('the phone says what it is for', '1 soup at the end' in await k.text(a)); await k.tap(a, 'BUY IT (10)')
     k.check('SLONE owns it', await k.until(f"s.b.slots.r6.owner === '{me}' && s.b.slots.r6.price === 10", 4)); k.check('for ten coins', await k.until(f"s.players.find(p => p.id === '{me}').coins === 30", 3)); k.check('the ten went to the Bank', await k.st('s.b.bank') == 10); await tv.wait_for_timeout(700); await k.layout('sold'); await quiet(); await k.shot(tv, 'board')
     # ---- a rival lands on it
     await do('machine', 'r6', who=her, coins=22, pos='r6'); k.check('ANDREA feeds it 5', await k.until(f"s.players.find(p => p.id === '{me}').coins === 35", 3)); await k.until("s.scene && s.scene.kind === 'reels' && s.scene.n != null", 6); await tv.wait_for_timeout(300); await k.shot(tv, 'reels'); await k.layout('one pull')

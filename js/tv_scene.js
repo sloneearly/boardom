@@ -1,14 +1,14 @@
 // The TV's close-ups: the card beside a blob while its player decides, and the counter scenes, where somebody from
 // cast.js pops up to sell a thing. They cover the board (x 0 to 925, y 0 to 596) and nothing else.
-import { ITEMS, CAST } from './content.js?v=12220042';
-import { gnow, SPEED, opts } from './game.js?v=12220042';
-import { bannerOn } from './fx.js?v=12220042';
-import { menuSide } from './tv_board.js?v=12220042';
-import { play } from './audio.js?v=12220042';
-import { drawStaff, CAST_MID, CAST_TALL } from './cast.js?v=12220042';
-import { sides, sideName, pairWith, mates, pairs } from './tv_pairs.js?v=12220042';
-import { drawCarl } from './fun_draw.js?v=12220042';
-import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, drawZimblort, quiet, box } from './draw.js?v=12220042';
+import { ITEMS, CAST } from './content.js?v=12220054';
+import { gnow, SPEED, opts } from './game.js?v=12220054';
+import { bannerOn } from './fx.js?v=12220054';
+import { menuSide } from './tv_board.js?v=12220054';
+import { play } from './audio.js?v=12220054';
+import { drawStaff, CAST_MID, CAST_TALL } from './cast.js?v=12220054';
+import { sides, sideName, pairWith, mates, pairs } from './tv_pairs.js?v=12220054';
+import { drawCarl } from './fun_draw.js?v=12220054';
+import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, drawZimblort, quiet, box } from './draw.js?v=12220054';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const seg = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
@@ -38,7 +38,7 @@ export function drawTurnCard(icons) {
   const p = S.players.find((q) => q.id === m.pid); if (!p) return;
   if (m.look) { stopwatch(866, 108, 34); return; } // the map is up: only the clock stays
   if (bannerOn()) return; // their name is still going by
-  const x = menuSide(p) ? 486 : 24, y = 92, w = 414, h = 300; // on the side the blob is not on
+  const x = menuSide(p) ? 486 : 24, y = 92, w = 414, h = 256; // on the side the blob is not on
   panel(x, y, w, h, PAPER, 620);
   txtFit(p.name, x + 24, y + 42, 250, 38, INK);
   if (S.players.some((q) => q.place !== 1)) txt(`#${p.place}`, x + 24, y + 80, 22, p.place === 1 ? '#d9463b' : '#8e4a24');
@@ -51,7 +51,7 @@ export function drawTurnCard(icons) {
   quiet(() => drawSoup(x + 48, y + 142, 36, false));
   const d = p.toSoup, short = S.soupCost - p.coins;
   txtFit(d == null || d > 90 ? 'NO SOUP OUT' : `SOUP IN ${d} STEP${d === 1 ? '' : 'S'}`, x + 74, y + 131, w - 110, 24, INK);
-  txtFit(short > 0 ? `${S.soupCost} coins. ${short} short` : `${S.soupCost} coins. They have it`, x + 74, y + 155, w - 110, 17, short > 0 ? '#b8221a' : '#2f7a3a');
+  txtFit(short > 0 ? `${S.soupCost} coins, ${short} short` : `${S.soupCost} coins`, x + 74, y + 155, w - 110, 17, short > 0 ? '#b8221a' : '#2f7a3a');
   // the pocket, with names, so the table knows what is coming
   for (let i = 0; i < 2; i++) {
     const it = p.items[i], bx = x + 20 + i * ((w - 40) / 2 + 3), bw = (w - 46) / 2;
@@ -59,7 +59,6 @@ export function drawTurnCard(icons) {
     if (it) { quiet(() => { ctx.save(); ctx.translate(bx + 28, y + 210); ctx.scale(1.35, 1.35); if (icons[it]) icons[it](); ctx.restore(); }); txtFit(ITEMS[it].name, bx + 54, y + 211, bw - 64, 18, INK); }
     else txt('empty', bx + bw / 2, y + 211, 16, '#a08a68', 'center');
   }
-  const n = secsLeft(); txtFit(n != null && n <= 10 ? 'THE DICE ROLL WHEN THE CLOCK RUNS OUT' : 'ROLL, ITEMS, MAP, DEALS OR A BET', x + w / 2, y + 268, w - 40, 17, n != null && n <= 10 ? '#b8221a' : '#8e4a24', 'center');
 }
 // Where the next soup went, over the board while the camera is on it.
 export function drawFocus(at) {
@@ -176,7 +175,7 @@ const SCENES = {
     quiet(() => drawMachine(424, 506, 268, { color: colorOf(mine), p: mine, idle: true, lit: sold }));
     if (owner && !sold) quiet(() => drawBlob(548, 396, 62, owner.char, { mood: 'worry', look: [-0.8, 0] }));
     wobText(sold ? `${p ? p.name : ''} OWNS IT` : owner ? `${owner.name}'S MACHINE` : 'A SLOT MACHINE', 462, 60, 46, '#ffe08a', 10, 4, 820);
-    txtFit(sold ? 'KEEP IT TO THE END FOR A GOLDEN SOUP' : 'OWN IT AT THE END: 1 GOLDEN SOUP. RIVALS WHO LAND ON IT PAY YOU', 462, 112, 840, 22, '#fff4d6', 'center', 6);
+    txtFit(sold ? '1 SOUP AT THE END' : '1 SOUP AT THE END. RIVALS PAY YOU', 462, 112, 840, 22, '#fff4d6', 'center', 6);
     if (!sold) tag(322, 214, c.cost, true, 34); else if (owner) txtFit(`${owner.name} GETS ${c.cost}`, 176, 262, 270, 26, '#ffe08a', 'center', 7);
   },
   // One pull. The reels stop left to right.

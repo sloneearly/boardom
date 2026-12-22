@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12220042';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12220054';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -42,7 +42,7 @@ export const HECKLES = ['BOO!', 'LET\'S GO!', 'RIGGED', 'NICE', 'HURRY UP', 'LOL
 export const INTRO_LINES = [
   "Welcome to BOARDOM! I'm Hosto Mosto.",
   "The studio is a casino now. Don't ask.",
-  'Buy Golden Soup. Your first can is {first} coins. After that, {cost}. Most soup wins.',
+  'Most Golden Soup wins. Your first can is {first} coins, the rest are {cost}.',
 ];
 
 // The one line on a minigame's how-to card. Show, don't tell: the TV has a picture for the rest.
@@ -151,7 +151,7 @@ export const WHEEL = [
   { label: '-5', text: '{name} loses 5 coins to the house.' },
   { label: 'ITEM', text: '{name} wins an item.' },
   { label: '+3 ALL', text: "Everybody gets 3 coins. You're welcome, says {name}." },
-  { label: 'BIG SWAP', text: '{name} hit the BIG SWAP. Nobody is safe.' },
+  { label: 'BIG SWAP', text: '{name} hit the BIG SWAP.' },
   { label: 'NADA', text: 'Nothing for {name}.' },
   { label: '+20', text: 'JACKPOT! 20 coins for {name}.' },
   { label: 'SOUP?!', text: 'A FREE GOLDEN SOUP for {name}! That slice was not supposed to be on there.' },
@@ -167,21 +167,21 @@ export const TURN_LINES = [
 ];
 // Turn lines that depend on how the game is going. {n} is a count, {coins} is what they hold.
 // The last show on this TV, if two or more of the same people are back. {win} won it, {n} soups. {a} stole from {b}
-export const LAST_NIGHT = ['Last time on this TV, {win} won with {n}. I kept the can.', '{win} won the last one with {n} soups. Nobody has to let that happen again.'];
-export const LAST_THEFT = ['And {a} stole a soup off {b}. {b} is sitting right there.', "{b}, {a} still has a soup of yours. I'm only saying."];
+export const LAST_NIGHT = ['{win} won last time with {n}. I kept the can.', '{win} won the last one with {n} soups.'];
+export const LAST_THEFT = ['{a} stole a soup off {b} that night.', '{b}, {a} still has a soup of yours.'];
 // Things that open up after the first round, one a round, when somebody at the table is new here
 export const SYSTEMS = {
-  bets: { title: 'BETS ARE OPEN', sub: 'ON YOUR PHONE, EVERY ROUND', say: 'New: bet on the minigame. Guess the winner and your coins come back with double on top.' },
-  deals: { title: 'THE BACK ROOM IS OPEN', sub: 'THE DEALS BUTTON ON YOUR PHONE', say: 'New: DEALS. Bribes, hit jobs and side bets. The TV will not tell anybody.' },
+  bets: { title: 'BETS ARE OPEN', sub: 'ON YOUR PHONE, EVERY ROUND', say: 'You can bet on the minigame now.' },
+  deals: { title: 'THE BACK ROOM IS OPEN', sub: 'THE DEALS BUTTON ON YOUR PHONE', say: 'Bribes, hit jobs and side bets. I saw nothing.' },
 };
 // Doubles: a pair's turn begins ({name} is both of them), and a blob that got none of the steps
-export const PAIR_LINES = ['{name}. Two dice, one wallet.', '{name}, you are up. Talk it over.', 'It is {name}. Decide who does the walking.', '{name}. One of you has to be sensible.'];
+export const PAIR_LINES = ['{name}, talk it over.', '{name}, decide who does the walking.', 'One of you has to be sensible, {name}.', '{name}, two dice and one wallet.'];
 export const PAIR_STAY = ['{name} sits this one out.', '{name} stays right here.', 'No steps for {name}.'];
 export const LEAD_LINES = ['{name} is in first now. {old} was.', 'New name on top: {name}.', '{old} just lost first place to {name}.'];
 // A record on this TV. {name}, {label} is the new number, {old} is whose it was
-export const RECORD_LINES = ['House record. {label}, by {name}. {old} had it.', '{label}. Nobody has ever done better on this TV. Sorry, {old}.'];
+export const RECORD_LINES = ['{name} took the house record off {old}: {label}.', 'Sorry, {old}. {label} is the one to beat now.'];
 // Ten seconds left on the turn clock, and the dice will roll by themselves. {n} is the seconds
-export const TURN_HURRY = ['{n} seconds, {name}. Then I roll for you.', '{name}. {n} seconds. The dice are getting restless.', 'We do have other guests, {name}. {n} seconds.'];
+export const TURN_HURRY = ['{n} seconds, {name}.', 'The dice are getting restless, {name}.', 'We do have other guests, {name}.'];
 export const TURN_STATE = {
   last: ['{name} has been in last place for {n} turns.', "Still last, {name}. I've checked twice.", '{n} turns at the bottom for {name}. Somebody send a bribe.'],
   lead: ['Everybody is chasing {name}.', "{name} is in the lead. Don't look down."],
@@ -255,7 +255,7 @@ export const MG_FACTS = {
 };
 export const SOUP_LINES = ['GOLDEN SOUP! {cost} coins.', '{name} has reached a Golden Soup. {cost} coins.'];
 // The camera goes to where the next can is. {name} is the closest player, {n} is their steps
-export const SOUP_MOVED = ['The next can is out. {name} is closest, {n} steps away.', 'New can, new spot. {n} steps for {name}, more for everybody else.', 'There it is. {name} could be there in {n} steps.'];
+export const SOUP_MOVED = ['{name} is closest, {n} steps away.', '{name} could be there in {n} steps.', 'New can, {n} steps from {name}.'];
 export const GOLD_LINES = ['Gold space! +{n} coins.', '+{n} coins on gold. Security is watching.'];
 
 // Hosto's Favorite: a hint, and the one thing he wants to see.
@@ -279,38 +279,38 @@ export const HATS = ['none', 'top', 'bow', 'cone', 'leaf', 'antenna', 'crown', '
 // {name} is the player, {n} coins, {need} what they are short, {cost} the price.
 export const CAST = {
   soup: { name: 'DOTTIE', color: '#e8a03a',
-    open: ['Golden Soup, {name}. {cost} coins. Careful, the can is hot.', "You look thin, {name}. It's {cost} coins.", "{cost} coins. And I'll want the can back."],
-    first: ["Your first can's half price, {name}. {cost} coins, just this once.", 'New customer, {name}? {cost} coins. Next time you pay like the rest.'],
-    broke: ["You're {need} short, {name}. I'll be here.", '{need} more coins, dear. I had a line earlier.'],
-    sold: ["Blow on it first.", 'There. Eat it while the lights are on you.'],
-    no: ['Suit yourself. {coins} coins in that pocket and an empty stomach.', '{name} walked past hot soup. I saw it.'] },
+    open: ['{cost} coins, {name}, and I want the can back.', 'You look thin, {name}. {cost} coins.', 'Careful, the can is hot. {cost} coins.'],
+    first: ['Half price for your first, {name}. {cost} coins.', 'New customer, {name}? {cost} coins.'],
+    broke: ["You're {need} short, {name}.", '{need} more coins, dear.'],
+    sold: ['Blow on it first.', 'Eat it while the lights are on you.'],
+    no: ['Suit yourself, {name}.', '{name} walked past hot soup.'] },
   slot: { name: 'GRUMBO', color: '#7a1f3a',
-    open: ['A slot machine, {name}. {cost} coins. Do wipe your feet.', '{cost} coins buys you this one, {name}. I polished it myself. I had someone polish it.', "Ah. A customer. {cost} coins, and please don't breathe on the glass."],
-    taken: ["This one belongs to {owner}. For {cost} coins, it doesn't.", '{owner} paid less than {cost}. I find that easy to forget.'],
-    sold: ["Yours, {name}. Try not to lean on it.", "Sold. I'll be lying down in the back."],
+    open: ['{cost} coins, {name}. Do wipe your feet.', '{cost} coins, {name}. I had someone polish it.', "{cost} coins, and please don't breathe on the glass."],
+    taken: ['For {cost} coins, {owner} never owned it.', '{owner} paid less than {cost}.'],
+    sold: ['Try not to lean on it, {name}.', "I'll be lying down in the back."],
     no: ['I thought not.', 'Then stop touching it, {name}.'],
-    broke: ["You're {need} short, {name}. There's a gumball machine outside.", '{need} coins short. How did you get past the rope?'],
-    pay: ["{name} feeds {owner}'s machine. {n} coins.", '{n} coins from {name}, straight to {owner}. I only watch.'],
-    own: ['Playing your own machine, {name}. I will look away.', 'Your machine, {name}. This pull is on the house.'] },
+    broke: ["{need} short, {name}. There's a gumball machine outside.", '{need} coins short. How did you get past the rope?'],
+    pay: ["{name} feeds {owner}'s machine {n} coins.", '{n} coins from {name}, straight to {owner}.'],
+    own: ['I will look away, {name}.', 'Your machine, {name}. On the house.'] },
   wheel: { name: 'BEV', color: '#2f8f86',
-    open: ["Evening, {name}. Wheel's sticky tonight. Could be stickier.", "You want luck, hon, or you want help?"],
-    bribe: ["I didn't see that. Neither did the wheel.", '{n} coins. Look at that, my foot slipped.'],
-    clean: ['Straight spin. Your funeral.', 'No tip. Okay. Round it goes.'] },
+    open: ["Wheel's sticky tonight, {name}.", 'You want luck, hon, or you want help?'],
+    bribe: ["I didn't see that, and neither did the wheel.", 'Look at that, my foot slipped.'],
+    clean: ['Straight spin, your funeral.', 'No tip, okay.'] },
   sec: { name: 'PAT', color: '#26365f',
-    badge: ['Clean, {name}. Hold my badge. One file a round, and tell nobody. Or tell everybody.', "You're honest, {name}. That's rare in here. Take the badge."],
-    open: ['Evening, {name}. Step up to the machine.', "{name}. Hands where I can see them. You don't have hands. Step up anyway."] },
+    badge: ['Clean, {name}. Hold my badge.', 'Honest is rare in here, {name}. Take the badge.'],
+    open: ['Step up to the machine, {name}.', 'Hands where I can see them, {name}.'] },
   bank: { name: 'LEONARD', color: '#5a6b3a',
-    open: ['All {n}? I had just finished counting it, {name}.', "{n} coins. That's everyone's fines, {name}. I'd stacked them by year."],
-    empty: ["There's nothing in there, {name}. Please take 3 and go.", 'Empty. I check every hour, {name}. Here are 3.'] },
+    open: ['All {n}? I had just finished counting it, {name}.', "{n} coins, {name}. I'd stacked them by year."],
+    empty: ["There's nothing in there, {name}. Take 3 and go.", 'Empty, {name}. Here are 3.'] },
   cannon: { name: 'GUNNAR', color: '#4a5a3a',
-    open: ['WHAT? FIVE COINS! IT IS VERY SAFE!', 'FIVE COINS, {name}! KEEP YOUR EYES IN!'],
+    open: ['FIVE COINS! IT IS VERY SAFE!', 'FIVE COINS, {name}! KEEP YOUR EYES IN!'],
     sold: ['IN YOU GO!', 'THIS NEXT PART IS LOUD!'],
-    no: ['WHAT? OKAY!', 'SUIT YOURSELF! I HEARD NOTHING!'] },
+    no: ['WHAT? OKAY!', 'I HEARD NOTHING!'] },
   dir: { name: 'THE DIRECTOR', color: '#1f1c26',
-    twist: ["{name}, you're last. That makes you interesting. Change my floor.", 'I need a new set for the ending. {name} is losing, so {name} picks.'],
-    m: ['CUT! High Roller Row is closed. The light is wrong.'], o: ['CUT! The Strip is closed. I need it empty.'], open: ["CUT! Every road is open. I've lost interest."] },
+    twist: ["{name}, you're last. Change my floor.", '{name} is losing, so {name} picks the ending.'],
+    m: ['CUT! High Roller Row is closed.'], o: ['CUT! The Strip is closed.'], open: ["CUT! Every road is open. I've lost interest."] },
   intern: { name: 'THE INTERN', color: '#f0b429',
-    open: ["Is this yours, {name}? It can be yours.", 'Free item, {name}. They said get rid of the box.', "Hi {name}. I'm allowed to give you one thing."] },
+    open: ['Is this yours, {name}?', 'They said get rid of the box, {name}.', "I'm allowed to give you one thing, {name}."] },
 };
 for (const k in CAST) if (CAST_NAMES[k]) CAST[k].name = CAST_NAMES[k];
 
@@ -325,19 +325,19 @@ export const CARL = {
 export const ZIM_NAME = 'Zimblort';
 // Stealing a soup. {name} pays, {who} loses the can
 export const STEAL = {
-  open: ['Psst, {name}. Somebody here has soup. Somebody here has {n} coins.', 'For {n} coins, {name}, Zimblort takes a soup off anyone. Anyone.'],
-  pick: ['Point, {name}. Zimblort does the rest.', 'Which one, {name}? Zimblort has small quiet hands.'],
-  done: ['{name} took a Golden Soup off {who}.', 'That was {who} dropping to {n}. {name} is not even sorry.'],
-  no: ['Honest people. Zimblort is disgusted.', 'Fine. Zimblort was never here.'],
+  open: ['Psst, {name}. {n} coins and somebody here loses a soup.', 'For {n} coins, {name}, Zimblort takes a soup off anyone.'],
+  pick: ['Point, {name}.', 'Zimblort has small quiet hands, {name}.'],
+  done: ['{name} took a Golden Soup off {who}.', '{name} got away with it, and {who} is down to {n}.'],
+  no: ['Zimblort is disgusted.', 'Zimblort was never here.'],
 };
 // The Big Swap: three reels say who loses, what, and who gets it. {a} loses, {b} gains
-export const BIG_SWAP = { open: ['Three reels. Somebody loses, somebody wins, and {name} is on the buttons.', 'Everybody is on the reels, {name}. Everybody.'], done: ['{a} hands {b} {what}.', '{What}, straight from {a} to {b}.'], same: ['{a} had none of it. The reels are embarrassed.'] };
+export const BIG_SWAP = { open: ['Somebody loses, somebody wins, and {name} is on the buttons.', 'Everybody is on the reels, {name}.'], done: ['{a} hands {b} {what}.', '{What}, straight from {a} to {b}.'], same: ['{a} had none of it.'] };
 // The last turns: whoever is in last place picks what the Director does to the floor
 export const TWISTS = [
-  { id: 'gold', label: 'RED TURNS GOLD', sub: 'every red space pays 8, doubled', pic: 'gold', say: 'Every red space is gold now.' },
-  { id: 'lucky', label: 'BLUE GETS LUCKY', sub: 'every blue space is a lucky box', pic: 'box', say: 'Every blue space is a lucky box now.' },
-  { id: 'sale', label: 'SOUP SALE', sub: 'every can is 10 coins', pic: 'sale', say: 'Every can on the floor is 10 coins now.' },
-  { id: 'cans', label: 'MORE SOUP', sub: 'three more cans on the floor', pic: 'cans', say: 'Three more cans just hit the floor.' },
+  { id: 'gold', label: 'RED TURNS GOLD', sub: 'red pays 8, doubled', pic: 'gold', say: 'Every red space is gold now.' },
+  { id: 'lucky', label: 'BLUE GETS LUCKY', sub: 'blue is a lucky box', pic: 'box', say: 'Every blue space is a lucky box now.' },
+  { id: 'sale', label: 'SOUP SALE', sub: 'cans are 10 coins', pic: 'sale', say: 'Every can on the floor is 10 coins now.' },
+  { id: 'cans', label: 'MORE SOUP', sub: 'three more cans', pic: 'cans', say: 'Three more cans just hit the floor.' },
 ];
 // Bonus soups. The show draws them at random at the end. desc is what it was for, stat is what it counts
 export const BONUS = [

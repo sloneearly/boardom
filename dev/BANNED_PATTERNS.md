@@ -6,6 +6,7 @@ Add to it when a new tell turns up. The tells drift, so reread the research ever
 ## Writing
 
 - No em-dashes or en-dashes.
+- Show, don't tell (Slone). No caption under a button that says what the button already says, and one sentence unless a second one is needed.
 - No "it's not X, it's Y" and no "Not X. Just Y."
 - No one-word closers after a line: "Classic." "Bold." "Tragic." "Mostly." "Allegedly."
 - No line that explains its own joke: "You get it." "Easy. Right?"

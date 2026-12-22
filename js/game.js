@@ -5,16 +5,16 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12220042';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12220042';
-import * as B from './board.js?v=12220042';
-import { MINIGAMES } from './minigames.js?v=12220042';
-import { blocked } from './words.js?v=12220042';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12220042';
-import * as FUN from './fun.js?v=12220042';
-import { HOSTO, CAST_LINES } from './slone.js?v=12220042';
-import * as MEM from './memory.js?v=12220042';
-import * as PAIR from './pairs.js?v=12220042';
+import * as C from './content.js?v=12220054';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12220054';
+import * as B from './board.js?v=12220054';
+import { MINIGAMES } from './minigames.js?v=12220054';
+import { blocked } from './words.js?v=12220054';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12220054';
+import * as FUN from './fun.js?v=12220054';
+import { HOSTO, CAST_LINES } from './slone.js?v=12220054';
+import * as MEM from './memory.js?v=12220054';
+import * as PAIR from './pairs.js?v=12220054';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -635,8 +635,8 @@ function pickMate(p, id) {
   const q = byId(id); if (!q || q === p) return;
   if (p.wish === id) { p.wish = null; sfx('back'); refreshLobbyViews(); return; } // a second tap takes it back
   const was = PAIR.matched(G.players).pairs.length; p.wish = id; const got = PAIR.matched(G.players).pairs, mine = got.find((x) => x.includes(p));
-  if (mine) { sfx('event'); say(`${mine[0].name} and ${mine[1].name}. That is a pair.`); for (const m of mine) toast(m, `You are with ${mine.find((x) => x !== m).name}.`, true); }
-  else { sfx('pick'); toast(q, `${p.name} wants you as a partner. Tap PARTNER to say yes.`, true); }
+  if (mine) { sfx('event'); say(`${mine[0].name} and ${mine[1].name} are a pair.`); for (const m of mine) toast(m, `You are with ${mine.find((x) => x !== m).name}.`, true); }
+  else { sfx('pick'); toast(q, `${p.name} wants you as a partner.`, true); }
   void was; refreshLobbyViews();
 }
 function addBot() {
@@ -1336,7 +1336,7 @@ async function grumbo(p, id, landed) {
   sawGrumbo = true;
   const c = G.scene = { kind: 'slot', pid: p.id, t0: gnow(), stage: 'ask', at: 0, cost, owner: owner ? owner.id : null }; sfx('event');
   castLine('slot', owner ? 'taken' : 'open', { name: p.name, cost, owner: owner && owner.name });
-  const v = await ask(p, { screen: 'choice', prompt: owner ? `${owner.name}'S SLOT MACHINE` : 'BUY A SLOT MACHINE?', sub: `Own it when the show ends: 1 Golden Soup. Rivals who land on it pay you ${SLOT_FEED}.`,
+  const v = await ask(p, { screen: 'choice', prompt: owner ? `${owner.name}'S SLOT MACHINE` : 'BUY A SLOT MACHINE?', sub: `1 soup at the end. Rivals pay you ${SLOT_FEED}.`,
     options: [{ id: 'buy', label: owner ? `TAKE IT (${cost})` : `BUY IT (${cost})`, sub: owner ? `${owner.name} gets the coins` : `You have ${coins(p.coins)}` }, { id: 'no', label: 'No thanks' }], vibrate: true }, 16000, 'no', () => ({ delay: 900, value: 'buy' }));
   if (v !== 'buy' || p.coins < cost) { G.scene = null; castLine('slot', 'no', { name: p.name }); await sleep(1400); return; }
   if (owner) { pay(p, owner, cost); toast(owner, `${p.name} bought your slot machine. The ${cost} coins are yours.`, true); } else G.b.bank += -addCoins(p, -cost);
@@ -1791,9 +1791,9 @@ const stealable = (p) => oneEach(foes(p).filter((q) => q.soups > 0 && G.b.robbed
 async function zimPass(p) {
   if (p.coins < STEAL_PRICE || !stealable(p).length) return;
   if (p.bot && Math.random() > 0.45) return;
-  const c = G.scene = { kind: 'offer', who: 'zim', pid: p.id, t0: gnow(), title: 'SOMEBODY ELSE HAS SOUP', cards: [{ pic: 'steal', label: 'STEAL A SOUP', sub: 'you pick who', price: STEAL_PRICE }], pick: null }; sfx('event');
+  const c = G.scene = { kind: 'offer', who: 'zim', pid: p.id, t0: gnow(), title: 'SOMEBODY ELSE HAS SOUP', cards: [{ pic: 'steal', label: 'STEAL A SOUP', sub: '', price: STEAL_PRICE }], pick: null }; sfx('event');
   say(fmt(vary(C.STEAL.open), { name: p.name, n: STEAL_PRICE }), 'zim');
-  const v = await ask(p, { screen: 'choice', prompt: `${C.ZIM_NAME} leans over:`, options: [{ id: 'yes', label: `STEAL A SOUP (${STEAL_PRICE})`, sub: 'Take one can off a rival. You pick who' }, { id: 'no', label: 'Keep walking', sub: `You have ${coins(p.coins)}` }], vibrate: true }, 16000, 'no', () => ({ delay: 900, value: 'yes' }));
+  const v = await ask(p, { screen: 'choice', prompt: `${C.ZIM_NAME} leans over:`, options: [{ id: 'yes', label: `STEAL A SOUP (${STEAL_PRICE})`, sub: '' }, { id: 'no', label: 'Keep walking', sub: `You have ${coins(p.coins)}` }], vibrate: true }, 16000, 'no', () => ({ delay: 900, value: 'yes' }));
   if (v !== 'yes') { G.scene = null; say(vary(C.STEAL.no), 'zim'); await sleep(1300); return; }
   c.pick = 0; touch(); await sleep(500, true);
   await stealSoup(p);
@@ -1836,7 +1836,7 @@ async function zimblortDeal(p) {
   const rich = foes(p).filter((q) => q.coins > 0).sort((a, b) => b.coins - a.coins)[0];
   const deals = [{ id: 'safe', label: 'SAFE', sub: '+4 coins', price: 0, pic: 'coins' }, { id: 'risky', label: 'COIN FLIP', sub: '+15 or -10', price: 0, pic: 'flip' }];
   if (rich && p.coins >= 5) deals.push({ id: 'rob', label: 'A ROBBERY', sub: `${rich.name} pays for it`, price: 5, pic: 'rob' });
-  if (p.coins >= STEAL_PRICE && stealable(p).length) deals.push({ id: 'steal', label: 'STEAL A SOUP', sub: 'you pick who', price: STEAL_PRICE, pic: 'steal' });
+  if (p.coins >= STEAL_PRICE && stealable(p).length) deals.push({ id: 'steal', label: 'STEAL A SOUP', sub: '', price: STEAL_PRICE, pic: 'steal' });
   const c = G.scene = { kind: 'offer', who: 'zim', pid: p.id, t0: gnow(), title: 'A SHADY DEAL', cards: deals.map((d) => ({ pic: d.pic, label: d.label, sub: d.sub, price: d.price || 'free' })), pick: null };
   say(vary(C.ZIM.open), 'zim');
   await sleep(p.bot ? 500 : 900);
@@ -2120,7 +2120,7 @@ async function soupGraph() {
   G.scene = { kind: 'graph', pid: G.players[0].id, t0: gnow(), rounds, dur };
   const d = {}; for (let i = 1; i < rounds.length; i++) { const lead = sides().slice().sort((a, b) => (rounds[i].s[b.id] || 0) - (rounds[i].s[a.id] || 0)); if ((rounds[i].s[lead[0].id] || 0) > (rounds[i].s[(lead[1] || lead[0]).id] || 0)) d[lead[0].id] = (d[lead[0].id] || 0) + 1; }
   const most = Object.entries(d).sort((a, b) => b[1] - a[1])[0], thief = G.players.slice().sort((a, b) => (b.stats.stole || 0) - (a.stats.stole || 0))[0];
-  sfx('round'); say('Scoreboard down. Here is the soup, round by round.'); await sleep(dur * 0.6);
+  sfx('round'); say('Here is the soup, round by round.'); await sleep(dur * 0.6);
   say(thief && thief.stats.stole ? `That drop is ${thief.name}'s doing.` : most ? `${sideName(byId(most[0]))} ${pairOf(byId(most[0])) ? 'were' : 'was'} out in front for ${most[1]} round${most[1] === 1 ? '' : 's'}.` : 'Nobody was ever clearly in front.'); await sleep(dur * 0.4 + 2200);
   G.scene = null;
 }
