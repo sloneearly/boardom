@@ -279,3 +279,12 @@ body.hurry #timer { height: 12px; }
 /* the file Pat slides over with the badge */
 #deals p.file { background: #fff4d6; color: #2a160c; border: 3px solid #2a160c; border-left: 14px solid #4a6fd1; border-radius: 6px; padding: 9px 10px; font-size: 15px; text-align: left; }
 #deals .row .btn { text-align: center; font-size: 15px; }
+
+/* the map and the pocket, while somebody else is up */
+#peek { position: fixed; left: 0; right: 0; top: 62px; bottom: 0; z-index: 3; display: none; flex-direction: column; justify-content: center; gap: 12px; padding: 14px 16px; overflow-y: auto; background-color: var(--felt-dark); }
+#peek > * { width: 100%; max-width: 520px; align-self: center; flex: none; }
+#peek > .mapcv { width: auto; max-width: 100%; }
+.itemrow { background: #fff4d6; color: #2a160c; border: 3px solid #2a160c; border-radius: 12px; padding: 10px 12px; font-size: 18px; } .itemrow b { display: block; font-weight: normal; } .itemrow span { font-size: 14px; color: #8e4a24; }
+.peek .btn, .rate .btn { min-height: 40px; padding: 9px 6px; font-size: 15px; }
+#hold small { display: block; font-size: 18px; } #hold .holdblob { width: 128px; height: auto; display: block; margin: 4px auto 10px; }
+@media (max-height: 700px) { #main:has(.peek) > .myblob { width: 52px; } #main:has(.peek) { gap: 7px; } #main .peek .btn { min-height: 36px; padding: 6px 5px; } }

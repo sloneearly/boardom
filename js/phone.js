@@ -1,20 +1,20 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12212033';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12212033';
-import * as OPS from './ops.js?v=12212033';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12212033';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12212033';
-import { CREDIT_ROWS } from './credits.js?v=12212033';
-import { NODES, TYPES, typeAt } from './board.js?v=12212033';
-import { CHARACTERS } from './content.js?v=12212033';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12212033';
-import { kartScreen } from './phone_kart.js?v=12212033';
-import { padScreen, marketScreen } from './phone_big5.js?v=12212033';
-import { touchScreen } from './phone_touch.js?v=12212033';
-import './phone_apps.js?v=12212033';
-import './phone_apps2.js?v=12212033';
-import './phone_apps3.js?v=12212033';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12212033';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12212108';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12212108';
+import * as OPS from './ops.js?v=12212108';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12212108';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12212108';
+import { CREDIT_ROWS } from './credits.js?v=12212108';
+import { NODES, TYPES, typeAt } from './board.js?v=12212108';
+import { CHARACTERS } from './content.js?v=12212108';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12212108';
+import { kartScreen } from './phone_kart.js?v=12212108';
+import { padScreen, marketScreen } from './phone_big5.js?v=12212108';
+import { touchScreen } from './phone_touch.js?v=12212108';
+import './phone_apps.js?v=12212108';
+import './phone_apps2.js?v=12212108';
+import './phone_apps3.js?v=12212108';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12212108';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -120,7 +120,7 @@ function onMsg(m) {
   if (m.type === 'mg') { if (mgHandler) mgHandler(m.d); return; }
   if (m.type === 'toast') showToast(m.text, m.good);
   if (m.type === 'warm') { warm = m.warm || 0; drawWarm(); }
-  if (m.type === 'hold') { showHold(m.text, m.ms); renderedKey = ''; return; } // the real round's screen can match the practice one: draw it fresh
+  if (m.type === 'hold') { showHold(m.text, m.ms, m.me); renderedKey = ''; return; } // the real round's screen can match the practice one: draw it fresh
   if (m.type === 'view') {
     calm = !!m.calm;
     // A question for this phone (the die, a fork, the soup) closes the Back Room, or its timer runs out unseen
@@ -203,6 +203,7 @@ function clearScreen() {
   localTimers.forEach(clearInterval); localTimers = [];
   cleanups.forEach((f) => f()); cleanups = []; mgHandler = null;
   if (timerRAF) { cancelAnimationFrame(timerRAF); timerRAF = null; }
+  if (peekClose && view && view.screen !== 'wait') { peekClose(); peekClose = null; } // your turn: the sheet goes away
   document.body.classList.remove('hurry'); $('timer').style.width = '0'; if ($('tleft')) $('tleft').textContent = '';
 }
 // warn: seconds left when it starts to tick and buzz (the turn menu)
@@ -448,15 +449,20 @@ function showInProgress() {
 }
 
 // ---------------------------------------------------------------- game screens
+// A question that has just come up ignores taps for a third of a second: the thumb was already on its way to something else.
+const GUARDED = ['choice', 'bet', 'turn', 'victim', 'vote'];
+let guardUntil = 0;
+for (const ev of ['pointerdown', 'click']) document.addEventListener(ev, (e) => { if (performance.now() < guardUntil && e.target && e.target.closest && e.target.closest('#main button, #main .dicecv')) { e.stopPropagation(); e.preventDefault(); } }, true);
 function render() {
   if (!view) return;
-  const { duration, ...rest } = view;
+  const { duration, peek, ...rest } = view; // peek (the map while you wait) changes all the time. It is read when somebody opens it
   const key = JSON.stringify(rest);
   if (key === renderedKey) return;
   renderedKey = key;
   // the dice keep tumbling on screen until the TV sends back what they landed on
   if (view.screen === 'dice' && view.vals && diceUI && diceUI.alive) return diceUI.land(view.vals);
   if (view.screen === 'remote' && remoteUI && remoteUI.alive) return remoteUI.update(view); // keeps the search box and the list's scroll
+  if (view.token && GUARDED.includes(view.screen)) guardUntil = performance.now() + 350;
   clearScreen();
   document.body.dataset.screen = view.screen || 'wait'; // the stylesheet gives each kind of screen its own material
   if (view.vibrate) { buzz([60, 40, 60]); snd('turn'); flash('#ffe08a'); }
@@ -474,13 +480,29 @@ function statusBar(v) {
 }
 // The VIP can cut a title or a how-to card short for the whole room.
 function skipBtn(v) { if (v.skip) main.append(tapBtn(v.skip, (b) => { b.disabled = true; send({ type: 'startnow' }); snd('ok'); }, 'btn small')); }
+// Planning ahead: the same map and pocket as on your turn, on a sheet over the waiting screen.
+function peekPage(kind) {
+  const p = view && view.peek; if (!p) return; let box = $('peek'); if (!box) { box = el('div', { id: 'peek' }); document.body.append(box); }
+  box.innerHTML = ''; box.style.display = 'flex'; const close = () => { box.style.display = 'none'; box.innerHTML = ''; }; peekClose = close;
+  if (kind === 'map') mapPage(p, box); else { box.append(el('h2', { text: 'YOUR ITEMS' })); if (!p.items.length) box.append(el('p', { text: 'Nothing yet. Carl sells them, and the Intern gives them away.' })); for (const i of p.items) box.append(el('div', { class: 'itemrow' }, [el('b', { text: i.name }), el('span', { text: i.short })])); }
+  box.append(tapBtn('BACK', close, 'btn small'));
+}
+let peekClose = null;
+// The floor from above, and what each roll would land on. On the turn menu and on the waiting screen.
+function mapPage(v, box) {
+  const W = Math.min(520, innerWidth - 32), H = Math.round(W * 0.66), dpr = Math.min(2, devicePixelRatio || 1);
+  const cv = el('canvas', { width: W * dpr, height: H * dpr, class: 'mapcv', style: `width:${W}px;height:${H}px`, 'aria-label': 'Map of the casino floor' });
+  const rows = el('div', { class: 'ahead' }); v.ahead.forEach((a, i) => rows.append(el('div', {}, [el('b', { text: String(i + 1) }), el('span', { text: a.map((s) => s.replace('SOUP. ', 'a soup, ').replace('TAX GHOST. ', 'the Tax Ghost, ')).join(' or ') })])));
+  box.append(el('h2', { text: v.soup ? `SOUP IN ${v.soup.d} STEP${v.soup.d === 1 ? '' : 'S'}` : 'THE FLOOR' }), cv, el('p', { class: 'small', text: v.slow ? 'What each number lands you on:' : 'If you roll...' }), rows);
+  drawMap(cv.getContext('2d'), W, H, dpr, v.map);
+}
 // NOW IT COUNTS and the 3, 2, 1: big words over the controls, which stay where the thumbs are.
 let holdTimer = 0;
-function showHold(text, ms) {
+function showHold(text, ms, mine) {
   let box = $('hold'); if (!box) { box = el('div', { id: 'hold' }); document.body.append(box); }
   clearTimeout(holdTimer);
   if (!text) { box.style.display = 'none'; document.body.classList.remove('held'); return; }
-  box.textContent = text; box.style.display = 'flex'; document.body.classList.add('held'); buzz(20);
+  box.textContent = ''; if (mine) { const b = myBlob(); if (b) { b.className = 'holdblob'; box.append(el('small', { text: 'THIS IS YOU' }), b); } } box.append(el('div', { text })); box.style.display = 'flex'; document.body.classList.add('held'); buzz(20);
   holdTimer = setTimeout(() => { box.style.display = 'none'; document.body.classList.remove('held'); }, ms || 2500);
 }
 // A player's own blob, small, for name buttons. Two players called LARRY stop looking alike (AI playtest 1).
@@ -527,7 +549,7 @@ function betForm(v, done, cancel, onCancel) {
   };
   for (const o of v.options) { const b = tapBtn(o.label, () => { on = o.id; sync(); }); b.dataset.id = o.id; if (o.char) b.prepend(faceOf(o.char, o.hat)); if (o.id === v.self) b.append(el('small', { text: `illegal. pays x${v.sx}. Security can take it` })); who.append(b); }
   for (const s of v.stakes) { const b = tapBtn(String(s), () => { stake = s; sync(); }, 'btn small'); b.dataset.s = s; row.append(b); }
-  main.append(el('h2', { text: v.prompt }), el('p', { class: 'small', text: `Right: your stake back, plus ${v.x}x. Wrong: you lose it.` }), who, row, place, el('div', { class: cancel ? 'row' : '' }, [tapBtn('No bet', () => done('none'), 'btn small'), cancel ? tapBtn(cancel, onCancel, 'btn small') : null]));
+  main.append(el('h2', { text: v.prompt }), el('p', { class: 'small', text: `Right: your stake back, plus ${v.x}x. Wrong: you lose it.` }), who, row, place, cancel ? el('div', { class: 'row' }, [tapBtn('No bet', () => done('none'), 'btn small'), tapBtn(cancel, onCancel, 'btn small')]) : tapBtn('No bet', () => done('none'), 'btn small'));
   sync();
 }
 // The casino floor on a phone: a dot for every space, cans where the soup is, everybody's blob color, and you.
@@ -547,6 +569,7 @@ const SCREENS = {
     if (v.photo) main.append(photoBox(v.photo)); else { const mb = myBlob(); if (mb) main.append(mb); }
     main.append(el('p', { text: v.msg || 'Look at the TV.' }));
     skipBtn(v);
+    if (v.peek) main.append(el('div', { class: 'row peek' }, [tapBtn('MY MAP', () => peekPage('map'), 'btn small'), tapBtn(`MY ITEMS (${view.peek.items.length})`, () => peekPage('items'), 'btn small')]));
     if (v.canRepick) main.append(el('div', { class: 'row3' }, [tapBtn('Blob', () => send({ type: 'pickchar', char: null }), 'btn small'), tapBtn('Outfit', () => send({ type: 'pickhat', hat: null }), 'btn small'), tapBtn('Sound: ' + phoneVolLabel(), (b) => { phoneVol = phoneVol >= 1 ? 0.4 : phoneVol > 0 ? 0 : 1; store.set('pvol', String(phoneVol)); b.textContent = 'Sound: ' + phoneVolLabel(); snd('ok'); }, 'btn small')]));
     crowdTools(v);
     if (!v.final) main.append(awardBox());
@@ -558,6 +581,10 @@ const SCREENS = {
     main.append(el('h1', { class: v.text.length > 9 ? 'mid' : '', text: v.text }));
     if (v.sub) main.append(el('p', { text: v.sub }));
     skipBtn(v);
+    if (v.rate) { // one tap, once a game. The admin page counts them
+      const row = el('div', { class: 'row rate' }), done = (up) => (b) => { row.querySelectorAll('button').forEach((x) => { x.disabled = true; }); b.classList.add('picked'); send({ type: 'rate', up }); snd('ok'); };
+      row.append(tapBtn('MORE LIKE THIS', done(true), 'btn small'), tapBtn('LESS LIKE THIS', done(false), 'btn small')); main.append(row);
+    }
     crowdTools(v);
   },
   ready(v) {
@@ -602,13 +629,7 @@ const SCREENS = {
       for (const o of v.others) { const b = tapBtn(o.name, () => { b.classList.add('picked'); answer({ item: it.id, target: o.id }); }); if (o.char) b.prepend(faceOf(o.char, o.hat)); b.append(el('small', { text: `${o.coins} coins, ${o.soups} soup` })); g.append(b); }
       main.append(el('h2', { text: `${it.name.toUpperCase()}: on who?` }), g, back());
     };
-    const map = () => {
-      looking(true); const W = Math.min(520, main.clientWidth - 32), H = Math.round(W * 0.66), dpr = Math.min(2, devicePixelRatio || 1);
-      const cv = el('canvas', { width: W * dpr, height: H * dpr, class: 'mapcv', style: `width:${W}px;height:${H}px`, 'aria-label': 'Map of the casino floor' });
-      const rows = el('div', { class: 'ahead' }); v.ahead.forEach((a, i) => rows.append(el('div', {}, [el('b', { text: String(i + 1) }), el('span', { text: a.map((s) => s.replace('SOUP. ', 'a soup, ').replace('TAX GHOST. ', 'the Tax Ghost, ')).join(' or ') })])));
-      main.append(el('h2', { text: v.soup ? `SOUP IN ${v.soup.d} STEP${v.soup.d === 1 ? '' : 'S'}` : 'THE FLOOR' }), cv, el('p', { class: 'small', text: v.slow ? 'What each number lands you on:' : 'If you roll...' }), rows, back());
-      drawMap(cv.getContext('2d'), W, H, dpr, v.map);
-    };
+    const map = () => { looking(true); mapPage(v, main); main.append(back()); };
     const bet = () => betForm(v.bet, (b) => answer(b === 'none' ? { bet: 'none' } : { bet: b }), 'Back', () => page(home));
     const home = () => {
       const s = v.soup, row = el('div', { class: 'grid doors' }), n = v.items.length;

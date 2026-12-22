@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12212033';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12212108';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -166,6 +166,17 @@ export const TURN_LINES = [
   "{name}, you're up.",
 ];
 // Turn lines that depend on how the game is going. {n} is a count, {coins} is what they hold.
+// The last show on this TV, if two or more of the same people are back. {win} won it, {n} soups. {a} stole from {b}
+export const LAST_NIGHT = ['Last time on this TV, {win} won with {n}. I kept the can.', '{win} won the last one with {n} soups. Nobody has to let that happen again.'];
+export const LAST_THEFT = ['And {a} stole a soup off {b}. {b} is sitting right there.', "{b}, {a} still has a soup of yours. I'm only saying."];
+// Things that open up after the first round, one a round, when somebody at the table is new here
+export const SYSTEMS = {
+  bets: { title: 'BETS ARE OPEN', sub: 'ON YOUR PHONE, EVERY ROUND', say: 'New: bet on the minigame. Guess the winner and your coins come back with double on top.' },
+  deals: { title: 'THE BACK ROOM IS OPEN', sub: 'THE DEALS BUTTON ON YOUR PHONE', say: 'New: DEALS. Bribes, hit jobs and side bets. The TV will not tell anybody.' },
+};
+export const LEAD_LINES = ['{name} is in first now. {old} was.', 'New name on top: {name}.', '{old} just lost first place to {name}.'];
+// A record on this TV. {name}, {label} is the new number, {old} is whose it was
+export const RECORD_LINES = ['House record. {label}, by {name}. {old} had it.', '{label}. Nobody has ever done better on this TV. Sorry, {old}.'];
 // Ten seconds left on the turn clock, and the dice will roll by themselves. {n} is the seconds
 export const TURN_HURRY = ['{n} seconds, {name}. Then I roll for you.', '{name}. {n} seconds. The dice are getting restless.', 'We do have other guests, {name}. {n} seconds.'];
 export const TURN_STATE = {

@@ -1,12 +1,12 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12212033';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12212033';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12212033';
-import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12212033';
-import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift } from './show.js?v=12212033';
-import * as OPS from './ops.js?v=12212033';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12212033';
+import { gnow, SPEED } from './game.js?v=12212108';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12212108';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12212108';
+import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12212108';
+import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift } from './show.js?v=12212108';
+import * as OPS from './ops.js?v=12212108';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12212108';
 
 const ROW = { quickdraw: 510, janken: 510, stools: 512, copy: 510, colors: 510, favorite: 510, greed: 490, math: 510, waiting: 510, orderup: 510 }; // where the feet are
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
@@ -186,6 +186,9 @@ export function drawMg() {
       txt(`Answers in: ${d.written || 0} / ${ps.length}`, 475, 320, 28, INK, 'center');
       txt('Type it on your phone.', 475, 366, 20, '#8e4a24', 'center');
       ps.forEach((p, i) => who(p, cx(i), 520, 44, { hop: true }));
+    } else if (d.stage === 'read' && d.answers) { // one at a time, as big as it goes. The ones already read wait in a line
+      const i = d.shown - 1, a = d.answers[i]; if (a) { const k = Math.min(1, (gnow() - d.at) / SPEED / 220); ctx.save(); ctx.translate(475, 356); ctx.scale(0.86 + 0.14 * k, 0.86 + 0.14 * k); panel(-380, -92, 760, 184, '#fff', 400 + i); txtMid(a.text, 0, 0, 690, 40, 3, INK, 'center'); ctx.restore(); }
+      txt(`${d.shown} of ${d.answers.length}`, 475, 484, 20, '#8e4a24', 'center');
     } else if (d.answers) {
       const k = d.answers.length, cols = k > 4 ? 2 : 1, rows = Math.ceil(k / cols);
       const bottom = d.stage === 'vote' ? 536 : 560;
@@ -627,7 +630,8 @@ export function drawReadyUp(HOW, CONTROLS, RULES) {
     else if (rh2 > 44) txt(p.ready ? 'READY' : 'warming up...', x + 48, y + 13, 15, p.ready ? '#2a8a3e' : '#6a3a1a');
     else if (p.ready) quiet(() => { ctx.strokeStyle = '#2faa4a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + w - 26, y); ctx.lineTo(x + w - 20, y + 6); ctx.lineTo(x + w - 10, y - 8); ctx.stroke(); ctx.lineCap = 'butt'; });
   });
-  txt('TAP READY ON YOUR PHONE WHEN YOU HAVE GOT IT', fx + fw / 2, 629, 20, '#fff4d6', 'center', 5);
+  const h = m.house, beat = h && Math.floor(t / 4) % 2; // the number to beat, taking turns with the reminder
+  txtFit(beat ? `HOUSE RECORD: ${h.label.toUpperCase()}, ${h.who}` : 'TAP READY ON YOUR PHONE WHEN YOU HAVE GOT IT', fx + fw / 2, 629, fw - 20, 20, beat ? '#ffe08a' : '#fff4d6', 'center', 5);
 }
 // Each Copy Blob pad has its own shape as well as its own color, so color is never the only clue.
 function padShape(i, x, y, r) {
@@ -651,7 +655,7 @@ export function drawResults() {
   const m = S.mg, rs = m.results || [], age = m.resultsAt ? (gnow() - m.resultsAt) / SPEED / 1000 : 9;
   drawSet(setOf(m.id), 0.35);
   const tops = m.tops || [], winners = tops.map(playerById).filter(Boolean);
-  const t0 = m.duel ? 1.3 : 1.8, listK = ease.outCubic(seg(age, t0, t0 + 0.5)); // the table comes up quickly: it is what people are waiting for
+  const t0 = m.duel ? 1.3 : 2.3, listK = ease.outCubic(seg(age, t0, t0 + 0.5)); // the table comes up quickly: it is what people are waiting for
   quiet(() => {
     const title = !winners.length ? 'NOBODY WINS' : m.duel && winners.length === 2 ? 'A TIE!' : winners.length === 1 ? winners[0].name + ' WINS!'
       : m.teams ? (m.tie ? 'A TIE!' : m.teams[0].includes(winners[0].id) ? 'RED TEAM WINS!' : 'BLUE TEAM WINS!') : 'WINNERS!';
@@ -660,8 +664,8 @@ export function drawResults() {
     if (tk > 0) wobText(title, W / 2, 124 - listK * 44, 72 * tk * (1 - listK * 0.4), tcol, 10, 2, 1100);
     if (listK < 1) {
       ctx.globalAlpha = 1 - listK;
-      const n = winners.length, sz = n > 4 ? 92 : n > 2 ? 124 : 164;
-      winners.forEach((p, i) => { const k = ease.outBack(seg(age, 0.2 + i * 0.08, 0.6 + i * 0.08)); if (k > 0) drawBlob(W / 2 + (i - (n - 1) / 2) * Math.min(230, 900 / n), 530, sz * k, p.char, { hop: true }); });
+      const n = winners.length, sz = n > 4 ? 104 : n > 2 ? 150 : n > 1 ? 200 : 270, tall = (p) => (['tall'].includes(charById(p.char).shape) ? 0.84 : 1); // one winner fills half the screen
+      winners.forEach((p, i) => { const k = ease.outBack(seg(age, 0.2 + i * 0.08, 0.6 + i * 0.08)); if (k > 0) drawBlob(W / 2 + (i - (n - 1) / 2) * Math.min(sz * 1.45, 900 / n), n > 2 ? 545 : 612, sz * k * tall(p), p.char, { hop: true }); });
       rs.filter((r) => !tops.includes(r.pid)).map((r) => playerById(r.pid)).filter(Boolean)
         .forEach((p, i) => drawBlob(W / 2 + (i % 2 ? 1 : -1) * (winners.length ? 430 + Math.floor(i / 2) * 50 : 60 + Math.floor(i / 2) * 110), 566, 46, p.char, { mood: 'sad', alpha: 0.8 }));
       ctx.globalAlpha = 1;
@@ -669,6 +673,7 @@ export function drawResults() {
   });
   drawParticles(); // confetti over the winners, under the table
   if (listK <= 0) return;
+  if (m.record) txtFit(`NEW HOUSE RECORD: ${m.record.label.toUpperCase()}, ${m.record.who}`, W / 2, 136, 900, 26, '#ffe08a', 'center', 7);
   ctx.save(); ctx.translate(OX, (1 - listK) * 640);
   // the board is as tall as the list, and sits in the middle of the stage
   const step = Math.min(56, 372 / Math.max(1, rs.length)), ph = rs.length * step + (m.betWinners || m.betLosers || m.betBack ? 64 : 34), py = 160 + (436 - ph) / 2;

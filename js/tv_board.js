@@ -1,14 +1,14 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12212033';
-import { ITEMS } from './content.js?v=12212033';
-import { gnow, SPEED, opts } from './game.js?v=12212033';
-import { play } from './audio.js?v=12212033';
-import { drawStaff } from './cast.js?v=12212033';
-import { burst } from './fx.js?v=12212033';
-import { drawCake, drawFamous } from './fun_draw.js?v=12212033';
-import { FAMOUS_NAME } from './content.js?v=12212033';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12212033';
+import * as B from './board.js?v=12212108';
+import { ITEMS } from './content.js?v=12212108';
+import { gnow, SPEED, opts } from './game.js?v=12212108';
+import { play } from './audio.js?v=12212108';
+import { drawStaff } from './cast.js?v=12212108';
+import { burst } from './fx.js?v=12212108';
+import { drawCake, drawFamous } from './fun_draw.js?v=12212108';
+import { FAMOUS_NAME } from './content.js?v=12212108';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12212108';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -433,17 +433,28 @@ function spaces(high) {
     }
   }
 }
-// The roads out of a fork, along the top: the name, and how many steps down it the nearest soup is.
-function forkKey() {
-  const j = S.junction; if (!j || !j.names) return;
-  const say = j.names.map((s, i) => { const d = j.far && j.far[i]; return d > 0 && d < 90 ? [s, `SOUP IN ${d}`] : [s, '']; });
-  font(15); const ws = say.map(([s, d]) => ctx.measureText(s).width + (d ? ctx.measureText(d).width + 10 : 0) + 48), total = ws.reduce((a, c) => a + c, 0) + 16; let x = Math.max(190, 912 - total);
-  quiet(() => { ctx.fillStyle = 'rgba(20,8,30,.92)'; ctx.fillRect(x - 8, 6, total + 8, 36); });
-  say.forEach(([s, d], i) => {
-    const col = i === 0 ? '#ffe08a' : '#ff9ad0';
-    quiet(() => { ctx.beginPath(); ctx.moveTo(x + 22, 24); ctx.lineTo(x + 4, 13); ctx.lineTo(x + 4, 35); ctx.closePath(); fillStroke(col, 3); });
-    txt(s, x + 30, 25, 15, col, 'left', 0); if (d) { font(15); txt(d, x + 40 + ctx.measureText(s).width, 25, 15, '#fff', 'left', 0); } x += ws[i];
+// The roads out of a fork: a fat arrow for each, with its name and how many steps down it the nearest soup is, right beside it.
+function arrows() {
+  const j = S.junction; if (!j) return;
+  const z = cam.z, n = B.NODES[j.node], [x, y] = P(n.x, n.y, n.z), col = ['#ffe08a', '#ff9ad0'], signs = [];
+  j.opts.forEach((to, i) => {
+    const m = B.NODES[to], [mx, my] = P(m.x, m.y, m.z), a = Math.atan2(my - y, mx - x), d = (34 + Math.sin(t * 8 + i) * 5) * z;
+    ctx.save(); ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d - 8 * z); ctx.rotate(a);
+    ctx.beginPath(); ctx.moveTo(22 * z, 0); ctx.lineTo(-10 * z, -16 * z); ctx.lineTo(-10 * z, 16 * z); ctx.closePath(); fillStroke(col[i], 3.5 * z);
+    ctx.restore();
+    const name = (j.names || [])[i] || '', far = (j.far || [])[i]; font(18); const w1 = ctx.measureText(name).width; font(22); const sub = far > 0 && far < 90 ? `SOUP IN ${far}` : '', w = Math.max(w1, ctx.measureText(sub).width) + 30, h = sub ? 58 : 34;
+    signs.push({ i, name, sub, w, h, hot: far <= j.left, x: x + Math.cos(a) * (62 * z + (Math.abs(Math.cos(a)) > 0.4 ? w / 2 : 0)), y: y - 8 * z + Math.sin(a) * (54 * z + h / 2) });
   });
+  for (const s of signs) { s.x = Math.max(s.w / 2 + 10, Math.min(914 - s.w / 2, s.x)); s.y = Math.max(s.h / 2 + 58, Math.min(584 - s.h / 2, s.y)); }
+  if (signs.length > 1) { const [a, b] = signs[0].y <= signs[1].y ? signs : [signs[1], signs[0]], need = (a.h + b.h) / 2 + 8, gap = b.y - a.y; if (gap < need && Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 8) { a.y -= (need - gap) / 2; b.y += (need - gap) / 2; if (a.y < a.h / 2 + 58) { b.y += a.h / 2 + 58 - a.y; a.y = a.h / 2 + 58; } } }
+  for (const s of signs) { wobRect(s.x - s.w / 2, s.y - s.h / 2, s.w, s.h, 740 + s.i, 1.5); fillStroke('#2a0f22', 5, col[s.i]); txt(s.name, s.x, s.y - (s.sub ? 13 : 0), 18, col[s.i], 'center', 0); if (s.sub) txt(s.sub, s.x, s.y + 13, 22, s.hot ? '#9ff0a0' : '#fff', 'center', 0); }
+}
+// Over the blob whose turn it is: a little can and how many steps away it is. Gone while they walk (the steps card is up).
+function soupTag(p, w, size) {
+  if (p.toSoup == null || p.toSoup > 90 || flying(p) || moving(p) || S.wheel || S.show || S.junction || (S.menu && !S.menu.look)) return;
+  const z = cam.z, [x, y] = P(w[0], w[1], w[2]), s = String(p.toSoup), W2 = (s.length > 1 ? 27 : 22) * z, ty = y - size * 1.22 - 12 * z;
+  quiet(() => { wobRect(x - W2, ty - 11 * z, W2 * 2, 22 * z, 98, 1); fillStroke(PAPER, 2.5 * z); drawSoup(x - W2 + 12 * z, ty + 1 * z, 13 * z, false); });
+  txt(s, x + 8 * z, ty + 0.5 * z, 16 * z, INK, 'center');
 }
 // A slot machine small enough for the board and the scoreboard. (x, y) is the floor under it.
 export function miniMachine(x, y, h, color) {
@@ -462,24 +473,6 @@ function mapMarks() {
     ctx.beginPath(); ctx.moveTo(x, y - 6 * z); ctx.lineTo(x - 6, by + 8); ctx.lineTo(x + 6, by + 8); ctx.closePath(); fillStroke(PAPER, 3);
     wobRect(x - w, by - 13, w * 2, 26, 700 + list[0], 1); fillStroke(PAPER, 3, col); txt(s, x, by + 1, 20, INK, 'center');
   }
-}
-function arrows() {
-  const j = S.junction; if (!j) return;
-  const z = cam.z, n = B.NODES[j.node], [x, y] = P(n.x, n.y, n.z);
-  j.opts.forEach((to, i) => {
-    const m = B.NODES[to], [mx, my] = P(m.x, m.y, m.z);
-    const a = Math.atan2(my - y, mx - x), d = (34 + Math.sin(t * 8 + i) * 5) * z;
-    ctx.save(); ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d - 8 * z); ctx.rotate(a);
-    ctx.beginPath(); ctx.moveTo(18 * z, 0); ctx.lineTo(-8 * z, -13 * z); ctx.lineTo(-8 * z, 13 * z); ctx.closePath(); fillStroke(i === 0 ? '#ffe08a' : '#ff9ad0', 3 * z);
-    ctx.restore();
-  });
-}
-// Over the blob whose turn it is: a little can and how many steps away it is. Gone while they walk (the steps card is up).
-function soupTag(p, w, size) {
-  if (p.toSoup == null || p.toSoup > 90 || flying(p) || moving(p) || S.wheel || S.show || (S.menu && !S.menu.look)) return;
-  const z = cam.z, [x, y] = P(w[0], w[1], w[2]), s = String(p.toSoup), W2 = (s.length > 1 ? 27 : 22) * z, ty = y - size * 1.22 - 12 * z;
-  quiet(() => { wobRect(x - W2, ty - 11 * z, W2 * 2, 22 * z, 98, 1); fillStroke(PAPER, 2.5 * z); drawSoup(x - W2 + 12 * z, ty + 1 * z, 13 * z, false); });
-  txt(s, x + 8 * z, ty + 0.5 * z, 16 * z, INK, 'center');
 }
 function token(p, w, isCur) {
   const z = cam.z, a = anim[p.id], [x, y] = P(w[0], w[1], w[2]);
@@ -530,9 +523,9 @@ export function drawBoard(dt) {
     items.push({ y: B.NODES.c0.y + 34, fn: () => { roads(true); spaces(true); up.sort((a, b) => a.y - b.y || a.x - b.x); for (const it of up) it.fn(); } });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.fn();
-    arrows(); forkKey(); mapMarks();
+    mapMarks();
     for (const it of top) it.fn();
-    ghostScare();
+    ghostScare(); arrows();
     ctx.restore();
   });
 }

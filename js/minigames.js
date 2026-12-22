@@ -10,18 +10,18 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12212033';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12212033';
-import { BIG } from './biggames.js?v=12212033';
-import { HOUSE_PROMPTS } from './slone.js?v=12212033';
-import { BIG2 } from './biggames2.js?v=12212033';
-import * as OPS from './ops.js?v=12212033';
-import { FPGAMES } from './fpgames.js?v=12212033';
-import { FPGAMES2 } from './fpgames2.js?v=12212033';
-import { FPGAMES3 } from './fpgames3.js?v=12212033';
-import { BIG3 } from './biggames3.js?v=12212033';
-import { BIG4 } from './biggames4.js?v=12212033';
-import { BIG5 } from './biggames5.js?v=12212033';
+import * as C from './content.js?v=12212108';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12212108';
+import { BIG } from './biggames.js?v=12212108';
+import { HOUSE_PROMPTS } from './slone.js?v=12212108';
+import { BIG2 } from './biggames2.js?v=12212108';
+import * as OPS from './ops.js?v=12212108';
+import { FPGAMES } from './fpgames.js?v=12212108';
+import { FPGAMES2 } from './fpgames2.js?v=12212108';
+import { FPGAMES3 } from './fpgames3.js?v=12212108';
+import { BIG3 } from './biggames3.js?v=12212108';
+import { BIG4 } from './biggames4.js?v=12212108';
+import { BIG5 } from './biggames5.js?v=12212108';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -144,7 +144,10 @@ export const MINIGAMES = [
       })));
       const order = shuffle(ps.map((p) => p.id));
       d.answers = order.map((id) => ({ text: answers[id] }));
-      d.stage = 'vote'; d.votes = order.map(() => 0); d.voted = 0;
+      // read out one at a time, so the room laughs at each one. Nobody can vote before the last one is up
+      d.stage = 'read'; d.votes = order.map(() => 0); d.voted = 0; d.shown = 0; say('Pens down.'); await sleep(700);
+      for (let i = 0; i < order.length; i++) { d.shown = i + 1; d.at = gnow(); sfx('pop'); await sleep(1300 + Math.min(1300, d.answers[i].text.length * 28)); }
+      d.stage = 'vote';
       say('Vote for your favorite!');
       await Promise.all(ps.map((p) => {
         const opts = order.map((id, i) => ({ id: String(i), label: d.answers[i].text })).filter((_, i) => order[i] !== p.id);

@@ -1,8 +1,8 @@
 // How CRASH TEST BLOBS looks on the TV: the whole set from the side, a cannon, every flight. Rules in batch8c.js.
-import { CRASH, PROPS } from './crash_sim.js?v=12212033';
-import { drawVote } from './tv_batch8a.js?v=12212033';
-import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12212033';
-import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12212033';
+import { CRASH, PROPS } from './crash_sim.js?v=12212108';
+import { drawVote } from './tv_batch8a.js?v=12212108';
+import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12212108';
+import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12212108';
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color;
