@@ -1,13 +1,14 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12211952';
-import { ITEMS } from './content.js?v=12211952';
-import { gnow, SPEED, opts } from './game.js?v=12211952';
-import { play } from './audio.js?v=12211952';
-import { burst } from './fx.js?v=12211952';
-import { drawCake, drawFamous } from './fun_draw.js?v=12211952';
-import { FAMOUS_NAME } from './content.js?v=12211952';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12211952';
+import * as B from './board.js?v=12212012';
+import { ITEMS } from './content.js?v=12212012';
+import { gnow, SPEED, opts } from './game.js?v=12212012';
+import { play } from './audio.js?v=12212012';
+import { drawStaff } from './cast.js?v=12212012';
+import { burst } from './fx.js?v=12212012';
+import { drawCake, drawFamous } from './fun_draw.js?v=12212012';
+import { FAMOUS_NAME } from './content.js?v=12212012';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12212012';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -243,6 +244,10 @@ function prop(p) {
       ctx.beginPath(); ctx.arc(x + (dx + 23) * z, y - 46 * z, 3.5 * z, 0, 7); fillStroke('#f0c22a', 2 * z);
       ctx.beginPath(); ctx.arc(x + dx * z, y - 62 * z, 5 * z, Math.PI, 0); fillStroke(Math.floor(t * 2 + i) % 2 ? '#ffe08a' : '#ff8a4a', 2 * z);
     }
+  } else if (p.kind === 'machine') { // one of Grumbo's. The owner's color, their face on top, and what it costs now
+    const s = (S.b.slots || {})[p.at], owner = s && S.players.find((q) => q.id === s.owner), c = owner ? (S.characters.find((q) => q.id === owner.char) || {}).color : '#8a7a70';
+    miniMachine(x, y, 46 * z, c); if (owner) drawBlob(x, y - 45 * z, 21 * z, owner.char, { noShadow: true });
+    else { R(-19, -62, 38, 15, '#d9463b', 2.5, 9); txt('10', x, y - 54 * z, 11 * z, '#fff', 'center'); }
   } else if (p.kind === 'neon') {
     const on = hash(Math.floor(t * 7), 3) > 0.12;
     R(-58, -34, 116, 30, '#2a0f22', 3);
@@ -376,6 +381,7 @@ const line = (pts, lw = 2.5, c = INK) => { ctx.beginPath(); pts.forEach(([x, y],
 const shape = (pts, fill, lw = 2) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); fillStroke(fill, lw); };
 const dot = (x, y, r, fill, lw = 2) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); fillStroke(fill, lw); };
 const ICONS = {
+  M() { shape([[-10, -7], [10, -7], [10, 7], [-10, 7]], '#fff4d6'); for (const x of [-6, 0, 6]) txt('7', x, 1, 10, '#d9463b', 'center'); },
   I() { shape([[-8, -4], [8, -4], [8, 7], [-8, 7]], '#fff4d6'); shape([[-9, -8], [9, -8], [9, -4], [-9, -4]], '#fff4d6'); line([[0, -8], [0, 7]], 3, '#d9463b'); dot(-3, -10, 2.5, '#d9463b', 1.5); dot(3, -10, 2.5, '#d9463b', 1.5); },          // gift box: item
   P() { shape([[-8, -4], [8, -4], [9, 8], [-9, 8]], '#fff4d6'); ctx.beginPath(); ctx.arc(0, -4, 5, Math.PI, 0); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke(); txt('$', 0, 3, 11, '#2faa4a', 'center'); },                                        // shopping bag: shop
   Z() { line([[-4, -5], [-7, -11]], 2); line([[4, -5], [7, -11]], 2); dot(-7, -11, 1.8, '#ffe08a', 1); dot(7, -11, 1.8, '#ffe08a', 1); dot(0, 1, 8, '#b6f08a'); dot(0, 0, 3.6, '#fff', 1.5); dot(0, 0, 1.6, INK, 0); },                                     // Zimblort
@@ -391,7 +397,7 @@ const ICONS = {
   U() { shape([[-9, -8], [9, -8], [9, 8], [-9, 8]], '#ffe08a'); txt('7', 0, 1, 15, '#d9463b', 'center'); for (const [x, y] of [[-6.5, -5.5], [6.5, -5.5], [-6.5, 5.5], [6.5, 5.5]]) dot(x, y, 1, INK, 0); },                                                 // lucky box
 };
 // What each space does, in two rows under the board. Shown while the host has nothing to say.
-const LEGEND = ['B', 'R', 'G', 'Q', 'U', 'I', 'P', 'V', 'L', 'W', 'K', 'C', 'Z', 'T', 'D', 'X'].map((ty) => [ty, B.SHORT[ty]]);
+const LEGEND = ['B', 'R', 'G', 'Q', 'U', 'I', 'P', 'V', 'L', 'W', 'K', 'C', 'M', 'Z', 'T', 'D', 'X'].map((ty) => [ty, B.SHORT[ty]]);
 export function drawLegend(x0, y0, w) {
   const cols = 6, cw = w / cols;
   LEGEND.forEach(([ty, label], i) => {
@@ -437,6 +443,12 @@ function forkKey() {
     quiet(() => { ctx.beginPath(); ctx.moveTo(x + 22, 24); ctx.lineTo(x + 4, 13); ctx.lineTo(x + 4, 35); ctx.closePath(); fillStroke(col, 3); });
     txt(s, x + 30, 25, 15, col, 'left', 0); if (d) { font(15); txt(d, x + 40 + ctx.measureText(s).width, 25, 15, '#fff', 'left', 0); } x += ws[i];
   });
+}
+// A slot machine small enough for the board and the scoreboard. (x, y) is the floor under it.
+export function miniMachine(x, y, h, color) {
+  const w = h * 0.7, lw = Math.max(1.5, h * 0.06); wobRect(x - w / 2, y - h, w, h, 670, h * 0.02); fillStroke(color, lw); wobRect(x - w * 0.36, y - h * 0.78, w * 0.72, h * 0.36, 671, 0.5); fillStroke('#fff4d6', lw * 0.8);
+  for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x + (k - 1) * w * 0.22, y - h * 0.6, h * 0.055, 0, 7); ctx.fillStyle = ['#d9463b', '#f0c22a', '#5bb04a', '#4a6fd1'][Math.floor(t * 2 + k * 1.7 + x) % 4]; ctx.fill(); }
+  ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x + w / 2, y - h * 0.5); ctx.lineTo(x + w * 0.68, y - h * 0.74); ctx.stroke(); ctx.beginPath(); ctx.arc(x + w * 0.69, y - h * 0.78, h * 0.07, 0, 7); fillStroke('#f0c22a', lw * 0.8);
 }
 // The map page is open on somebody's phone: every space they could land on gets the number that lands there.
 function mapMarks() {
@@ -527,11 +539,11 @@ export function drawBoard(dt) {
 // ---------------------------------------------------------------- Wheel of Whatever overlay
 export function drawWheel() {
   const w = S.wheel; if (!w) return;
-  const cx = 462, cy = 318, R = 170, n = w.labels.length, slice = (Math.PI * 2) / n;
+  const cx = 340, cy = 318, R = 170, n = w.labels.length, slice = (Math.PI * 2) / n;
   const COL = ['#d9463b', '#f0b429', '#4a6fd1', '#5bb04a', '#e86fa8', '#8a5bd1', '#3fb0a8', '#e8853a'];
   ctx.fillStyle = 'rgba(20,8,30,.8)'; ctx.fillRect(0, 0, 925, 596);
   // spins fast, then settles with the winning slice under the pointer at the top
-  const rot = w.idx == null ? t * 9 : -Math.PI / 2 - (w.idx + 0.5) * slice;
+  const rot = w.ask ? t * 0.25 : w.idx == null ? t * 9 : -Math.PI / 2 - (w.idx + 0.5) * slice;
   quiet(() => {
     for (let i = 0; i < n; i++) {
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, rot + i * slice, rot + (i + 1) * slice); ctx.closePath(); fillStroke(COL[i % COL.length], 4);
@@ -542,6 +554,8 @@ export function drawWheel() {
     ctx.beginPath(); ctx.moveTo(cx, cy - R + 16); ctx.lineTo(cx - 16, cy - R - 18); ctx.lineTo(cx + 16, cy - R - 18); ctx.closePath(); fillStroke('#fff4d6', 4);
   });
   txt('WHEEL OF WHATEVER', cx, 92, 34, '#fff4d6', 'center', 7);
+  drawStaff('wheel', 758, 500, 218, { talking: S.sayWho === 'wheel' && gnow() - S.sayAt < S.say.length * 30 * SPEED, mood: w.bribe ? 'glad' : '' });
+  if (w.bribe) txtFit(`${w.bribe} COINS, NO QUESTIONS`, 758, 536, 280, 20, '#ffe08a', 'center', 5);
   if (w.idx != null) txt(w.labels[w.idx], cx, 540, 44, '#ffe08a', 'center', 8);
 }
 
@@ -562,7 +576,8 @@ export function drawShow() {
       quiet(() => { ctx.save(); ctx.translate(cx + 60, y + rh / 2 - 4); ctx.scale(grow, grow); wobRect(-290, -25, 580, 50, 500 + i, 1.5); fillStroke(on ? '#e8327a' : 'rgba(34,16,40,.95)', on ? 5 : 0); ctx.restore(); });
       txtFit(o, cx + 60, y + rh / 2 - 3, 540, 24, on ? '#fff' : '#e9dcff', 'center');
     });
-    if (pl) quiet(() => drawBlob(cx - 300, 400, 110, pl.char, { hop: !w.done }));
+    if (pl) quiet(() => drawBlob(cx - 300, w.who ? 500 : 400, 110, pl.char, { hop: !w.done }));
+    if (w.who) drawStaff(w.who, cx - 300, 290, 150, {});
   } else if (w.kind === 'lucky') {
     const open = w.val != null, bob = open ? 0 : Math.abs(Math.sin(el / 1000 * 3.3)) * 34;
     txt('LUCKY BOX', cx, 96, 38, '#ffe08a', 'center', 8);
@@ -605,6 +620,7 @@ export function drawShow() {
       for (let i = 0; i < w.n; i++) { const lx = gx + (i - (w.n - 1) / 2) * 44; ctx.beginPath(); ctx.arc(lx, gy + 40, 13, 0, 7); fillStroke(w.marks[i] == null ? (i === w.k && w.q && !w.res ? '#ffe08a' : '#cdbfa6') : w.marks[i] ? '#5bb04a' : '#d9463b', 4); if (w.marks[i] != null) txt(w.marks[i] ? 'OK' : 'X', lx, gy + 41, w.marks[i] ? 11 : 15, '#fff', 'center', 0); }
     });
     if (pl) txtFit(pl.name, cx - 176, 440, 220, 22, INK, 'center');
+    drawStaff('sec', 846, 560, 120, { mood: w.res === 'BUSTED' ? 'glad' : '' }); // leaning on the machine
     if (w.q) { quiet(() => { wobRect(cx - 290, 148, 580, 50, 545, 1.5); fillStroke('#2f4f9a', 4); }); txtFit('"' + w.q + '"', cx, 174, 548, 24, '#fff4d6', 'center'); }
     txtFit(w.res ? '' : w.n > 1 ? 'KEEP CALM. STOP THE NEEDLE IN THE SAFE ZONE. THREE TIMES.' : 'KEEP CALM. STOP THE NEEDLE IN THE SAFE ZONE.', cx, 482, 580, 17, '#8e4a24', 'center');
     if (w.res) { quiet(() => { ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); wobRect(-150, -40, 300, 80, 550, 2); fillStroke('#fff4d6', 7); ctx.restore(); }); ctx.save(); ctx.translate(cx - 60, 286); ctx.rotate(-0.12); txt(w.res, 0, 2, w.res.length > 6 ? 46 : 54, (w.res === 'CLEAN' || w.res === 'PASSED') ? '#2faa4a' : '#d9463b', 'center'); ctx.restore(); }

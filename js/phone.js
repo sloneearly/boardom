@@ -1,20 +1,20 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12211952';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12211952';
-import * as OPS from './ops.js?v=12211952';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12211952';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12211952';
-import { CREDIT_ROWS } from './credits.js?v=12211952';
-import { NODES, TYPES } from './board.js?v=12211952';
-import { CHARACTERS } from './content.js?v=12211952';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12211952';
-import { kartScreen } from './phone_kart.js?v=12211952';
-import { padScreen, marketScreen } from './phone_big5.js?v=12211952';
-import { touchScreen } from './phone_touch.js?v=12211952';
-import './phone_apps.js?v=12211952';
-import './phone_apps2.js?v=12211952';
-import './phone_apps3.js?v=12211952';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12211952';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12212012';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12212012';
+import * as OPS from './ops.js?v=12212012';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12212012';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12212012';
+import { CREDIT_ROWS } from './credits.js?v=12212012';
+import { NODES, TYPES } from './board.js?v=12212012';
+import { CHARACTERS } from './content.js?v=12212012';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12212012';
+import { kartScreen } from './phone_kart.js?v=12212012';
+import { padScreen, marketScreen } from './phone_big5.js?v=12212012';
+import { touchScreen } from './phone_touch.js?v=12212012';
+import './phone_apps.js?v=12212012';
+import './phone_apps2.js?v=12212012';
+import './phone_apps3.js?v=12212012';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12212012';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');

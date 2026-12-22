@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12211952';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12212012';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -42,14 +42,7 @@ export const HECKLES = ['BOO!', 'LET\'S GO!', 'RIGGED', 'NICE', 'HURRY UP', 'LOL
 export const INTRO_LINES = [
   "Welcome to BOARDOM! I'm Hosto Mosto.",
   "The studio is a casino now. Don't ask.",
-  'Buy Golden Soup. {cost} coins a can. Most soup wins.',
-];
-
-// A QUICK show: the first soup is cheap.
-export const INTRO_QUICK = [
-  "Welcome to BOARDOM! I'm Hosto Mosto.",
-  "The studio is a casino now. Don't ask.",
-  'Buy Golden Soup. The first can is {first} coins. After that, {cost}. Most soup wins.',
+  'Buy Golden Soup. Your first can is {first} coins. After that, {cost}. Most soup wins.',
 ];
 
 // The one line on a minigame's how-to card. Show, don't tell: the TV has a picture for the rest.
@@ -164,6 +157,9 @@ export const WHEEL = [
   { label: 'SOUP?!', text: 'A FREE GOLDEN SOUP for {name}! That slice was not supposed to be on there.' },
 ];
 
+// What a slice turns into when Bev has been paid.
+export const WHEEL_NICE = { label: '+5', text: '5 coins for {name}. Bev looked after you.' };
+
 export const TURN_LINES = [
   'The crowd goes mild for {name}.',
   'Eyes on {name}.',
@@ -247,7 +243,6 @@ export const SOUP_LINES = ['GOLDEN SOUP! {cost} coins.', '{name} has reached a G
 // The camera goes to where the next can is. {name} is the closest player, {n} is their steps
 export const SOUP_MOVED = ['The next can is out. {name} is closest, {n} steps away.', 'New can, new spot. {n} steps for {name}, more for everybody else.', 'There it is. {name} could be there in {n} steps.'];
 export const GOLD_LINES = ['Gold space! +{n} coins.', '+{n} coins on gold. Security is watching.'];
-export const CANNON_LINES = ['Prop Cannon. 5 coins a ride.', '5 coins to skip the walk.'];
 
 // Hosto's Favorite: a hint, and the one thing he wants to see.
 export const HOST_HINTS = [
@@ -256,7 +251,6 @@ export const HOST_HINTS = [
   ["I'm taking a nap. Shhh.", 'DO NOTHING'], ['I spotted you across the casino floor.', 'WAVE'], ['Curtain call. The show is over.', 'BOW'], ['Somebody put a coin in the jukebox.', 'DANCE'],
 ];
 export const MACHINE_LINES = ['The machine believes {name}. The machine is wrong. That money is clean now.', '{name} beat the machine. The money walks.', 'Not a twitch from {name}. That money is clean now.'];
-export const INTERN_LINES = ['The Intern has a free item for {name}.', "Free item from the Intern. Don't ask where it came from."];
 export const LUCKY_LINES = ['LUCKY BOX! Hit it when the bar is full.', 'A lucky box for {name}. Full bar pays best.'];
 // The Tax Ghost. It says very little.
 export const GHOST_LINES = ['{name}. You owe. {n} coins.', '{n} coins, {name}. For the ledger.', 'I have always been here, {name}. {n} coins.', 'Receipts, {name}. {n} coins.', 'Everyone pays. Today, {name}. {n} coins.', '{name}. {n} coins. Do not run.'];
@@ -272,17 +266,35 @@ export const HATS = ['none', 'top', 'bow', 'cone', 'leaf', 'antenna', 'crown', '
 export const CAST = {
   soup: { name: 'DOTTIE', color: '#e8a03a',
     open: ['Golden Soup, {name}. {cost} coins. Careful, the can is hot.', "You look thin, {name}. It's {cost} coins.", "{cost} coins. And I'll want the can back."],
-    first: ['First can of the night, {name}. {cost} coins, just this once.'],
+    first: ["Your first can's half price, {name}. {cost} coins, just this once.", 'New customer, {name}? {cost} coins. Next time you pay like the rest.'],
     broke: ["You're {need} short, {name}. I'll be here.", '{need} more coins, dear. I had a line earlier.'],
     sold: ["Blow on it first.", 'There. Eat it while the lights are on you.'],
     no: ['Suit yourself. {coins} coins in that pocket and an empty stomach.', '{name} walked past hot soup. I saw it.'] },
-  slot: { name: 'GRUMBO', color: '#7a1f3a' },
-  wheel: { name: 'BEV', color: '#2f8f86' },
-  sec: { name: 'PAT', color: '#26365f' },
-  bank: { name: 'LEONARD', color: '#5a6b3a' },
-  cannon: { name: 'GUNNAR', color: '#4a5a3a' },
-  dir: { name: 'THE DIRECTOR', color: '#1f1c26' },
-  intern: { name: 'THE INTERN', color: '#f0b429' },
+  slot: { name: 'GRUMBO', color: '#7a1f3a',
+    open: ['A slot machine, {name}. {cost} coins. Do wipe your feet.', '{cost} coins buys you this one, {name}. I polished it myself. I had someone polish it.', "Ah. A customer. {cost} coins, and please don't breathe on the glass."],
+    taken: ["This one belongs to {owner}. For {cost} coins, it doesn't.", '{owner} paid less than {cost}. I find that easy to forget.'],
+    sold: ["Yours, {name}. Try not to lean on it.", "Sold. I'll be lying down in the back."],
+    no: ['I thought not.', 'Then stop touching it, {name}.'],
+    broke: ["You're {need} short, {name}. There's a gumball machine outside.", '{need} coins short. How did you get past the rope?'],
+    pay: ["{name} feeds {owner}'s machine. {n} coins.", '{n} coins from {name}, straight to {owner}. I only watch.'],
+    own: ['Playing your own machine, {name}. I will look away.', 'Your machine, {name}. This pull is on the house.'] },
+  wheel: { name: 'BEV', color: '#2f8f86',
+    open: ["Evening, {name}. Wheel's sticky tonight. Could be stickier.", "You want luck, hon, or you want help?"],
+    bribe: ["I didn't see that. Neither did the wheel.", '{n} coins. Look at that, my foot slipped.'],
+    clean: ['Straight spin. Your funeral.', 'No tip. Okay. Round it goes.'] },
+  sec: { name: 'PAT', color: '#26365f',
+    open: ['Evening, {name}. Step up to the machine.', "{name}. Hands where I can see them. You don't have hands. Step up anyway."] },
+  bank: { name: 'LEONARD', color: '#5a6b3a',
+    open: ['All {n}? I had just finished counting it, {name}.', "{n} coins. That's everyone's fines, {name}. I'd stacked them by year."],
+    empty: ["There's nothing in there, {name}. Please take 3 and go.", 'Empty. I check every hour, {name}. Here are 3.'] },
+  cannon: { name: 'GUNNAR', color: '#4a5a3a',
+    open: ['WHAT? FIVE COINS! IT IS VERY SAFE!', 'FIVE COINS, {name}! KEEP YOUR EYES IN!'],
+    sold: ['IN YOU GO!', 'THIS NEXT PART IS LOUD!'],
+    no: ['WHAT? OKAY!', 'SUIT YOURSELF! I HEARD NOTHING!'] },
+  dir: { name: 'THE DIRECTOR', color: '#1f1c26',
+    m: ['CUT! High Roller Row is closed. The light is wrong.'], o: ['CUT! The Strip is closed. I need it empty.'], open: ["CUT! Every road is open. I've lost interest."] },
+  intern: { name: 'THE INTERN', color: '#f0b429',
+    open: ["Is this yours, {name}? It can be yours.", 'Free item, {name}. They said get rid of the box.', "Hi {name}. I'm allowed to give you one thing."] },
 };
 for (const k in CAST) if (CAST_NAMES[k]) CAST[k].name = CAST_NAMES[k];
 
@@ -294,6 +306,7 @@ export const CARL = {
   broke: ["You can't afford that, hon."],
 };
 // Zimblort sells deals in the middle of the floor. He whispers, and he talks about himself by name.
+export const ZIM_NAME = 'Zimblort';
 export const ZIM = {
   open: ['Psst. Wanna make a deal?', 'Psst. Over here. Zimblort has offers.', 'Psst. You look like you need a shortcut.'],
   flip: ['Heads, you win. Tails, Zimblort wins.'],

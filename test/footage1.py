@@ -8,7 +8,7 @@ async def main(p, k):
     await k.admin(cmd='start', turns=5)
     k.check('QUICK: the first soup costs 10', await k.until('s.soupCost === 10 && s.b.soups.length', 10), await k.st('s.soupCost'))
     k.check('three soups are out', await k.st('s.b.soups.length') == 3)
-    d = await k.st(f'{me(0)}.toSoup'); k.check('the opening soup is within ten steps of Start', 1 <= d <= 10, d)
+    d = await k.st(f'{me(0)}.toSoup'); k.check('the opening soup is within eight steps of Start', 1 <= d <= 8, d)
     await k.until("s.phase === 'board'", 40); await k.until(f"!s.players.some(p => p.toSoup == null)", 5)
     # put SLONE one step before a soup with 10 coins
     soup = 'r9'; await tv.evaluate("window.__G.b.soups[0] = 'r9'; window.__G.b.gate = null; window.__G.b.soups = [...new Set(window.__G.b.soups)]; while (window.__G.b.soups.length < 3) window.__G.b.soups.push('r28')") # right after the fork at r8
@@ -20,7 +20,7 @@ async def main(p, k):
     for _ in range(900):
         for i, ph in enumerate(phs):
             s = await k.screen(ph)
-            if s == 'dice': await ph.evaluate("document.querySelector('.dicecv') && document.querySelector('.dicecv').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
+            if s in ('dice', 'turn'): await ph.evaluate("document.querySelector('.dicecv') && document.querySelector('.dicecv').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
             elif s == 'choice':
                 t = await k.text(ph)
                 if i == 0 and 'BUY 1 SOUP' in t and not bought: bought = t; await k.shot(ph, 'soup_phone'); await k.shot(tv, 'soup_tv'); await k.tap(ph, 'BUY 1 SOUP')
@@ -31,7 +31,7 @@ async def main(p, k):
         await tv.wait_for_timeout(100)
     k.check('the fork says how far the soup is down each road', 'SOUP IN 1. You can make it' in fork_text and fork_text.count('SOUP IN') == 2, repr(fork_text))
     k.check('SLONE is offered the soup for 10', bought and 'BUY 1 SOUP (10)' in bought, bought)
-    k.check('and gets it', await k.until(f'{me(0)}.soups === 1', 6)); k.check('the next one costs 20', await k.until('s.soupCost === 20', 3))
+    k.check('and gets it', await k.until(f'{me(0)}.soups === 1', 6)); k.check('the next one costs SLONE 20', await k.until("s.players[s.cur] && s.players[s.cur].name === 'SLONE' && s.soupCost === 20", 3))
     k.check('three soups are out again', await k.until('s.b.soups.length === 3', 10))
     # ---- NORMAL: no opening price
     await k.admin(cmd='lobby'); await tv.wait_for_timeout(400); await k.admin(cmd='start', turns=10); await tv.wait_for_timeout(500)

@@ -57,12 +57,12 @@ export const CAST_NAMES = {
 };
 // Their lines. Yours are used about half the time once a list has any. {name} is the player, {n} is a number of coins.
 export const CAST_LINES = {
-  slot: { open: [], sold: [], no: [], broke: [], pay: [] },   // pay: somebody landed on an owned machine. {name} lost {n} to {owner}
+  slot: { open: [], taken: [], sold: [], no: [], broke: [], pay: [], own: [] }, // taken: it is {owner}'s. pay: {name} landed on {owner}'s and paid {n}. own: {name} landed on their own
   soup: { open: [], sold: [], no: [], broke: [] },
-  wheel: { open: [], bribe: [] },
+  wheel: { open: [], bribe: [], clean: [] },  // bribe: she took {n}. clean: no bribe
   sec: { open: [] },
-  bank: { open: [] },
-  cannon: { open: [] },
+  bank: { open: [], empty: [] },  // open: {name} takes the {n} coins. empty: there was nothing
+  cannon: { open: [], sold: [], no: [] },
   dir: { open: [] },
   intern: { open: [] },
 };

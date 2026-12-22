@@ -29,14 +29,15 @@ export const TYPES = {
   G: { name: 'Gold',         color: '#f0c22a', icon: '++' },
   C: { name: 'Security',     color: '#2f4f9a', icon: 'S' },
   U: { name: 'Lucky box',    color: '#ff8a3a', icon: '!' },
+  M: { name: 'Slot machine', color: '#7a1f3a', icon: '777' },
   '-': { name: 'Stairs',     color: '#b08a5a', icon: '' },
 };
 
 // What each kind of space does, in two or three words. The key under the board and the map on the phone both use these.
-export const SHORT = { S: 'start', B: '+3 coins', R: '-3 coins', G: '+8 coins', Q: 'surprise', U: 'lucky box', I: 'free item', P: 'shop', V: 'duel', L: 'wheel', W: 'cannon', K: 'bank pot', C: 'security', Z: 'shady deal', T: 'trapdoor', D: 'road closes', X: 'spotlight', '-': 'stairs' };
+export const SHORT = { S: 'start', B: '+3 coins', R: '-3 coins', G: '+8 coins', Q: 'surprise', U: 'lucky box', I: 'free item', P: 'shop', V: 'duel', L: 'wheel', W: 'cannon', K: 'bank pot', C: 'security', M: 'slot machine', Z: 'shady deal', T: 'trapdoor', D: 'road closes', X: 'spotlight', '-': 'stairs' };
 
-const RING = 'S B U W R I B Q B R B C K T B Q B P I D X R V B B Q U R B D Q C'.split(' ');
-const WEST = 'B G Z R'.split(' '), EAST = 'Q G C B'.split(' ');
+const RING = 'S B U W R I M Q B R B C K T M Q B P I D X R V B B Q U R M D Q C'.split(' ');
+const WEST = 'B G Z M'.split(' '), EAST = 'Q G C B'.split(' ');
 const CAT = 'G I G G Q G'.split(' ');
 
 // The Strip is a rounded rectangle. Spaces are spread evenly along it, starting at the
@@ -100,7 +101,8 @@ export const JUNCTION_GATE = 'r8';                          // the Director can 
 export const GATE_AT = { m: 'w0', o: 'r9' };               // where the CLOSED sign goes
 export const MIDDLE = ['w0', 'w1', 'w2', 'w3', 'hub', 'e0', 'e1', 'e2', 'e3']; // where the Spotlight hits
 export const BALCONY = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5'];
-export const SOUP_SPOTS = ['r4', 'r6', 'r9', 'r11', 'r14', 'r19', 'r23', 'r28', 'e1', 's0', 'c3', 'w1'];
+export const MACHINES = ['r6', 'w3', 'r14', 'r28'];         // Grumbo's slot machines. One soup each at the end, for whoever owns them
+export const SOUP_SPOTS = ['r4', 'r7', 'r9', 'r11', 'r15', 'r19', 'r23', 'r27', 'e1', 's0', 'c3', 'w1'];
 export const CANNON_AT = 'r3', CANNON_TO = 'r19';
 export const TRAP_EXITS = ['r2', 'r21', 'w0', 'c1', 'r27', 's0'];
 export const LIGHT_START = 5;
@@ -123,6 +125,11 @@ export const PROPS = [
   { kind: 'cards', x: 376, y: 462 },
   { kind: 'dice', x: 868, y: 452 },
   { kind: 'neon', x: 392, y: -86, text: 'LOSE BIG', color: '#ff5fa8' },
+  // the machines people can own stand beside their space, on the inside of the track
+  { kind: 'machine', at: 'r6', ...near('r6', 44, -22) },
+  { kind: 'machine', at: 'w3', ...near('w3', 0, -34) },
+  { kind: 'machine', at: 'r14', ...near('r14', 8, 52) },
+  { kind: 'machine', at: 'r28', ...near('r28', -14, -34) },
 ];
 
 // The ways out of a space. gate: the branch the Director has closed ('m' or 'o'), if any.
