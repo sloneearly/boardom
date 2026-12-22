@@ -20,7 +20,7 @@ async def main(p, k):
     await do('stealSoup', coins=40); k.check('one can a round for each victim', await k.until(f"s.scene && !s.scene.list.includes('{her}')", 4)); await quiet(30)
     await soups(ANDREA=1); await k.admin(cmd='set', pid=her, give='shield'); await do('stealSoup', coins=40); await a.wait_for_timeout(400); await k.tap(a, 'ANDREA'); await k.tap(a, 'TAKE IT FROM ANDREA'); k.check('a Shield stops it', await k.until("s.scene && s.scene.stage === 'block'", 4)); await tv.wait_for_timeout(500); await k.shot(tv, 'block'); await k.layout('blocked'); k.check('she keeps the can', await is_(me, 'coins', 15) and await P(her, 'soups') == 1); await quiet()
     # ---- the Big Swap
-    await soups(ANDREA=2, ERIC=2, SLONE=2); total = await k.st('s.players.reduce((n, p) => n + p.soups, 0)'); await do('bigSwap', coins=30); coins = await tv.evaluate('window.__G.players.reduce((n, p) => n + p.coins, 0)')
+    await soups(ANDREA=2, ERIC=2, SLONE=2); total = 6; await do('bigSwap', coins=30); coins = await tv.evaluate('window.__G.players.reduce((n, p) => n + p.coins, 0)')
     for i in range(3):
         k.check(f'reel {i + 1} waits for a thumb', await k.until("document.body.textContent.includes('STOP')", 8, page=a)); await a.wait_for_timeout(250)
         if i == 1: await k.shot(tv, 'reels'); await k.layout('the reels', [a])
