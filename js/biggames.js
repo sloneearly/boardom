@@ -1,8 +1,8 @@
 // BOARDOM big minigames: real-time games that last about a minute.
 // The TV runs the whole game and draws it (tv_big.js). Every phone is a gamepad: one thumb stick and one button.
 // In the ready-up lobby (o.lobby) the game runs with nothing at stake until o.done() says everyone is ready.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12220054';
-import { TRACK, trackSpot } from './track.js?v=12220054';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED } from './game.js?v=12221622';
+import { TRACK, trackSpot } from './track.js?v=12221622';
 export { TRACK };
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -151,7 +151,7 @@ const paint = {
       cntT -= dt; if (cntT <= 0) { cntT = 0.2; const c = ps.map(() => 0); for (const g of grid) if (g >= 0) c[g]++; d.count = c; }
     };
     let warned = false;
-    await tick(dur, (dt, el) => { now = el; d.now = el; d.left = dur - el; sliced(dt, step); if (!o.lobby && !warned && dur - el < 10000) { warned = true; sfx('tick'); quip('Ten seconds. Paint faster.'); } return o.lobby && o.done(); }, 16);
+    await tick(dur, (dt, el) => { now = el; d.now = el; d.left = dur - el; sliced(dt, step); if (!o.lobby && !warned && dur - el < 10000) { warned = true; sfx('tick'); quip('Ten seconds of paint left.'); } return o.lobby && o.done(); }, 16);
     onInput(null);
     const c = ps.map(() => 0); for (const g of grid) if (g >= 0) c[g]++;
     return { scores: Object.fromEntries(ps.map((p, i) => [p.id, c[i]])), labels: Object.fromEntries(ps.map((p, i) => [p.id, Math.round(c[i] / grid.length * 100) + '% of the floor'])) };
@@ -269,7 +269,7 @@ const flood = {
       const alive = ps.filter((p) => !P[p.id].out), lead = Math.max(0, ...alive.map((p) => P[p.id].h));
       // the soup speeds up the whole time, and hurries a little when the leader gets far ahead
       if (!still) d.soup += (14 + now / 1000 + clamp((lead - d.soup - 330) * 0.5, 0, 20)) * dt;
-      d.cam += (Math.max(-50, d.soup - 36) - d.cam) * Math.min(1, dt * 6);
+      { const low = alive.length ? Math.min(...alive.map((p) => P[p.id].h)) : 0; d.cam += (Math.max(-50, d.soup - 36, Math.min(lead - 310, low - 60)) - d.cam) * Math.min(1, dt * 4); } // up with the leader, but never past the last one still climbing
       for (const p of alive) {
         const s = P[p.id]; let ix = 0, press = false;
         s.stun -= dt;

@@ -3,12 +3,12 @@
 //   ROOM SERVICE     carry a tray of glasses to the room on the ticket. Be rough and they slide off
 //   STAGE CREW       carry something long from the truck to the set. The back end swings where you cannot see it
 // Each phone moves its own body and reports where it is. The TV is the referee and runs the bots.
-import { tick, sleep, sfx, say, setView, onInput, cast, SPEED, pick, shuffle, rand } from './game.js?v=12220054';
-import * as OPS from './ops.js?v=12220054';
-import { sliced, quip, labelsOf } from './biggames.js?v=12220054';
-import { fpPlayers, fpInput, botWalk, fpRow, fpView } from './fpgames.js?v=12220054';
-import { emitter, plural, clamp } from './kit.js?v=12220054';
-import { voteNum } from './batch8a.js?v=12220054';
+import { tick, sleep, sfx, say, setView, onInput, cast, SPEED, pick, shuffle, rand } from './game.js?v=12221622';
+import * as OPS from './ops.js?v=12221622';
+import { sliced, quip, labelsOf } from './biggames.js?v=12221622';
+import { fpPlayers, fpInput, botWalk, fpRow, fpView } from './fpgames.js?v=12221622';
+import { emitter, plural, clamp } from './kit.js?v=12221622';
+import { voteNum } from './batch8a.js?v=12221622';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };
@@ -48,7 +48,7 @@ const shop = {
       d.items = stock.map((q, i) => ({ id: uid++, k: q, x: spots[i % spots.length][0] + (Math.random() - 0.5) * 0.4, y: spots[i % spots.length][1] + (Math.random() - 0.5) * 0.4, held: null }));
       for (const p of ps) { Object.assign(P[p.id], { cart: [], done: 0 }); tell(p, { ov: { items: [] } }); }
       const text = gold ? 'THE GOLD CAN. THERE IS ONE.' : 'GET: ' + d.want.map((q) => NAMES[q]).join(', ');
-      if (!o.lobby) say(gold ? 'Last call. The golden can. There is only one in the store.' : `Call ${k + 1}: ${d.want.map((q) => NAMES[q].toLowerCase()).join(', ')}. To the till!`); sfx('bell');
+      if (!o.lobby) say(gold ? "Last call is the golden can. There's only one in the store." : `Call ${k + 1}: ${d.want.map((q) => NAMES[q].toLowerCase()).join(', ')}. To the till!`); sfx('bell');
       const dur = o.lobby ? o.dur : SHOP.CALL;
       await tick(dur, (dt, el) => {
         now = base + el; d.now = now; d.left = dur - el;
@@ -90,10 +90,10 @@ const room = {
       if (s.glasses <= 0) { s.full = false; note(`${p.name} lost the lot`); if (!o.lobby) quip(`${p.name} drops the whole tray. Back to the kitchen.`); } };
     fpInput(ps, P, o, (p, m, s) => { if (track(s, now) && s.full) { const wet = HOTEL.WET.some((w) => Math.hypot(w[0] - s.x, w[1] - s.y) < 1.1) ? 1.8 : 1; s.slosh += ((s.dv || 0) * 0.15 + (s.da || 0) * 0.34) * wet; if (s.slosh >= 1) drop(p); } });
     ps.forEach((p) => setView(p, fpView(ps, p, P, { map: 'hotel', mode: 'hunt', score: 'GLASSES', k0: GLASSES, ov: 'tray', ov0: { n: GLASSES, slosh: 0 }, duration: dur * SPEED, ready: !!o.lobby })));
-    sfx('opsstart'); if (!o.lobby) say('Room service. Every glass that gets there is a point. Gently.');
+    sfx('opsstart'); if (!o.lobby) say('Only the glasses that get there count.');
     await tick(dur, (dt, el) => {
       now = el; d.now = el; d.left = dur - el;
-      if (!d.pent && !o.lobby && d.left < 28000) { d.pent = true; emit('pent'); sfx('bell'); say('The penthouse just called. Double for every glass.'); }
+      if (!d.pent && !o.lobby && d.left < 28000) { d.pent = true; emit('pent'); sfx('bell'); say('The penthouse just called. They tip double.'); }
       for (const p of ps) { const s = P[p.id], g = goal(s); s.slosh = Math.max(0, s.slosh - dt * 0.6);
         if (Math.hypot(s.x - g[0], s.y - g[1]) < 1.15) {
           if (!s.full) { s.full = true; s.glasses = GLASSES; s.pent = d.pent; s.to = rand(ROOMS.length); s.slosh = 0; sfx('pick'); tell(p, { ov: { n: s.glasses, slosh: 0 }, bz: 20, sn: 'ok' }); }
@@ -140,7 +140,7 @@ const crew = {
       const piano = !o.lobby && k === jobs - 1 && jobs > 1 && n >= 2, far = farFrom([TRUCK], 7, 12); d.k = k; d.set = pick(far.length ? far : [[13.5, 5.5]]); d.len = piano ? 0 : CREW.LEN[Math.min(k, 3)]; d.name = piano ? 'PIANO' : CREW.NAMES[Math.min(k, 3)]; d.loose = []; placed = 0; d.phase = 'carry';
       d.piano = piano ? { x: TRUCK[0] + 1, y: TRUCK[1], by: [] } : null;
       for (const p of ps) { Object.assign(P[p.id], { has: false, tail: null, done: 0, flat: 0, hold: false }); tell(p, { ov: { on: false } }); }
-      if (!o.lobby) say(piano ? 'Last one: the piano. It only moves with two of you on it. Whoever gets it there splits the points.' : `Delivery ${k + 1}: a ${d.name.toLowerCase()} to the set. Mind the back end.`); sfx('bell');
+      if (!o.lobby) say(piano ? 'The last thing on the truck is a piano. It takes two of you.' : `Delivery ${k + 1}: a ${d.name.toLowerCase()} to the set. Mind the back end.`); sfx('bell');
       const dur = o.lobby ? o.dur : CREW.CAP;
       await tick(dur, (dt, el) => {
         now = base + el; d.now = now; d.left = dur - el;

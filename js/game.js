@@ -5,16 +5,16 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12220054';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12220054';
-import * as B from './board.js?v=12220054';
-import { MINIGAMES } from './minigames.js?v=12220054';
-import { blocked } from './words.js?v=12220054';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12220054';
-import * as FUN from './fun.js?v=12220054';
-import { HOSTO, CAST_LINES } from './slone.js?v=12220054';
-import * as MEM from './memory.js?v=12220054';
-import * as PAIR from './pairs.js?v=12220054';
+import * as C from './content.js?v=12221622';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12221622';
+import * as B from './board.js?v=12221622';
+import { MINIGAMES } from './minigames.js?v=12221622';
+import { blocked } from './words.js?v=12221622';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12221622';
+import * as FUN from './fun.js?v=12221622';
+import { HOSTO, CAST_LINES } from './slone.js?v=12221622';
+import * as MEM from './memory.js?v=12221622';
+import * as PAIR from './pairs.js?v=12221622';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -254,7 +254,8 @@ function sendView(p) {
 }
 // 1 while a warm-up is running and this player has not tapped READY, 2 once they have, 0 otherwise.
 const warmOf = (p) => (G.mg && G.mg.lobby && G.mg.pids.includes(p.id) ? (p.ready ? 2 : 1) : 0);
-export function setView(p, view) { p.view = view; sendView(p); }
+// The first-person views also say which game it is, so the phone knows what the walls are made of (places.js).
+export function setView(p, view) { if (view && G.mg && (view.screen === 'fp' || view.screen === 'fpmap')) view.place = G.mg.id; p.view = view; sendView(p); }
 // What a waiting phone says at the top, in big plain words: whose turn it is, or who is playing.
 // (AI playtest 1: two thirds of the night was spent on screens that never said.)
 function statusOf(p, v) {
@@ -425,7 +426,7 @@ export function boot(hooks) {
   let from = 'new', age = 0;
   if (save && Date.now() - save.t < 12 * 3600e3 && (!LOCAL || save.code === LOCAL_CODE)) {
     applySnapshot(save); age = Date.now() - save.t;
-    if (save.phase === 'lobby') { G.phase = 'lobby'; from = 'lobby'; say('We are back. Did anybody see that? No? Good.'); }
+    if (save.phase === 'lobby') { G.phase = 'lobby'; from = 'lobby'; say("We're back. You didn't see that."); }
     else { G.phase = 'resume'; from = 'resume'; G.resumeLeft = 10; resumeCountdown(); }
   } else newRoom();
   openRoom();
@@ -802,7 +803,7 @@ function interrupt() {
 async function frenzyIntro() {
   G.frenzy = true; G.phase = 'board'; sfx('frenzy');
   fx('banner', { text: G.maxTurns <= 5 ? 'LAST TURN' : 'LAST 3 TURNS', sub: 'EVERY SPACE PAYS DOUBLE', hold: 2 });
-  { const lead = sides().slice().sort((a, b) => placeOf(a) - placeOf(b))[0]; say(lead && lead.soups ? `${sideName(lead)} ${pairOf(lead) ? 'lead' : 'leads'} with ${lead.soups} Golden Soup${lead.soups === 1 ? '' : 's'}. Everybody else, this is your window.` : 'Nobody has a Golden Soup yet. This is wide open.'); }
+  { const lead = sides().slice().sort((a, b) => placeOf(a) - placeOf(b))[0]; say(lead && lead.soups ? `${sideName(lead)} ${pairOf(lead) ? 'lead' : 'leads'} with ${lead.soups} Golden Soup${lead.soups === 1 ? '' : 's'}. Everybody else, this is your window.` : 'There isn\'t a Golden Soup on the board yet, so this is wide open.'); }
   await sleep(2800);
   if (G.players.length > 1) {
     const last = G.players.slice().sort((a, b) => placeOf(b) - placeOf(a))[0];
@@ -1244,7 +1245,7 @@ async function lightSwitch(p) {
   G.b.light = 0; sfx('frenzy');
   say('SPOTLIGHT! High Roller Row, smile!'); await sleep(1900);
   const victims = G.players.filter((q) => B.MIDDLE.includes(q.pos));
-  if (!victims.length) say('Nobody was standing there.');
+  if (!victims.length) say('It landed on an empty space.');
   else {
     sfx('bomb');
     const hit = [];
@@ -1434,7 +1435,7 @@ async function fight(p, rival) {
 // VS space: pick a rival. If somebody paid you to duel one of them, that is who you fight.
 async function duel(p) {
   const others = foes(p).filter((q) => q.coins > 0);
-  if (!others.length || p.coins < 1 || !duelGames().length) { addCoins(p, 3); sfx('coin'); say('Nobody to duel. Have 3 coins.'); await sleep(1500); return; }
+  if (!others.length || p.coins < 1 || !duelGames().length) { addCoins(p, 3); sfx('coin'); say('There\'s no one left to duel. Have 3 coins.'); await sleep(1500); return; }
   const job = takeJob(p, others);
   if (job) { say('DUEL! And this one is business.'); sfx('event'); await sleep(1800); return fight(p, job); }
   say('DUEL! Pick a victim.'); sfx('event');
@@ -1815,7 +1816,7 @@ async function stealSoup(p) {
 }
 // The Big Swap (the wheel, or a ? space). Three reels: who loses, what they lose, who gets it. Everybody is on them.
 async function bigSwap(p) {
-  if (G.players.length < 2) { addCoins(p, 5); say('Nobody to swap with. Have 5 coins.'); await sleep(1500); return; }
+  if (G.players.length < 2) { addCoins(p, 5); say('You\'re all alone here. Have 5 coins.'); await sleep(1500); return; }
   const from = pick(G.players), what = pick([{ id: 'c5', label: '5 COINS', ok: from.coins > 0 }, { id: 'c15', label: '15 COINS', ok: from.coins >= 10 }, { id: 'half', label: 'HALF THE COINS', ok: from.coins >= 4 }, { id: 'soup', label: 'A GOLDEN SOUP', ok: from.soups > 0 }, { id: 'slot', label: 'A SLOT MACHINE', ok: B.MACHINES.some((id) => slotAt(id).owner === from.id) }, { id: 'all', label: 'ALL THE COINS', ok: true }].filter((x) => x.ok)), to = pick(foes(from));
   const c = G.scene = { kind: 'swap', pid: p.id, t0: gnow(), stop: 0, at: gnow(), from: from.id, what: what.label, to: to.id, done: false };
   sfx('drum'); say(fmt(vary(C.BIG_SWAP.open), { name: p.name })); await sleep(p.bot ? 700 : 1500);
@@ -1942,7 +1943,7 @@ async function runMinigame(o = {}) {
   fx('curtain', { close: true }); await sleep(800, true);
   G.mg = { id: mg.id, name: mg.name, tag: mg.tag, color: mg.color, desc: mg.desc, pids: ps.map((p) => p.id), teams, solo, free: !!o.arcade && !o.pay, data: {}, results: null, countdown: null, practice: false, known, skip: false, house: o.duel ? null : MEM.record(mg.id), duel: o.duel || null, bets: {}, betWinners: null, betLosers: null, betBack: null, cutAt: gnow(), resultsAt: null, finished: false, fun: mgFun(mg, o), firstOut: null, replay: null };
   G.phase = 'mg_cut';
-  for (const p of G.players) setView(p, { ...(ps.includes(p) ? bigView(mg.name, 'You are in this one. Watch the TV.') : waitView(o.duel ? 'Bet on it while they warm up.' : 'You are in the audience.')), skip: isVip(p) && !o.duel ? 'SKIP THE INTRO' : '' });
+  for (const p of G.players) setView(p, { ...(ps.includes(p) ? bigView(mg.tag || mg.name, 'Watch the TV') : waitView(o.duel ? 'Bet on it while they warm up.' : 'You are in the audience.')), skip: isVip(p) && !o.duel ? 'SKIP THE INTRO' : '' });
   fx('curtain', { close: false });
   await skippable(o.duel ? 1500 : firstTime ? CUT_MS : 2300); // the full cutscene plays once a game. After that, just the title and the cast
   const countdown = async () => {
@@ -1959,7 +1960,7 @@ async function runMinigame(o = {}) {
   };
   if (known) {
     G.phase = 'mg_intro';
-    for (const p of ps) { p.ready = true; setView(p, { ...bigView(mg.name, C.HOW[mg.id] || mg.desc[0]), skip: isVip(p) ? 'GO NOW' : '' }); }
+    for (const p of ps) { p.ready = true; setView(p, { ...bigView(mg.tag || mg.name, C.HOW[mg.id] || mg.desc[0]), skip: isVip(p) ? 'GO NOW' : '' }); }
     await skippable(3200);
   } else
   // Every game starts with a warm-up: everyone plays it with nothing at stake, the TV lists the controls,
@@ -2002,7 +2003,7 @@ async function runMinigame(o = {}) {
     for (const p of ps) p.pending = null;
     G.mg.lobby = null; G.mg.data = {}; G.mg.practice = false;
     if (o.duel) closeBets();
-    if (G.mg.fun.practice) { say('Hosto came last in practice. It does not count.'); }
+    if (G.mg.fun.practice) { say("I came last in practice, which doesn't count."); }
     for (const p of ps) { p.ready = true; holdUp(p, 'NOW IT COUNTS', 0, true); } // the controls stay under the thumbs, greyed (AI playtest 1)
     fx('banner', { text: 'NOW IT COUNTS', full: true, sfx: 'whistle', bg: '#2a1b52', hold: 0.8 });
     if (!G.mg.skip) await sleep(1700, true);
@@ -2099,7 +2100,7 @@ async function runAwards() {
   await slotPayout();
   G.phase = 'awards'; G.awards = []; G.cur = -1; G.mg = null;
   for (const p of G.players) setView(p, bigView('BONUS SOUPS', 'Fingers crossed'));
-  sfx('round'); say(bonusCount() === 1 ? 'One bonus soup. Nobody knows what for.' : `${bonusCount()} bonus soups. Nobody knows what for.`);
+  sfx('round'); say(bonusCount() === 1 ? 'There\'s one bonus soup, and I won\'t say what for.' : `There are ${bonusCount()} bonus soups, and I won't say what for.`);
   await sleep(2200, true);
   // drawn at random from everything that somebody, but not everybody, did
   const n = G.players.length, top = (a) => { const max = Math.max(...G.players.map((p) => p.stats[a.stat] || 0)); return max > 0 ? G.players.filter((p) => (p.stats[a.stat] || 0) === max) : []; };
@@ -2121,7 +2122,7 @@ async function soupGraph() {
   const d = {}; for (let i = 1; i < rounds.length; i++) { const lead = sides().slice().sort((a, b) => (rounds[i].s[b.id] || 0) - (rounds[i].s[a.id] || 0)); if ((rounds[i].s[lead[0].id] || 0) > (rounds[i].s[(lead[1] || lead[0]).id] || 0)) d[lead[0].id] = (d[lead[0].id] || 0) + 1; }
   const most = Object.entries(d).sort((a, b) => b[1] - a[1])[0], thief = G.players.slice().sort((a, b) => (b.stats.stole || 0) - (a.stats.stole || 0))[0];
   sfx('round'); say('Here is the soup, round by round.'); await sleep(dur * 0.6);
-  say(thief && thief.stats.stole ? `That drop is ${thief.name}'s doing.` : most ? `${sideName(byId(most[0]))} ${pairOf(byId(most[0])) ? 'were' : 'was'} out in front for ${most[1]} round${most[1] === 1 ? '' : 's'}.` : 'Nobody was ever clearly in front.'); await sleep(dur * 0.4 + 2200);
+  say(thief && thief.stats.stole ? `That drop is ${thief.name}'s doing.` : most ? `${sideName(byId(most[0]))} ${pairOf(byId(most[0])) ? 'were' : 'was'} out in front for ${most[1]} round${most[1] === 1 ? '' : 's'}.` : 'The lead never stayed anywhere for long.'); await sleep(dur * 0.4 + 2200);
   G.scene = null;
 }
 // Everybody lines up over a trapdoor. Last place goes first. The two that are left wait for it.
@@ -2146,7 +2147,7 @@ async function finalReveal() {
 const ORD = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'last' };
 function showTapes(ranked) {
   const nm = (id) => (byId(id) || {}).name, log = (G.b.deals && G.b.deals.log) || [], w = ranked[0];
-  const out = [`${sideName(w)} won with ${w.soups} Golden Soup${w.soups === 1 ? '' : 's'} and ${w.coins} coins.`];
+  const out = [`${sideName(w)} won with ${w.soups} Golden Soup${w.soups === 1 ? '' : 's'} and ${coins(w.coins)}.`];
   for (const p of G.players) if (p.egg) out.push(`${p.name} carried an egg the whole show.`);
   for (const p of G.players) if (p.autograph) out.push(`${p.name} got ${C.FAMOUS_NAME}'s autograph.`);
   { const fools = G.players.filter((p) => p.soop); if (fools.length) out.push(`${fools.map((p) => p.name).join(' and ')} bought a Golden Soop. It was nothing.`); }
@@ -2444,7 +2445,7 @@ function adminCmd(m) {
       for (const e of [...pendings]) if (!e.soft) e.fin(e.getDef());
       break;
     case 'skipstep': if (inGame() && G.step.kind !== 'end') { interrupt(); G.step = nextStep(G.step); runLoop(); } break;
-    case 'redo': if (inGame() && G.history.length) { const s = G.history.pop(); restore(s); say('Let us try that again. From the top!'); runLoop(); } break;
+    case 'redo': if (inGame() && G.history.length) { const s = G.history.pop(); restore(s); say("Let's take that again from the top!"); runLoop(); } break;
     case 'undo': if (inGame() && G.history.length > 1) { G.history.pop(); const s = G.history.pop(); restore(s); say('Rewinding the tape. That never happened.'); runLoop(); } break;
     case 'endgame': if (inGame() && G.step.kind !== 'end') { interrupt(); G.step = { kind: 'awards' }; runLoop(); } break;
     case 'lobby': backToLobby(); break;
@@ -2568,7 +2569,7 @@ async function funRound(turn) {
   if (f.sneeze && f.sneeze.turn < turn) { const p = byId(f.sneeze.on); f.sneeze = null; touch(); say(p ? `${p.name}. My hat, please.` : 'My hat, please.', 'hosto!'); sfx('swish'); await sleep(1600); }
   if (f.adTurn && turn === f.adTurn) await commercial();
   if (f.guest && !f.hostoBack && turn === Math.max(2, Math.ceil(G.maxTurns / 2))) { f.hostoBack = true; fx('hostoBack'); say('Carl. That is my microphone.', 'hosto!'); await sleep(2000); say('Finders keepers.', 'carl'); await sleep(1800); }
-  if (f.laugh && turn > 1 && Math.random() < 0.4) { say(vary(['Thank you. You are too kind.', 'Please. Save some for the finale.', 'I do not deserve you.'])); await sleep(1500); }
+  if (f.laugh && turn > 1 && Math.random() < 0.4) { say(vary(['You\'re too kind.', 'Save some for the finale.', 'I don\'t deserve you. Keep going.'])); await sleep(1500); }
 }
 // After the banner: somebody runs across the board, or Hosto sneezes.
 async function funAfterBanner(turn) {
@@ -2603,14 +2604,14 @@ async function zamblort(p) {
   let v = 'no';
   if (p.coins >= 1) v = await ask(p, { screen: 'choice', prompt: 'A GOLDEN SOOP? 1 COIN', options: [{ id: 'yes', label: 'BUY IT (1)' }, { id: 'no', label: 'No thanks' }], vibrate: true }, 12000, 'no', () => ({ value: Math.random() < 0.5 ? 'yes' : 'no' }));
   if (v === 'yes' && p.coins >= 1) { addCoins(p, -1); p.soop = (p.soop || 0) + 1; pop(p, 'SOOP?', '#ffe08a'); say('Pleasure doing business. No refunds.', 'zam'); bloop(p, `${p.name} paid a coin for a Golden Soop.`); }
-  else say('Your loss. It was literally nothing.', 'zam');
+  else say('It was only nothing, my friend.', 'zam');
   await sleep(1900); f.zamOn = false; say(''); touch();
 }
 async function famousCheck(p) {
   const f = G.fun; if (!f || !f.famous || p.autograph) return;
   if (p.pos !== f.famous && B.stepsBetween(p.pos, f.famous) > 1 && B.stepsBetween(f.famous, p.pos) > 1) return;
   p.autograph = true; pop(p, 'AUTOGRAPH', '#ffe08a'); sfx('sparkle'); fx('famous', { pid: p.id }); touch();
-  say(`${p.name} got ${C.FAMOUS_NAME}'s autograph. Worth nothing. Priceless.`); await sleep(2200);
+  say(`${p.name} got ${C.FAMOUS_NAME}'s autograph. It won't buy soup.`); await sleep(2200);
 }
 // The night's dumb moments, for the blooper reel.
 function bloop(p, text, o = {}) { if (!G.fun) return; G.bloops.push({ pid: p.id, text, turn: G.turn, clip: o.clip || null }); if (G.bloops.length > 30) G.bloops.shift(); }
@@ -2687,8 +2688,8 @@ async function runSilly() {
   }).filter((a) => a.winners.length && (n === 1 || a.winners.length < n));
   const picks = pool.slice(0, 2);
   if (picks.length) {
-    for (const p of G.players) setView(p, bigView('SILLY AWARDS', 'No soup. Just glory.'));
-    say('Before the results. Some awards nobody asked for.'); await sleep(1800);
+    for (const p of G.players) setView(p, bigView('SILLY AWARDS', 'Worth nothing. Congratulations.'));
+    say('A few awards first. I paid for the engraving.'); await sleep(1800);
     for (const a of picks) {
       G.silly.list.push(a); sfx('drum'); touch(); await sleep(1900, true);
       sfx('jhit'); fx('silly'); say(`${a.title}: ${names(a.winners)}.`); await hold(2600);
@@ -2713,7 +2714,7 @@ async function voteAward(author) {
   const top = Math.max(0, ...Object.values(counts));
   v.counts = counts; v.winners = top ? Object.keys(counts).filter((id) => counts[id] === top) : [];
   sfx(v.winners.length ? 'fanfare' : 'sad'); if (v.winners.length) fx('silly');
-  say(v.winners.length ? `${v.title}: ${names(v.winners)}!` : 'Nobody voted. That award goes in the bin.');
+  say(v.winners.length ? `${v.title}: ${names(v.winners)}!` : 'Not one vote. That award goes in the bin.');
   for (const p of G.players) setView(p, bigView(v.winners.includes(p.id) ? 'YOU WON IT!' : 'VOTES ARE IN'));
   touch(); await hold(3200);
   G.vote = null;

@@ -3,12 +3,12 @@
 //   SAFECRACKER          turn a dial, feel for three numbers, jam a rival
 //   MAKEUP DEPARTMENT    put a face back together from memory
 //   CLIMB THE BILLBOARD  pick your next hold. The ones you leave crumble
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, ask, SPEED } from './game.js?v=12220054';
-import { tell, quip, labelsOf } from './biggames.js?v=12220054';
-import { emitter, plural, clamp } from './kit.js?v=12220054';
-import { play } from './arena.js?v=12220054';
-import { FACES, homeOf, matchFace } from './face_art.js?v=12220054';
-import { CHARACTERS } from './content.js?v=12220054';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, ask, SPEED } from './game.js?v=12221622';
+import { tell, quip, labelsOf } from './biggames.js?v=12221622';
+import { emitter, plural, clamp } from './kit.js?v=12221622';
+import { play } from './arena.js?v=12221622';
+import { FACES, homeOf, matchFace } from './face_art.js?v=12221622';
+import { CHARACTERS } from './content.js?v=12221622';
 const colOf = (p) => (CHARACTERS.find((c) => c.id === p.char) || { color: '#999' }).color;
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -48,7 +48,7 @@ const safe = {
       if (m.act === 'dial') s.a = Number(m.a) || 0; else if (m.act === 'num') found(p); else if (m.act === 'jam') jam(p, ps.find((q) => q.id === m.pid)); else if (m.act === 'fake') { emit('fake', { pid: p.id }); sfx('bad'); } });
     for (k = 0; k < safes; k++) {
       d.k = k; d.phase = 'crack'; placed = 0; now = 0; let firstAt = null; ps.forEach(deal);
-      if (!o.lobby) say(k === 0 ? 'Feel for the numbers. Steady hands.' : k === 1 ? 'This one has a fake tick.' : k === 2 ? 'Spin too fast and the numbers move.' : 'Next safe.');
+      if (!o.lobby) say(k === 0 ? 'You feel a number before you see it.' : k === 1 ? 'One of the ticks in this safe is a lie.' : k === 2 ? 'This one moves its numbers if you spin too fast.' : 'Next safe.');
       await play(o, SAFE.CAP, (dt, el) => {
         now = el; d.now = now; d.left = firstAt == null ? SAFE.CAP - el : Math.min(SAFE.CAP - el, firstAt + SAFE.AFTER - el);
         for (const p of ps) { const s = P[p.id], ai = s.ai; if (!ai) continue; if (s.open) { if (o.lobby && now - s.openAt > 1500) deal(p); continue; }
@@ -84,7 +84,7 @@ const makeup = {
       const want = o.lobby ? homeOf(face.parts) : quirk(face.parts), look = MAKEUP.LOOK[k], work = o.lobby ? 3600000 : MAKEUP.WORK[k];
       Object.assign(d, { k, face, want, phase: 'photo', model: k === 1 ? model.id : null }); for (const p of ps) Object.assign(P[p.id], { f: face.parts.map(() => null), score: null, shown: 0 });
       touchFor(ps, o, 'MAKEUP', 'face', () => ({ face, look: !o.lobby, lobby: !!o.lobby, status: o.lobby ? 'Copy the face on the TV.' : 'LOOK AT THE TV. Remember it.' }));
-      if (!o.lobby) { say(k === 0 ? 'Remember this face. You get five seconds.' : k === 1 ? `Next: ${model.name}. Five seconds.` : 'Last one. Two seconds. Good luck.'); sfx('curtain');
+      if (!o.lobby) { say(k === 0 ? 'You get five seconds with this face.' : k === 1 ? `Five seconds to learn ${model.name}'s face.` : 'You only get two seconds with the last one.'); sfx('curtain');
         await play(o, look, (dt, el) => { d.left = look - el; d.duration = look; return false; }); sfx('cloth'); }
       d.phase = 'work'; for (const p of ps) tell(p, { ph: 'work', ms: work * SPEED, msg: o.lobby ? 'Copy the face on the TV.' : 'From memory. Drag the parts on.' });
       await play(o, work, (dt, el) => {
@@ -94,7 +94,7 @@ const makeup = {
       });
       if (o.lobby) break;
       d.phase = 'reveal'; sfx('whistle'); for (const p of ps) { tell(p, { ph: 'done', off: 1, msg: 'Brushes down. Look at the TV.' }); P[p.id].score = matchFace(face, want, P[p.id].f); }
-      say('Brushes down. Let us see the damage.'); await sleep(1500, true);
+      say("Brushes down. Let's see the damage."); await sleep(1500, true);
       const order = ps.slice().sort((a, b) => P[a.id].score - P[b.id].score);
       for (const p of order) { P[p.id].shown = 1; emit('score', { pid: p.id, v: P[p.id].score }); sfx(P[p.id].score > 0.7 ? 'sparkle' : P[p.id].score < 0.35 ? 'aww' : 'pop'); await sleep(ps.length > 5 ? 700 : 1000, true); }
       const top = order[order.length - 1], low = order[0];
@@ -143,7 +143,7 @@ const climb = {
       H = d.holds = makeWall(o.lobby ? 2 : n, 0.1 + k * 0.07); d.st = {}; d.k = k; d.of = boards; d.bucket = null; d.poster = null; d.phase = 'climb'; placed = 0; now = 0; let firstAt = null, bucketT = 7, posterT = 16;
       const starts = shuffle([...Array(9).keys()]); ps.forEach((p, i) => Object.assign(P[p.id], { at: starts[i % 9], from: starts[i % 9], cd: 0, stun: 0, done: 0, paint: null, moveAt: -9 }));
       touchFor(ps, o, 'CLIMB', 'climb', (p) => ({ holds: H.map((h) => [Math.round(h.c * 100) / 100, Math.round(h.r * 100) / 100, h.kind]), at: P[p.id].at, reach: REACH, rows: ROWS, who: Object.fromEntries(ps.map((q) => [q.id, colOf(q)])), me: p.id, status: o.lobby ? '' : `Billboard ${k + 1} of ${boards}` }));
-      if (!o.lobby) say(k === 0 ? 'Up you go. Mind what you grab.' : k === 1 ? 'Second billboard. More loose ones.' : 'Last billboard.');
+      if (!o.lobby) say(k === 0 ? 'Some of those holds are painted on.' : k === 1 ? 'I had a few more bolts taken out of this one.' : "Last billboard, and it's the tall one.");
       const tall = H.filter((h) => h.kind === 2).length;
       await play(o, CLIMB.CAP, (dt, el) => {
         now = el / 1000; d.now = now; d.left = firstAt == null ? CLIMB.CAP - el : Math.min(CLIMB.CAP - el, firstAt + CLIMB.AFTER - el);
@@ -152,7 +152,7 @@ const climb = {
         bucketT -= dt; if (bucketT <= 0 && !d.bucket) { const up = ps.filter((p) => !P[p.id].done).sort((a, b) => H[P[b.id].at].r - H[P[a.id].at].r), t2 = up[rand(Math.min(2, up.length))]; if (t2) { d.bucket = { col: Math.round(H[P[t2.id].at].c), at: now + 1.5 }; emit('bucket', { col: d.bucket.col }); sfx('whistle'); dirty = true; for (const p of ps) if (Math.abs(H[P[p.id].at].c - d.bucket.col) < 0.8) tell(p, { msg: 'BUCKET above you! Move sideways.', buzz: [40, 40, 40] }); } bucketT = (o.lobby ? 9 : 6.5 - k) + Math.random() * 2; }
         if (d.bucket && now > d.bucket.at) { for (const p of ps) { const s = P[p.id]; if (!s.done && H[s.at].r > 0.5 && Math.abs(H[s.at].c - d.bucket.col) < 0.8) { s.paint = d.bucket.col; slip(p, 'paint'); } } emit('splash', { col: d.bucket.col }); sfx('gulp'); d.bucket = null; dirty = true; }
         // Hosto pastes a new poster over a strip. Those holds are no use until it peels
-        posterT -= dt; if (posterT <= 0 && !d.poster && !o.lobby) { const lead = Math.max(...ps.map((p) => H[P[p.id].at].r)), r0 = clamp(Math.round(lead) + 2, 3, ROWS - 2); d.poster = { rows: [r0, r0 + 1], at: now + 2, end: now + 10, on: false }; emit('poster', { r0 }); quip('New poster going up. Mind your fingers.'); posterT = 22; dirty = true; }
+        posterT -= dt; if (posterT <= 0 && !d.poster && !o.lobby) { const lead = Math.max(...ps.map((p) => H[P[p.id].at].r)), r0 = clamp(Math.round(lead) + 2, 3, ROWS - 2); d.poster = { rows: [r0, r0 + 1], at: now + 2, end: now + 10, on: false }; emit('poster', { r0 }); quip('Watch your fingers, the new poster is going up.'); posterT = 22; dirty = true; }
         if (d.poster) { const q = d.poster; if (!q.on && now > q.at) { q.on = true; for (const h of H) if (h.kind !== 2 && h.r > q.rows[0] - 0.5 && h.r < q.rows[1] + 0.5) { d.st[h.id] = 3; h.back = 0; } for (const p of ps) if (d.st[P[p.id].at] === 3 && !P[p.id].done) slip(p, 'poster'); sfx('cloth'); dirty = true; } if (now > q.end) { for (const h of H) if (d.st[h.id] === 3) delete d.st[h.id]; d.poster = null; dirty = true; } }
         for (const p of ps) { const s = P[p.id]; s.cd -= dt; s.stun -= dt; const ai = s.ai; if (!ai || s.done || s.stun > 0) { if (o.lobby && s.done && now - s.moveAt > 2) { const c0 = rand(9); Object.assign(s, { at: c0, from: c0, done: 0, moveAt: now }); for (const h of H) if (h.kind === 2) h.taken = false; placed = 0; dirty = true; } continue; }
           ai.t -= dt; if (ai.t > 0) continue; ai.t = (0.9 + Math.random() * 0.9) / ai.sk; const h = H[s.at];

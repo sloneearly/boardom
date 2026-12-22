@@ -5,9 +5,9 @@
 // Wooden pins fill the rest of the triangle. Anything knocked over can knock its neighbours over.
 // The bowler scores 2 a pin, and 4 more for a strike. A blob that is still standing when the ball is gone scores 1.
 // Everyone bowls one frame: two balls, or one ball when six or more play, so nobody waits long.
-import { tick, sleep, sfx, say, setView, onInput, shuffle, SPEED } from './game.js?v=12220054';
-import { tell, labelsOf } from './biggames.js?v=12220054';
-import { clamp, emitter, wires, plural } from './kit.js?v=12220054';
+import { tick, sleep, sfx, say, setView, onInput, shuffle, SPEED } from './game.js?v=12221622';
+import { tell, labelsOf } from './biggames.js?v=12221622';
+import { clamp, emitter, wires, plural } from './kit.js?v=12221622';
 
 export const ALLEY = { X0: 120, X1: 868, CY: 404, HW: 96, DX0: 600, DX1: 846, BR: 22, PR: 17, FOUL: 150 };
 const SPOTS = [[0, 0], [1, -0.5], [1, 0.5], [2, -1], [2, 0], [2, 1], [3, -1.5], [3, -0.5], [3, 0.5], [3, 1.5]];
@@ -92,7 +92,7 @@ const alley = {
         for (const q of up) if (q.id && !o.lobby) { pts[q.id] += 1; stood[q.id]++; const p = ps.find((z) => z.id === q.id); tell(p, { buzz: 30, flash: '#5bb04a', msg: 'Still standing. +1' }); }
         if (strike && !o.lobby) pts[bowler.id] += 4;
         d.last = { hits, strike, gutter: hits === 0 }; emit('count', { hits, strike }); sfx(strike ? 'fanfare' : hits ? 'clap' : 'aww');
-        if (!o.lobby) say(strike ? `STRIKE! ${bowler.name} clears the deck.` : hits ? `${hits} down.` : 'Nothing. The pins say thank you.');
+        if (!o.lobby) say(strike ? `STRIKE! ${bowler.name} clears the deck.` : hits ? `${hits} down.` : 'Straight past every one of them.');
         tell(bowler, { msg: strike ? 'STRIKE! +4' : `${hits} down. +${hits * 2}`, buzz: strike ? [60, 40, 120] : 30 });
         await sleep(strike ? 2600 : 1700);
         if (strike) break;

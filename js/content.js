@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12220054';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12221622';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -52,22 +52,22 @@ export const HOW = {
   tug: 'MASH TO PULL', copy: 'COPY THE PATTERN', colors: 'TAP THE INK COLOR', stack: 'TAP TO DROP', hotsoup: 'PASS THE POT',
   favorite: 'GIVE THE HOST WHAT HE WANTS', trapdoor: 'PICK A SAFE TILE', rigged: 'BET WHERE FEW BET', landing: 'OPEN YOUR CHUTE LATE', orderup: 'REMEMBER THE ORDER',
   steer: 'GET HOME IN ONE PIECE', ops: 'AIM AND FIRE',
-  bumper: 'SHOVE THEM OFF THE PLATE', paint: 'PAINT THE MOST FLOOR', derby: 'FIVE LAPS. YOUR PHONE IS THE WINDSHIELD', flood: 'CLIMB TO STAY DRY',
+  bumper: 'SHOVE THEM OFF THE PLATE', paint: 'PAINT THE MOST FLOOR', derby: 'FIVE LAPS FROM BEHIND THE WHEEL', flood: 'CLIMB TO STAY DRY',
   ball: 'MEATBALL IN THEIR BOWL', cycles: 'DO NOT TOUCH A CARPET', putt: 'HOLD FOR POWER, LET GO', heist: 'GRAB CHIPS, STAY OUT OF THE LIGHT',
-  ghost: 'START THE MACHINES. FLASH THE GHOST',
+  ghost: 'START THE MACHINES BEFORE IT FINDS YOU',
   charts: 'TAKE THE CROWN, KEEP THE CROWN', cops: 'ROBBERS GRAB CASH, COPS TAG ROBBERS', tanks: 'SHOTS BOUNCE TWICE', extras: 'STAY OUT OF REACH, PICK UP FRIENDS', balloons: 'LAND ON THEIR BALLOONS',
-  ctf: 'CARRY THEIR SOUP HOME', props: 'SHOOT THE PROPS THAT ARE PEOPLE', intern: 'FOLLOW THE CLUES ON YOUR PHONE', lava: 'KEEP MOVING', pyro: 'BLAST THE CRATES, NOT YOURSELF', standoff: 'HOLD. WAIT FOR DRAW. DRAG UP.',
-  rally: 'RUN TO THE BALL. TAP A SHOT WHEN IT IS CLOSE', alley: 'ONE BOWLS. THE REST ARE THE PINS',
-  papz: 'BE IN THE PICTURE. OR TAKE IT', tram: 'JUMP THE SIGNS. DUCK THE BEAMS', turn: 'RED BAR: JUMP. BLUE BAR: DUCK',
-  pies: 'THROW PIES. DO NOT GET HIT', storm: 'STAY OUT OF THE SOUP. LAST BLOB WINS', demo: 'RAM THEIR SIDES. LAST CAR RUNNING WINS',
-  cater: 'COOK WHAT YOUR TICKET SAYS. SERVE CARL', dogs: 'STEER, SHOOT, STAY OUT OF THE STORM', band: 'TAP WHEN THE NOTE HITS THE LINE',
-  safe: 'TURN THE DIAL. HOLD STILL ON THE NUMBER', makeup: 'REMEMBER THE FACE. PUT IT BACK', climb: 'TAP A HOLD YOU CAN REACH',
-  chairs: 'THREE LAPS. STAY AHEAD OF THE BALL', getaway: 'ONE DRIVES. ONE THROWS MONEY AT THE COPS', sets: 'BUILD ONE TRAP. THEN RUN THE COURSE',
-  rat: 'PICK UP CHIPS. TRUST NOBODY', dolly: 'STAND BY THE DOLLY TO PUSH IT. OR TO STOP IT', monster: 'ARMY: GET BEHIND IT. MONSTER: STOMP', fingers: 'LIFT WALLETS. CALL SECURITY ON A THIEF', quiet: 'FREEZE WHEN YOUR CAMERA IS LIVE',
-  shop: 'FIND THE THREE THINGS. GET THEM TO THE TILL', room: 'CARRY THE TRAY. GENTLY', crew: 'CARRY IT TO THE SET. MIND THE BACK END',
-  hit: 'BLEND IN. TOUCH THE GOLD MARKS', tour: 'TAP WHAT POPS UP. NOT THE STAFF',
-  crash: 'STOP THE NEEDLE. STEER. SMASH THE SET', fish: 'CAST. REEL. LET GO WHEN IT GOES RED', air: 'SAY YOUR ORDER OUT LOUD. DO WHAT YOU HEAR',
-  quiz: 'WATCH THE SCREEN. STAND ON THE ANSWER', mecha: 'STOP A REEL ON YOUR SYMBOL', moon: 'LAND SOFT. YOUR PHONE HAS THE DIALS', market: 'TRADE BLIND. NINE OF A KIND RINGS THE BELL', fix: 'YOUR PHONE HAS A SECRET ORDER. DO IT', swords: 'GUARD THE LINE THEY SWING AT. STRIKE WHERE THEY ARE NOT',
+  ctf: 'CARRY THEIR SOUP HOME', props: 'SHOOT THE PROPS THAT ARE PEOPLE', intern: 'FOLLOW THE CLUES ON YOUR PHONE', lava: 'KEEP MOVING', pyro: 'BLAST THE CRATES, NOT YOURSELF', standoff: 'HOLD UNTIL IT SAYS DRAW, THEN DRAG UP',
+  rally: 'TAP A SHOT AS THE BALL REACHES YOU', alley: 'ONE OF YOU BOWLS AT EVERYBODY ELSE',
+  papz: 'GET IN THE PICTURE', tram: 'JUMP THE SIGNS, DUCK THE BEAMS', turn: 'JUMP THE RED BAR, DUCK THE BLUE ONE',
+  pies: 'BE THE LAST ONE WITHOUT PIE ON YOU', storm: 'OUTLAST THEM ON A SHRINKING ISLAND', demo: 'RAM THEIR SIDES UNTIL THEY STOP',
+  cater: 'COOK YOUR TICKET AND TAKE IT TO CARL', dogs: 'SHOOT THEM OUT OF THE SKY', band: 'TAP WHEN THE NOTE HITS THE LINE',
+  safe: 'HOLD THE DIAL STILL WHERE IT STIFFENS', makeup: 'REBUILD THE FACE FROM MEMORY', climb: 'TAP A HOLD YOU CAN REACH',
+  chairs: 'OUTRUN A WRECKING BALL FOR THREE LAPS', getaway: 'ONE DRIVES WHILE THE OTHER BRIBES THE COPS', sets: 'BUILD A TRAP, THEN RUN THROUGH EVERYBODY ELSE\'S',
+  rat: 'PICK UP CHIPS AND WATCH WHO IS BEHIND YOU', dolly: 'STAND NEXT TO THE DOLLY TO MOVE IT OR JAM IT', monster: 'SHOOT IT IN THE BACK, OR STOMP THEM FLAT', fingers: 'STEAL WALLETS, REPORT THIEVES', quiet: 'FREEZE WHEN YOUR CAMERA IS LIVE',
+  shop: 'GET ALL THREE THINGS TO THE TILL', room: 'GET THE GLASSES THERE IN ONE PIECE', crew: 'GET THE PROP TO THE SET',
+  hit: 'TOUCH THE GOLD MARKS AND ACT NORMAL', tour: 'SHOOT EVERYTHING EXCEPT THE STAFF',
+  crash: 'WRECK AS MUCH OF THE SET AS YOU CAN', fish: 'STOP REELING WHEN THE LINE GOES RED', air: 'SHOUT YOUR ORDER, DO WHAT YOU HEAR',
+  quiz: 'STAND ON WHAT YOU REMEMBER', mecha: 'STOP A REEL ON YOUR SYMBOL', moon: 'TOUCH DOWN GENTLY ON A PAD', market: 'COLLECT NINE OF A KIND, RING THE BELL', fix: 'DO WHAT YOUR SECRET ORDER SAYS', swords: 'HIT THE LINE THEY LEFT OPEN',
 };
 // A game whose rules need spelling out: the warm-up screen lists these, numbered, in place of the controls.
 export const RULES = {
@@ -75,27 +75,27 @@ export const RULES = {
 };
 // What each control does in the big games, for the warm-up screen. First word is the picture: stick, drag or btn.
 export const CONTROLS = {
-  ops: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'FIRE', 'red button'], ['btn2', 'SCOPE', 'blue button']],
-  bumper: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'hits hard']],
-  paint: [['stick', 'MOVE', 'left thumb'], ['btn', 'SPLAT', 'big circle of paint']],
-  derby: [['drag', 'STEER', 'drag left and right'], ['btn', 'BOOST', '3 per race']],
-  flood: [['stick', 'LEFT / RIGHT', 'left thumb'], ['btn', 'JUMP', 'right thumb']],
-  ball: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'smacks the meatball']],
+  ops: [['stick', 'MOVE', ''], ['drag', 'LOOK', ''], ['btn', 'FIRE', ''], ['btn2', 'SCOPE', '']],
+  bumper: [['stick', 'MOVE', ''], ['btn', 'DASH', 'hits hard']],
+  paint: [['stick', 'MOVE', ''], ['btn', 'SPLAT', 'big circle of paint']],
+  derby: [['drag', 'STEER', ''], ['btn', 'BOOST', '3 per race']],
+  flood: [['stick', 'LEFT / RIGHT', ''], ['btn', 'JUMP', '']],
+  ball: [['stick', 'MOVE', ''], ['btn', 'DASH', 'smacks the meatball']],
   cycles: [['stick', 'STEER', 'you never stop'], ['btn', 'HOP', 'jumps one carpet']],
   putt: [['stick', 'AIM', 'point the dotted line'], ['btn', 'HOLD, THEN LET GO', 'longer is harder']],
-  heist: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'fast, and mugs a rival']],
-  ctf: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'FIRE', 'not while you carry soup'], ['btn2', 'SCOPE', 'blue button']],
-  props: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'FIRE or LOCK', 'seeker shoots, props freeze'], ['btn2', 'SCOPE or SWAP', 'props change shape']],
-  ghost: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'crew: drag the right side'], ['btn', 'FLASH', 'crew: stuns the ghost. Ghost: LIGHTS'] ],
-  intern: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'hunters: drag the right side'], ['btn', 'DECOY', 'Intern only: fools the meters']],
-  lava: [['stick', 'MOVE', 'left thumb'], ['btn', 'HOP', 'clears one gap']],
-  charts: [['stick', 'MOVE', 'left thumb'], ['btn', 'SHOVE', 'tap. Hold it to dig in']],
-  cops: [['stick', 'MOVE', 'left thumb'], ['btn', 'DASH', 'in jail it rattles the bars']],
+  heist: [['stick', 'MOVE', ''], ['btn', 'DASH', 'fast, and mugs a rival']],
+  ctf: [['stick', 'MOVE', ''], ['drag', 'LOOK', ''], ['btn', 'FIRE', 'not while you carry soup'], ['btn2', 'SCOPE', '']],
+  props: [['stick', 'MOVE', ''], ['drag', 'LOOK', ''], ['btn', 'FIRE or LOCK', 'seeker shoots, props freeze'], ['btn2', 'SCOPE or SWAP', 'props change shape']],
+  ghost: [['stick', 'MOVE', ''], ['drag', 'LOOK', 'crew only'], ['btn', 'FLASH', 'crew: stuns the ghost. Ghost: LIGHTS'] ],
+  intern: [['stick', 'MOVE', ''], ['drag', 'LOOK', 'hunters only'], ['btn', 'DECOY', 'Intern only: fools the meters']],
+  lava: [['stick', 'MOVE', ''], ['btn', 'HOP', 'clears one gap']],
+  charts: [['stick', 'MOVE', ''], ['btn', 'SHOVE', 'tap. Hold it to dig in']],
+  cops: [['stick', 'MOVE', ''], ['btn', 'DASH', 'in jail it rattles the bars']],
   tanks: [['stick', 'DRIVE', 'the gun points where you go'], ['btn', 'FIRE', 'three shots at a time']],
   extras: [['stick', 'MOVE', 'you shoot by yourself'], ['btn', 'DASH', 'out of a tight spot']],
   balloons: [['stick', 'DRIFT', 'left and right'], ['btn', 'FLAP', 'tap, tap, tap to rise']],
-  pyro: [['stick', 'MOVE', 'left thumb'], ['btn', 'LIGHT', 'drops a firework']],
-  swords: [['stick', 'GUARD', 'up = HIGH, middle = MID, down = LOW'], ['btn', 'STRIKE', 'swings at the line your guard is on'], ['stick', 'FEINT', 'move the stick while you wind up'], ['btn2', 'BLOCK', 'match their line and they are stunned']],
+  pyro: [['stick', 'MOVE', ''], ['btn', 'LIGHT', 'drops a firework']],
+  swords: [['stick', 'GUARD', 'up = HIGH, middle = MID, down = LOW'], ['btn', 'STRIKE', 'swings at the line your guard is on'], ['drag', 'FEINT', 'move the stick while you wind up'], ['btn2', 'BLOCK', 'match their line and they are stunned']],
   fix: [['drag', 'STEER', 'drag left and right. The horse runs by itself'], ['btn', 'WHIP', '3 a race. Fast'], ['btn2', 'WHOA', 'hold it to slow down. So does the grass'], ['btn', 'SECRET ORDER', 'top of your phone. Do it to score']],
   quiz: [['stick', 'MOVE', 'be on a tile when the clock runs out'], ['btn', 'SHOVE', 'pushes whoever you face'], ['btn2', 'YOUR HINT', 'on your phone. One hint a game is a lie']],
   mecha: [['stick', 'MOVE', 'walk over chips to pick them up'], ['btn', 'THROW', 'stops the reel you stand under'], ['btn2', 'YOUR SYMBOL', 'on your phone. It changes']],
@@ -108,14 +108,14 @@ export const CONTROLS = {
   chairs: [['drag', 'STEER', 'drag left and right. The chair rolls by itself'], ['btn', 'TUCK', '3 a race, and one more each lap'], ['btn2', 'THE BALL', 'if it hits you, you get two free tucks']],
   sets: [['drag', 'BUILD', 'pick a trap, drag it onto the set, PLACE IT'], ['stick', 'RUN', 'left and right. JUMP jumps'], ['btn2', 'OUT OR HOME', 'drop sandbags from the rafters']],
   getaway: [['drag', 'DRIVER', 'drag to steer. NITRO is the burst'], ['btn', 'PASSENGER', 'tap a cop or a rival in the back window'], ['btn2', 'COPS', 'slow whoever they catch']],
-  rat: [['stick', 'MOVE', 'walk over chips to pick them up'], ['drag', 'LOOK', 'drag the right side'], ['btn2', 'REPORT', 'next to a body. The room votes'], ['btn', 'TAG', 'Rats only, and only when nobody can see']],
-  dolly: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'FIRE', 'three hits splats them'], ['btn2', 'THE DOLLY', 'stand next to it: pushers push, the other team blocks']],
-  monster: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'army only'], ['btn', 'FIRE', 'army: only counts from behind it'], ['btn2', 'STOMP', 'monster: flattens everyone close']],
-  fingers: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'LIFT', 'next to a guest or a rival. Takes a second'], ['btn2', 'SECURITY', 'look at a thief and press it']],
-  quiet: [['stick', 'MOVE', 'extras: only when your camera is not live'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'DIRECTOR', 'four camera buttons. Cut to where they are moving']],
-  shop: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'drag the right side'], ['btn', 'GRAB', 'takes what is in front of you. Three fit'], ['btn2', 'RAM', 'run into a slower cart and it spills']],
+  rat: [['stick', 'MOVE', 'walk over chips to pick them up'], ['drag', 'LOOK', ''], ['btn2', 'REPORT', 'next to a body. The room votes'], ['btn', 'TAG', 'Rats only, and only when nobody can see']],
+  dolly: [['stick', 'MOVE', ''], ['drag', 'LOOK', ''], ['btn', 'FIRE', 'three hits splats them'], ['btn2', 'THE DOLLY', 'stand next to it: pushers push, the other team blocks']],
+  monster: [['stick', 'MOVE', ''], ['drag', 'LOOK', 'army only'], ['btn', 'FIRE', 'army: only counts from behind it'], ['btn2', 'STOMP', 'monster: flattens everyone close']],
+  fingers: [['stick', 'MOVE', ''], ['drag', 'LOOK', ''], ['btn', 'LIFT', 'next to a guest or a rival. Takes a second'], ['btn2', 'SECURITY', 'look at a thief and press it']],
+  quiet: [['stick', 'MOVE', 'extras: only when your camera is not live'], ['drag', 'LOOK', ''], ['btn', 'DIRECTOR', 'four camera buttons. Cut to where they are moving']],
+  shop: [['stick', 'MOVE', ''], ['drag', 'LOOK', ''], ['btn', 'GRAB', 'takes what is in front of you. Three fit'], ['btn2', 'RAM', 'run into a slower cart and it spills']],
   room: [['stick', 'MOVE', 'slowly. Starts and stops slide the glasses'], ['drag', 'LOOK', 'turn gently too'], ['btn2', 'ARROW', 'points at the room, then the kitchen']],
-  crew: [['stick', 'MOVE', 'left thumb'], ['drag', 'LOOK', 'the back end swings when you turn'], ['btn', 'GRAB', 'at the truck, or where a prop was dropped']],
+  crew: [['stick', 'MOVE', ''], ['drag', 'LOOK', 'the back end swings when you turn'], ['btn', 'GRAB', 'at the truck, or where a prop was dropped']],
   hit: [['stick', 'WALK', 'slowly, like an extra'], ['btn', 'WAVE', 'on a gold mark to score. Extras nearby wave too'], ['btn2', 'HITMAN', 'drag the scope, then FIRE. A few shots only']],
   tour: [['btn', 'TAP', 'a target to shoot it'], ['btn2', 'RELOAD', 'after six shots'], ['btn', 'FORK', 'shoot the sign for the way you want']],
   crash: [['btn', 'TAP', 'stops the power needle'], ['drag', 'STEER', 'drag left and right in the air'], ['btn2', 'TUCK', 'hold it to dive onto something']],
@@ -123,8 +123,8 @@ export const CONTROLS = {
   air: [['btn', 'YOUR ORDER', 'read it out loud. It is for another desk'], ['btn2', 'YOUR DESK', 'do what the others shout']],
   moon: [['stick', 'LEAN', 'left and right'], ['btn', 'THRUST', 'hold it. Fuel is short'], ['btn2', 'DIALS', 'falling, fuel and lean are on your phone']],
   pies: [['stick', 'MOVE, AND AIM', 'you throw the way you face'], ['btn', 'THROW', 'three pies. Racks in the corners have more'], ['btn2', 'CATCH', 'tap just before a pie lands on you']],
-  storm: [['stick', 'MOVE', 'stay on the dry ground'], ['btn', 'USE', 'slap, chicken, plunger or banana'], ['stick', 'CRATES', 'walk into one for a weapon']],
-  demo: [['stick', 'STEER', 'the car goes where the stick points'], ['btn', 'REVERSE', 'hold it to back up'], ['stick', 'AIM FOR', 'their sides and tails, not their nose']],
+  storm: [['stick', 'MOVE', 'stay on the dry ground'], ['btn', 'USE', 'slap, chicken, plunger or banana'], ['btn2', 'CRATES', 'walk into one for a weapon']],
+  demo: [['stick', 'STEER', 'the car goes where the stick points'], ['btn', 'REVERSE', 'hold it to back up'], ['btn2', 'AIM FOR', 'sides and tails']],
   papz: [['stick', 'MOVE', 'the photographer moves the camera'], ['btn', 'SNAP', 'photographer: it takes a moment to fire'], ['btn2', 'DASH', 'everyone else: get in the picture']],
   tram: [['stick', 'RUN', 'hold it DOWN to duck a beam'], ['btn', 'JUMP', 'over the yellow signs'], ['btn2', 'SHOVE', 'pushes whoever you face']],
   turn: [['stick', 'MOVE', 'stay off the rim'], ['btn', 'JUMP', 'over the RED bar'], ['btn2', 'DUCK', 'hold it under the BLUE bar']],
@@ -186,7 +186,7 @@ export const TURN_STATE = {
   last: ['{name} has been in last place for {n} turns.', "Still last, {name}. I've checked twice.", '{n} turns at the bottom for {name}. Somebody send a bribe.'],
   lead: ['Everybody is chasing {name}.', "{name} is in the lead. Don't look down."],
   broke: ["{name} has no coins. Even the Tax Ghost isn't interested.", '{name} is playing for free at this point.'],
-  rich: ['{name} is sitting on {coins} coins. The Golden Soup is right there.', '{coins} coins and counting, {name}. Spend some.'],
+  rich: ['{name} is sitting on {coins} coins, and the soup counter is open.', "You can't take {coins} coins home, {name}."],
   dirty: ["{name} is carrying dirty money. Security has the list.", "That isn't all clean, {name}. We can see the board."],
 };
 
@@ -264,10 +264,10 @@ export const HOST_HINTS = [
   ['I want to be left alone.', 'DO NOTHING'], ["I can't see you back there. Get my attention.", 'WAVE'], ['Show some respect.', 'BOW'], ["I'm bored. Move those feet.", 'DANCE'],
   ["I'm taking a nap. Shhh.", 'DO NOTHING'], ['I spotted you across the casino floor.', 'WAVE'], ['Curtain call. The show is over.', 'BOW'], ['Somebody put a coin in the jukebox.', 'DANCE'],
 ];
-export const MACHINE_LINES = ['The machine believes {name}. The machine is wrong. That money is clean now.', '{name} beat the machine. The money walks.', 'Not a twitch from {name}. That money is clean now.'];
+export const MACHINE_LINES = ["The machine believes {name}, so I have to.", '{name} beat the machine. That money is clean now.', 'Not a twitch from {name}.'];
 export const LUCKY_LINES = ['LUCKY BOX! Hit it when the bar is full.', 'A lucky box for {name}. Full bar pays best.'];
 // The Tax Ghost. It says very little.
-export const GHOST_LINES = ['{name}. You owe. {n} coins.', '{n} coins, {name}. For the ledger.', 'I have always been here, {name}. {n} coins.', 'Receipts, {name}. {n} coins.', 'Everyone pays. Today, {name}. {n} coins.', '{name}. {n} coins. Do not run.'];
+export const GHOST_LINES = ['{name}. You owe. {n} coins.', '{n} coins, {name}. For the ledger.', 'I have always been here, {name}. {n} coins.', 'Receipts, {name}. {n} coins.', 'Everyone pays. Today, {name}. {n} coins.', 'Do not run, {name}. {n} coins.'];
 // Security's lie detector reads these out. One for a clean player, three for a dirty one.
 export const SECURITY_QS = ['Is this your money?', 'Did you bet on yourself?', 'Anything to declare?', 'Who paid you?', 'Would you lie to me?', 'Why are you sweating?', 'Is that your real hat?'];
 // What a bribe can say. No typing, so nothing rude reaches another phone.
@@ -366,34 +366,34 @@ export const CRASHES = [...HOUSE_CRASHES, 'a mailbox', 'a hydrant', 'a hot dog c
 // ---------------------------------------------------------------- fun events (fun.js)
 // The roast replay: the first player out of a minigame, slowed down while the host takes them apart. {name}
 export const ROASTS = [
-  'Slow it down. Slower. There. That is {name} giving up.',
-  '{name} went out first. Folks, they had a phone. It was in their hand.',
-  'Look at {name}. Look at that form. Straight into the floor.',
-  'The practice round was right there, {name}. It was free.',
-  'We paused the tape so {name} could see it too. That is a gift.',
-  'Every great team needs someone to lose first. Thank you, {name}.',
-  '{name} has played this game before. You would never know.',
-  'Run it back. {name} still loses. Run it back again. Still losing.',
+  "Here's the exact moment {name} gave up.",
+  "{name} was holding a phone with one button on it. I'd like that noted.",
+  "I've watched this four times and I still can't tell what {name} was trying to do.",
+  "There was a practice round, {name}. It was free.",
+  "We paused the tape so {name} could see it too.",
+  "Somebody had to go first. {name} didn't even make it look hard.",
+  "I'm told {name} has played this before.",
+  "Leave it on {name}. I want this one framed.",
 ];
 // The winning moment, slowed down, called like a sports replay. {name}
-export const REPLAY_WIN = ['Watch the feet. Watch the hands. {name} takes it.', 'Slow motion. Every frame. {name}, that was art.', 'Run it back. There. That is {name} winning it.'];
-// Zimblort's commentary from the booth. {name} is anyone in the game
-export const BOOTH = ['I have money on this.', 'Look at {name}. Big moves.', 'I would not have done that.', 'That is going in my book.', '{name}! Do the thing!', 'Nobody tell the Tax Ghost about this.', 'I am not allowed in the building. Watching anyway.'];
+export const REPLAY_WIN = ["Watch {name}'s feet here.", "And that's where {name} had it.", "I'd have paid to see {name} do that twice."];
+// Zimblort's commentary from the booth. He says his own name, as he does everywhere else. {name} is anyone in the game
+export const BOOTH = ['Zimblort has money on this.', "Zimblort's seen {name} do this before. It ends badly.", 'Zimblort would not have done that.', 'That goes in the book.', '{name} owes Zimblort for the seat.', 'Do not tell the Tax Ghost about the booth.', 'Zimblort is not allowed in the building.'];
 // Hosto, playing the warm-up himself and losing it
-export const PRACTICE = ['Hold on. I am playing too.', 'Wait. Which one am I?', 'This phone is broken.', 'I was letting you win.'];
+export const PRACTICE = ["Hold on, I'm playing too.", 'Which one am I?', 'There\'s something wrong with this phone.', 'I was letting you win.'];
 // The silly awards at the end of every show. No soups, just glory. stat: which number in p.stats decides it
 export const SILLY = [
-  { title: 'MOST STEPS', desc: 'Walked the furthest and still lost?', stat: 'walked' },
-  { title: 'CLOSEST TO THE GHOST', desc: 'The Tax Ghost knows your address.', stat: 'ghost' },
-  { title: 'MOST TIME IN LAST', desc: 'Kept the bottom warm for everyone.', stat: 'lastTotal' },
-  { title: 'BIGGEST BET LOST', desc: 'Gave the Bank the most.', stat: 'betLost' },
-  { title: 'DUEL ADDICT', desc: 'Picked the most fights.', stat: 'duels' },
+  { title: 'MOST STEPS', desc: 'Walked the furthest tonight', stat: 'walked' },
+  { title: 'CLOSEST TO THE GHOST', desc: 'Most visits from the Tax Ghost', stat: 'ghost' },
+  { title: 'MOST TIME IN LAST', desc: 'Spent the longest at the bottom', stat: 'lastTotal' },
+  { title: 'BIGGEST BET LOST', desc: 'Lost it all on one bet', stat: 'betLost' },
+  { title: 'DUEL ADDICT', desc: 'Picked the most fights', stat: 'duels' },
 ];
 // The fake ads in a commercial break: who, the big line, the small print
 export const ADS = [
-  { id: 'lawyer', who: 'ZIMBLORT', head: 'HURT ON A BOARD?', sub: 'Call Zimblort. He is not a lawyer.', tag: '555-BLORT' },
-  { id: 'catering', who: 'CARL', head: "CARL'S CATERING", sub: 'It is soup. It is always soup.', tag: 'NOW WITH SPOONS' },
-  { id: 'laundry', who: 'LAUNDRY', head: 'MONEY LAUNDRY', sub: 'We wash it. No questions.', tag: 'OPEN LATE' },
-  { id: 'tax', who: 'TAX', head: 'TAX GHOST TAX PREP', sub: 'We find you. We file you.', tag: 'NO REFUNDS' },
+  { id: 'lawyer', who: 'ZIMBLORT', head: 'HURT ON A BOARD?', sub: 'Zimblort has met a lawyer.', tag: '555-BLORT' },
+  { id: 'catering', who: 'CARL', head: "CARL'S CATERING", sub: 'Weddings, funerals, strikes.', tag: 'NOW WITH SPOONS' },
+  { id: 'laundry', who: 'LAUNDRY', head: 'MONEY LAUNDRY', sub: 'Bring it in a bag.', tag: 'OPEN LATE' },
+  { id: 'tax', who: 'TAX', head: 'TAX GHOST TAX PREP', sub: 'We already have your forms.', tag: 'NO REFUNDS' },
 ];
 export const FAMOUS_NAME = 'BLOBBY STARR';

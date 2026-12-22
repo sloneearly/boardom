@@ -1,10 +1,10 @@
 // BLOB ALLEY on the TV: a bowling alley after hours. The lane runs left to right, from above and a little behind.
 // The bowler stands at the foul line, the pins waddle about the deck, and a monitor over the lane shows the view
 // from behind the ball. A strike gets the full treatment.
-import { ALLEY } from './alley.js?v=12220054';
-import { bowlView } from './alley_view.js?v=12220054';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById } from './draw.js?v=12220054';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crt, marquee, shake, clamp, lerp, ease } from './show.js?v=12220054';
+import { ALLEY } from './alley.js?v=12221622';
+import { bowlView } from './alley_view.js?v=12221622';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById } from './draw.js?v=12221622';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crt, marquee, shake, clamp, lerp, ease } from './show.js?v=12221622';
 
 const { X0, X1, CY, HW, DX0, DX1, BR, PR, FOUL } = ALLEY;
 const mems = new WeakMap();
@@ -93,9 +93,7 @@ export function drawAlley(d, ps) {
   // the monitor over the lane: the view from behind the ball
   const st = { ph: d.phase, aim: d.aim.y - CY, pow: d.aim.pow * 100, ball: b ? [b.x, b.y - CY] : null, pins: d.pins.map((q) => [q.x, q.y - CY, q.down ? 1 : 0, q.id ? ps.findIndex((z) => z.id === q.id) : -1, q.hop > 0 ? 1 : 0]), chars: ps.map((z) => z.char), no: d.ballNo, of: d.balls };
   crt(646, 98, 188, 106, (w, h) => bowlView(ctx, 0, 0, w, h, st, t * 1000, { ballColor: bowler ? charById(bowler.char).color : '#e86fa8' }), { label: bowler ? bowler.name + "'S VIEW" : '', live: 'BALL CAM', seed: 7, color: '#3a2166', antenna: false });
-  // the score sheet: one box a player, like the sheet over a real lane
-  const n = ps.length, bw = Math.min(110, 900 / n), sx = 475 - (n * bw) / 2;
-  ps.forEach((p, i) => { const x = sx + i * bw, me = p.id === d.bowler; quiet(() => { wobRect(x + 2, 596, bw - 4, 48, 40 + i, 1.5); fillStroke(me ? '#ffb0d0' : PAPER, me ? 5 : 3.5); drawBlob(x + 20, 640, 30, p.char, {}); }); txtFit(p.name, x + 38, 610, bw - 44, 12, INK); txt(String((d.pts && d.pts[p.id]) || 0), x + bw - 12, 630, 22, INK, 'right'); });
+  strip(ps, (p) => (d.pts && d.pts[p.id]) || 0, 598, d.bowler);
   marquee('BLOB ALLEY', '#ff9ad0');
   quiet(() => { wobRect(110, 108, 300, 34, 60, 1.5); fillStroke('#17121f', 4); }); txt(d.lobby ? 'WARM UP' : `FRAME ${d.frame} OF ${d.frames}${d.balls > 1 ? '   BALL ' + d.ballNo + ' OF ' + d.balls : ''}`, 260, 126, 17, '#ffe08a', 'center');
   drawSlam();

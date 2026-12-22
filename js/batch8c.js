@@ -2,12 +2,12 @@
 //   CRASH TEST BLOBS   everyone is fired out of the prop cannon at once. Stop the needle, steer, smash the set
 // Each phone flies its own blob (crash_sim.js) and tells the TV where it is and what it hit:
 //   { act: 'power', p }   { act: 'fly', x, y, z, v }   { act: 'hit', id }   { act: 'land' }
-import { sleep, sfx, say, setView, onInput, SPEED } from './game.js?v=12220054';
-import { tell, quip, labelsOf } from './biggames.js?v=12220054';
-import { emitter, plural, clamp } from './kit.js?v=12220054';
-import { play } from './arena.js?v=12220054';
-import { voteNum } from './batch8a.js?v=12220054';
-import { CRASH, PROPS, buildSet, launch, stepFlight } from './crash_sim.js?v=12220054';
+import { sleep, sfx, say, setView, onInput, SPEED } from './game.js?v=12221622';
+import { tell, quip, labelsOf } from './biggames.js?v=12221622';
+import { emitter, plural, clamp } from './kit.js?v=12221622';
+import { play } from './arena.js?v=12221622';
+import { voteNum } from './batch8a.js?v=12221622';
+import { CRASH, PROPS, buildSet, launch, stepFlight } from './crash_sim.js?v=12221622';
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const crash = {
   id: 'crash', name: 'CRASH TEST BLOBS', tag: 'STUNT', color: '#f07a2a', min: 1, duel: true, big: true, ring: true,
@@ -25,7 +25,7 @@ const crash = {
     for (let k = 0; k < (o.lobby ? 99 : shots) && !(o.lobby && o.done()); k++) {
       d.k = k; d.set = buildSet(o.lobby ? 0 : Math.min(k, 3)); d.gone = {}; d.phase = 'aim'; d.best = null; for (const p of ps) Object.assign(P[p.id], { power: null, f: null, got: 0, bonk: {} });
       for (const p of ps) setView(p, { screen: 'touch', app: 'cannon', title: 'CRASH TEST BLOBS', ready: !!o.lobby, lobbyMs: o.lobby ? (o.dur || 0) * SPEED : 0, set: d.set.map((q) => [q.x, q.z, q.kind]), speed: SPEED, status: o.lobby ? '' : `Launch ${k + 1} of ${shots}${k === shots - 1 && shots > 1 ? '. DOUBLE POINTS' : ''}` });
-      if (!o.lobby) say(k === 0 ? 'Stunt doubles, into the cannon. Stop the needle.' : k === shots - 1 ? 'Last launch. Everything counts double.' : 'Reload. A bigger set this time.'); sfx('rattle');
+      if (!o.lobby) say(k === 0 ? 'Into the cannon. The insurance is Zimblort\'s.' : k === shots - 1 ? 'Everything you break on this last launch counts double.' : 'They built a bigger set. Go through that one too.'); sfx('rattle');
       await play({ ...o, lobby: false }, o.lobby ? 5000 : CRASH.AIM, (dt, el) => { d.left = (o.lobby ? 5000 : CRASH.AIM) - el; d.duration = CRASH.AIM; for (const p of ps) { const s = P[p.id]; if (s.ai && s.power == null && el / 1000 > s.ai.at) { s.power = clamp(0.55 + s.ai.sk * 0.4 + (Math.random() - 0.5) * 0.3, 0.2, 1); emit('set', { pid: p.id }); } } return ps.every((p) => P[p.id].power != null) || (o.lobby && o.done()); });
       if (o.lobby && o.done()) break;
       for (const p of ps) if (P[p.id].power == null) P[p.id].power = 0.55;
@@ -43,7 +43,7 @@ const crash = {
       });
       d.phase = 'tally'; const top = ps.slice().sort((a, b) => P[b.id].got - P[a.id].got)[0]; d.best = P[top.id].got > 0 ? top.id : null;
       for (const p of ps) tell(p, { ph: 'done', msg: `${P[p.id].got} this launch.` }); emit('tally', { pid: d.best }); sfx('whistle');
-      if (!o.lobby) { say(d.best ? `Best crash: ${top.name}, ${P[top.id].got}.` : 'Nobody hit a thing. Reset the set.'); await sleep(3200, true); } else await sleep(1200, true);
+      if (!o.lobby) { say(d.best ? `Best crash: ${top.name}, ${P[top.id].got}.` : "You all missed. That's harder than hitting it."); await sleep(3200, true); } else await sleep(1200, true);
     }
     onInput(null);
     return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(smashed[p.id], 'prop')} smashed`) };

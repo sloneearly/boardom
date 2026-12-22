@@ -2,11 +2,11 @@
 //   DEADLY QUIZ SHOW      watch a clip, then stand on A, B, C or D. The wrong tiles drop. You can shove
 //   MECHA ZIMBLORT        everyone against a walking slot machine. Stop a reel on your own secret symbol
 //   MOON LANDING, TAKE 3  land soft on a small pad. Only your phone knows how fast you are coming down
-import { sleep, sfx, say, shuffle } from './game.js?v=12220054';
-import { tell, quip, labelsOf } from './biggames.js?v=12220054';
-import { emitter, plural } from './kit.js?v=12220054';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12220054';
-import { GOODS } from './market_art.js?v=12220054';
+import { sleep, sfx, say, shuffle } from './game.js?v=12221622';
+import { tell, quip, labelsOf } from './biggames.js?v=12221622';
+import { emitter, plural } from './kit.js?v=12221622';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12221622';
+import { GOODS } from './market_art.js?v=12221622';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const rnd = (n) => Math.floor(Math.random() * n);
@@ -42,7 +42,7 @@ const quiz = {
       const qq = makeQuestion(ps), triple = q === 5 && !o.lobby;
       Object.assign(d, { q, phase: 'clip', clipT: 0, text: qq.text, opts: qq.opts, seq: qq.seq, right: -1, tw: Math.max(112, 200 - (q - 1) * 22), drop: null, triple });
       for (const p of ps) { P[p.id].fall = 0; tell(p, { off: 0, msg: 'Watch the big screen.', tag: null }); }
-      emit('clip'); sfx('event'); if (!o.lobby && triple) say('Last question. It counts triple.');
+      emit('clip'); sfx('event'); if (!o.lobby && triple) say('This last one counts triple.');
       await play(o, 5200, (dt) => { now += dt * 1000; d.now = now; d.clipT += dt; for (const p of ps) { const s = P[p.id]; push(s, I[p.id].x, I[p.id].y, s.ai ? 0 : 1200, 6, dt); keepIn(s, R, AR.X0, TY - 30, AR.X1, TY + TH + 30); I.$hit(p); } return d.clipT > 5; });
       if (o.lobby && o.done()) break;
       // the question: everybody gets a hint that rules one answer out
@@ -66,7 +66,7 @@ const quiz = {
       d.phase = 'drop'; d.right = qq.right; d.drop = { at: now }; emit('buzz', { right: qq.right }); sfx('bell'); sfx('thud');
       let rightN = 0;
       for (const p of ps) { const s = P[p.id], on = onTile(s); if (on === qq.right) { rightN++; if (!o.lobby) pts[p.id] += triple ? 6 : 2; emit('right', { x: s.x, y: s.y }); tell(p, { msg: `RIGHT! +${triple ? 6 : 2}`, buzz: [40, 40, 80], flash: '#5bb04a' }); } else { s.fall = 0.01; emit('fall', { x: s.x, y: s.y }); tell(p, { off: 1, msg: on < 0 ? 'You were not on a tile.' : `WRONG. It was ${'ABCD'[qq.right]}.`, buzz: 200, flash: '#d9463b' }); } }
-      sfx(rightN ? 'clap' : 'aww'); if (!o.lobby) quip(rightN ? `${'ABCD'[qq.right]}. ${plural(rightN, 'blob')} got it.` : `${'ABCD'[qq.right]}. Nobody.`);
+      sfx(rightN ? 'clap' : 'aww'); if (!o.lobby) quip(rightN ? `It was ${'ABCD'[qq.right]}, and ${plural(rightN, 'blob')} knew it.` : `It was ${'ABCD'[qq.right]}. You all just swam.`);
       await play(o, 3200, (dt) => { now += dt * 1000; d.now = now; for (const p of ps) { const s = P[p.id]; if (s.fall > 0) s.fall += dt; } return false; });
       ps.forEach((p, i) => { const s = P[p.id]; if (s.fall > 0) { s.fall = 0; s.x = AR.X0 + 80 + (i + 0.5) * ((AR.W - 160) / n); s.y = TY + TH / 2; s.vx = s.vy = 0; } });
     }
@@ -93,7 +93,7 @@ const mecha = {
     const hit = (amount, by) => { d.hp = Math.max(0, d.hp - amount); d.hurtAt = now; if (by && !o.lobby) dmg[by.id] += amount; if (o.lobby && d.hp <= 0) d.hp = maxHp; };
     await play(o, dur, (dt, el) => {
       now += dt * 1000; d.now = now; d.left = dur - el;
-      const ph = d.hp > maxHp * 0.66 ? 1 : d.hp > maxHp * 0.33 ? 2 : 3; if (ph !== d.phase && !o.lobby) { d.phase = ph; emit('phase', { ph }); sfx('round'); deal(); quip(ph === 2 ? 'It is dealing cards now. New symbols!' : 'It is angry. New symbols!'); }
+      const ph = d.hp > maxHp * 0.66 ? 1 : d.hp > maxHp * 0.33 ? 2 : 3; if (ph !== d.phase && !o.lobby) { d.phase = ph; emit('phase', { ph }); sfx('round'); deal(); quip(ph === 2 ? "It's dealing cards now, and your symbols just changed." : "Now it's angry. Check your phone, your symbol changed."); }
       // the reels
       for (const r of d.reels) { if (r.stop > 0) { r.stop -= dt; if (r.stop <= 0) r.by = null; } else r.pos = (r.pos + dt * (1.5 + d.phase * 0.35)) % SYM.length; }
       chipT -= dt; if (chipT <= 0 && d.chips.length < 4 + n) { chipT = 1.1; d.chips.push({ x: AR.X0 + 40 + Math.random() * (AR.W - 80), y: FY0 + 40 + Math.random() * (AR.Y1 - FY0 - 70) }); }
@@ -125,7 +125,7 @@ const mecha = {
       if (d.hp <= 0 && !o.lobby) { d.won = true; return true; }
       return false;
     });
-    if (!o.lobby) { if (d.won) { emit('dead'); sfx('boom'); sfx('fanfare'); say('The machine pays out. It is over.'); } else { d.won = false; emit('lost'); sfx('sad'); say('Time. The house wins. Scores are halved.'); for (const p of ps) dmg[p.id] = Math.floor(dmg[p.id] / 2); } await sleep(3200); }
+    if (!o.lobby) { if (d.won) { emit('dead'); sfx('boom'); sfx('fanfare'); say('It pays out! I have never seen one do that.'); } else { d.won = false; emit('lost'); sfx('sad'); say('It outlasted you. The house keeps half your points.'); for (const p of ps) dmg[p.id] = Math.floor(dmg[p.id] / 2); } await sleep(3200); }
     return { scores: dmg, labels: labelsOf(ps, (p) => `${dmg[p.id]} damage`) };
   },
 };
@@ -133,32 +133,47 @@ const mecha = {
 // ---------------------------------------------------------------- MOON LANDING, TAKE 3
 // Hosto is faking it, on a set, with wires. Side view. Lean with the stick, hold THRUST. Fuel is short.
 // The phone shows speed, fuel and lean. The TV does not. Smaller pads pay more, and a pad holds one lander.
-export const MOON = { G: 48, GROUND: 548, W: 30 };
+// HANG: how high the crew leaves a wreck hanging. RIG: the beam the wires run along
+export const MOON = { G: 48, GROUND: 548, W: 30, HANG: 250, RIG: 104 };
 const moon = {
   id: 'moon', name: 'MOON LANDING, TAKE 3', tag: 'LAND IT', color: '#cdb8ee', min: 1, big: true,
   desc: ['Land soft, and straight, on a pad. Lean with the stick. Hold THRUST to slow down. Fuel is short.', 'Small pads pay more. One lander a pad. Your phone shows your speed. Three takes.'],
   async run(d, ps, o) {
-    const { G, GROUND, W } = MOON, n = ps.length, emit = emitter(d), pts = d.pts = zero(ps), P = d.pl = {}, takes = o.lobby ? 1 : 3;
+    const { G, GROUND, W, HANG } = MOON, n = ps.length, emit = emitter(d), pts = d.pts = zero(ps), P = d.pl = {}, takes = o.lobby ? 1 : 3;
     const I = padsFor(ps, o, 'MOON LANDING, TAKE 3', [['THRUST', '#f0803a']], { stick: 'LEAN', hud: 'lander' });
     Object.assign(d, { lobby: !!o.lobby, take: 0, takes, pads: [], lights: [], now: 0, left: 1, duration: 1 });
     let now = 0;
+    // A crash stays where it happened: the lander lies there a moment, then its own wire hauls it straight up and it
+    // swings. s.x and s.y are always where it is drawn, so what bumps you is what you see. up: 0 on the ground, 1 at the top.
+    const wreck = (s) => { s.st = 'crash'; s.up = 0; s.dn = 0; s.wire = s.fx = s.x; s.fy = s.y; s.sw = 0; s.swv = clamp(s.vx * 0.012, -1.1, 1.1) || 0.6; s.vx = s.vy = 0; s.thrust = false; };
+    const relaunch = (s) => { s.st = 'fly'; s.vx = s.vy = 0; s.a = 0; s.fuel = 100; };
     for (let tk = 1; tk <= takes; tk++) {
       const np = Math.max(2, Math.min(5, n >= 6 ? n - 2 : n)), widths = shuffle([76, 96, 96, 126, 126, 160]).slice(0, np).sort(() => Math.random() - 0.5), slot = (AR.W - 60) / np;
       d.take = tk; d.pads = widths.map((w, i) => ({ x: AR.X0 + 30 + slot * (i + 0.5) + (Math.random() - 0.5) * (slot - w - 20), w, val: w <= 76 ? 5 : w <= 96 ? 3 : w <= 126 ? 2 : 1, by: null, vx: tk === 3 && i === 0 ? 50 : 0 })); d.lights = [];
       const fuel0 = tk === 2 ? 70 : 100;
       ps.forEach((p, i) => { P[p.id] = { x: AR.X0 + 60 + (i + 0.5) * ((AR.W - 120) / n), y: 176, vx: (Math.random() - 0.5) * 30, vy: 0, a: 0, fuel: fuel0, thrust: false, st: 'fly', sw: 0, swv: 0, score: 0, wire: AR.X0 + 60 + (i + 0.5) * ((AR.W - 120) / n), ai: p.bot ? { pad: null, t: Math.random() * 1.5, sk: 0.6 + Math.random() * 0.35 } : null }; tell(p, { off: 0, msg: 'Take ' + tk, h: { v: 0, f: fuel0, a: 0, alt: 300, st: 'fly' } }); });
-      emit('take', { tk }); sfx('clap'); if (!o.lobby) say(tk === 1 ? 'Take one. Land soft.' : tk === 2 ? 'Take two. Less fuel in the budget.' : 'Take three. One pad moves, and mind the lights.');
-      let lastCast = 0, lightT = 5, tT = 0;
+      emit('take', { tk }); sfx('clap'); if (!o.lobby) say(tk === 1 ? 'Nice and gentle on the first take.' : tk === 2 ? "There's less fuel in the budget for take two." : "For take three a pad moves, and some of the lights aren't screwed in.");
+      let lastCast = 0, lightT = 5, tT = 0, over = 0;
       await play(o, 42000, (dt) => {
         now += dt * 1000; d.now = now; tT += dt;
-        for (const pd of d.pads) if (pd.vx) { pd.x += pd.vx * dt; if (pd.x < AR.X0 + 60 || pd.x > AR.X1 - 60) pd.vx = -pd.vx; for (const p of ps) { const s = P[p.id]; if (s.st === 'down' && pd.by === p.id) s.x += pd.vx * dt; } }
+        for (const pd of d.pads) if (pd.vx) { pd.x += pd.vx * dt; let lo = AR.X0 + pd.w / 2, hi = AR.X1 - pd.w / 2; for (const q of d.pads) if (q !== pd) { const room = (q.w + pd.w) / 2 + 16; if (q.x < pd.x) lo = Math.max(lo, q.x + room); else hi = Math.min(hi, q.x - room); } if (pd.x < lo) pd.vx = Math.abs(pd.vx); else if (pd.x > hi) pd.vx = -Math.abs(pd.vx); for (const p of ps) { const s = P[p.id]; if (s.st === 'down' && pd.by === p.id) s.x += pd.vx * dt; } }
         if (tk === 3) { lightT -= dt; if (lightT <= 0) { lightT = 3.2; d.lights.push({ x: AR.X0 + 60 + Math.random() * (AR.W - 120), y: 120, vy: 0 }); emit('light'); sfx('tick'); } }
-        for (const L of d.lights) { L.vy += 260 * dt; L.y += L.vy * dt; for (const p of ps) { const s = P[p.id]; if (s.st === 'fly' && Math.hypot(s.x - L.x, s.y - L.y) < 44 && !L.hit) { L.hit = 1; s.vy += 70; s.vx += (s.x - L.x) * 3; s.a += 0.6; emit('bonk', { x: s.x, y: s.y }); sfx('thud'); tell(p, { buzz: 80 }); } } }
+        for (const L of d.lights) { L.vy += 260 * dt; L.y += L.vy * dt; for (const p of ps) { const s = P[p.id]; if (s.st === 'fly' && Math.hypot(s.x - L.x, s.y - L.y) < 44 && !L.hit) { L.hit = 1; s.vy += 70; s.vx += (s.x - L.x) * 3; s.a += 0.6 * (Math.sign(s.x - L.x) || 1); emit('bonk', { x: s.x, y: s.y }); sfx('thud'); tell(p, { buzz: 80 }); } } }
         d.lights = d.lights.filter((L) => L.y < GROUND);
         let flying = 0;
         for (const p of ps) {
           const s = P[p.id], inp = I[p.id];
-          if (s.st === 'crash') { s.swv += (-s.sw * 6 - s.swv * 0.6) * dt; s.sw += s.swv * dt; for (const q of ps) { const z = P[q.id]; if (z.st === 'fly' && Math.hypot(z.x - (s.x + Math.sin(s.sw) * 60), z.y - s.y) < 34) { z.vx += s.swv * 60; } } continue; }
+          if (s.st === 'crash') {
+            s.dn += dt; if (s.dn > 0.45) s.up = Math.min(1, s.up + dt / 1.1);
+            const k = s.up * s.up * (3 - 2 * s.up); s.swv += (-s.sw * 6 - s.swv * 0.6) * dt; s.sw += s.swv * dt * k;
+            for (const q of ps) { const z = P[q.id], gap = s.wire - z.wire; if (z !== s && z.st === 'crash' && Math.abs(gap) < 76) s.wire = clamp(s.wire + (gap || (q.id < p.id ? 1 : -1)) / Math.abs(gap || 1) * 90 * k * dt, AR.X0 + 60, AR.X1 - 60); } // two wrecks in one place: their wires slide apart along the rig
+            s.x = s.wire + Math.sin(s.sw) * 60 * k; s.y = s.fy + (HANG - s.fy) * k;
+            for (const q of ps) { const z = P[q.id]; if (z.st === 'fly' && now > (z.bumpT || 0) && Math.hypot(z.x - s.x, z.y - s.y) < 40) { z.bumpT = now + 700; z.vx += (Math.sign(z.x - s.x) || 1) * 70; z.a += (Math.sign(z.x - s.x) || 1) * 0.25; emit('bonk', { x: (z.x + s.x) / 2, y: (z.y + s.y) / 2 }); sfx('thud'); tell(q, { buzz: 60 }); } } // one knock, not one every step
+            if (o.lobby && s.up >= 1 && s.dn > 2.2) { relaunch(s); tell(p, { off: 0 }); }
+            continue;
+          }
+          s.wire += (s.x - s.wire) * Math.min(1, dt * 4); // the wire rides along the rig over whoever is on it
+          if (s.st === 'tip') { s.x += (s.roll - s.x) * Math.min(1, dt * 5); s.wire = s.x; } // knocked over the edge of the pad
           if (s.st !== 'fly') continue; flying++;
           let lean = 0, th = false;
           if (s.ai) { const ai = s.ai; ai.t -= dt; if (!ai.pad || (ai.pad.by && ai.pad.by !== p.id) || ai.t <= 0) { ai.t = 2; ai.pad = d.pads.filter((q) => !q.by).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x) - (b.val - a.val) * 30)[0] || d.pads[0]; }
@@ -173,17 +188,17 @@ const moon = {
           if (s.y >= GROUND - 28) { // touch down
             const pd = d.pads.find((q) => Math.abs(q.x - s.x) < q.w / 2), soft = s.vy < 46 && Math.abs(s.a) < 0.3 && Math.abs(s.vx) < 44;
             s.y = GROUND - 28;
-            if (pd && soft && !pd.by) { pd.by = p.id; s.st = 'down'; s.a = 0; s.vx = s.vy = 0; const add = pd.val + (s.vy < 22 ? 1 : 0); s.score = add; if (!o.lobby) pts[p.id] += add; emit('land', { x: s.x, y: s.y, val: add, pid: p.id }); sfx('fanfare'); tell(p, { msg: `LANDED! +${add}`, buzz: [40, 40, 100], flash: '#5bb04a' }); }
-            else if (pd && soft && pd.by) { const other = ps.find((q) => q.id === pd.by), z = P[other.id]; z.st = 'tip'; if (!o.lobby) pts[other.id] -= z.score; pd.by = null; s.vy = -70; s.y -= 6; emit('tip', { x: z.x, y: z.y, pid: other.id }); sfx('crash'); tell(other, { msg: `${p.name} landed on you. You tipped over.`, buzz: 200, flash: '#d9463b' }); tell(p, { msg: 'You knocked them over. Land again.' }); }
-            else { s.st = 'crash'; s.sw = 0.9 * Math.sign(s.vx || 1); s.swv = 0; s.y = 300; emit('crash', { x: s.x, y: GROUND - 28, pid: p.id }); sfx('crash'); tell(p, { off: 1, msg: !pd ? 'Missed the pad.' : s.vy >= 46 ? 'Too fast.' : Math.abs(s.a) >= 0.3 ? 'Not straight.' : 'Sliding sideways.', buzz: 200, flash: '#d9463b' }); if (o.lobby) { s.st = 'fly'; s.x = s.wire; s.y = 176; s.vx = s.vy = 0; s.a = 0; s.fuel = 100; tell(p, { off: 0 }); } }
+            if (pd && soft && !pd.by) { pd.by = p.id; s.st = 'down'; s.thrust = false; s.a = 0; s.vx = s.vy = 0; const add = pd.val + (s.vy < 22 ? 1 : 0); s.score = add; if (!o.lobby) pts[p.id] += add; emit('land', { x: s.x, y: s.y, val: add, pid: p.id }); sfx('fanfare'); tell(p, { msg: `LANDED! +${add}`, buzz: [40, 40, 100], flash: '#5bb04a' }); }
+            else if (pd && soft && pd.by) { const other = ps.find((q) => q.id === pd.by), z = P[other.id]; z.st = 'tip'; z.roll = pd.x + (Math.sign(z.x - s.x) || 1) * (pd.w / 2 + 34); if (!o.lobby) pts[other.id] -= z.score; pd.by = null; s.vy = -70; s.y -= 6; emit('tip', { x: z.x, y: z.y, pid: other.id }); sfx('crash'); tell(other, { msg: `${p.name} landed on you. You tipped over.`, buzz: 200, flash: '#d9463b' }); tell(p, { msg: 'You knocked them over. Land again.' }); }
+            else { const vx = s.vx, vy = s.vy, a = s.a; wreck(s); emit('crash', { x: s.x, y: GROUND - 28, pid: p.id }); sfx('crash'); tell(p, { off: 1, msg: !pd ? 'Missed the pad.' : vy >= 46 ? 'Too fast.' : Math.abs(a) >= 0.3 ? 'Not straight.' : Math.abs(vx) >= 44 ? 'Sliding sideways.' : 'Too rough.', buzz: 200, flash: '#d9463b' }); }
           }
         }
         if (now - lastCast > 90) { lastCast = now; for (const p of ps) { const s = P[p.id]; tell(p, { h: { v: Math.round(s.vy), f: Math.round(s.fuel), a: Math.round(s.a * 57), alt: Math.round(GROUND - 28 - s.y), st: s.st, vx: Math.round(s.vx) } }); } }
-        if (o.lobby) { for (const pd of d.pads) if (pd.by && Math.random() < dt * 0.3) { const q = ps.find((z) => z.id === pd.by); pd.by = null; const s = P[q.id]; s.st = 'fly'; s.x = s.wire; s.y = 176; s.fuel = 100; } return false; }
-        return flying === 0 && tT > 1.5;
+        if (o.lobby) { for (const pd of d.pads) if (pd.by && Math.random() < dt * 0.3) { const q = ps.find((z) => z.id === pd.by); pd.by = null; const s = P[q.id]; s.y -= 40; relaunch(s); s.vy = -190; } return false; } // practice: it takes off again from its pad
+        if (!flying) over += dt; return over > 2 && tT > 1.5; // the last wreck still gets hauled up
       });
       if (o.lobby) break;
-      await sleep(2400);
+      await sleep(500);
     }
     return { scores: pts, labels: labelsOf(ps, (p) => plural(pts[p.id], 'pt')) };
   },

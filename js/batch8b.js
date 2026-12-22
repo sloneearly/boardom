@@ -1,12 +1,12 @@
 // Production batch 4, second half (tv_batch8b.js draws these, phone_apps2.js is what the phones show).
 //   CATCH OF THE DAY   fishing in the studio tank. Cast, reel, ease off when the line goes red. Lines can cut lines
 //   LIVE ON AIR        every phone is a control desk. Your order is for a control on somebody else's. Say it out loud
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12220054';
-import { tell, quip, labelsOf } from './biggames.js?v=12220054';
-import { emitter, plural, clamp } from './kit.js?v=12220054';
-import { play } from './arena.js?v=12220054';
-import { touchFor } from './batch8a.js?v=12220054';
-import { CHARACTERS } from './content.js?v=12220054';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12221622';
+import { tell, quip, labelsOf } from './biggames.js?v=12221622';
+import { emitter, plural, clamp } from './kit.js?v=12221622';
+import { play } from './arena.js?v=12221622';
+import { touchFor } from './batch8a.js?v=12221622';
+import { CHARACTERS } from './content.js?v=12221622';
 const colOf = (p) => (CHARACTERS.find((c) => c.id === p.char) || { color: '#999' }).color;
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 
@@ -36,7 +36,7 @@ const fish = {
     let now = 0, sendT = 0, shark = null;
     await play(o, DUR, (dt, el) => {
       now = el; d.now = el; d.left = DUR - el;
-      if (!shark && !o.lobby && d.left < TANK.SHARK) { shark = spawn(4); shark.y = 170; d.shark = true; emit('shark'); sfx('haunt'); say('The prop shark is loose. It eats what you reel in too slowly.'); }
+      if (!shark && !o.lobby && d.left < TANK.SHARK) { shark = spawn(4); shark.y = 170; d.shark = true; emit('shark'); sfx('haunt'); say('The prop shark got loose again. It likes slow reelers.'); }
       for (const f of F) { const K = FISH[f.k]; f.ph += dt; if (f.loose > 0) { f.loose -= dt; f.wasLoose = true; if (f.loose <= 0) f.wasLoose = false; }
         if (f.by == null) { f.x += f.dir * K.sp * (f.loose > 0 ? 0.25 : 1) * dt; f.y = clamp(f.y + Math.sin(f.ph * 1.3) * 12 * dt, 40, D - 16); if (f.x < -40) f.dir = 1; if (f.x > W + 40) f.dir = -1; }
         else { f.pt -= dt; if (f.pt <= 0) { f.pull = !f.pull; f.pt = f.pull ? 0.7 + Math.random() * 0.7 : 1.1 + Math.random() * 1.4; const owner = ps.find((p) => p.id === f.by); if (owner && f.pull) tell(owner, { buzz: 25 }); } } }
@@ -103,7 +103,7 @@ const air = {
     onInput((p, m) => { if (!P[p.id] || m.type !== 'g') return; if (m.rdy && o.ready) o.ready(p); if (m.act === 'set' && d.phase === 'air') { const c = C.filter((q) => q.owner === p.id)[m.i | 0]; if (c) setCtl(p, c, c.type === 'tog' ? (m.v ? 1 : 0) : c.type === 'btn' ? 1 : clamp(m.v | 0, 1, c.type === 'dial' ? 3 : 5)); } });
     for (seg = 0; seg < (o.lobby ? 1 : AIR.SEGS); seg++) {
       d.seg = seg; d.phase = 'air'; deal(); now = 0;
-      if (!o.lobby) say(seg === 0 ? 'We are live. Read your order out loud. Do what you hear.' : seg === 1 ? 'Back from the break. Faster now.' : 'Last segment. Hold it together.');
+      if (!o.lobby) say(seg === 0 ? "We're live! Read your order out loud, somebody else has the switch." : seg === 1 ? "We're back, and they want it faster." : 'Just hold it together for one more segment.');
       await play(o, AIR.SEG, (dt, el) => {
         now = el; d.now = el; d.left = AIR.SEG - el;
         histT -= dt; if (histT <= 0) { histT = 1; d.hist.push(d.ratings); if (d.hist.length > 120) d.hist.shift(); }
@@ -115,10 +115,10 @@ const air = {
         return false;
       });
       if (o.lobby || d.cancelled) break;
-      d.phase = 'break'; for (const p of ps) { tell(p, { ord: null, off: 1, msg: 'Commercial break.' }); P[p.id].ord = null; } sfx('whistle'); if (seg < AIR.SEGS - 1) { say('And we are clear. Two minutes. New desks.'); await sleep(3200, true); }
+      d.phase = 'break'; for (const p of ps) { tell(p, { ord: null, off: 1, msg: 'Commercial break.' }); P[p.id].ord = null; } sfx('whistle'); if (seg < AIR.SEGS - 1) { say('Clear! Everybody swap desks while the ads run.'); await sleep(3200, true); }
     }
-    if (d.cancelled) { d.phase = 'cancelled'; for (const p of ps) { pts[p.id] = Math.floor(pts[p.id] / 2); tell(p, { ord: null, off: 1, msg: 'CANCELLED. Scores halved.' }); } emit('cancel'); sfx('sad'); say('The ratings hit zero. We are cancelled. Scores halved.'); await sleep(3800, true); }
-    else if (!o.lobby) { d.phase = 'wrap'; emit('wrap'); sfx('fanfare'); say(d.ratings > 70 ? 'That is a wrap. They loved it.' : 'That is a wrap. We got away with it.'); await sleep(2600, true); }
+    if (d.cancelled) { d.phase = 'cancelled'; for (const p of ps) { pts[p.id] = Math.floor(pts[p.id] / 2); tell(p, { ord: null, off: 1, msg: 'CANCELLED. Scores halved.' }); } emit('cancel'); sfx('sad'); say("Zero viewers. We're cancelled, and so is half your score."); await sleep(3800, true); }
+    else if (!o.lobby) { d.phase = 'wrap'; emit('wrap'); sfx('fanfare'); say(d.ratings > 70 ? 'They loved it! I can\'t think why.' : 'I think we got away with that.'); await sleep(2600, true); }
     onInput(null);
     return { scores: pts, labels: labelsOf(ps, (p) => `${plural(pts[p.id], 'pt')}, ${plural(done[p.id], 'order')} called`) };
   },
