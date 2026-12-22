@@ -46,6 +46,7 @@ Serve the repo with `python3 -m http.server 8080`, then run what your change tou
 | `GAMES=ops,tanks python3 test/shots.py /tmp/shots 1280 720 0.3` | Overlap and cut-off text. All games takes about an hour |
 | `python3 test/robust.py` | TV refresh, dropped phones, kicks, undo |
 | `python3 test/footage1.py` to `footage5.py`, `doubles.py` | Turns, soup, slots, ending, doubles |
+| `python3 test/life.py` | The background of the board: crowd, table, Bank, sign, Intern, heist |
 | `python3 test/front.py`, `fun.py`, `eggs.py`, `music.py` | Opening and menu, surprises, hidden things, audio files |
 
 `peer.py` and `routes.py` also need a local PeerServer (9000) and MQTT brokers (8888, 8889).

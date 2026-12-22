@@ -34,7 +34,7 @@ export const TYPES = {
 };
 
 // What each kind of space does, in two or three words. The key under the board and the map on the phone both use these.
-export const SHORT = { S: 'start', B: '+3 coins', R: '-3 coins', G: '+8 coins', Q: 'surprise', U: 'lucky box', I: 'free item', P: 'shop', V: 'duel', L: 'wheel', W: 'cannon', K: 'bank pot', C: 'security', M: 'slot machine', Z: 'shady deal', T: 'trapdoor', D: 'road closes', X: 'spotlight', '-': 'stairs' };
+export const SHORT = { S: 'start', B: '+3 coins', R: '-3 coins', G: '+8 coins', Q: 'surprise', U: 'lucky box', I: 'free item', P: 'shop', V: 'duel', L: 'wheel', W: 'cannon', K: 'bank jackpot', C: 'security', M: 'slot machine', Z: 'shady deal', T: 'trapdoor', D: 'road closes', X: 'spotlight', '-': 'stairs' };
 
 const RING = 'S B U W R I M Q B R B C K T M Q B P I D X R V B B Z U R M D Q C'.split(' ');
 const WEST = 'B G Z M'.split(' '), EAST = 'Q G C B'.split(' ');
@@ -120,13 +120,12 @@ export const PROPS = [
   { kind: 'shop', ...near('r17', 18, -74) },
   { kind: 'slots', x: 742, y: -52 },
   { kind: 'cannon', ...near('r3', -84, 84) },
-  { kind: 'booth', ...near('e2', 22, 134) },
+  { kind: 'booth', ...near('e2', -34, 140) },
   { kind: 'table', ...near('w2', -34, 128) },
   { kind: 'spotlight', x: 626, y: 428 },
-  { kind: 'chips', x: 196, y: 446 },
-  { kind: 'cards', x: 376, y: 462 },
+  { kind: 'chips', x: 180, y: 448 },
+  { kind: 'cards', x: 392, y: 462 },
   { kind: 'dice', x: 868, y: 452 },
-  { kind: 'neon', x: 392, y: -86, text: 'LOSE BIG', color: '#ff5fa8' },
   { kind: 'lurk', ...near('r25', -46, 10) }, // Zimblort is here too. Nobody has seen him walk between the two
   // the machines people can own stand beside their space, on the inside of the track
   { kind: 'machine', at: 'r6', ...near('r6', 44, -22) },

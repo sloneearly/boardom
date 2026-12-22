@@ -149,6 +149,7 @@ export const charById = (id) => (S && S.characters.find((c) => c.id === id)) || 
 export const playerById = (id) => S && S.players.find((p) => p.id === id);
 
 // The player characters: wobbly blobs with eyes, a tongue and a hat.
+// o.as draws a look of its own ({ color, shape, eyes, eye, mouth, hat }) in place of a character's: the crowd on the board.
 // o.walk plays the 2-frame walk: the blob rocks back and forth.
 // While a minigame's FINISH is on screen the TV fills this in (char id -> 'win' or 'lose'), and every blob in every game
 // takes its bow: winners hop and cheer in a ring of light, everybody else droops under a small cloud. No game has to know.
@@ -174,7 +175,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   const pose = o.noPose ? null : POSE[cid];
   if (pose === 'win') o = { ...o, mood: 'cheer', hop: true, walk: false, rot: 0 };
   else if (pose) o = { ...o, mood: o.mood === 'ko' ? 'ko' : 'sad', hop: false, walk: false, sx: (o.sx || 1) * 1.07, sy: (o.sy || 1) * 0.9 };
-  const c0 = charById(cid), shiny = o.shiny != null ? o.shiny : !!SHINY[cid], c = shiny ? { ...c0, color: shinyOf(c0.color) } : c0;
+  const c0 = o.as || charById(cid), shiny = o.shiny != null ? o.shiny : !!SHINY[cid], c = shiny ? { ...c0, color: shinyOf(c0.color) } : c0;
   const seed = cid ? cid.charCodeAt(0) + cid.length * 7 : 1;
   let hop = o.hop ? Math.abs(Math.sin(t * 7 + seed)) * s * 0.3 : 0;
   const sq = 1 + Math.sin(t * 4 + seed) * 0.04;
@@ -212,6 +213,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   if (!o.back) { // o.back: seen from behind (the opening). No shine, no face
   // belly shine: a loose wobbly patch, not a perfect ellipse
   ctx.save(); ctx.translate(x - rx * 0.35, cy - ry * 0.35); ctx.rotate(-0.5); wobPath(0, 0, rx * 0.22, ry * 0.14, seed + 9, 0.12, 9); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fill(); ctx.restore();
+  if (o.mask) { ctx.save(); wobPath(x, cy, rx, ry, seed, 0.04, 22, fn); ctx.clip(); ctx.fillStyle = INK; ctx.fillRect(x - rx * 1.2, cy - ry * 0.52, rx * 2.4, ry * 0.68); ctx.restore(); } // a burglar's mask
   // eyes. Every character has its own kind (c.eye), and the outlines wobble like the body does.
   const blink = hash(seed, Math.floor(t * 1.3)) > 0.93 && (t * 1.3) % 1 < 0.15;
   const kind = c.eye || 'round', two = c.eyes === 2, three = c.eyes === 3;

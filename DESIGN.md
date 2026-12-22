@@ -47,6 +47,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.12 | The opening, shot again as a film: about a minute, all fifteen blobs in it, a real camera moving round sets built in 3D, cel shading, and Hosto with two hands in every shot (`js/tv_opening.js`, `js/cine.js`). See below | **In** (PR #24), not watched on a real TV yet |
 | 3.13 | The end screen bug that `test/robust.py` kept failing: PLAY AGAIN worked the instant the end screen came up, so one stray tap from the VIP threw the podium away. It is greyed out for the first 5 seconds now | **Done** |
 | 3.14 | What the Mario Party and Jackbox footage changed (`claude/boardom-footage-research.md` in the project docs), in six chunks: soup from round one and minigames that do not come back, a turn that is a choice, slot machines with a cast behind every counter, soup you can steal and an ending that hides the winner, who-am-I fixes and what the TV remembers, and a **Doubles** prototype. See below | **In** (PRs #27 to #32). Bots and scripted phones only, nobody has played it |
+| 3.15 | Life on the board: a crowd that plays the slots and wanders, three people losing to Zimblort, a Bank you can recognize, a WIN BIG sign that slips to LOSE BIG, the Intern on errands, and PAT chasing thieves. Pictures only, no rule changed. See below | Bots only, nobody has watched it on a real TV |
 
 ## What milestone 1 built
 
@@ -664,6 +665,37 @@ Things to watch when people play it:
 **Not done:** a second board (it waits until this one has been played), and any change to the duel games.
 
 **Checks:** `test/footage1.py` to `test/footage5.py` and `test/doubles.py`. `test/shows.py` plays whole bot shows and prints when soup sold, who had none and whether a minigame came back (`python3 test/shows.py 8 5 2 0.02 doubles`).
+
+## Life on the board (milestone 3.15)
+
+Slone asked for more going on in the background of the board, without it being distracting. Everything is in `js/tv_life.js`, drawn by the TV alone. It reads the game and never writes to it, so no rule, coin or save knows it is there.
+
+| What | How it behaves |
+| --- | --- |
+| The crowd | Eight blobs in dusty colors play the wall slots, queue at the snack bar and the Bank, chat, and walk to another spot now and then. They jump when somebody runs past |
+| Zimblort's table | Three players, a hand every nine seconds. He wins about six hands in seven and his chips pile up. A seat with no chips drops through a trapdoor and a new blob comes up |
+| The Bank | A building with LEONARD in the window, a heap that grows with the pot, the pot on the front, and a green runner to its space. Coins fly in whenever the pot grows. At $0 a moth lives in the vault. The key under the board says "bank jackpot" |
+| The sign | WIN BIG, 14 to 26 seconds at a time, then a flicker and LOSE BIG for about three. Sometimes the Intern runs in with a ladder and hits it until it says WIN again |
+| The Intern | Crosses the floor with boxes, papers or coffee, stops, forgets which way, carries on |
+| The heist | A masked blob leaves the slots or the snack bar with a bag of money and PAT runs after. PAT wins about three in five. PAT's booth is empty and its light goes round while it lasts |
+| Carl | Stands behind his own counter now |
+
+**What keeps it in the background:**
+
+- The crowd is smaller and duller than any player, and nobody in it ever stands on a space. The table is the only place they are inside the Strip.
+- One errand or chase at a time, 9 to 17 seconds apart.
+- Nothing makes a sound.
+- Nothing new starts at a fork, while the camera is showing something, or in a minigame. Everything holds still behind the wheel, the slot list and the counter scenes.
+- Calm mode: the sign changes without flickering and the crowd does not hop.
+- The bag of money is not the pot. The number on the Bank only moves when the game moves it.
+
+Security's booth, the cards and the big chips moved a little so nothing covers the word SECURITY or the table.
+
+**To judge at a game night:** does anybody look at the crowd when they should be looking at the player whose turn it is? If so, lower the numbers in `LOOKS` and `wait` first. Does anybody take a blob in the crowd for a player?
+
+**Open:** there are two drawings of the Intern. The thin green one with a headset (opening, cutscenes, cameo, and here) and the yellow shirt with a box (item spaces). Slone picks one.
+
+**Checks:** `test/life.py` puts each scene on by hand and takes pictures.
 
 ## Open questions for Slone
 
