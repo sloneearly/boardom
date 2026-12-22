@@ -1,20 +1,20 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12212125';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12212125';
-import * as OPS from './ops.js?v=12212125';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12212125';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12212125';
-import { CREDIT_ROWS } from './credits.js?v=12212125';
-import { NODES, TYPES, typeAt } from './board.js?v=12212125';
-import { CHARACTERS } from './content.js?v=12212125';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12212125';
-import { kartScreen } from './phone_kart.js?v=12212125';
-import { padScreen, marketScreen } from './phone_big5.js?v=12212125';
-import { touchScreen } from './phone_touch.js?v=12212125';
-import './phone_apps.js?v=12212125';
-import './phone_apps2.js?v=12212125';
-import './phone_apps3.js?v=12212125';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12212125';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12212144';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12212144';
+import * as OPS from './ops.js?v=12212144';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12212144';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12212144';
+import { CREDIT_ROWS } from './credits.js?v=12212144';
+import { NODES, TYPES, typeAt } from './board.js?v=12212144';
+import { CHARACTERS } from './content.js?v=12212144';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12212144';
+import { kartScreen } from './phone_kart.js?v=12212144';
+import { padScreen, marketScreen } from './phone_big5.js?v=12212144';
+import { touchScreen } from './phone_touch.js?v=12212144';
+import './phone_apps.js?v=12212144';
+import './phone_apps2.js?v=12212144';
+import './phone_apps3.js?v=12212144';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12212144';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -492,7 +492,7 @@ let peekClose = null;
 function partnerDoor(v) {
   const q = v.partner; if (!q) return null;
   const b = tapBtn(q.mate ? `WITH ${q.mate}` : q.asked.length ? `${q.asked[0]} WANTS YOU` : q.wish ? `ASKED ${q.wish}` : 'PICK A PARTNER', () => partnerSheet(), 'btn' + (q.asked.length ? ' pulse' : ''));
-  b.append(el('small', { text: q.mate ? 'tap to change' : q.asked.length ? 'tap to say yes' : q.wish ? 'they have to tap you too' : 'or get whoever is left over' })); if (q.mate) b.classList.add('sel'); return b;
+  b.append(el('small', { text: q.mate ? 'tap to change' : q.asked.length ? 'tap to say yes' : q.wish ? 'waiting for a yes' : 'or get a random one' })); if (q.mate) b.classList.add('sel'); return b;
 }
 function partnerSheet() {
   const q = view && view.partner; if (!q) return; let box = $('peek'); if (!box) { box = el('div', { id: 'peek' }); document.body.append(box); }
@@ -802,8 +802,8 @@ const SCREENS = {
       const r = el('div', { class: 'row3' });
       for (const [turns, label] of [[5, 'QUICK'], [10, 'NORMAL'], [15, 'LONG']]) { const b = tapBtn(label, () => send({ type: 'start', turns })); b.append(el('small', { text: turns + ' turns' })); r.append(b); }
       const mode = el('div', { class: 'row modes' }); for (const [on, label, sub] of [[false, 'SINGLES', 'on your own'], [true, 'DOUBLES', 'in pairs']]) { const b = tapBtn(label, () => send({ type: 'opt', k: 'pairs', v: on }), 'btn small'); b.append(el('small', { text: sub })); b.classList.toggle('sel', !!v.pairs === on); mode.append(b); }
-      main.append(mode); { const d = partnerDoor(v); if (d) main.append(d); if ($('peek') && $('peek').dataset.kind === 'partner') { if (v.partner) partnerSheet(); else if (peekClose) peekClose(); } }
-      main.append(el('p', { class: 'small', text: 'Start the show:' }), r);
+      main.append(mode); { const d = partnerDoor(v); if (d) { d.classList.add('small'); mode.className = 'row3 modes'; mode.append(d); } if ($('peek') && $('peek').dataset.kind === 'partner') { if (v.partner) partnerSheet(); else if (peekClose) peekClose(); } }
+      main.append(el('p', { class: 'small startlab', text: 'Start the show:' }), r);
       const secs = v.secs || [45], at = Math.max(0, secs.indexOf(v.turn)), step = (d) => send({ type: 'opt', k: 'turn', v: secs[(at + d + secs.length) % secs.length] });
       main.append(el('div', { class: 'volrow turnrow' }, [el('span', { text: 'TIME PER TURN' }), tapBtn('-', () => step(-1), 'btn small'), el('b', { text: v.turn ? `${v.turn} s` : 'NO LIMIT' }), tapBtn('+', () => step(1), 'btn small')]));
     }

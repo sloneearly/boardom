@@ -56,6 +56,8 @@ but the voice is still not yours. Any line you write is used about half the time
 - [ ] **Words inside production batches 2 and 3.** The quiz questions are built in `makeQuestion` in `js/batch7a.js`. Carl's fridge note, SPECIALS board and "ORDER UP!" are in `js/tv_batch7b.js`. The instrument names are `BAND.INSTR` in `js/batch7b.js`. Hosto's lines in these games are plain placeholders: search for `quip(` and `say(` in `js/batch6a.js`, `js/batch6b.js`, `js/batch7a.js` and `js/batch7b.js`.
 - [ ] **Names and jokes inside the six newest games.** The prop names in Props Department ("Just a cone"), the host's remarks in Capture the Soup and Pyrotechnics, and the rule cards were written by an AI. They are in `js/fpgames.js`, `js/biggames3.js` and `js/content.js` (`HOW` and `CONTROLS`). Rewrite any that do not sound like your show.
 
+- [ ] **The casino staff.** Grumbo is yours. The other names are placeholders the AI picked: DOTTIE (soup), BEV (wheel), PAT (Security), LEONARD (Bank), GUNNAR (cannon), THE DIRECTOR and THE INTERN. Rename any of them in `CAST_NAMES` in `js/slone.js`, section 3b, and it changes everywhere. Their lines go in `CAST_LINES` right under it. To see all eight side by side, open `/dev/cast_gallery.html`.
+
 ## 3. Make it yours to look at
 
 - [ ] **Your sketches.** Photograph the Hosto Mosto sketch and any early drawings. Put them in `assets/slone/` and list up to three in `SKETCHES` in `js/slone.js`. They show on the WHO MADE THIS screen.
@@ -72,6 +74,9 @@ These were changed in the anti-slop pass. Each one is easy to put back.
 - [ ] **Four minigames were renamed** so Golden Soup is the prize and not the punchline: Open Mic (was Quip Soup), Tug of War, Hot Pot, Kitchen Flood. Keep them, change them, or pick better ones.
 - [ ] **Is BOARDOM the real name?** Still open.
 - [ ] **One sentence that only BOARDOM can say.** Right now the honest pitch is "Mario Party on phones". The research says a game needs a hook of its own. A strong candidate already in the game: the Back Room (bribes, hit jobs, snitching) and the end screen that reads it all back. Write the sentence here: [[SLONE: the one-sentence hook]]
+
+- [ ] **Doubles.** It is a prototype. The questions to answer with real people are in `DESIGN.md` under milestone 3.14: does one person decide everything, is a round shorter with eight people, does soup get too cheap.
+- [ ] **The duel games.** They were left alone on purpose. After a real session, look at **What people think of the games** on the admin page: duels are counted apart from the same game played by everybody.
 
 ## 5. Playtest, and write it down
 

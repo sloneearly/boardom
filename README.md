@@ -41,14 +41,28 @@ Before the game everyone picks a blob and then **dresses it**: any hat or access
 
 Each turn:
 
-1. Players take turns. On your turn you can use an item, then **tap the die on your phone**. It bounces around your screen, lands, and then the TV shows the roll and you move. At a fork you pick the way on your phone, and the TV names each road on its arrow.
-2. Everyone plays a **minigame**. Every minigame and every duel opens with a **warm-up**: the TV shows the controls and the rules, big games run for practice with nothing at stake, and it starts for real when everyone has tapped READY (or after 45 seconds the first time, 20 after that).
+1. Players take turns. The TV closes in on your blob and your phone opens the **turn menu**: the die, your items, a map that says what each roll lands on, the Back Room, and a bet. You have 45 seconds, with a warning at 10. When they run out the dice roll by themselves. The VIP sets the time in the lobby (20, 30, 45, 60 or 90 seconds, or no limit). **Tap the die** and it bounces around your screen, lands, and you walk. At a fork the TV puts the name of each road and the steps to the nearest soup on its arrow.
+2. Everyone plays a **minigame**. Every minigame and every duel opens with a **warm-up**: the TV shows the controls and the rules, big games run for practice with nothing at stake, and it starts for real when everyone has tapped READY (or after 45 seconds the first time, 20 after that). A game that everybody in the room has played on this TV before gets a short card instead, and the VIP can skip any of it. After each minigame every phone can say MORE LIKE THIS or LESS LIKE THIS. The count is on the admin page, with duels listed apart.
 
 While the host is quiet, a **legend** under the board says what every kind of space does.
 
 The **VIP** (the first person in) can pause the game from their phone at any time. So can Space on the TV and the admin page. The VIP's pause screen is also the way out: quit a free play minigame, end the show, or go back to the lobby. **VIP MENU** on the VIP's phone hands VIP to anyone, sets the TV's four volumes (all, music, effects, voices), adds and removes bots (tap a bot's name to take it out) and sends the TV back to the main menu.
 
 **Just watching:** on the join page, type the code and tap **JUST WATCH**, or open `sloneearly.github.io/boardom/tv/?watch=CODE` on another laptop or TV. It shows a live picture of the TV, with sound. It needs the TV and the watcher to reach each other directly (most home Wi-Fi does).
+
+While you wait, **MY MAP** and **MY ITEMS** on your phone let you plan your next turn.
+
+If somebody at the table has never played on this TV, the first round is only dice, soup and one minigame. Bets open in round two and the Back Room in round three.
+
+### Doubles (prototype)
+
+The VIP picks **SINGLES** or **DOUBLES** in the lobby. In doubles two blobs are a pair:
+
+- Tap **PICK A PARTNER** and then a name. When you have both tapped each other, you are together. Anyone left over is paired up at the start, and an odd one out gets a bot.
+- A pair has one wallet and one shelf of Golden Soup. Items stay in your own pocket.
+- A pair takes its turn together, on one clock. Both roll, and both dice go into one pot. Then you have 25 seconds to split the steps: drag the bar on either phone. One blob can walk all of it. You both have to say yes. The TV marks where the split would put each of you.
+- Both payouts from a minigame go into the wallet. Partners are always on the same side in a team game. Games of one against everyone are left out.
+- You cannot rob, duel or make deals with your own partner.
 
 ### Bets
 
@@ -70,27 +84,34 @@ The TV never shows any of this.
 | Space | What it does |
 | --- | --- |
 | Blue / red / gold | Gain 3 coins / lose 3 coins / gain 8 coins (gold is on the VIP Balcony and High Roller Row) |
-| Golden Soup | Walk past it and you can buy one for 20 coins. The price is on the sign. Then it moves, and the Tax Ghost takes its old spot. A 5-turn game has three soups on the floor, a 10-turn game two, a 15-turn game one, and one more with five players or more |
+| Golden Soup | Dottie sells them when you walk past. **Your first can is 10 coins, every one after that is 20.** With enough coins you can buy two at once. Then it moves, and the Tax Ghost takes its old spot. The first soup of the night is always close to Start. A 5 or 10-turn game has three soups on the floor, a 15-turn game two, and one more with five players or more |
+| Slot machine (four of them) | Grumbo sells it for 10 coins. If you own it when the show ends, it pays **one Golden Soup**. A rival who lands on it pays you 5 and gets one pull. Anyone can take it off you: the price goes up by 5 each time and you get the coins |
 | Tax Ghost | It drifts one to three spaces after every turn. Touch it and it takes a fifth of your coins for the Bank, then moves somewhere else. A Shield does not stop it. A **Money Laundry** item does |
 | ? | Random event. The TV lists five things that could happen and a highlight runs down the list like a slot machine |
 | Item | The Intern hands you a free item, picked the same way. You can hold 2 |
 | Lucky box | A bar fills and empties fast on your phone. Tap when it is full: 2 to 14 coins, or 20 for a perfect hit. One also pops up on a blue space now and then |
-| Security | The lie detector. A needle swings on your phone and on the TV: stop it in the SAFE zone. Clean players get one easy question: pass for 3 coins, miss for nothing. Players with dirty money get three, each with a smaller zone. Miss one and all the dirty money goes to the Bank. Pass all three and it is clean. A bot nobody snitched on is checked in one line |
+| Security | The lie detector. A needle swings on your phone and on the TV: stop it in the SAFE zone. Clean players get one easy question: pass for 3 coins, miss for nothing. Players with dirty money get three, each with a smaller zone. Miss one and all the dirty money goes to the Bank. Pass all three and it is clean. A bot nobody snitched on is checked in one line. Pass clean and you hold **Pat's badge** until somebody else does: once, you can accuse the player in the file on your phone, or sell them your silence |
 | Shop (Craft Services) | Walk past and you can buy an item |
 | Duel | Pick a rival. You both put coins in. Winner of a quick minigame takes the pot. You can also pick a fight with anyone you walk past, once a turn. Two bots settle theirs backstage |
-| Wheel | The roulette table in the middle. Spin the Wheel of Whatever. Pure luck |
+| Wheel | The roulette table in the middle. Spin the Wheel of Whatever. The slices are the real odds. Slip Bev 5 coins and two bad slices turn into money, or 15 and they turn into SOUP?!. One slice is THE BIG SWAP: three reels pick who loses, what, and who gets it |
 | Bank | Walk past: pay 2 coins in. Land on it: take everything, including what the Tax Ghost and lost bets put there |
 | Cannon | Pay 5 coins. Your blob climbs in and is fired right across the floor |
 | Trapdoor | Drops you somewhere random |
-| Director | Closes the Strip or High Roller Row at the first fork, or opens both |
+| Director | Closes the Strip or High Roller Row at the first fork for two rounds. He never closes the only road to a soup |
 | Light switch | Each pass counts the Spotlight down. At zero, everyone on High Roller Row loses half their coins |
-| Zimblort | Shady deals |
+| Zimblort | Shady deals when you land on him. Walk past him in the dark corner and he offers to **steal a Golden Soup** for 25 coins. Nobody can lose more than one a round, and a Shield stops him |
 
 Routes: **The Strip** is the outer loop. **High Roller Row** runs straight across the floor (gold, Security, and the Spotlight). **The Alley** runs straight down it, a shortcut back to Start. They cross at the roulette table, where you pick which way to leave. Stairs lead up to **the VIP Balcony**, which has gold spaces.
 
 Items: Double Dice, Slow Dice (choose 1 to 3), Banana Peel (trap a space), Swapper (trade places), Thief Glove (steal 7 coins), Shield (blocks one bad thing), Money Laundry (gets you past the Tax Ghost once and washes your dirty money), Soup Magnet (warp next to the soup, sold at the shop only).
 
-The last three turns double every coin space. In a 5-turn game only the last turn does. At the end the host hands out bonus soup: one in a 5-turn game, two in a 10-turn game, three in a 15-turn game.
+The last three turns double every coin space. In a 5-turn game only the last turn does. When they start, whoever is last picks a **new floor** for the ending from three choices (red spaces turn gold, blue spaces turn into lucky boxes, soup goes on sale, or three more cans come out).
+
+Then the scoreboard goes dark. A graph plays back the soup round by round, the slot machines pay their owners, and the host hands out bonus soup: one in a 5-turn game, two in a 10-turn game, three in a 15-turn game, for things drawn at random from what happened tonight. Everybody stands on a trapdoor, and the last one standing won.
+
+### What the TV remembers
+
+In that browser only, nothing is sent anywhere: which minigames have been on (none comes back until every game that fits the room has had its turn), who has played what, a **house record** for every minigame with a number to beat, who won the last show and who robbed whom, and the thumbs. **Forget everything** on the admin page clears it.
 
 ### Minigames
 

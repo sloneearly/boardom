@@ -3,11 +3,11 @@
 //                  Traps stay, so every round is nastier. A trap that drops a rival pays its builder.
 //                  Whoever is out, or already at the flag, goes up to the rafters and drops sandbags on the rest.
 //                  If nobody reaches the flag, the trap that dropped the most runners is cut before the next round.
-import { sleep, sfx, say, setView, onInput, SPEED, pick } from './game.js?v=12212125';
-import { tell, quip, labelsOf } from './biggames.js?v=12212125';
-import { emitter, plural, clamp, ORD } from './kit.js?v=12212125';
-import { play } from './arena.js?v=12212125';
-import { LEVEL, surfaceAt } from './sets_level.js?v=12212125';
+import { sleep, sfx, say, setView, onInput, SPEED, pick } from './game.js?v=12212144';
+import { tell, quip, labelsOf } from './biggames.js?v=12212144';
+import { emitter, plural, clamp, ORD } from './kit.js?v=12212144';
+import { play } from './arena.js?v=12212144';
+import { LEVEL, surfaceAt } from './sets_level.js?v=12212144';
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 export const SETS = { ROUNDS: 3, BUILD: 20000, RUN: 34000, SPEED: 195, G: 1500, JUMP: 570, FIN: [5, 4, 3, 2, 2, 1, 1, 1], CATCH: 2, WIND: 320, BAG_CD: 2.4, RAFT: 196 };
 const sets = {

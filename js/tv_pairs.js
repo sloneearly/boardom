@@ -1,7 +1,7 @@
 // How doubles looks on the TV (the rules are in pairs.js and game.js): one row for two blobs on the scoreboard, the strip
 // under the board while a pair decides, markers on the floor for where this cut of the pot puts them, and the podium.
-import { gnow, SPEED, opts } from './game.js?v=12212125';
-import { ctx, t, S, INK, CREAM, PAPER, wobRect, fillStroke, txt, txtFit, panel, quiet, drawBlob, drawSoup, playerById, charById } from './draw.js?v=12212125';
+import { gnow, SPEED, opts } from './game.js?v=12212144';
+import { ctx, t, S, INK, CREAM, PAPER, wobRect, fillStroke, txt, txtFit, panel, quiet, drawBlob, drawSoup, playerById, charById } from './draw.js?v=12212144';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const col = (p) => charById(p.char).color;

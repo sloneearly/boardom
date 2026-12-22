@@ -5,16 +5,16 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12212125';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12212125';
-import * as B from './board.js?v=12212125';
-import { MINIGAMES } from './minigames.js?v=12212125';
-import { blocked } from './words.js?v=12212125';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12212125';
-import * as FUN from './fun.js?v=12212125';
-import { HOSTO, CAST_LINES } from './slone.js?v=12212125';
-import * as MEM from './memory.js?v=12212125';
-import * as PAIR from './pairs.js?v=12212125';
+import * as C from './content.js?v=12212144';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12212144';
+import * as B from './board.js?v=12212144';
+import { MINIGAMES } from './minigames.js?v=12212144';
+import { blocked } from './words.js?v=12212144';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12212144';
+import * as FUN from './fun.js?v=12212144';
+import { HOSTO, CAST_LINES } from './slone.js?v=12212144';
+import * as MEM from './memory.js?v=12212144';
+import * as PAIR from './pairs.js?v=12212144';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -123,6 +123,7 @@ export function setOpt(k, v) {
   else return;
   try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)); } catch (e) {}
   if (k === 'calm') for (const p of G.players) sendView(p);
+  if (k === 'pairs' && G.phase === 'lobby') refreshLobbyViews();
   touch();
 }
 // Anything typed by a player goes through here before it can show on the TV.
@@ -2420,7 +2421,7 @@ function adminState() {
     type: 'admin_state', code: G.code, phase: G.phase, turn: G.turn, maxTurns: G.maxTurns, step: G.step, paused: G.paused, net: G.net,
     players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, dirty: Math.min(p.dirty || 0, p.coins), bot: p.bot, connected: p.connected, via: p.via || '', vip: isVip(p), waiting: !!p.pending && !p.pending.soft })),
     minigames: MINIGAMES.map((m) => ({ id: m.id, name: m.name, tag: m.tag, size: sizeOf(m), min: m.min || 1, max: m.max || MAX_PLAYERS, format: (typeof m.format === 'function' ? m.format(4) : m.format) || 'ffa', duel: !!m.duel, how: C.HOW[m.id] || m.desc[0] })), forcedMg: G.forcedMg, arcade: !!arcade,
-    rate: MEM.ratings(), spaces: B.ORDER.map((id) => ({ id, label: B.label(id) })), items: Object.entries(C.ITEMS).map(([id, it]) => ({ id, name: it.name })),
+    rate: MEM.ratings(), known: Object.keys(MEM.peek().known).length, recs: Object.keys(MEM.peek().recs).length, spaces: B.ORDER.map((id) => ({ id, label: B.label(id) })), items: Object.entries(C.ITEMS).map(([id, it]) => ({ id, name: it.name })),
     soups: G.b.soups, cur: cur ? cur.id : null, mg: G.mg ? G.mg.name : null, undo: Math.max(0, G.history.length - 1), say: G.sayText, opts,
   };
 }
@@ -2453,6 +2454,7 @@ function adminCmd(m) {
       if (b && !lobbyish()) { b.view = waitView(); say(`${b.name} takes an empty seat.`); }
       break;
     }
+    case 'forget': MEM.forget(); say('Who are you people?'); break; // records, last night, who has played what, the thumbs
     case 'nextmg': G.forcedMg = MINIGAMES.some((x) => x.id === m.id) ? m.id : null; break;
     case 'mgnow': if (inGame() && G.step.kind !== 'end') { if (m.id) G.forcedMg = m.id; interrupt(); G.step = { kind: 'mg', turn: Math.max(1, G.turn) }; runLoop(); } break;
     case 'arcade': startArcade(m); break;
