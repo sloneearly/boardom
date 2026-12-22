@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12212108';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12212125';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -174,6 +174,9 @@ export const SYSTEMS = {
   bets: { title: 'BETS ARE OPEN', sub: 'ON YOUR PHONE, EVERY ROUND', say: 'New: bet on the minigame. Guess the winner and your coins come back with double on top.' },
   deals: { title: 'THE BACK ROOM IS OPEN', sub: 'THE DEALS BUTTON ON YOUR PHONE', say: 'New: DEALS. Bribes, hit jobs and side bets. The TV will not tell anybody.' },
 };
+// Doubles: a pair's turn begins ({name} is both of them), and a blob that got none of the steps
+export const PAIR_LINES = ['{name}. Two dice, one wallet.', '{name}, you are up. Talk it over.', 'It is {name}. Decide who does the walking.', '{name}. One of you has to be sensible.'];
+export const PAIR_STAY = ['{name} sits this one out.', '{name} stays right here.', 'No steps for {name}.'];
 export const LEAD_LINES = ['{name} is in first now. {old} was.', 'New name on top: {name}.', '{old} just lost first place to {name}.'];
 // A record on this TV. {name}, {label} is the new number, {old} is whose it was
 export const RECORD_LINES = ['House record. {label}, by {name}. {old} had it.', '{label}. Nobody has ever done better on this TV. Sorry, {old}.'];

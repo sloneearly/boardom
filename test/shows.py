@@ -1,10 +1,11 @@
 # Plays several bot shows in a row on one TV and prints what happened: when soup sold, who had none at the end, which
 # minigames came up and whether any came back before the rest had been on. The balance numbers in DESIGN.md come from here.
-# usage: python3 test/shows.py [bots] [turns] [shows] [speed]      BASE=http://localhost:8099 for another server
+# usage: python3 test/shows.py [bots] [turns] [shows] [speed] [doubles]      BASE=http://localhost:8099 for another server
 import asyncio, os, sys, time, json
 from playwright.async_api import async_playwright
 BOTS, TURNS, SHOWS = (int(sys.argv[i]) if len(sys.argv) > i else d for i, d in ((1, 4), (2, 5), (3, 3)))
 SPEED = sys.argv[4] if len(sys.argv) > 4 else '0.02'
+DOUBLES = 'doubles' in sys.argv
 BASE = os.environ.get('BASE', 'http://localhost:8080')
 WATCH = """(() => { window.__w = { soup: [], mg: [], lead: [] }; let last = {}, mg = null;
   setInterval(() => { const s = window.__state(); if (!s || !s.players) return;
@@ -17,6 +18,7 @@ async def main():
         tv.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)))
         tv.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'favicon' not in m.text else None)
         await tv.goto(f'{BASE}/tv/?local=1&speed={SPEED}&fresh=1&funoff=1'); await tv.wait_for_function('window.__state && window.__state()')
+        if DOUBLES: await tv.evaluate("window.__admin({ cmd: 'opt', k: 'pairs', v: true })")
         for _ in range(BOTS): await tv.keyboard.press('b')
         out = []
         for n in range(SHOWS):

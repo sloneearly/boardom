@@ -1,7 +1,7 @@
 // BOARDOM TV "juice": screen shake, particles, flashes, banners, the stage curtain and the dice.
 // Nothing in here changes the rules. It only makes things that happen feel like they happened.
-import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12212108';
-import { play } from './audio.js?v=12212108';
+import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12212125';
+import { play } from './audio.js?v=12212125';
 
 export const opts = { shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), calm: false };
 export const ease = {
@@ -65,7 +65,7 @@ export function flash(color = '#fff', a = 0.55, d = 0.28) { if (!opts.calm) flas
 let ban = null;
 // A big ribbon that slams across the screen, holds, and leaves. full = whole screen, otherwise the board area.
 export function banner(text, o = {}) {
-  ban = { text, sub: o.sub || '', bg: o.bg || '#d9463b', color: o.color || '#fff4d6', hold: o.hold || 1.3, age: 0, char: o.char || null, full: !!o.full, y: o.y || 300 };
+  ban = { text, sub: o.sub || '', bg: o.bg || '#d9463b', color: o.color || '#fff4d6', hold: o.hold || 1.3, age: 0, char: o.char || null, char2: o.char2 || null, full: !!o.full, y: o.y || 300 };
   play(o.sfx || 'slam'); shake(o.shake == null ? 0.3 : o.shake);
 }
 export const bannerOn = () => !!ban;
@@ -81,7 +81,8 @@ function drawBanner() {
     ctx.fillStyle = b.bg; ctx.fillRect(-wd, -h / 2, wd * 2, h);
     ctx.fillStyle = INK; ctx.fillRect(-wd, -h / 2 - 6, wd * 2, 7); ctx.fillRect(-wd, h / 2 - 1, wd * 2, 7);
     const tx = b.char ? 60 : 0;
-    if (b.char) drawBlob(-wd * 0.3, 52, 110, b.char, { hop: true });
+    if (b.char2) drawBlob(-wd * 0.3 + 34, 46, 92, b.char2, { hop: true });
+    if (b.char) drawBlob(-wd * 0.3 - (b.char2 ? 42 : 0), 52, b.char2 ? 98 : 110, b.char, { hop: true });
     wobText(b.text, tx, b.sub ? -16 : 4, b.text.length > 14 ? 60 : 78, b.color, 10, 3, wd * (b.char ? 0.62 : 0.86));
     if (b.sub) txtFit(b.sub, tx, 46, wd * 0.7, 26, '#ffe08a', 'center', 5);
     ctx.restore();

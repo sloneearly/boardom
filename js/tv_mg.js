@@ -1,12 +1,13 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12212108';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12212108';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12212108';
-import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12212108';
-import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift } from './show.js?v=12212108';
-import * as OPS from './ops.js?v=12212108';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12212108';
+import { gnow, SPEED } from './game.js?v=12212125';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12212125';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12212125';
+import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12212125';
+import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift } from './show.js?v=12212125';
+import * as OPS from './ops.js?v=12212125';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12212125';
+import { pairResults, drawPairResults } from './tv_pairs.js?v=12212125';
 
 const ROW = { quickdraw: 510, janken: 510, stools: 512, copy: 510, colors: 510, favorite: 510, greed: 490, math: 510, waiting: 510, orderup: 510 }; // where the feet are
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
@@ -680,7 +681,9 @@ export function drawResults() {
   panel(110, py, 730, ph, PAPER, 3);
   if (m.betBack) txtFit('A TIE. BETS GO BACK:  ' + m.betBack.join('   '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
   else if (m.betWinners || m.betLosers) txtFit('BETS:  ' + [...(m.betWinners || []), ...(m.betLosers || [])].join('   '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
-  rs.forEach((r, i) => {
+  const teams2 = !m.duel && !m.free ? pairResults(rs) : null;
+  if (teams2) drawPairResults(teams2, py + 14, (ph - (m.betWinners || m.betLosers || m.betBack ? 58 : 28)) / teams2.length, m.paid, tops);
+  else rs.forEach((r, i) => {
     const p = playerById(r.pid); if (!p) return;
     const y = py + 40 + i * step - Math.max(0, 14 - step * 0.25);
     drawBlob(170, y + 16, Math.min(34, step * 0.66), p.char, { hop: tops.includes(r.pid) });

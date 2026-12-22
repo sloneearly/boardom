@@ -35,7 +35,7 @@ async def main(p, k):
     k.check('three soups are out again', await k.until('s.b.soups.length === 3', 10))
     # ---- NORMAL: no opening price
     await k.admin(cmd='lobby'); await tv.wait_for_timeout(400); await k.admin(cmd='start', turns=10); await tv.wait_for_timeout(500)
-    k.check('NORMAL: the first soup costs 20', await k.st('s.soupCost') == 20)
+    k.check('NORMAL: the first soup is half price too', await k.st('s.soupCost') == 10)
     # ---- forks say how far
     fork = await tv.evaluate(f"import('/js/board.js?v={v}').then(m => Object.values(m.NODES).filter(n => n.next.length > 1).map(n => n.id))"); k.check('forks found', len(fork) >= 4, fork)
     # ---- a game everybody knows gets the short card

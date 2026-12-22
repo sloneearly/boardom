@@ -1,14 +1,14 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12212108';
-import { ITEMS } from './content.js?v=12212108';
-import { gnow, SPEED, opts } from './game.js?v=12212108';
-import { play } from './audio.js?v=12212108';
-import { drawStaff } from './cast.js?v=12212108';
-import { burst } from './fx.js?v=12212108';
-import { drawCake, drawFamous } from './fun_draw.js?v=12212108';
-import { FAMOUS_NAME } from './content.js?v=12212108';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12212108';
+import * as B from './board.js?v=12212125';
+import { ITEMS } from './content.js?v=12212125';
+import { gnow, SPEED, opts } from './game.js?v=12212125';
+import { play } from './audio.js?v=12212125';
+import { drawStaff } from './cast.js?v=12212125';
+import { burst } from './fx.js?v=12212125';
+import { drawCake, drawFamous } from './fun_draw.js?v=12212125';
+import { FAMOUS_NAME } from './content.js?v=12212125';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12212125';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -465,7 +465,7 @@ export function miniMachine(x, y, h, color) {
 // The map page is open on somebody's phone: every space they could land on gets the number that lands there.
 function mapMarks() {
   const m = S.menu; if (!m || !m.look) return;
-  const p = S.players.find((q) => q.id === m.pid), z = cam.z, nums = {};
+  const p = S.players.find((q) => q.id === (m.looker || m.pid)), z = cam.z, nums = {};
   m.ahead.forEach((ids, i) => ids.forEach((id) => { (nums[id] = nums[id] || []).push(i + 1); }));
   const col = (S.characters.find((c) => c.id === (p || {}).char) || {}).color || '#f0c22a';
   for (const [id, list] of Object.entries(nums)) {

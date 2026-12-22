@@ -35,7 +35,9 @@ class Kit:
         return None
     async def screen(self, ph): return await ph.evaluate("document.body.dataset.screen || ''")
     async def text(self, ph): return await ph.evaluate("document.getElementById('main').innerText")
-    async def tap(self, ph, text): return await ph.evaluate("(q) => { const b = [...document.querySelectorAll('#main button, #warm button, #deals button')].find((x) => x.offsetParent !== null && !x.disabled && x.textContent.includes(q)); if (!b) return false; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); b.click(); return true; }", text)
+    async def tap(self, ph, text):
+        await ph.wait_for_timeout(370) # a fresh question ignores taps for a third of a second (phone.js, GUARDED)
+        return await ph.evaluate("(q) => { const b = [...document.querySelectorAll('#main button, #warm button, #deals button')].find((x) => x.offsetParent !== null && !x.disabled && x.textContent.includes(q)); if (!b) return false; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); b.click(); return true; }", text)
     async def shot(self, page, name): await page.screenshot(path=f'{self.out}/{name}.png')
     async def layout(self, label, phones=()):
         o = await self.tv.evaluate(OVERLAP_JS); self.check(f'TV layout: {label}', not o, '; '.join(o[:3]))
