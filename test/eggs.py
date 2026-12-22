@@ -4,7 +4,7 @@
 # usage: python3 test/eggs.py [shots folder]   (with the site served on localhost:8080)
 import asyncio, sys, json
 from playwright.async_api import async_playwright
-BASE, OUT = 'http://localhost:8080', (sys.argv[1] if len(sys.argv) > 1 else '/tmp/odd')
+BASE, OUT = __import__('os').environ.get('BASE', 'http://localhost:8080'), (sys.argv[1] if len(sys.argv) > 1 else '/tmp/odd')
 results = []
 def check(name, ok, info=''):
     results.append(ok); print(('PASS ' if ok else 'FAIL ') + name + (f' | {info}' if info else ''), flush=True)
@@ -119,15 +119,17 @@ async def main():
         await ctx.close()
 
         # 5. the route: step two, the VIP never buys the soup (they say no every time they can)
-        ctx, tv, errs = await tv_page(b, '?local=1&fresh=1&speed=0.12', {'route': 1})
+        ctx, tv, errs = await tv_page(b, '?local=1&fresh=1&speed=0.25', {'route': 1})
         ph = await phone(ctx, 'r1', 'MISER'); await tv.keyboard.press('b'); await tv.keyboard.press('b'); await tv.wait_for_timeout(800)
         await ph.click('text=QUICK')
         declined = 0
         for _ in range(1200):
             if await st(tv, "s.phase === 'end'"): break
             if await ph.locator('text=No thanks').count():
-                soup = await ph.locator('text=GOLDEN SOUP').count() > 0 # the shop and the cannon say No thanks too
-                await ph.click('text=No thanks'); declined += 1 if soup else 0
+                soup = await ph.locator('h2:text-is("GOLDEN SOUP!"), h1:text-is("GOLDEN SOUP!")').count() > 0 # the shop and the cannon say No thanks too
+                await ph.wait_for_timeout(380) # a fresh question ignores taps for a third of a second
+                try: await ph.click('text=No thanks', timeout=1500); declined += 1 if soup else 0
+                except Exception: pass
             await asyncio.sleep(0.25)
         r = (await odd_store(tv)).get('route')
         check('step two: a show where the VIP could buy soup and never did', (r == 2) if declined else True, f'route {r}, said no {declined} times')
