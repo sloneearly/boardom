@@ -1,15 +1,15 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12221800';
-import { ITEMS } from './content.js?v=12221800';
-import { gnow, SPEED, opts } from './game.js?v=12221800';
-import { play } from './audio.js?v=12221800';
-import { drawStaff } from './cast.js?v=12221800';
-import { burst } from './fx.js?v=12221800';
-import { drawCake, drawFamous } from './fun_draw.js?v=12221800';
-import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12221800';
-import { FAMOUS_NAME } from './content.js?v=12221800';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12221800';
+import * as B from './board.js?v=12221806';
+import { ITEMS } from './content.js?v=12221806';
+import { gnow, SPEED, opts } from './game.js?v=12221806';
+import { play } from './audio.js?v=12221806';
+import { drawStaff } from './cast.js?v=12221806';
+import { burst } from './fx.js?v=12221806';
+import { drawCake, drawFamous } from './fun_draw.js?v=12221806';
+import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12221806';
+import { FAMOUS_NAME } from './content.js?v=12221806';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12221806';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -568,7 +568,7 @@ export function drawShow() {
       txtFit(o, cx + 60, y + rh / 2 - 3, 540, 24, on ? '#fff' : '#e9dcff', 'center');
     });
     if (pl) quiet(() => drawBlob(cx - 300, w.who ? 500 : 400, 110, pl.char, { hop: !w.done }));
-    if (w.who) drawStaff(w.who, cx - 300, 290, 150, {});
+    if (w.who) drawStaff(w.who, cx - 300, 290, 150, { flip: w.who === 'intern' }); // his clipboard hangs off the side away from the list
   } else if (w.kind === 'lucky') {
     const open = w.val != null, bob = open ? 0 : Math.abs(Math.sin(el / 1000 * 3.3)) * 34;
     txt('LUCKY BOX', cx, 96, 38, '#ffe08a', 'center', 8);

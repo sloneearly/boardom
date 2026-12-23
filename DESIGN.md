@@ -723,7 +723,7 @@ Security's booth, the cards and the big chips moved a little so nothing covers t
 
 **To judge at a game night:** does anybody look at the crowd when they should be looking at the player whose turn it is? If so, lower the numbers in `LOOKS` and `wait` first. Does anybody take a blob in the crowd for a player?
 
-**Open:** there are two drawings of the Intern. The thin green one with a headset (opening, cutscenes, cameo, and here) and the yellow shirt with a box (item spaces). Slone picks one.
+**The Intern (Slone's call, 22 December 2026):** the thin green one with the headset is the real one. `drawIntern` in `js/fun_draw.js` is the only drawing of him, and the board, the item spaces, the cutscenes and the opening all use it. The yellow shirt version and the white egg in Catch the Intern's cutscene are gone. In the game itself the Intern is still the player's own blob.
 
 **Checks:** `test/life.py` puts each scene on by hand and takes pictures.
 

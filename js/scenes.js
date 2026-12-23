@@ -2,10 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12221800';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12221800';
-import { play, crowd } from './audio.js?v=12221800';
-import { drawIntern } from './fun_draw.js?v=12221800';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12221806';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12221806';
+import { play, crowd } from './audio.js?v=12221806';
+import { drawIntern } from './fun_draw.js?v=12221806';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -394,8 +394,8 @@ const GAGS = {
     // the Intern legs it with a stack of cue cards, dropping them as he goes
     const x = 300 + g * 230, hop = Math.abs(Math.sin(g * 11)) * 22;
     for (let i = 0; i < 3; i++) { const at = 0.7 + i * 0.6; if (g < at) continue; const k = Math.min(1, (g - at) / 0.5); ctx.save(); ctx.translate(300 + at * 230 - 30, 380 + k * 80); ctx.rotate(k * (i % 2 ? 1 : -1) * 0.9); rect(-26, -17, 52, 34, '#fff3a8', i + 4, 3); ctx.restore(); }
-    ctx.save(); ctx.translate(x, 420 - hop); ctx.beginPath(); ctx.ellipse(0, 0, 40, 34, 0, 0, 7); fillStroke('#fffaf0', 5); rect(-14, 26, 10, 34, '#d9463b', 1, 3);
-    for (const ex of [8, 24]) { ctx.beginPath(); ctx.arc(ex, -8, 5, 0, 7); fillStroke(INK, 0); } rect(26, -4, 44, 30, '#fff3a8', 2, 3); ctx.restore();
+    drawIntern(x, 480 - hop, 150, { walk: true, noShadow: true });
+    for (let i = 0; i < 4 - Math.min(3, Math.max(0, Math.floor((g - 0.1) / 0.6))); i++) rect(x + 24, 408 - hop - i * 8 + Math.sin(g * 11 + i) * 2, 50, 12, '#fff3a8', 9 + i, 3); // what is left of the stack
   },
   lava(g) {
     // the floor goes, one tile at a time

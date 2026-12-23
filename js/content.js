@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12221800';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12221806';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -309,7 +309,7 @@ export const CAST = {
   dir: { name: 'THE DIRECTOR', color: '#1f1c26',
     twist: ["{name}, you're last. Change my floor.", '{name} is losing, so {name} picks the ending.'],
     m: ['CUT! High Roller Row is closed.'], o: ['CUT! The Strip is closed.'], open: ["CUT! Every road is open. I've lost interest."] },
-  intern: { name: 'THE INTERN', color: '#f0b429',
+  intern: { name: 'THE INTERN', color: '#9cba4e',
     open: ['Is this yours, {name}?', 'They said get rid of the box, {name}.', "I'm allowed to give you one thing, {name}."] },
 };
 for (const k in CAST) if (CAST_NAMES[k]) CAST[k].name = CAST_NAMES[k];
