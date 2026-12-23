@@ -9,7 +9,7 @@
 //     front, side   the two wall colors on the phone. front is also the top of the block on the TV map
 //     skin          what is drawn on it: SKINS for the phone and the front face, TOPS for the map from above
 // Block numbers are the ones in ops.js: 1 outer wall, 2 low blocks, 3 tall blocks, 4 set pieces, 5 and 6 team walls, 7 hedge, 9 shutter.
-import * as OPS from './ops.js?v=12221824';
+import * as OPS from './ops.js?v=12221854';
 
 const INK = '#2a160c', TEAM = { 5: ['#ff8f7a', '#e8735e', 'brick'], 6: ['#7fa2f0', '#6587d6', 'brick'], 7: ['#5aa84f', '#478f3f', 'hedge'], 9: ['#f0b429', '#cf9a1e', 'shutter'] };
 export const PLACES = {

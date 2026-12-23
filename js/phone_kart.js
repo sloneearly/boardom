@@ -4,10 +4,10 @@
 // where everyone else is. Rules in biggames.js (derby), the track in track.js.
 // Controls: drag anywhere on the left to steer, BOOST on the right. The car goes by itself.
 // A laptop: A and D or the arrow keys steer, SPACE boosts.
-import { TRACK, trackSpot } from './track.js?v=12221824';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12221824';
-import { CHARACTERS } from './content.js?v=12221824';
-import { padKeys } from './phone_fp.js?v=12221824';
+import { TRACK, trackSpot } from './track.js?v=12221854';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12221854';
+import { CHARACTERS } from './content.js?v=12221854';
+import { padKeys } from './phone_fp.js?v=12221854';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 // the map the road is drawn from, made once per phone

@@ -69,10 +69,25 @@ async def bots(b, n, w, late=False):
     tag = f'{n} cars, {w} wide' + (', late in the drive' if late else '')
     check(f'{tag}: replays play', seen > 0, seen); check(f'{tag}: nothing covers anything', not over, list(over)[:4]); check(f'{tag}: no errors', not errs, errs[:3]); await ctx.close()
 
+async def replay(b):
+    # the instant replay of the race, after the results: no crash cam inside it
+    errs = []; ctx = await b.new_context(viewport={'width': 1280, 'height': 720}); tv = await tvpage(ctx, errs, '&funon=replay&only=steer&hold=1')
+    await tv.evaluate("(() => { for (let i = 0; i < 4; i++) window.__admin({ cmd: 'addbot' }); })()"); await asyncio.sleep(1)
+    await tv.evaluate("window.__admin({ cmd: 'start', turns: 5 })"); await tv.wait_for_function("window.__state().phase === 'board'", timeout=60000)
+    await tv.evaluate("window.__admin({ cmd: 'mgnow', id: 'steer' })"); await tv.wait_for_function("window.__state().phase === 'mg_intro'", timeout=60000); await tv.evaluate("window.__admin({ cmd: 'skipwait' })")
+    had = False; t0 = time.time(); ph = ''
+    while time.time() - t0 < 120:
+        ph = await tv.evaluate('window.__state().phase'); had = had or bool(await tv.evaluate(CAM))
+        if ph in ('mg_replay', 'mg_results'): break
+        await asyncio.sleep(0.2)
+    await asyncio.sleep(2); await tv.screenshot(path=f'{OUT}/replay.png')
+    check('the instant replay of the race plays without the crash cam in it', had and ph == 'mg_replay' and await tv.evaluate("window.__rec().cams === 0"), [had, ph]); check('no errors in the replay', not errs, errs[:3]); await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         await junk(b); await phone_drive(b)
         for a in [(8, 1280), (8, 1920, True), (3, 1920), (4, 1280, True)]: await bots(b, *a)
+        await replay(b)
         await b.close(); print(f'{sum(results)} of {len(results)} passed')
 asyncio.run(main())

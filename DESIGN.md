@@ -707,6 +707,7 @@ Slone said yes to a short driver's-eye clip on the TV at each crash in Inebriate
 - **When:** one at a time, with 1.5 s of race in between. A crash during a replay waits up to 5 s, and a wreck goes first. With a full room some crashes get no replay. The game waits for the last wreck's replay, so it can end up to 3 s later. No replays in the warm-up.
 - **The host** names what the picture shows when a replay starts (`CRASHES_SEEN` in `js/content.js`, plus `HOUSE_CRASHES`). Other crashes keep the old list.
 - **Calm mode:** no spin, no white flash, no seeing double.
+- **Instant replays** after a game leave the crash cam out, and Blob Ops' kill cam too. The kill cam used to show as a box of static there.
 
 No crash, life, score or control changed. The timings are first guesses. `test/crashcam.py` checks it with a scripted phone and bots.
 

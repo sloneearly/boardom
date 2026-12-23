@@ -2,11 +2,11 @@
 //   DEADLY QUIZ SHOW      watch a clip, then stand on A, B, C or D. The wrong tiles drop. You can shove
 //   MECHA ZIMBLORT        everyone against a walking slot machine. Stop a reel on your own secret symbol
 //   MOON LANDING, TAKE 3  land soft on a small pad. Only your phone knows how fast you are coming down
-import { sleep, sfx, say, shuffle } from './game.js?v=12221824';
-import { tell, quip, labelsOf } from './biggames.js?v=12221824';
-import { emitter, plural } from './kit.js?v=12221824';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12221824';
-import { GOODS } from './market_art.js?v=12221824';
+import { sleep, sfx, say, shuffle } from './game.js?v=12221854';
+import { tell, quip, labelsOf } from './biggames.js?v=12221854';
+import { emitter, plural } from './kit.js?v=12221854';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12221854';
+import { GOODS } from './market_art.js?v=12221854';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const rnd = (n) => Math.floor(Math.random() * n);
