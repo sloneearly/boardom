@@ -7,9 +7,9 @@
 //   you move the stick mid wind-up  a FEINT: the swing changes line, once
 // Two players: one bout, first to 3 hits. Three or more: a knock-out bracket, drawn at random on the TV, one bout at a
 // time. Everyone who is not fighting bets on each bout (Slone's note). It runs longer than other games, on purpose.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, ask, shuffle, SPEED } from './game.js?v=12221636';
-import { tell, labelsOf } from './biggames.js?v=12221636';
-import { clamp, emitter, wires } from './kit.js?v=12221636';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, ask, shuffle, SPEED } from './game.js?v=12221800';
+import { tell, labelsOf } from './biggames.js?v=12221800';
+import { clamp, emitter, wires } from './kit.js?v=12221800';
 
 export const SWORD = { WIND: 0.52, STRIKE: 0.2, STUN: 0.9, HURT: 0.75, LINES: ['HIGH', 'MID', 'LOW'] };
 const PAY = [10, 6, 3, 3, 1, 1, 1, 1], STAKES = [1, 2, 3];
@@ -121,7 +121,7 @@ const swords = {
     const names = ROUND_NAMES[size], place = {}, betNet = Object.fromEntries(ps.map((p) => [p.id, 0]));
     d.br = { size, rounds, names, shown: 0, cur: null }; d.stage = 'draw';
     for (const p of ps) setView(p, waitView('The bracket is being drawn. Watch the TV.'));
-    say('A knock-out. I am drawing the bracket.'); sfx('rattle');
+    say("It's a knockout. I'm drawing the bracket."); sfx('rattle');
     // the draw: one name drops into the bracket at a time
     const filled = slots.map((id, i) => (id ? i : -1)).filter((i) => i >= 0);
     await sleep(1500);
@@ -131,7 +131,7 @@ const swords = {
     for (let i = 0; i < rounds[0].length; i++) { const m = rounds[0][i]; if (m.a && !m.b) { m.w = m.a; m.bye = true; } else if (m.b && !m.a) { m.w = m.b; m.bye = true; } else if (!m.a && !m.b) m.bye = true; }
     const advance = (r, i) => { const m = rounds[r][i]; if (r + 1 < rounds.length) { const nx = rounds[r + 1][Math.floor(i / 2)]; if (i % 2 === 0) nx.a = m.w; else nx.b = m.w; } };
     rounds[0].forEach((m, i) => { if (m.bye) advance(0, i); });
-    if (rounds[0].some((m) => m.bye && m.w)) { emit('bye'); say('Some of you got lucky. A bye.'); await sleep(1600); }
+    if (rounds[0].some((m) => m.bye && m.w)) { emit('bye'); say('Some of you got lucky and skip a round.'); await sleep(1600); }
 
     for (let r = 0; r < rounds.length; r++) {
       for (let i = 0; i < rounds[r].length; i++) {

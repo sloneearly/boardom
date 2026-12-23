@@ -1,29 +1,15 @@
 // How the second batch of big minigames looks on the TV. The rules are in biggames2.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12221636';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12221636';
-import { googly } from './fun_draw.js?v=12221636';
-import { actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow, vignette } from './show.js?v=12221636';
+import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12221800';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12221800';
+import { googly } from './fun_draw.js?v=12221800';
+import { strip as cards, actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow, vignette } from './show.js?v=12221800';
 
 const { X0, Y0, W, H } = FIELD;
 const colorOf = (p) => charById(p.char).color;
 const frame = (fill, seed) => { lift(X0 - 5, Y0 - 5, W + 10, H + 10); wobRect(X0 - 5, Y0 - 5, W + 10, H + 10, seed, 2); fillStroke(fill, 5); };
 const clip = (fn) => { ctx.save(); ctx.beginPath(); ctx.rect(X0, Y0, W, H); ctx.clip(); fn(); ctx.restore(); };
-const stripAt = {};
-// A row along the bottom: every player's blob, name and score. val(p) is the text, dim(p) greys them out.
-function strip(ps, val, dim) {
-  // one row for up to four players, two rows for more, so a long name and a score always fit
-  const n = ps.length, rows = n > 4 ? 2 : 1, per = Math.ceil(n / rows), w = Math.min(290, (W + 6) / per), rh = rows > 1 ? 27 : 34, fs = rows > 1 ? 14 : 16;
-  quiet(() => { wobRect(X0 - 3, 588, W + 6, rh * rows, 640, 1); fillStroke(PAPER, 4); });
-  ps.forEach((p, i) => {
-    const r = Math.floor(i / per), k = i - r * per, inRow = Math.min(per, n - r * per), x = X0 + (W - w * inRow) / 2 + k * w, y = 588 + rh * r + rh / 2, off = dim && dim(p), v = String(val(p));
-    ctx.globalAlpha = off ? 0.4 : 1; quiet(() => drawBlob(x + 16, y + rh * 0.42, rh * 0.8, p.char, { mood: off ? 'sad' : '' })); ctx.globalAlpha = 1;
-    txtFit(p.name, x + 34, y + 0.5, w - 48 - v.length * (fs * 0.72), fs, off ? '#9a7a60' : INK);
-    const num = Number(v), up = !Number.isNaN(num) && v !== '' && diff('strip' + p.id, num) > 0; if (up) { stripAt[p.id] = t; spark('star', x + w - 14, y, 5, { speed: 170, size: 6 }); } // the number jumps when it goes up
-    const age = t - (stripAt[p.id] == null || t < stripAt[p.id] ? -9 : stripAt[p.id]), sc = age < 0.4 ? 1 + 0.5 * Math.exp(-age * 9) * Math.abs(Math.cos(age * 18)) : 1;
-    txt(v, x + w - 8, y + 0.5, (fs + 2) * sc, '#d9463b', 'right');
-  });
-}
+const strip = (ps, val, dim) => cards(ps, val, 592, null, dim); // the score cards, right under the frame
 const streaks = (x, y, fx, fy, col) => { // speed lines behind a dashing blob
   ctx.lineCap = 'round'; const px = -fy, py = fx;
   for (const [w, c] of [[9, INK], [5, col]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (const o of [-11, 0, 11]) { const len = o ? 36 : 52; ctx.moveTo(x - fx * 20 + px * o, y - 16 - fy * 20 + py * o); ctx.lineTo(x - fx * len + px * o, y - 16 - fy * len + py * o); } ctx.stroke(); }
@@ -77,9 +63,8 @@ function drawBrawl(d, ps) {
   });
   steam(X0 - 34, Y0 + H / 2 - 30, 60, 2, 0.5); steam(X0 + W - 26, Y0 + H / 2 - 30, 60, 2, 0.5);
   const sc = d.score || [0, 0];
-  // the score sits above the pitch, where it cannot cover a player
-  txt('RED', X0 + W / 2 - 60, Y0 - 10, 16, T[0], 'right', 4); txt('BLUE', X0 + W / 2 + 60, Y0 - 10, 16, T[1], 'left', 4);
-  txt(d.lobby ? 'WARM UP' : `${sc[0]} : ${sc[1]}`, X0 + W / 2, Y0 - 10, d.lobby ? 14 : 18, '#fff4d6', 'center', 4);
+  // each side's score hangs beside its own bowl, where it cannot cover a player
+  for (const [k, name] of [[0, 'RED'], [1, 'BLUE']]) { const x = X0 + (k ? W + 74 : -74); quiet(() => { wobRect(x - 58, Y0 + 6, 116, 92, 644 + k, 2); fillStroke(PAPER, 5); }); txt(name, x, Y0 + 28, 20, T[k], 'center'); txt(d.lobby ? '-' : String(sc[k]), x, Y0 + 68, 46, T[k], 'center'); }
   strip(ps, (p) => (d.pl && d.pl[p.id] && d.pl[p.id].team ? 'BLUE' : 'RED'));
   if (d.msg) wobText(d.msg, X0 + W / 2, Y0 + H / 2 - 20, 56, d.msg[0] === 'B' ? T[1] : T[0], 9, 3, 700);
 }

@@ -123,7 +123,7 @@ async def main():
         ph = await phone(ctx, 'r1', 'MISER'); await tv.keyboard.press('b'); await tv.keyboard.press('b'); await tv.wait_for_timeout(800)
         await ph.click('text=QUICK')
         declined = 0
-        for _ in range(1200):
+        for _ in range(6000): # stops at the end screen. A slow machine needs far more than 1200
             if await st(tv, "s.phase === 'end'"): break
             if await ph.locator('text=No thanks').count():
                 soup = await ph.locator('h2:text-is("GOLDEN SOUP!"), h1:text-is("GOLDEN SOUP!")').count() > 0 # the shop and the cannon say No thanks too

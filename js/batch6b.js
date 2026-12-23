@@ -2,10 +2,10 @@
 //   PIE FIGHT          three pies each. A hit puts you out of the round. CATCH one at the right moment and it is yours
 //   SOUP STORM         a battle royale on the lot. Silly weapons in crates, and the soup closes in
 //   DEMOLITION DERBY   your car always drives. Hit them in the side or the back. The ring of fire closes
-import { sleep, sfx, say, shuffle } from './game.js?v=12221636';
-import { tell, quip, labelsOf } from './biggames.js?v=12221636';
-import { emitter, wrapPi, plural } from './kit.js?v=12221636';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12221636';
+import { sleep, sfx, say, shuffle } from './game.js?v=12221800';
+import { tell, quip, labelsOf } from './biggames.js?v=12221800';
+import { emitter, wrapPi, plural } from './kit.js?v=12221800';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12221800';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 
@@ -25,7 +25,7 @@ const pies = {
       d.round = r; d.pies = []; d.racks = RACKS.map(() => 2); d.winner = null;
       d.belts = r === 1 || o.lobby ? [] : r === 2 ? [{ y: AR.CY - 36, h: 72, v: 90 }] : [{ y: AR.Y0 + 70, h: 64, v: 110 }, { y: AR.Y1 - 134, h: 64, v: -110 }];
       ps.forEach((p, i) => { const a = (i / n) * 6.283 + r; P[p.id] = { x: AR.CX + Math.cos(a) * 300, y: AR.CY + Math.sin(a) * 150, vx: 0, vy: 0, fx: -Math.cos(a), fy: -Math.sin(a), ammo: 3, cd: 0, catchT: 0, ccd: 0, out: 0, safe: 1.5, side: { cd: 2 }, ai: p.bot ? { t: 0, jx: 0, jy: 0, aim: 0.5 + Math.random() * 0.4 } : null }; tell(p, { off: 0, msg: 'Round ' + r, lab: ['THROW', 'CATCH'] }); });
-      emit('round', { r }); if (!o.lobby && r > 1) say(r === 2 ? 'Round two. The belt is on.' : 'Last round. Two belts.');
+      emit('round', { r }); if (!o.lobby && r > 1) say(r === 2 ? 'Somebody turned the belt on.' : 'Both belts are running for the last round.');
       let rackT = 4, alive = n;
       const rT0 = now;
       await play(o, 60000, (dt) => {

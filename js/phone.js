@@ -1,20 +1,21 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12221636';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12221636';
-import * as OPS from './ops.js?v=12221636';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12221636';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12221636';
-import { CREDIT_ROWS } from './credits.js?v=12221636';
-import { NODES, TYPES, typeAt } from './board.js?v=12221636';
-import { CHARACTERS } from './content.js?v=12221636';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12221636';
-import { kartScreen } from './phone_kart.js?v=12221636';
-import { padScreen, marketScreen } from './phone_big5.js?v=12221636';
-import { touchScreen } from './phone_touch.js?v=12221636';
-import './phone_apps.js?v=12221636';
-import './phone_apps2.js?v=12221636';
-import './phone_apps3.js?v=12221636';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12221636';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12221800';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12221800';
+import { wallColumn } from './places.js?v=12221800';
+import * as OPS from './ops.js?v=12221800';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12221800';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12221800';
+import { CREDIT_ROWS } from './credits.js?v=12221800';
+import { NODES, TYPES, typeAt } from './board.js?v=12221800';
+import { CHARACTERS } from './content.js?v=12221800';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12221800';
+import { kartScreen } from './phone_kart.js?v=12221800';
+import { padScreen, marketScreen } from './phone_big5.js?v=12221800';
+import { touchScreen } from './phone_touch.js?v=12221800';
+import './phone_apps.js?v=12221800';
+import './phone_apps2.js?v=12221800';
+import './phone_apps3.js?v=12221800';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12221800';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -213,7 +214,7 @@ function startTimerBar(duration, warn) {
   const tick = () => {
     const k = Math.max(0, 1 - (performance.now() - start) / duration);
     bar.style.width = k * 100 + '%'; bar.style.background = k < 0.25 ? '#d9463b' : '#5bb04a';
-    const s = Math.ceil(k * duration / 1000), tl = $('tleft'); if (tl) { tl.textContent = k > 0 && duration >= 4000 ? s + 's' : ''; tl.style.color = k < 0.25 ? '#ff9a8a' : '#cdb8ee'; }
+    const s = Math.ceil(k * duration / 1000), tl = $('tleft'); if (tl) { tl.textContent = k > 0 && duration >= 4000 ? s + 's' : ''; tl.style.color = k < 0.25 ? '#ff9a8a' : '#fff4d6'; }
     if (warn && s <= warn && s !== beat && k > 0) { if (!beat || beat > s) { if (!beat) { flash('#d9463b'); buzz([120, 60, 120]); } else buzz(20); snd('tap', 1.5, 0.6); } beat = s; document.body.classList.add('hurry'); }
     if (k > 0) timerRAF = requestAnimationFrame(tick);
   };
@@ -1197,7 +1198,7 @@ const SCREENS = {
     const g = cvs.getContext('2d');
     setFrame(0, { characters: CHARACTERS, players: [] });
     const spr = v.chars.map((cid) => { const c = document.createElement('canvas'); c.width = 140; c.height = 170; const old = useCtx(c.getContext('2d')); try { drawBlob(70, 160, 104, cid, {}); } catch (e) {} useCtx(old); return c; });
-    const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'] }, INK = '#2a160c';
+    const INK = '#2a160c';
     const st = { x: v.spawn[0], y: v.spawn[1], a: v.spawn[2], hp: 100, dead: 0, sp: 0, inv: 1 };
     const oth = v.names.map(() => ({ x: 0, y: 0, tx: 0, ty: 0, hp: 100, dead: 1, inv: 0, seen: false, fire: 0 }));
     let hitT = 0, kills = 0, left = dur, feed = [], hurt = 0, flashT = 0, lastFire = 0, sent = 0, hit = -1, shots = 0, last = performance.now(), raf = 0, onTarget = false, walk = 0, deadFor = 0;
@@ -1257,10 +1258,8 @@ const SCREENS = {
       for (let c = 0; c < NC; c++) {
         const ang = st.a + Math.atan(((c + 0.5) / NC * 2 - 1) * pk), r = OPS.ray(st.x, st.y, ang), dist = Math.max(0.05, r.d * Math.cos(ang - st.a));
         zb[c] = dist;
-        const h = Math.min(VH * 6, VH / dist * 0.95 * zm), y0 = mid - h / 2, edge = r.frac < 0.035 || r.frac > 0.965, lw = Math.max(2, h * 0.02);
-        g.fillStyle = edge ? INK : WALL[r.type][r.side]; g.fillRect(c * COLW, y0, COLW, h);
-        if (!edge && r.type === 2 && Math.abs(r.frac - 0.5) < 0.03) { g.fillStyle = INK; g.fillRect(c * COLW, y0, COLW, h); }
-        if (!edge && r.type === 3 && Math.floor(r.frac * 8) % 2) { g.fillStyle = 'rgba(60,5,15,.25)'; g.fillRect(c * COLW, y0, COLW, h); }
+        const h = Math.min(VH * 6, VH / dist * 0.95 * zm), y0 = mid - h / 2, lw = Math.max(2, h * 0.02);
+        wallColumn(g, 'ops', r, c * COLW, COLW, y0, h);
         g.fillStyle = INK; g.fillRect(c * COLW, y0, COLW, lw); g.fillRect(c * COLW, y0 + h - lw, COLW, lw);
       }
       // ---- the other blobs, far ones first
@@ -1478,7 +1477,7 @@ function awardBox() {
   const inp = el('input', { type: 'text', maxlength: 24, placeholder: me && me.award ? me.award : 'WRITE AN AWARD', class: 'shout', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Write an award, up to 24 letters' });
   const go = () => { const s = inp.value.trim(); if (!s) return inp.focus(); send({ type: 'award', text: s }); snd('ok'); inp.value = ''; inp.blur(); };
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-  box.append(el('p', { class: 'small', text: me && me.award ? `Your award: ${me.award}` : 'Make up an award. The room votes on it at the end.' }), el('div', { class: 'shoutrow' }, [inp, tapBtn('SAVE', go, 'btn small')]));
+  box.append(el('p', { class: 'small', text: me && me.award ? `Your award: ${me.award}` : 'Your own award. The room votes at the end.' }), el('div', { class: 'shoutrow' }, [inp, tapBtn('SAVE', go, 'btn small')]));
   return box;
 }
 // The group photo from the end of the show, drawn here from the same list the TV used. Tap to save it.

@@ -1,16 +1,15 @@
 // How production batch 4, first half, looks on the TV. Rules in batch8a.js.
 //   SAFECRACKER: the vault, a door for each player. MAKEUP DEPARTMENT: a row of mirrors and the photo.
 //   CLIMB THE BILLBOARD: the whole billboard at dusk.
-import { SAFE, CLIMB } from './batch8a.js?v=12221636';
-import { drawFace } from './face_art.js?v=12221636';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12221636';
-import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease as EZ } from './show.js?v=12221636';
+import { SAFE, CLIMB } from './batch8a.js?v=12221800';
+import { drawFace } from './face_art.js?v=12221800';
+import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12221800';
+import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease as EZ } from './show.js?v=12221800';
 const ease = (k) => EZ.outCubic(k);
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color;
-const strip = (ps, val, y = 612, hi = null) => { const n = ps.length, bw = Math.min(112, 900 / n), sx = 475 - (n * bw) / 2; ps.forEach((p, i) => { const x = sx + i * bw; quiet(() => { wobRect(x + 2, y, bw - 4, 40, 40 + i, 1.5); fillStroke(p.id === hi ? '#ffe08a' : PAPER, 3.5); drawBlob(x + 19, y + 37, 28, p.char, {}); }); txtFit(p.name, x + 36, y + 13, bw - 42, 11, INK); txt(String(val(p)), x + bw - 10, y + 27, 17, INK, 'right'); }); };
 const clock = (d, x = 68, y = 126) => { const s = Math.ceil(d.left / 1000); quiet(() => { wobRect(x - 48, y - 18, 96, 34, 60, 1.5); fillStroke('#17121f', 4); }); txt(String(clamp(s, 0, 999)), x, y, 20, s <= 10 ? '#ff9a8a' : '#ffe08a', 'center'); };
 // the room is voting on how long the game is (voteNum in batch8a.js)
 export function drawVote(d) {

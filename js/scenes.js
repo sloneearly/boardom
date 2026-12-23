@@ -2,10 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12221636';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12221636';
-import { play, crowd } from './audio.js?v=12221636';
-import { drawIntern } from './fun_draw.js?v=12221636';
+import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12221800';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12221800';
+import { play, crowd } from './audio.js?v=12221800';
+import { drawIntern } from './fun_draw.js?v=12221800';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -68,7 +68,7 @@ const SETS = {
   class() {
     wall('#dff0e0', '#cfe6d2'); floor('#ead7b4');
     ctx.strokeStyle = 'rgba(120,90,50,.22)'; ctx.lineWidth = 3; for (let x = 0; x < W; x += 92) { ctx.beginPath(); ctx.moveTo(x, GY + 6); ctx.lineTo(x - 60, H); ctx.stroke(); }
-    rect(28, 150, 138, 190, '#3f6b55', 3); txt('2+2', 97, 210, 26, '#e8f4e6', 'center'); txt('= 5?', 97, 262, 26, '#e8f4e6', 'center'); rect(28, 336, 138, 12, '#c98a4a', 4);
+    rect(28, 150, 138, 190, '#3f6b55', 3); { const c = CHALK[S.mg && S.mg.id] || CHALK.any; txt(c[0], 97, 210, 24, '#e8f4e6', 'center'); txt(c[1], 97, 262, 24, '#e8f4e6', 'center'); } rect(28, 336, 138, 12, '#c98a4a', 4);
     ctx.beginPath(); ctx.arc(1196, 150, 46, 0, 7); fillStroke('#fffaf0', 5);
     ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(1196, 150); ctx.lineTo(1196 + Math.cos(t * 0.8) * 30, 150 + Math.sin(t * 0.8) * 30); ctx.moveTo(1196, 150); ctx.lineTo(1196 + Math.cos(t * 0.07) * 20, 150 + Math.sin(t * 0.07) * 20); ctx.stroke();
     rect(1128, 300, 130, 162, '#e0b070', 6); rect(1140, 318, 106, 44, '#c98a4a', 7); rect(1140, 376, 106, 44, '#c98a4a', 8);
@@ -109,9 +109,9 @@ const SETS = {
   site() {
     wall('#d9eef7', '#eef8fb'); cloud(300, 130, 50); cloud(760, 100, 62);
     floor('#e8d9ba');
-    ctx.strokeStyle = INK; ctx.lineWidth = 6; rect(1160, 120, 30, 344, '#f0c22a', 4); rect(940, 106, 300, 24, '#f0c22a', 5);
-    ctx.lineWidth = 3; ctx.strokeStyle = INK; for (let x = 950; x < 1230; x += 28) { ctx.beginPath(); ctx.moveTo(x, 108); ctx.lineTo(x + 14, 128); ctx.lineTo(x + 28, 108); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(980, 130); ctx.lineTo(980, 190 + Math.sin(t * 1.2) * 8); ctx.stroke(); rect(966, 190 + Math.sin(t * 1.2) * 8, 28, 22, '#8e9aa8', 6, 3);
+    ctx.strokeStyle = INK; ctx.lineWidth = 6; rect(1190, 120, 30, 344, '#f0c22a', 4); rect(1096, 106, 200, 24, '#f0c22a', 5); // the arm points off the set, clear of the clock
+    ctx.lineWidth = 3; ctx.strokeStyle = INK; for (let x = 1104; x < 1280; x += 28) { ctx.beginPath(); ctx.moveTo(x, 108); ctx.lineTo(x + 14, 128); ctx.lineTo(x + 28, 108); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(1130, 130); ctx.lineTo(1130, 190 + Math.sin(t * 1.2) * 8); ctx.stroke(); rect(1116, 190 + Math.sin(t * 1.2) * 8, 28, 22, '#8e9aa8', 6, 3);
     for (const x of [50, 120]) { ctx.beginPath(); ctx.moveTo(x - 20, GY + 2); ctx.lineTo(x, GY - 54); ctx.lineTo(x + 20, GY + 2); ctx.closePath(); fillStroke('#e8553a', 4); ctx.fillStyle = '#fff'; ctx.fillRect(x - 10, GY - 28, 20, 8); }
     rect(30, 250, 150, 20, '#b0b8c4', 7); rect(40, 270, 16, 190, '#b0b8c4', 8); rect(154, 270, 16, 190, '#b0b8c4', 9);
   },
@@ -584,7 +584,10 @@ const CUES = {
 };
 
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map((id) => S.players.find((p) => p.id === id)).filter(Boolean) : S.players);
-const colX = (i, n) => OX + 100 + (i + 0.5) * (750 / n);
+// what is chalked on the board in the classroom set
+const CHALK = { colors: ['READ THE', 'INK'], quiet: ['NO', 'TALKING'], math: ['2+2', '= 5?'], waiting: ['BACK IN', '10'], any: ['SEE ME', 'AFTER'] };
+const castW = (n) => Math.min(1160, n * 158), castS = (n) => Math.min(82, castW(n) / n * 0.55); // the same line the row games use, so nobody jumps when the 3-2-1 ends
+const colX = (i, n) => OX + 475 + (i + 0.5 - n / 2) * (castW(n) / n);
 let lastCut = { id: null, age: 0 };
 // age = seconds since the cutscene started
 export function drawCut(age) {
@@ -601,8 +604,8 @@ export function drawCut(age) {
     // the cast runs in from the wings
     ps.forEach((p, i) => {
       const tx = colX(i, n), arrive = 0.5 + (n - 1 - i) * 0.12 + 0.9, k = seg(age, 0.4 + (n - 1 - i) * 0.12, arrive), x = -70 + (tx + 70) * ease.outCubic(k);
-      if (was < arrive && age >= arrive) { burst('dust', tx, 558, 5, { w: 30 }); if (i % 2 === 0) play('step'); }
-      drawBlob(x, 560, 62, p.char, { walk: k < 1, hop: age > 3.9 });
+      if (was < arrive && age >= arrive) { burst('dust', tx, 570, 5, { w: 30 }); if (i % 2 === 0) play('step'); }
+      drawBlob(x, 578, castS(n), p.char, { walk: k < 1, hop: age > 3.9 });
     });
     // title slam. Now and then it goes up upside down and the Intern climbs up to turn it round (fun.js)
     const tk = seg(age, 0.12, 0.34), up = m.fun && m.fun.upside, flip = up ? Math.PI * (1 - ease.outBack(seg(age, 1.45, 1.8))) : 0;
@@ -623,7 +626,7 @@ export function drawCut(age) {
 export function drawCast() {
   const ps = parts(), n = ps.length;
   const c = S.mg ? S.mg.countdown : null, go = c === 0, wind = c > 0 ? (4 - c) * 0.035 : 0; // they crouch a little lower on every number, and jump on GO
-  quiet(() => ps.forEach((p, i) => drawBlob(colX(i, n), 560, 62, p.char, go ? { hop: true, mood: 'cheer' } : { mood: 'effort', sx: 1 + wind, sy: 1 - wind * 1.4, rot: Math.sin(t * 30 + i) * wind * 0.25 })));
+  quiet(() => ps.forEach((p, i) => drawBlob(colX(i, n), 578, castS(n), p.char, go ? { hop: true, mood: 'cheer' } : { mood: 'effort', sx: 1 + wind, sy: 1 - wind * 1.4, rot: Math.sin(t * 30 + i) * wind * 0.25 })));
 }
 
 // ---------------------------------------------------------------- how-to card

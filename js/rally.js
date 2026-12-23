@@ -7,9 +7,9 @@
 // Two players (a duel, or a room of two): a tiebreak to 5, so 4-4 is sudden death.
 // Four players: doubles. A tiebreak to 7, win by 2. Serves go round like a real tiebreak: one, then two each.
 // The court runs left to right. Side 0 is the left half (x < 0). y is across the court, z is up.
-import { tick, sfx, say, setView, SPEED, onInput } from './game.js?v=12221636';
-import { tell, quip, sliced, labelsOf } from './biggames.js?v=12221636';
-import { clamp, gauss, emitter, wires } from './kit.js?v=12221636';
+import { tick, sfx, say, setView, SPEED, onInput } from './game.js?v=12221800';
+import { tell, quip, sliced, labelsOf } from './biggames.js?v=12221800';
+import { clamp, gauss, emitter, wires } from './kit.js?v=12221800';
 
 export const COURT = { LX: 280, LY: 104, LYD: 134, SVC: 146, NET: 27, REACH: 46, RUN: 250 };
 export const SHOTS = [
@@ -237,7 +237,7 @@ const rally = {
     };
 
     setUp(false);
-    if (!o.lobby) say(dbl ? 'Doubles. First team to seven, win by two.' : 'First to five. I will be in the chair.');
+    if (!o.lobby) say(dbl ? 'First team to seven, and you have to win by two.' : "First to five. I'll be in the chair.");
     await tick(o.lobby ? (o.dur || 40000) : 180000, (dt, el) => { sliced(dt, step); d.left = 1; d.duration = 1; d.clock = Math.max(0, Math.ceil(CLOCK - now)); if (o.lobby) return o.done(); return over && now >= endAt; }, 16);
     onInput(null);
     if (d.won == null) d.won = d.score[0] === d.score[1] ? null : d.score[0] > d.score[1] ? 0 : 1; // the long stop: whoever leads

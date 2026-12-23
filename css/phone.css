@@ -146,7 +146,7 @@ body.toasting #deals { padding-bottom: 76px; }
 
 .pickpic { width: 60px; height: 65px; display: block; margin: 0 auto; }
 #hdr .dot.pic { border-radius: 10px; width: 34px; height: 34px; }
-#tleft { position: fixed; right: 8px; top: 62px; font-size: 13px; z-index: 5; pointer-events: none; }
+#tleft { position: fixed; right: 10px; top: 64px; font-size: 16px; text-shadow: 1px 1px 0 #2a160c; z-index: 5; pointer-events: none; }
 
 #hdr .statbox { min-width: 104px; text-align: right; }
 #dirty { font-size: 14px !important; font-weight: bold; }

@@ -3,13 +3,13 @@
 //   mapScreen  the room from above with a thumb stick, for the one player who gets to see everything.
 // Each phone moves its own body and tells the TV where it is. The TV is the referee.
 // A laptop can play too: WASD moves, the arrow keys (or Q and E) turn, SPACE is the red button, F the blue one.
-import * as OPS from './ops.js?v=12221636';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12221636';
-import { CHARACTERS } from './content.js?v=12221636';
-import { drawOverlay } from './fp_overlay.js?v=12221636';
+import { place, planPic, wallColumn } from './places.js?v=12221800';
+import * as OPS from './ops.js?v=12221800';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12221800';
+import { CHARACTERS } from './content.js?v=12221800';
+import { drawOverlay } from './fp_overlay.js?v=12221800';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
-const WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'], 5: ['#ff8f7a', '#e8735e'], 6: ['#7fa2f0', '#6587d6'], 7: ['#5aa84f', '#478f3f'], 9: ['#f0b429', '#cf9a1e'] };
 export const TEAM_COL = ['#d9463b', '#4a6fd1'];
 // The things a hider can be, and the junk lying around the warehouse. 10 and 11 are the red and the blue team's Golden Soup.
 export const PROP_NAMES = { 1: 'LAMP', 2: 'SOUP CAN', 3: 'CRATE', 4: 'CONE', 5: 'PLANT', 6: 'BARREL', 7: 'CARDBOARD HOSTO' };
@@ -199,17 +199,14 @@ export function fpScreen(v, env) {
     if (now - sent > 140 && !halt) report();
     for (const o of oth) { o.x += (o.tx - o.x) * Math.min(1, dt * 11); o.y += (o.ty - o.y) * Math.min(1, dt * 11); if (o.fire > 0) o.fire -= dt * 5; }
     // ---- the room
-    const mid = VH / 2 + (moving ? Math.sin(walk) * 3 : 0), outdoors = v.map === 'maze';
-    g.fillStyle = outdoors ? '#8fd0f0' : '#3a2166'; g.fillRect(0, 0, cw, mid); g.fillStyle = outdoors ? '#d8c690' : '#e9d9b4'; g.fillRect(0, mid, cw, VH - mid);
+    const mid = VH / 2 + (moving ? Math.sin(walk) * 3 : 0), pl = place(v.place);
+    g.fillStyle = pl.sky; g.fillRect(0, 0, cw, mid); g.fillStyle = pl.ground; g.fillRect(0, mid, cw, VH - mid);
     g.fillStyle = 'rgba(42,22,12,.13)'; for (let i = 1; i < 6; i++) g.fillRect(0, mid + (VH - mid) * (1 - i / 6) * 0.5, cw, 2);
     for (let c = 0; c < NC; c++) {
       const ang = st.a + Math.atan(((c + 0.5) / NC * 2 - 1) * pk), r = OPS.ray(st.x, st.y, ang), dist = Math.max(0.05, r.d * Math.cos(ang - st.a));
       zb[c] = dist;
-      const h = Math.min(VH * 6, VH / dist * 0.95 * zm), y0 = mid - h / 2, edge = r.frac < 0.035 || r.frac > 0.965, lw = Math.max(2, h * 0.02), col = WALL[r.type] || WALL[1];
-      g.fillStyle = edge ? INK : col[r.side]; g.fillRect(c * COLW, y0, COLW, h);
-      if (!edge && r.type === 2 && Math.abs(r.frac - 0.5) < 0.03) { g.fillStyle = INK; g.fillRect(c * COLW, y0, COLW, h); }
-      if (!edge && (r.type === 3 || r.type === 9) && Math.floor(r.frac * 8) % 2) { g.fillStyle = r.type === 9 ? 'rgba(42,22,12,.55)' : 'rgba(60,5,15,.25)'; g.fillRect(c * COLW, y0, COLW, h); }
-      if (!edge && r.type === 7 && Math.floor(r.frac * 6 + r.side) % 2) { g.fillStyle = 'rgba(20,60,20,.2)'; g.fillRect(c * COLW, y0, COLW, h); }
+      const h = Math.min(VH * 6, VH / dist * 0.95 * zm), y0 = mid - h / 2, lw = Math.max(2, h * 0.02);
+      wallColumn(g, v.place, r, c * COLW, COLW, y0, h);
       g.fillStyle = INK; g.fillRect(c * COLW, y0, COLW, lw); g.fillRect(c * COLW, y0 + h - lw, COLW, lw);
     }
     // ---- footprints on the floor (CATCH THE INTERN): darker the fresher, gone after nine seconds
@@ -302,9 +299,9 @@ export function fpScreen(v, env) {
     text(String(Math.max(0, Math.ceil(left / 1000))), cw - 10, 26, 18, CREAM, 'right');
     feed.slice(-2).forEach((f, i) => text(f, cw / 2, (rb ? rb.y + rb.h + 16 : 20) + i * 15, 12, CREAM, 'center', 3)); // under the READY box while it is up
     if (cmp && !st.dead && !black) { // an arrow that points at where you should be going
-      const rel = OPS.wrap(Math.atan2(cmp[1] - st.y, cmp[0] - st.x) - st.a), cy = rb ? 134 : 64;
+      const rel = OPS.wrap(Math.atan2(cmp[1] - st.y, cmp[0] - st.x) - st.a), cy = rb ? 132 : 60;
       g.save(); g.translate(cw / 2, cy); g.rotate(rel); g.fillStyle = '#ffe08a'; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -20); g.lineTo(14, 12); g.lineTo(0, 5); g.lineTo(-14, 12); g.closePath(); g.fill(); g.stroke(); g.restore();
-      text(`${cmp[2] || ''} ${Math.round(Math.hypot(cmp[0] - st.x, cmp[1] - st.y) * 2)} m`, cw / 2, cy + 34, 14, '#ffe08a');
+      text(`${cmp[2] || ''} ${Math.round(Math.hypot(cmp[0] - st.x, cmp[1] - st.y) * 2)} m`, cw / 2, cy + 37, 17, '#fff4d6');
     }
     if (meter != null && !st.dead && !black) {
       const hot = meter < 6, cy = (rb ? 146 : 76) + (cmp ? 74 : 0); // under the arrow and its words when there is one
@@ -408,8 +405,7 @@ export function mapScreen(v, env) {
     if (now - sent > 140 && left > 0) report();
     for (const o of oth) { o.x += (o.tx - o.x) * Math.min(1, dt * 11); o.y += (o.ty - o.y) * Math.min(1, dt * 11); }
     g.fillStyle = '#2a1b52'; g.fillRect(0, 0, cw, ch);
-    g.fillStyle = '#d8c690'; g.fillRect(mx, my, cs * OPS.MW, cs * OPS.MH);
-    for (let y = 0; y < OPS.MH; y++) for (let x = 0; x < OPS.MW; x++) { const c = OPS.cell(x, y); if (!c) continue; g.fillStyle = (WALL[c] || WALL[1])[0]; g.fillRect(mx + x * cs, my + y * cs, cs + 0.5, cs + 0.5); g.strokeStyle = 'rgba(42,22,12,.35)'; g.lineWidth = 1; g.strokeRect(mx + x * cs, my + y * cs, cs, cs); }
+    g.drawImage(planPic(v.place, cs), mx, my, cs * OPS.MW, cs * OPS.MH);
     g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(mx, my, cs * OPS.MW, cs * OPS.MH);
     const bs = Math.max(18, cs * 1.25);
     for (const a of marks) { // things on the floor: [x, y, done, how far along]

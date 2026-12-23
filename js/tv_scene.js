@@ -1,14 +1,14 @@
 // The TV's close-ups: the card beside a blob while its player decides, and the counter scenes, where somebody from
 // cast.js pops up to sell a thing. They cover the board (x 0 to 925, y 0 to 596) and nothing else.
-import { ITEMS, CAST } from './content.js?v=12221636';
-import { gnow, SPEED, opts } from './game.js?v=12221636';
-import { bannerOn } from './fx.js?v=12221636';
-import { menuSide } from './tv_board.js?v=12221636';
-import { play } from './audio.js?v=12221636';
-import { drawStaff, CAST_MID, CAST_TALL } from './cast.js?v=12221636';
-import { sides, sideName, pairWith, mates, pairs } from './tv_pairs.js?v=12221636';
-import { drawCarl } from './fun_draw.js?v=12221636';
-import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, drawZimblort, quiet, box } from './draw.js?v=12221636';
+import { ITEMS, CAST } from './content.js?v=12221800';
+import { gnow, SPEED, opts } from './game.js?v=12221800';
+import { bannerOn } from './fx.js?v=12221800';
+import { menuSide } from './tv_board.js?v=12221800';
+import { play } from './audio.js?v=12221800';
+import { drawStaff, CAST_MID, CAST_TALL } from './cast.js?v=12221800';
+import { sides, sideName, pairWith, mates, pairs } from './tv_pairs.js?v=12221800';
+import { drawCarl } from './fun_draw.js?v=12221800';
+import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, drawZimblort, quiet, box } from './draw.js?v=12221800';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const seg = (v, a, b) => clamp((v - a) / (b - a), 0, 1);

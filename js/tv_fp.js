@@ -1,28 +1,24 @@
 // How the first-person minigames (fpgames.js) look on the TV: the room from above, and a panel that says who is doing what.
 // The phones have the close-up. The TV is where the whole room sees the story.
-import * as OPS from './ops.js?v=12221636';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12221636';
-import { paintProp, TEAM_COL, drawScary, ghostSheet } from './phone_fp.js?v=12221636';
-import { SOUPMAP } from './fpgames.js?v=12221636';
-import { actor, react, spark, pop, pow, ring, slam, diff, rose, chg, lift, shake, glow } from './show.js?v=12221636';
+import * as OPS from './ops.js?v=12221800';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12221800';
+import { paintProp, TEAM_COL, drawScary, ghostSheet } from './phone_fp.js?v=12221800';
+import { place, planPic } from './places.js?v=12221800';
+import { SOUPMAP } from './fpgames.js?v=12221800';
+import { actor, react, spark, pop, pow, ring, slam, diff, rose, chg, lift, shake, glow } from './show.js?v=12221800';
 
-const WALLC = { 1: '#8a5bd1', 2: '#e0b070', 3: '#d9463b', 4: '#3fb0a8', 5: '#ff8f7a', 6: '#7fa2f0', 7: '#5aa84f', 9: '#f0b429' };
 const pics = {}, propPic = (k) => pics[k] || (pics[k] = (() => { const c = document.createElement('canvas'); c.width = 140; c.height = 170; paintProp(c.getContext('2d'), k); return c; })());
 const seen = {};
 // Bodies glide between the places the phones report. A body the TV moved (a respawn) jumps.
 const glide = (id, s) => { const o = seen[id] || (seen[id] = { x: s.x, y: s.y }); if (Math.hypot(s.x - o.x, s.y - o.y) > 3) { o.x = s.x; o.y = s.y; } o.x += (s.x - o.x) * 0.3; o.y += (s.y - o.y) * 0.3; return o; };
 // The floor plan, sized to fit the left of the stage. Returns how to turn a spot in the room into a spot on the screen.
-function plan(bg) {
+// What the walls and the floor are made of belongs to the game (places.js).
+function plan() {
+  const id = S.mg ? S.mg.id : 'ops';
   const CS = Math.min(650 / OPS.MW, 452 / OPS.MH), x0 = 36 + (650 - CS * OPS.MW) / 2, y0 = 138 + (452 - CS * OPS.MH) / 2;
   lift(x0 - 6, y0 - 6, OPS.MW * CS + 12, OPS.MH * CS + 12);
-  wobRect(x0 - 6, y0 - 6, OPS.MW * CS + 12, OPS.MH * CS + 12, 400, 2); fillStroke(bg, 5);
-  for (let y = 0; y < OPS.MH; y++) for (let x = 0; x < OPS.MW; x++) {
-    const raw = OPS.MAP[y].charCodeAt(x) - 48; if (!raw) continue;
-    if (raw === 9 && OPS.doorsOpen()) { ctx.strokeStyle = 'rgba(42,22,12,.3)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.strokeRect(x0 + x * CS + 3, y0 + y * CS + 3, CS - 6, CS - 6); ctx.setLineDash([]); continue; }
-    ctx.fillStyle = WALLC[raw] || WALLC[1]; ctx.fillRect(x0 + x * CS, y0 + y * CS, CS + 0.5, CS + 0.5);
-    if (raw === 9) { ctx.fillStyle = 'rgba(42,22,12,.5)'; for (let i = 0; i < 3; i++) ctx.fillRect(x0 + x * CS, y0 + y * CS + (i * 2 + 1) * CS / 6, CS, CS / 6); }
-    ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(x0 + x * CS, y0 + y * CS, CS, CS);
-  }
+  wobRect(x0 - 6, y0 - 6, OPS.MW * CS + 12, OPS.MH * CS + 12, 400, 2); fillStroke(place(id).floor, 5);
+  ctx.drawImage(planPic(id, CS), x0, y0, OPS.MW * CS, OPS.MH * CS);
   return { CS, X: (x) => x0 + x * CS, Y: (y) => y0 + y * CS };
 }
 const prop = (k, x, y, h) => ctx.drawImage(propPic(k), x - h * 0.41, y - h * 0.82, h * 0.82, h);
@@ -47,7 +43,7 @@ function body(p, s, M, o = {}) {
 function drawCtf(d, ps) {
   const side = (p) => (d.teams && d.teams[0].includes(p.id) ? 0 : 1), now = d.now || 0;
   quiet(() => {
-    const M = plan('#efe2c2');
+    const M = plan();
     SOUPMAP.HOME.forEach((h, k) => { ctx.beginPath(); ctx.arc(M.X(h[0]), M.Y(h[1]), M.CS * 1.25, 0, 7); ctx.fillStyle = k ? 'rgba(74,111,209,.28)' : 'rgba(217,70,59,.28)'; ctx.fill(); });
     (d.soup || []).forEach((S, k) => { if (!S.by) { glow(M.X(S.x), M.Y(S.y), M.CS * (1.6 + 0.3 * Math.sin(t * 4 + k)), '#ffe08a', 0.5); prop(10 + k, M.X(S.x), M.Y(S.y) + M.CS * 0.3, M.CS * (S.home ? 1.6 : 1.3)); } });
     { const sc0 = d.score || [0, 0];
@@ -81,7 +77,7 @@ function drawCtf(d, ps) {
 function drawProps(d, ps) {
   const role = d.role || {}, now = d.now || 0, hide = d.phase === 'hide';
   quiet(() => {
-    const M = plan('#e9d9b4'), list = [];
+    const M = plan(), list = [];
     (d.things || []).forEach((th, ti) => { if (rose('prg' + ti, !!th.gone) && !d.lobby) { spark('other', M.X(th.x), M.Y(th.y), 10, { color: '#c9965a', speed: 280, size: 9 }); pop('JUST A PROP', M.X(th.x), M.Y(th.y) - 34, { color: '#8e4a24', size: 15, life: 0.9 }); } });
     if (rose('prseek', d.phase !== 'hide') && !d.lobby && !d.msg) slam('READY OR NOT', { x: 361, y: 330, size: 54, color: '#ffe08a', life: 1.1, shake: 0.25 });
     (d.things || []).forEach((th) => { if (!th.gone) list.push([th.y, () => prop(th.k, M.X(th.x), M.Y(th.y) + M.CS * 0.3, M.CS * 0.95)]); });
@@ -123,7 +119,7 @@ function drawProps(d, ps) {
 function drawIntern(d, ps) {
   const it = ps.find((p) => p.id === d.it), now = d.now || 0, tagged = now - (d.tagAt == null ? -1e9 : d.tagAt) < 900, show = d.lobby || tagged;
   quiet(() => {
-    const M = plan('#d8c690');
+    const M = plan();
     ps.forEach((p) => {
       const s = d.pl && d.pl[p.id]; if (!s) return;
       if (p.id !== d.it) { body(p, s, M, { ring: d.freeze > 0 ? '#c9b9a0' : '#fff4d6', mood: d.freeze > 0 ? 'dizzy' : '' }); return; }
@@ -154,7 +150,7 @@ function drawIntern(d, ps) {
 function drawGhost(d, ps) {
   const it = ps.find((p) => p.id === d.it), show = d.lobby || d.seen > 0, crew = ps.filter((p) => p.id !== d.it);
   quiet(() => {
-    const M = plan('#3b3556');
+    const M = plan();
     for (const mc of d.machines || []) { // a machine: a box, a light that comes on, and a ring that fills while somebody works on it
       const x = M.X(mc.x), y = M.Y(mc.y), r = M.CS * 0.42;
       wobRect(x - r, y - r, r * 2, r * 2, 530, 1); fillStroke(mc.on ? '#8bd16a' : '#8e9aa8', 4);

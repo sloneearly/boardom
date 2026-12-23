@@ -1,14 +1,13 @@
 // How production batch 3, first half, looks on the TV. Rules in batch7a.js.
 //   DEADLY QUIZ SHOW: a game show over a pit. MECHA ZIMBLORT: a slot machine on legs. MOON LANDING: a film set, wires and all.
-import { QUIZ, MECHA, MOON } from './batch7a.js?v=12221636';
-import { AR } from './arena.js?v=12221636';
-import { GOODS, goodIcon } from './market_art.js?v=12221636';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12221636';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, shake, clamp, lerp, ease } from './show.js?v=12221636';
+import { QUIZ, MECHA, MOON } from './batch7a.js?v=12221800';
+import { AR } from './arena.js?v=12221800';
+import { GOODS, goodIcon } from './market_art.js?v=12221800';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12221800';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, shake, clamp, lerp, ease } from './show.js?v=12221800';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
-const strip = (ps, val, y = 612, hi = null) => { const n = ps.length, bw = Math.min(112, 900 / n), sx = 475 - (n * bw) / 2; ps.forEach((p, i) => { const x = sx + i * bw; quiet(() => { wobRect(x + 2, y, bw - 4, 40, 40 + i, 1.5); fillStroke(p.id === hi ? '#ffe08a' : PAPER, 3.5); drawBlob(x + 19, y + 37, 28, p.char, {}); }); txtFit(p.name, x + 36, y + 13, bw - 42, 11, INK); txt(String(val(p)), x + bw - 10, y + 27, 17, INK, 'right'); }); };
 
 // ---------------------------------------------------------------- DEADLY QUIZ SHOW
 function drawQuiz(d, ps) {
@@ -121,7 +120,7 @@ function drawMecha(d, ps) {
 // ---------------------------------------------------------------- MOON LANDING, TAKE 3
 function drawMoon(d, ps) {
   if (!d.pl) return;
-  const { GROUND } = MOON, m = memOf(d, () => ({ take: -9 }));
+  const { GROUND, RIG } = MOON, m = memOf(d, () => ({ take: -9 }));
   events(d, {
     take(e) { m.take = t; slam('TAKE ' + e.tk, { size: 100, color: '#fff4d6', y: 320, life: 1.2, shake: 0.2 }); },
     land(e) { spark('confetti', e.x, e.y - 30, 20, { speed: 320, life: 1 }); pop('+' + e.val, e.x, e.y - 70, { size: 30, color: '#7dff8a', life: 1.4 }); react('mn' + e.pid, 'cheer', 2.5); },
@@ -146,8 +145,9 @@ function drawMoon(d, ps) {
     for (const pd of d.pads) { const lit = pd.by ? '#5bb04a' : ['', '#8a8296', '#4a8fd1', '#f0c22a', '', '#e8553a'][pd.val] || '#8a8296'; wobRect(pd.x - pd.w / 2, GROUND - 6, pd.w, 14, Math.round(pd.w), 1.5); fillStroke(lit, 4); for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(pd.x + sx * (pd.w / 2 - 6), GROUND - 8, 4, 0, 7); fillStroke(Math.floor(t * 4) % 2 ? '#ffe08a' : '#8a6a3a', 2); } ctx.font = '16px VCR, monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.fillStyle = '#fff4d6'; ctx.strokeText('x' + pd.val, pd.x, GROUND + 28); ctx.fillText('x' + pd.val, pd.x, GROUND + 28); }
     for (const L of d.lights) { ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.vy * 0.004); wobRect(-16, -14, 32, 28, 3, 1); fillStroke('#2a2233', 4); ctx.fillStyle = '#fff3a8'; ctx.fillRect(-12, 12, 24, 5); ctx.restore(); }
     for (const p of ps) {
-      const s = d.pl[p.id], c = charById(p.char).color, crash = s.st === 'crash', x = crash ? s.x + Math.sin(s.sw) * 60 : s.x, y = crash ? 240 + Math.cos(s.sw) * 60 : s.y, rot = crash ? s.sw + 0.5 : s.st === 'tip' ? 1.5 : s.a;
-      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(s.wire, 104); ctx.lineTo(x, y - 30); ctx.stroke(); // the wire. Everybody can see the wire
+      const s = d.pl[p.id], c = charById(p.char).color, crash = s.st === 'crash', x = s.x, y = s.y, rot = crash ? s.a + (0.5 + s.sw - s.a) * s.up : s.st === 'tip' ? 1.5 : s.a;
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(s.wire, RIG); if (crash && s.up < 0.05) ctx.quadraticCurveTo(s.wire + 34, y - 90, x, y - 26); else ctx.lineTo(x, y - 26); ctx.stroke(); // the wire. Everybody can see the wire. It goes slack on a crash
+      wobRect(s.wire - 9, RIG - 7, 18, 11, 60, 1); fillStroke('#8a8296', 3); // the trolley it hangs from
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1.6, 1.6);
       if (s.thrust) { const fl = 18 + Math.random() * 16; ctx.beginPath(); ctx.moveTo(-9, 12); ctx.lineTo(0, 12 + fl); ctx.lineTo(9, 12); ctx.closePath(); fillStroke('#ffb02e', 2.5); }
       ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-12, 6); ctx.lineTo(-22, 18); ctx.moveTo(12, 6); ctx.lineTo(22, 18); ctx.moveTo(-26, 18); ctx.lineTo(-18, 18); ctx.moveTo(18, 18); ctx.lineTo(26, 18); ctx.stroke(); ctx.lineCap = 'butt';
@@ -159,7 +159,7 @@ function drawMoon(d, ps) {
   });
   if (ps.length <= 4) ps.forEach((p) => { const s = d.pl[p.id]; if (s.st === 'fly' && s.y > 150) txtFit(p.name, s.x, s.y - 44, 90, 12, '#fff4d6', 'center', 3); }); // more than four and the tags only cover each other: the strip below has the names
   drawFx(); marquee('MOON LANDING, TAKE 3', '#cdb8ee');
-  txt('YOUR SPEED IS ON YOUR PHONE', 800, 66, 15, '#9ad6ff', 'center', 4);
+  if (d.take <= 1) txt('YOUR SPEED IS ON YOUR PHONE', 475, 40, 17, '#9ad6ff', 'center', 4); // said once. By the second take they know
   strip(ps, (p) => d.pts[p.id] || 0);
   drawSlam();
 }

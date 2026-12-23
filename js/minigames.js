@@ -10,18 +10,18 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12221636';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12221636';
-import { BIG } from './biggames.js?v=12221636';
-import { HOUSE_PROMPTS } from './slone.js?v=12221636';
-import { BIG2 } from './biggames2.js?v=12221636';
-import * as OPS from './ops.js?v=12221636';
-import { FPGAMES } from './fpgames.js?v=12221636';
-import { FPGAMES2 } from './fpgames2.js?v=12221636';
-import { FPGAMES3 } from './fpgames3.js?v=12221636';
-import { BIG3 } from './biggames3.js?v=12221636';
-import { BIG4 } from './biggames4.js?v=12221636';
-import { BIG5 } from './biggames5.js?v=12221636';
+import * as C from './content.js?v=12221800';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12221800';
+import { BIG } from './biggames.js?v=12221800';
+import { HOUSE_PROMPTS } from './slone.js?v=12221800';
+import { BIG2 } from './biggames2.js?v=12221800';
+import * as OPS from './ops.js?v=12221800';
+import { FPGAMES } from './fpgames.js?v=12221800';
+import { FPGAMES2 } from './fpgames2.js?v=12221800';
+import { FPGAMES3 } from './fpgames3.js?v=12221800';
+import { BIG3 } from './biggames3.js?v=12221800';
+import { BIG4 } from './biggames4.js?v=12221800';
+import { BIG5 } from './biggames5.js?v=12221800';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -177,7 +177,7 @@ export const MINIGAMES = [
       const most = Math.max(tally[1], tally[3], tally[5]), top = [1, 3, 5].filter((k) => tally[k] === most);
       const bo = top.length === 1 ? top[0] : pick(top);
       d.bo = bo; d.need = Math.ceil(bo / 2); d.state = 'agreed'; sfx('drum');
-      say(top.length > 1 ? `A tie in the vote. I pick ${bo === 1 ? 'one round' : 'best of ' + bo}.` : bo === 1 ? 'One round. No second chances.' : `Best of ${bo}. First to ${d.need}.`);
+      say(top.length > 1 ? `A tie in the vote. I pick ${bo === 1 ? 'one round' : 'best of ' + bo}.` : bo === 1 ? 'Just the one round, then.' : `Best of ${bo}. First to ${d.need}.`);
       await sleep(2400);
       d.state = 'play';
       const opts = [{ id: 'rock', label: 'ROCK' }, { id: 'paper', label: 'PAPER' }, { id: 'scissors', label: 'SCISSORS' }];
@@ -366,7 +366,7 @@ export const MINIGAMES = [
         const outNow = alive.filter((p) => !done.has(p.id));
         const stay = alive.filter((p) => done.has(p.id));
         if (!o.practice && stay.length) { for (const p of outNow) d.out[p.id] = r; d.alive = stay.map((p) => p.id); }
-        else if (!o.practice && !stay.length) { for (const id of d.alive) survived[id] = r - 1; say('Nobody got that one. That ends it.'); await sleep(2000); break; }
+        else if (!o.practice && !stay.length) { for (const id of d.alive) survived[id] = r - 1; say('You all got that one wrong, so we stop there.'); await sleep(2000); break; }
         for (const id of d.alive) survived[id] = r;
         for (const p of ps) setView(p, waitView(d.alive.includes(p.id) ? 'Still in. Next pattern is longer.' : 'You are out.'));
         await sleep(1700);
@@ -433,7 +433,7 @@ export const MINIGAMES = [
         d.round = r; d.boom = null; d.heat = 0; d.passes = 0;
         let holder = pick(alive()); d.holder = holder.id;
         const fuse = 4500 + Math.random() * 6500;
-        say(r === 1 ? 'The pot is hot. Pass it!' : 'A fresh pot! Even hotter.');
+        say(r === 1 ? "That pot's been on since this morning." : 'Carl made a fresh pot, and this one is hotter.');
         // Everyone still in has the pass buttons the whole time, holding the pot or not (playtest 3), so the moment
         // it lands on you your thumb is already over a name. A tap only counts while you hold it.
         const showAll = () => { for (const p of alive()) setView(p, { screen: 'pot', hold: p === holder, names: alive().filter((q) => q !== p).map((q) => ({ id: q.id, label: q.name, char: q.char, hat: q.hat })) }); };
@@ -479,7 +479,7 @@ export const MINIGAMES = [
         const right = order.filter((id) => d.acts[id] === want);
         right.forEach((id, i) => { pts[id] += i === 0 ? 4 : 3; });
         d.want = want; d.winners = right; sfx(right.length ? 'win' : 'sad');
-        say(right.length ? `${want}. ${byName(ps, right[0])} got there first.` : `${want}. None of you know me at all.`);
+        say(right.length ? `${want}. ${byName(ps, right[0])} got there first.` : `I wanted ${String(want).toLowerCase()}. None of you know me at all.`);
         await sleep(2800);
       }
       return { scores: pts, labels: labelsOf(ps, (p) => `${pts[p.id]} pt${pts[p.id] === 1 ? '' : 's'}`) };

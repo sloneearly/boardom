@@ -2,9 +2,9 @@
 //   LAVA LAMP FLOOR   three floors of tiles that drop a moment after you step on them
 //   PYROTECHNICS      fireworks in a grid of crates. Blow up the crates, do not stand in the blast
 //   STANDOFF          a duel. Thumb on the holster until the host says DRAW
-import { tick, sleep, sfx, say, setView, onInput, ask, gnow, pick, shuffle, rand } from './game.js?v=12221636';
-import { HOUSE_FAKE_DRAWS } from './slone.js?v=12221636';
-import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12221636';
+import { tick, sleep, sfx, say, setView, onInput, ask, gnow, pick, shuffle, rand } from './game.js?v=12221800';
+import { HOUSE_FAKE_DRAWS } from './slone.js?v=12221800';
+import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12221800';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -286,7 +286,7 @@ const standoff = {
           return got.length === ps.length || (got.length > 0 && el > Math.min(...got) + 700);
         });
         const ra = rep[a.id], rb = rep[b.id];
-        if (ra == null && rb == null) { d.res = { winner: null }; d.state = 'shot'; if (!o.practice) say('Nobody drew. Again.'); for (const p of ps) tell(p, { res: 'NOBODY DREW', sub: 'Again.' }); }
+        if (ra == null && rb == null) { d.res = { winner: null }; d.state = 'shot'; if (!o.practice) say('You both just stood there. Again!'); for (const p of ps) tell(p, { res: 'NOBODY DREW', sub: 'Again.' }); }
         else {
           winner = rb == null || (ra != null && ra <= rb) ? a : b; d.res = { winner: winner.id, ms: { ...rep } }; d.state = 'shot'; sfx('shoot');
           for (const p of ps) { if (rep[p.id] != null) d.best[p.id] = Math.min(d.best[p.id] || 9999, rep[p.id]); tell(p, p === winner ? { res: 'GOT THEM', sub: (rep[p.id] / 1000).toFixed(3) + ' s', good: 1 } : { res: 'TOO SLOW', sub: rep[p.id] != null ? (rep[p.id] / 1000).toFixed(3) + ' s' : 'You never fired.' }); }

@@ -4,9 +4,9 @@
 //   PROP TANKS                  toy tanks in a crate maze. Shots bounce off two walls
 //   NIGHT OF THE LIVING EXTRAS  zombie extras in waves. Go down and stay down, and you join them
 //   BALLOON BRAWL               three balloons each. Land on a rival's balloons to pop them
-import { tick, sleep, sfx, say, onInput, shuffle } from './game.js?v=12221636';
-import { pads, tell, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12221636';
-import { FIELD, dist, aim, input } from './biggames2.js?v=12221636';
+import { tick, sleep, sfx, say, onInput, shuffle } from './game.js?v=12221800';
+import { pads, tell, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12221800';
+import { FIELD, dist, aim, input } from './biggames2.js?v=12221800';
 
 const { W, H } = FIELD;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -29,7 +29,7 @@ const charts = {
     const step = (dt) => {
       d.top = o.lobby ? R[2] : R[2] - 20 * clamp(now / dur / 0.75, 0, 1); // the top step gets smaller
       d.triple = real && dur - now < 20000;
-      if (d.triple && !said) { said = true; sfx('bell'); quip('Last twenty seconds. The crown pays triple.'); }
+      if (d.triple && !said) { said = true; sfx('bell'); quip('The crown pays triple from here to the end.'); }
       // the stage tips toward where the weight is, and everybody on it slides that way
       let tx = 0, ty = 0, n = 0;
       for (const p of ps) { const s = P[p.id]; if (s.out > 0) continue; tx += (s.x - CX) / R[0]; ty += (s.y - CY) / R[0]; n++; }
@@ -146,7 +146,7 @@ const cops = {
         d.tags[c.id]++; d.score[side(c)]++; sfx('slam'); tell(r, { off: 1, buzz: [80, 40, 80], flash: '#9ab8ff', msg: 'JAIL. Tap to rattle the bars.' }); tell(c, { buzz: 30, msg: `${d.tags[c.id]} tagged` });
         if (!o.lobby) quip(one([`${c.name} books ${r.name}.`, `${r.name} is in the cooler.`, `${c.name} gets ${r.name}.`]));
       }
-      if (robbers.length && robbers.every((p) => P[p.id].jail)) { d.score[d.cop] += 2; d.breakAt = now; freeAll(true); sfx('bell'); if (!o.lobby) quip('Full jail. Two more for the cops, and everybody out.'); }
+      if (robbers.length && robbers.every((p) => P[p.id].jail)) { d.score[d.cop] += 2; d.breakAt = now; freeAll(true); sfx('bell'); if (!o.lobby) quip("The jail's full. Two for the cops, and everybody out."); }
     };
     await tick(dur, (dt, el) => { now = el; d.left = dur - el; d.now = el; sliced(dt, step); return o.lobby && o.done(); }, 16);
     onInput(null);
@@ -192,7 +192,7 @@ const tanks = {
     let now = 0, half = false;
     const step = (dt) => {
       if (real && !half && now > dur / 2) { // half time: a new maze
-        half = true; d.maze = order[1]; shells.length = 0; ps.forEach((p, i) => spawn(p, i % TANK_SPOTS.length)); sfx('slam'); quip('New maze. Same grudges.');
+        half = true; d.maze = order[1]; shells.length = 0; ps.forEach((p, i) => spawn(p, i % TANK_SPOTS.length)); sfx('slam'); quip('New maze, same grudges.');
       }
       for (const p of ps) {
         const s = P[p.id]; s.cd -= dt; s.safe -= dt;

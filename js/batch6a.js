@@ -2,10 +2,10 @@
 //   PAPARAZZI          one photographer, six frames of film, and Zimblort on the red carpet. Everyone else photobombs
 //   RUNAWAY TRAM       on the roof of the studio tour tram. Jump the signs, duck the beams, shove. Cars break off
 //   HOSTO'S TURNTABLE  two bars sweep a round stage: jump the red one, duck the blue one. Then the floor goes
-import { sleep, sfx, say, shuffle } from './game.js?v=12221636';
-import { tell, quip, labelsOf } from './biggames.js?v=12221636';
-import { emitter, wrapPi, plural } from './kit.js?v=12221636';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12221636';
+import { sleep, sfx, say, shuffle } from './game.js?v=12221800';
+import { tell, quip, labelsOf } from './biggames.js?v=12221800';
+import { emitter, wrapPi, plural } from './kit.js?v=12221800';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12221800';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 
@@ -28,7 +28,7 @@ const papz = {
     for (let r = 0; r < rounds; r++) {
       const cam = order[r % n]; d.round = r + 1; d.cam = cam.id; d.film = FILM; Object.assign(d.frame, { x: AR.CX, y: AR.CY, charge: 0, cool: 1 }); d.left = roundMs;
       for (const p of ps) { I.$view(p, p === cam ? { btns: [['SNAP', '#e86fa8']], stick: 'MOVE THE CAMERA', status: 'You hold the camera. Zimblort alone = 3.' } : { btns: [['DASH', '#4a8fd1']], stick: 'MOVE', status: 'Be in the picture when it flashes.' }); tell(p, { tag: p === cam ? { text: 'YOU ARE THE PHOTOGRAPHER', c: '#e86fa8' } : { text: 'PHOTOBOMB', c: '#4a8fd1' } }); I.$clear(p); }
-      emit('cam', { pid: cam.id }); if (!o.lobby) say(`${cam.name} has the camera. Six photos.`);
+      emit('cam', { pid: cam.id }); if (!o.lobby) say(`${cam.name} gets six photos.`);
       let t0 = now;
       await play(o, roundMs + 4000, (dt) => {
         now += dt * 1000; d.now = now; d.left = roundMs - (now - t0); const F = d.frame, Z = d.zim;

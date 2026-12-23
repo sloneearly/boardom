@@ -127,10 +127,10 @@ export const PROPS = [
   { kind: 'cards', x: 392, y: 462 },
   { kind: 'dice', x: 868, y: 452 },
   { kind: 'lurk', ...near('r25', -46, 10) }, // Zimblort is here too. Nobody has seen him walk between the two
-  // the machines people can own stand beside their space, on the inside of the track
+  // the machines people can own stand beside their space, never on top of it or of whoever is standing there
   { kind: 'machine', at: 'r6', ...near('r6', 44, -22) },
   { kind: 'machine', at: 'w3', ...near('w3', 0, -34) },
-  { kind: 'machine', at: 'r14', ...near('r14', 8, 52) },
+  { kind: 'machine', at: 'r14', ...near('r14', -4, -32) },
   { kind: 'machine', at: 'r28', ...near('r28', -14, -34) },
 ];
 

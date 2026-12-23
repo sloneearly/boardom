@@ -1,9 +1,9 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12221636';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12221636';
-import { drawDuck } from './fun_draw.js?v=12221636';
-import { actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow } from './show.js?v=12221636';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12221800';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12221800';
+import { drawDuck } from './fun_draw.js?v=12221800';
+import { actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow } from './show.js?v=12221800';
 
 const colorOf = (p) => charById(p.char).color;
 
@@ -220,17 +220,16 @@ function drawFlood(d, ps) {
     ctx.restore();
     ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(X0, Y0, W, HH);
   });
-  panel(X0 + 12, Y0 + 12, 210, 34, PAPER, 670);
-  txt(d.lobby ? 'WARM UP' : `DRY: ${dry}   UP: ${Math.round(lead / ROW)}`, X0 + 117, Y0 + 30, 17, INK, 'center');
+  for (const [k, name, v] of [[0, 'STILL DRY', dry], [1, 'SHELVES UP', Math.round(lead / ROW)]]) { const x = X0 + (k ? W + 76 : -76); quiet(() => { wobRect(x - 62, Y0 + 230, 124, 88, 670 + k, 2); fillStroke(PAPER, 5); }); txt(name, x, Y0 + 250, 16, '#8e4a24', 'center'); txt(d.lobby ? '-' : String(v), x, Y0 + 288, 42, INK, 'center'); } // in the wings, so the arrows over the top edge stay in view
 }
 
-import { BIGDRAW2 } from './tv_big2.js?v=12221636';
-import { FPDRAW } from './tv_fp.js?v=12221636';
-import { FPDRAW2 } from './tv_fp2.js?v=12221636';
-import { FPDRAW3 } from './tv_fp3.js?v=12221636';
-import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12221636';
-import { BIGDRAW4 } from './tv_big4.js?v=12221636';
-import { BIGDRAW5, OWN_STAGE } from './tv_big5.js?v=12221636';
+import { BIGDRAW2 } from './tv_big2.js?v=12221800';
+import { FPDRAW } from './tv_fp.js?v=12221800';
+import { FPDRAW2 } from './tv_fp2.js?v=12221800';
+import { FPDRAW3 } from './tv_fp3.js?v=12221800';
+import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12221800';
+import { BIGDRAW4 } from './tv_big4.js?v=12221800';
+import { BIGDRAW5, OWN_STAGE } from './tv_big5.js?v=12221800';
 export { OWN_STAGE };
 export const SELF_FX = new Set([...OWN_STAGE, ...Object.keys(FPDRAW2), ...Object.keys(FPDRAW3)]); // these draw their own sparks and shouts
 export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2, ...FPDRAW, ...FPDRAW2, ...FPDRAW3, ...BIGDRAW3, ...BIGDRAW4, ...BIGDRAW5 };

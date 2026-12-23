@@ -1,15 +1,15 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12221636';
-import { ITEMS } from './content.js?v=12221636';
-import { gnow, SPEED, opts } from './game.js?v=12221636';
-import { play } from './audio.js?v=12221636';
-import { drawStaff } from './cast.js?v=12221636';
-import { burst } from './fx.js?v=12221636';
-import { drawCake, drawFamous } from './fun_draw.js?v=12221636';
-import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12221636';
-import { FAMOUS_NAME } from './content.js?v=12221636';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12221636';
+import * as B from './board.js?v=12221800';
+import { ITEMS } from './content.js?v=12221800';
+import { gnow, SPEED, opts } from './game.js?v=12221800';
+import { play } from './audio.js?v=12221800';
+import { drawStaff } from './cast.js?v=12221800';
+import { burst } from './fx.js?v=12221800';
+import { drawCake, drawFamous } from './fun_draw.js?v=12221800';
+import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12221800';
+import { FAMOUS_NAME } from './content.js?v=12221800';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12221800';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -180,6 +180,8 @@ function roads(high) {
     for (const id of B.BALCONY) { const n = B.NODES[id]; ctx.lineCap = 'butt'; seg(P(n.x, n.y, n.z - 6), P(n.x, n.y, 0), 9 * z, INK); seg(P(n.x, n.y, n.z - 6), P(n.x, n.y, 2), 5 * z, '#c9972a'); ctx.lineCap = 'round'; }
     for (const [a, b, e, n, m] of edges) {
       if (e.jump) { ctx.setLineDash([3 * z, 9 * z]); ctx.strokeStyle = 'rgba(255,224,138,.85)'; ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2 + 30 * z, Math.min(a[1], b[1]) - 30 * z, b[0], b[1]); ctx.stroke(); ctx.setLineDash([]); continue; }
+      // the slide stops short of the space below it and the stairs start past theirs, so they never lie across somebody's face
+      if (e.slide) { b[0] = a[0] + (b[0] - a[0]) * 0.8; b[1] = a[1] + (b[1] - a[1]) * 0.8; } else if (n.id === 'r10') { a[0] += (b[0] - a[0]) * 0.3; a[1] += (b[1] - a[1]) * 0.3; }
       const deck = n.type !== '-' && m.type !== '-' && !e.slide && n.z === m.z;
       seg(a, b, (deck ? 24 : 17) * z, INK, deck ? 6 * z : 0); seg(a, b, (deck ? 24 : 17) * z, INK);
       seg(a, b, (deck ? 18 : 11) * z, e.slide ? '#c9972a' : deck ? '#a8243a' : '#b08a5a');
@@ -274,7 +276,7 @@ function prop(p) {
     ctx.restore();
     for (const dx of [-14, 12]) { ctx.beginPath(); ctx.arc(x + dx * z - kick * z, y - 5 * z, 13 * z, 0, 7); fillStroke('#8e4a24', 3 * z); ctx.beginPath(); ctx.arc(x + dx * z - kick * z, y - 5 * z, 4 * z, 0, 7); fillStroke('#c9972a', 2 * z); }
     if (loaded) { const [mx, my] = P(...MOUTH); ctx.beginPath(); ctx.arc(mx - 62 * z, my + 44 * z, (4 + 3 * Math.sin(t * 40)) * z, 0, 7); ctx.fillStyle = '#ffe08a'; ctx.fill(); }
-    txt('CANNON', x, y + 19 * z, 13 * z, '#fff4d6', 'center', 3.5);
+    txt('CANNON', x - 32 * z, y - 4 * z, 13 * z, '#fff4d6', 'right', 3.5); // beside it. Under it is the edge of the stage
   } else if (p.kind === 'booth') {
     // Security: a guard booth with a flashing light on the roof
     poly([[x + 28 * z, y - 52 * z], [x + 40 * z, y - 60 * z], [x + 40 * z, y - 8 * z], [x + 28 * z, y]], '#1f3668', 3 * z);
@@ -501,7 +503,7 @@ export function drawBoard(dt) {
     // everything that stands up is drawn back to front, so nothing ends up under a tile or a path
     const cur = S.players[S.cur], items = [], up = [], top = [];
     for (const p of B.PROPS) items.push({ y: p.y, fn: () => prop(p) });
-    for (const [x, y] of [[178, 266], [822, 266]]) items.push({ y: y - 30, fn: () => sign(x, y, 'HIGH ROLLER ROW', '', '#2a0f22', '#ffe08a') }); // street signs at both ends of the Row
+    for (const [x, y] of [[172, 266], [852, 266]]) items.push({ y: B.NODES.c0.y + 35, fn: () => sign(x, y, 'HIGH ROLLER ROW', '', '#2a0f22', '#ffe08a') }); // street signs at both ends of the Row. They stand nearer than the balcony, so they go on after its posts
     if (S.b.gate) items.push({ y: B.NODES[B.GATE_AT[S.b.gate]].y + 1, fn: barricade });
     if (S.b.tax && gh.id) (gh.z > 10 ? up : items).push({ y: gh.y + 0.5, x: gh.x, fn: ghost });
     for (const id of S.b.soups) { const n = B.NODES[id], fn = () => { const [x, y] = PN(id), z = cam.z; drawSoup(x, y - 44 * z, 34 * z); wobRect(x + 12 * z, y - 76 * z, 34 * z, 19 * z, 97, 1); fillStroke('#d9463b', 2.5 * z); txt(String(S.soupCost), x + 29 * z, y - 66 * z, 13 * z, '#fff', 'center'); }; (n.z > 0 ? up : items).push({ y: n.y - 1, x: n.x - 1, fn }); }

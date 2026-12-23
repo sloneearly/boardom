@@ -4,12 +4,12 @@
 //   MONSTER MOVIE   one player in the rubber suit sees the city from above and stomps. The army is at street level and has to get behind it
 //   LIGHT FINGERS   a gala. Everyone lifts wallets. Anyone can call security on anyone
 //   QUIET ON SET    one director cutting between four cameras. Everyone else sneaks to the script. Move in the live shot and you are fired
-import { tick, sleep, sfx, say, setView, onInput, cast, ask, SPEED, pick, shuffle, rand } from './game.js?v=12221636';
-import * as OPS from './ops.js?v=12221636';
-import { sliced, quip, labelsOf } from './biggames.js?v=12221636';
-import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12221636';
-import { emitter, plural, clamp } from './kit.js?v=12221636';
-import { voteNum } from './batch8a.js?v=12221636';
+import { tick, sleep, sfx, say, setView, onInput, cast, ask, SPEED, pick, shuffle, rand } from './game.js?v=12221800';
+import * as OPS from './ops.js?v=12221800';
+import { sliced, quip, labelsOf } from './biggames.js?v=12221800';
+import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12221800';
+import { emitter, plural, clamp } from './kit.js?v=12221800';
+import { voteNum } from './batch8a.js?v=12221800';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };
@@ -44,7 +44,7 @@ const dolly = {
     for (let half = 0; half < (o.lobby ? 1 : 2); half++) {
       d.half = half; d.push = half; d.prog = 0; d.checks = 0; d.over = false; let extra = 0, done = false; const dir = half ? -1 : 1, start = half ? X1 : X0;
       ps.forEach((p) => respawn(p)); views();
-      if (real) say(half === 0 ? 'Red pushes the dolly. Blue stops it. Stand next to it to push.' : 'Half time. Swap. Blue pushes now.'); sfx('opsstart');
+      if (real) say(half === 0 ? 'Red has to get my camera down that track, and Blue has other ideas.' : 'Swap ends. Blue pushes this half.'); sfx('opsstart');
       const dur = o.lobby ? o.dur : DOLLY.HALF + DOLLY.BONUS * 2 + 30000;
       await tick(dur, (dt, el) => {
         let end = false;
@@ -66,7 +66,7 @@ const dolly = {
     }
     d.left = 0; onInput(null); OPS.setDoors(false);
     const a = d.best[0], b = d.best[1], win = o.lobby ? -1 : a > b + 0.001 ? 0 : b > a + 0.001 ? 1 : d.time[0] != null && d.time[1] != null ? (d.time[0] < d.time[1] ? 0 : d.time[1] < d.time[0] ? 1 : -1) : -1;
-    d.win = win; if (real) { say(win < 0 ? 'Dead level. Nobody wins that one.' : `${win ? 'Blue' : 'Red'} pushed it further.`); await sleep(2200, true); }
+    d.win = win; if (real) { say(win < 0 ? 'Dead level, down to the inch.' : `${win ? 'Blue' : 'Red'} pushed it further.`); await sleep(2200, true); }
     return { deltas: Object.fromEntries(ps.map((p) => [p.id, win < 0 ? 5 : side(p) === win ? 10 : 2])), labels: labelsOf(ps, (p) => `${side(p) ? 'blue' : 'red'} ${Math.round(d.best[side(p)] * 100)}% : ${Math.round(d.best[1 - side(p)] * 100)}%, ${plural(P[p.id].k, 'splat')}`) };
   },
 };
@@ -97,7 +97,7 @@ const monster = {
     ps.forEach((p) => setView(p, p === it
       ? { screen: 'fpmap', map: 'props', me: ps.indexOf(p), names: ps.map((q) => q.name), chars: ps.map((q) => q.char), hats: ps.map((q) => q.hat || 'none'), spawn: [G.x, G.y], sp: G.sp, speed: speed0, btn: 'STOMP', uses: 1, score: 'FLATTENED', k0: 0, msg: 'STOMP THEM. KEEP YOUR BACK TO A WALL', msgTop: true, duration: dur * SPEED, ready: !!o.lobby }
       : fpView(ps, p, P, { map: 'props', mode: 'hunt', btn: 'FIRE', score: 'HITS', k0: 0, duration: dur * SPEED, ready: !!o.lobby })));
-    sfx('opsstart'); if (real) say(`${it.name} is in the suit. Army: get behind it. Shots from the front bounce off.`);
+    sfx('opsstart'); if (real) say(`${it.name} is in the suit, and it's only soft from behind.`);
     await tick(dur, (dt, el) => {
       sliced(dt, (h) => { now = el; d.now = el; d.left = dur - el;
         // with one weak spot left the monster runs hot: faster, but it has to stop for breath
@@ -123,7 +123,7 @@ const monster = {
       return over || (o.lobby && o.done());
     });
     d.left = 0; onInput(null); const won = d.broken >= 3; d.won = won;
-    if (real) { emit('end', { won }); say(won ? 'Cut! The suit is in pieces. The army wins.' : `${it.name} flattens the city. The monster wins.`); await sleep(2600, true); }
+    if (real) { emit('end', { won }); say(won ? 'Cut! That suit was a rental.' : `${it.name} flattened the whole city.`); await sleep(2600, true); }
     const scores = {}; for (const p of ps) scores[p.id] = p === it ? (won ? 0 : 1000) + d.flats * 6 + (3 - d.broken) * 20 : (won ? 1000 : 0) + d.hits[p.id] * 10 - d.flat[p.id] * 3;
     return { scores, labels: labelsOf(ps, (p) => (p === it ? `flattened ${d.flats}, ${won ? 'lost the suit' : `${plural(3 - d.broken, 'weak spot')} left`}` : `${plural(d.hits[p.id], 'hit')} from behind, flat ${plural(d.flat[p.id], 'time')}`)) };
   },
@@ -154,10 +154,10 @@ const fingers = {
       if (!o.lobby) pts[p.id] = Math.max(0, pts[p.id] - 2); s.cuff = 1.5; s.hold = true; emit('wrong', { x: s.x, y: s.y, pid: p.id }); sfx('bad'); note(`${p.name} cried wolf`); tell(p, { bz: [80, 40, 80], fl: '#d9463b' }); };
     fpInput(ps, P, o, (p, m, s) => { if (m.b1) lift(p); if (m.b2 > (s.b2 || 0)) { s.b2 = m.b2; security(p); } });
     ps.forEach((p) => setView(p, fpView(ps, p, P, { map: 'props', mode: 'hunt', btn: 'LIFT', btn2: 'SECURITY', score: 'WALLETS', k0: 0, duration: dur * SPEED, ready: !!o.lobby })));
-    sfx('opsstart'); if (real) say('The gala. Everyone is a pickpocket. Lift a wallet, or call security on somebody who is.');
+    sfx('opsstart'); if (real) say('Every guest at this gala came to rob the others.');
     await tick(dur, (dt, el) => {
       sliced(dt, (h) => { now = el; d.now = el; d.left = dur - el;
-        if (real && !d.dim && d.left < 20000) { d.dim = true; emit('dim'); sfx('zap'); say('The lights are going down. Twenty seconds.'); }
+        if (real && !d.dim && d.left < 20000) { d.dim = true; emit('dim'); sfx('zap'); say('They\'re dimming the lights. You have twenty seconds.'); }
         if (real && guards.length < 2 && el > 35000 + guards.length * 20000) { const [x, y] = cells(); guards.push({ x, y, a: 0, goal: cells() }); emit('guard'); note('A guard is walking the floor'); quip('Security is on the floor.'); }
         thinT -= h; if (thinT <= 0 && real) { thinT = 13; const g = pick(guests.filter((q) => !q.gone)); if (g && guests.filter((q) => !q.gone).length > 5) g.gone = true; }
         for (const g of guests) { if (g.gone) continue; if (g.wait > 0) { g.wait -= h; continue; } if (botWalk(g, g.goal, h, 0.45)) { g.goal = cells(); g.wait = 1 + Math.random() * 4; if (!g.wallet && Math.random() < 0.3) g.wallet = true; } }
@@ -195,7 +195,7 @@ const quiet = {
     let now = 0, base = 0, lastCast = -999, it = first, extras = [], WARN = 1500, got = false;
     const note = noteOn(d, () => now);
     const cut = (z) => { if (z === d.live || d.warm === z || z < 0 || z > 3) return; d.warm = z; d.warmAt = now + WARN; emit('warm', { z }); sfx('tick'); };
-    const fire = (p) => { const s = P[p.id]; fired[p.id]++; if (!o.lobby) pts[it.id] += 1; Object.assign(s, { x: QUIET.DOOR[0], y: QUIET.DOOR[1] - 1 + Math.random() * 2, a: 0, sp: s.sp + 1, inv: 2200 }); if (s.ai) s.ai.goal = null; emit('fired', { pid: p.id }); sfx('bad'); note(`${p.name} is fired`); tell(p, { bz: [120, 60, 200], fl: '#d9463b' }); tell(it, { ok: 1, bz: 40 }); if (real) quip(`${p.name}, you are fired. Back to the door.`); };
+    const fire = (p) => { const s = P[p.id]; fired[p.id]++; if (!o.lobby) pts[it.id] += 1; Object.assign(s, { x: QUIET.DOOR[0], y: QUIET.DOOR[1] - 1 + Math.random() * 2, a: 0, sp: s.sp + 1, inv: 2200 }); if (s.ai) s.ai.goal = null; emit('fired', { pid: p.id }); sfx('bad'); note(`${p.name} is fired`); tell(p, { bz: [120, 60, 200], fl: '#d9463b' }); tell(it, { ok: 1, bz: 40 }); if (real) quip(`You're fired, ${p.name}. Come back in and try again.`); };
     onInput((p, m) => { if (m.rdy && o.ready) o.ready(p); const s = P[p.id]; if (!s) return;
       if (p === it) { if (m.type === 'g' && m.act === 'cam') cut(m.z | 0); return; }
       if (m.type === 'ops' && m.sp === s.sp && Number.isFinite(m.x) && Number.isFinite(m.y) && !OPS.solid(m.x, m.y)) { const dx = m.x - s.x, dy = m.y - s.y; s.mv = Math.hypot(dx, dy) > 0.012 ? now : s.mv; s.x = m.x; s.y = m.y; s.a = Number(m.a) || 0; } });
@@ -205,7 +205,7 @@ const quiet = {
       for (const p of ps) setView(p, p === it
         ? { screen: 'touch', app: 'director', title: 'QUIET ON SET', ready: !!o.lobby, lobbyMs: o.lobby ? (o.dur || 0) * SPEED : 0, warn: WARN * SPEED, status: '' }
         : fpView(ps, p, P, { map: 'ops', mode: 'hunt', score: 'FIRED', k0: 0, duration: (o.lobby ? o.dur : QUIET.ROUND) * SPEED, ready: !!o.lobby }));
-      if (real) say(r === 0 ? `${it.name} directs. Extras: get to the script. Freeze when your camera goes live.` : `New director: ${it.name}.`); sfx('opsstart');
+      if (real) say(r === 0 ? `${it.name} is directing. Freeze if your camera goes live.` : `New director: ${it.name}.`); sfx('opsstart');
       const dur = o.lobby ? o.dur : QUIET.ROUND; let botCut = 2;
       await tick(dur, (dt, el) => {
         sliced(dt, (h) => { now = base + el; d.now = now; d.left = dur - el;
@@ -262,14 +262,14 @@ const rat = {
       if (m.sp === s.sp && Number.isFinite(m.x) && Number.isFinite(m.y) && !OPS.solid(m.x, m.y)) { s.x = m.x; s.y = m.y; s.a = Number(m.a) || 0; }
       if (m.b1) tag(p); if (m.b2 > (s.b2 || 0)) { s.b2 = m.b2; report(p); } });
     ps.forEach(view); sfx('opsstart');
-    if (real) { say(`${rats.length > 1 ? 'Two of you are Rats' : 'One of you is a Rat'}. Your phone knows. Everyone else: chips.`); for (const p of rats) tell(p, { fl: '#8a8296', bz: [60, 60, 60] }); }
+    if (real) { say(`${rats.length > 1 ? 'Two of you are Rats' : 'One of you is a Rat'}, and your phone just told you.`); for (const p of rats) tell(p, { fl: '#8a8296', bz: [60, 60, 60] }); }
     const meeting = async ({ by, body }) => {
       const dead = ps.find((p) => p.id === body.pid), voters = alive(), mt = d.meet = { by: by.id, body: body.pid, votes: {}, n: 0, of: voters.length, out: null, wasRat: null, phase: 'vote' }; d.meetings++; emit('meeting'); sfx('whistle'); say(`${by.name} found ${dead ? dead.name : 'a body'}. Who did it? Vote on your phone.`);
       await Promise.all(voters.map((p) => ask(p, { screen: 'choice', prompt: 'Who is the Rat?', options: [...voters.filter((q) => q !== p).map((q) => ({ id: q.id, label: q.name, char: q.char })), { id: 'skip', label: 'NOT SURE. SKIP' }], grid: voters.length > 5 }, RAT.VOTE, 'skip',
         () => ({ value: Math.random() < 0.4 ? 'skip' : pick(voters.filter((q) => q !== p && !(isRat(p) && isRat(q)))).id })).then((v) => { mt.votes[p.id] = v; mt.n++; sfx('pick'); })));
       const tally = {}; for (const v of Object.values(mt.votes)) tally[v] = (tally[v] || 0) + 1; const top = Object.entries(tally).sort((a, b) => b[1] - a[1]); mt.tally = tally;
       const outId = top.length && top[0][0] !== 'skip' && (top.length === 1 || top[0][1] > top[1][1]) ? top[0][0] : null, outP = outId && ps.find((p) => p.id === outId);
-      mt.phase = 'result'; if (outP) { P[outP.id].out = 'vote'; P[outP.id].dead = 9e9; mt.out = outP.id; mt.wasRat = isRat(outP); d.outs[outP.id] = isRat(outP) ? 'rat' : 'clean'; sfx(isRat(outP) ? 'fanfare' : 'aww'); say(`${outP.name} is thrown out. ${outP.name} ${isRat(outP) ? 'WAS a Rat.' : 'was not a Rat.'}`); } else { sfx('bad'); say('No decision. Back to the floor.'); }
+      mt.phase = 'result'; if (outP) { P[outP.id].out = 'vote'; P[outP.id].dead = 9e9; mt.out = outP.id; mt.wasRat = isRat(outP); d.outs[outP.id] = isRat(outP) ? 'rat' : 'clean'; sfx(isRat(outP) ? 'fanfare' : 'aww'); say(`${outP.name} is thrown out. ${outP.name} ${isRat(outP) ? 'WAS a Rat.' : 'was not a Rat.'}`); } else { sfx('bad'); say("You can't agree, so back to the floor."); }
       d.outs[body.pid] = 'tagged'; await sleep(4200, true);
       d.bodies = []; d.meet = null; alive().forEach((p, i) => { const sp = OPS.SPAWNS[i % 8]; Object.assign(P[p.id], { x: sp[0], y: sp[1], a: sp[2], sp: P[p.id].sp + 1 }); if (P[p.id].ai) P[p.id].ai.goal = null; });
       for (const p of ps) (P[p.id].out ? ghost : view)(p); check();

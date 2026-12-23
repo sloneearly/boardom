@@ -1,26 +1,34 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12221636';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12221636';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12221636';
-import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12221636';
-import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift } from './show.js?v=12221636';
-import * as OPS from './ops.js?v=12221636';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12221636';
-import { pairResults, drawPairResults } from './tv_pairs.js?v=12221636';
+import { gnow, SPEED } from './game.js?v=12221800';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12221800';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12221800';
+import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12221800';
+import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift, marquee } from './show.js?v=12221800';
+import { planPic, wallColumn } from './places.js?v=12221800';
+import * as OPS from './ops.js?v=12221800';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12221800';
+import { pairResults, drawPairResults } from './tv_pairs.js?v=12221800';
 
-const ROW = { quickdraw: 510, janken: 510, stools: 512, copy: 510, colors: 510, favorite: 510, greed: 490, math: 510, waiting: 510, orderup: 510 }; // where the feet are
+const FEET = 570, NAMEY = 596; // where a row of blobs stands, and the names under it
+const ROW = { quickdraw: FEET, janken: FEET, stools: FEET, copy: FEET, colors: FEET, favorite: FEET, greed: FEET, math: 510, waiting: 510, orderup: 510 };
 const swatSt = {}, steerSt = {}; // what each player's score was a frame ago, so the TV can react when it changes
 // The players taking part (everyone, or just the two in a duel).
 const parts = () => (S.mg && S.mg.pids ? S.mg.pids.map(playerById).filter(Boolean) : S.players);
 export function mgPanel() { panel(40, 68, 870, 506, PAPER, 3); }
-// The cast stands in a row. With a big group the row uses the whole stage.
-const rowW = (n) => (n > 5 ? 930 : 750);
+// The cast stands in a row. With a big group the row uses the whole stage, so eight blobs are still big enough to pick yours out.
+// Stack Attack and the switched off games have scenery in the wings and keep to the middle.
+const NARROW = new Set(['stack', 'math', 'waiting', 'orderup', 'mash', 'trapdoor', 'rigged', 'boxes']);
+const rowW = (n) => (S.mg && NARROW.has(S.mg.id) ? (n > 5 ? 930 : 750) : n > 5 ? 1160 : n > 3 ? 900 : 750);
+const big = (n) => Math.min(82, rowW(n) / n * 0.55);
 function colX(i, n) { return (950 - rowW(n)) / 2 + (i + 0.5) * (rowW(n) / n); }
 
-// Names under a row of characters. With 6+ players every other name drops a line so they stay big.
+// A gold star with five points, for rounds won
+function star(x, y, r) { quiet(() => { ctx.beginPath(); for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); fillStroke('#f0c22a', 3); }); }
+// Names under a row of characters. When they are packed in, every other name drops a line so they stay big.
 function nameUnder(p, x, y, n, i = 0) {
-  if (n > 5) txtFit(p.name, x, y + (i % 2) * 18, Math.min(200, 2 * rowW(n) / n - 12), 16, INK, 'center');
+  if (n > 5 && rowW(n) / n > 140) txtFit(p.name, x, y, rowW(n) / n - 8, 17, INK, 'center');
+  else if (n > 5) txtFit(p.name, x, y + (i % 2) * 18, Math.min(200, 2 * rowW(n) / n - 12), 16, INK, 'center');
   else txtFit(p.name, x, y, Math.min(180, rowW(n) / n - 8), 18, INK, 'center');
 }
 export function drawMgIntro() {
@@ -65,38 +73,38 @@ function timeBar(left, dur, y) {
 let tbAt = -9;
 export function drawMg() {
   const m = S.mg, d = m.data || {};
-  if (!m.lobby && !OWN_STAGE.has(m.id)) txt(m.name, 475, 84, 22, m.color, 'center', 4, INK);
+  if (!m.lobby && !OWN_STAGE.has(m.id)) marquee(m.name, m.color);
   const ps = parts(), n = ps.length;
   const cx = (i) => colX(i, n);
   const K = (p) => m.id + ':' + p.id, who = (p, x, y, s, o) => actor(K(p), x, y, s, p.char, o); // a blob that leans, lands and can hold a face
 
   if (m.practice && !m.lobby) { panel(700, 80, 190, 30, '#f0b429', 13); txt('PRACTICE ROUND', 795, 96, 15, INK, 'center'); }
   // the games where the cast stands in a row: each blob gets its own pool of light on the floor
-  if (ROW[m.id]) quiet(() => ps.forEach((p, i) => { const x = cx(i), y = ROW[m.id], g = ctx.createLinearGradient(0, 44, 0, y); g.addColorStop(0, 'rgba(255,250,220,.13)'); g.addColorStop(1, 'rgba(255,250,220,.03)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 8, 44); ctx.lineTo(x + 8, 44); ctx.lineTo(x + 50, y); ctx.lineTo(x - 50, y); ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(255,250,220,.4)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 52, 13, 0, 0, 7); ctx.fill(); }));
+  if (ROW[m.id]) quiet(() => ps.forEach((p, i) => { const x = cx(i), y = ROW[m.id], g = ctx.createLinearGradient(0, 44, 0, y); g.addColorStop(0, 'rgba(255,250,220,.13)'); g.addColorStop(1, 'rgba(255,250,220,.03)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 8, 44); ctx.lineTo(x + 8, 44); ctx.lineTo(x + 62, y); ctx.lineTo(x - 62, y); ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(255,250,220,.4)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 52, 13, 0, 0, 7); ctx.fill(); }));
   if (m.id === 'swat') {
     // The whacking happens on the phones. On the TV every blob stands at its own hole with a mallet:
     // a Zimblort keeps popping up, and each swat a player lands brings the mallet down on it. A bomb goes off in their face.
     timeBar(d.left ?? 0, d.duration || 1, 114);
-    const size = Math.min(64, rowW(n) / n * 0.62);
+    const size = big(n) * 1.08;
     ps.forEach((p, i) => {
       const x = cx(i), v = (d.scores || {})[p.id] || 0, st = swatSt[p.id] || (swatSt[p.id] = { last: 0, hit: -9, bomb: -9 });
-      if (v > st.last) { st.hit = t; pow(x, 384, size * 1.5, '#ffe08a'); spark('star', x, 380, 6, { speed: 260 }); react(K(p), 'cheer', 0.5); }
-      if (v < st.last) { st.bomb = t; pow(x, 384, size * 2, '#d9463b', 'BOOM'); spark('smoke', x, 380, 10, { size: 14 }); shake(0.3); react(K(p), 'ko', 1.1); }
+      if (v > st.last) { st.hit = t; pow(x, 392, size * 0.95, '#ffe08a'); spark('star', x, 380, 6, { speed: 260 }); react(K(p), 'cheer', 0.5); }
+      if (v < st.last) { st.bomb = t; pow(x, 392, size * 1.4, '#d9463b'); spark('smoke', x, 380, 10, { size: 14 }); shake(0.3); react(K(p), 'ko', 1.1); }
       st.last = v;
       const sinceHit = t - st.hit, sinceBomb = t - st.bomb, up = sinceHit < 0.45 ? 0.15 : 0.55 + 0.45 * Math.sin(t * 4 + i * 1.9);
       quiet(() => {
         ctx.beginPath(); ctx.ellipse(x, 404, size * 0.62, size * 0.2, 0, 0, 7); fillStroke('#3b2a1a', 4);
         ctx.save(); ctx.beginPath(); ctx.rect(x - size, 300 - size, size * 2, 104 + size); ctx.clip(); drawZimblort(x, 404 + size * (1 - Math.max(0.1, up)), size); ctx.restore();
         ctx.beginPath(); ctx.ellipse(x, 404, size * 0.62, size * 0.2, 0, 0, Math.PI); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
-        if (sinceHit < 0.3) for (let k = 0; k < 5; k++) { const a = k * 1.26 + i, r = size * (0.5 + sinceHit * 2); txt('*', x + Math.cos(a) * r, 380 + Math.sin(a) * r * 0.5 - size * 0.4, 20, '#ffe08a', 'center', 3); }
-        if (sinceBomb < 0.6) { ctx.beginPath(); ctx.arc(x, 392, size * (0.5 + sinceBomb), 0, 7); ctx.fillStyle = `rgba(217,70,59,${0.8 - sinceBomb})`; ctx.fill(); txt('BOMB!', x, 360, 16, '#d9463b', 'center', 3); }
+        if (sinceHit < 0.3) for (let k = 0; k < 5; k++) { const a = k * 1.26 + i, r = size * (0.5 + sinceHit * 2); star(x + Math.cos(a) * r, 380 + Math.sin(a) * r * 0.5 - size * 0.4, 7); }
+        if (sinceBomb < 0.6) { ctx.beginPath(); ctx.arc(x, 392, size * (0.5 + sinceBomb), 0, 7); ctx.fillStyle = `rgba(217,70,59,${0.8 - sinceBomb})`; ctx.fill(); txt('BOMB!', x, 350, 22, '#d9463b', 'center', 5); }
         // the blob and its mallet: wound back, then down on the Zimblort
         const sw = sinceHit < 0.25 ? 1 - sinceHit / 0.25 : 0;
-        who(p, x + size * 0.5, 510, size * 0.8, { hop: false, sy: 1 - sw * 0.12, sx: 1 + sw * 0.1 });
-        ctx.save(); ctx.translate(x + size * 0.34, 478); ctx.rotate(-0.5 - sw * 1.1); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-size * 0.2, -size * 0.9); ctx.stroke(); wobRect(-size * 0.48, -size * 1.18, size * 0.56, size * 0.34, 450 + i, 1); fillStroke('#c9802a', 4); ctx.restore();
+        who(p, x + size * 0.42, FEET, size * 0.8, { hop: false, sy: 1 - sw * 0.12, sx: 1 + sw * 0.1 });
+        ctx.save(); ctx.translate(x + size * 0.26, FEET - 32); ctx.rotate(-0.5 - sw * 1.1); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-size * 0.2, -size * 0.9); ctx.stroke(); wobRect(-size * 0.48, -size * 1.18, size * 0.56, size * 0.34, 450 + i, 1); fillStroke('#c9802a', 4); ctx.restore();
       });
-      txt(String(v), x, 300 - size * 0.4, 28, v < 0 ? '#d9463b' : INK, 'center');
-      nameUnder(p, x, 536, n, i);
+      txt(String(v), x, 284 - size * 0.4, 32, v < 0 ? '#d9463b' : INK, 'center');
+      nameUnder(p, x, NAMEY, n, i);
     });
   }
   if (m.id === 'mash') {
@@ -125,8 +133,8 @@ export function drawMg() {
   }
   if (m.id === 'quickdraw') {
     if (!m.practice) txt(`ROUND ${d.round || 1} / ${d.rounds || 3}`, 475, 128, 20, '#8e4a24', 'center');
-    if (d.state === 'wait') wobText('WAIT...', 475, 230, 104, '#8e4a24', 10);
-    else if (d.state === 'draw') wobText('DRAW!!!', 475, 230, 120, '#2faa4a', 12);
+    if (d.state === 'wait') wobText('WAIT...', 475, 238, 116, '#8e4a24', 10);
+    else if (d.state === 'draw') wobText('DRAW!!!', 475, 238, 140, '#2faa4a', 12);
     else if (d.state === 'done') {
       const wn = playerById(d.winner);
       wobText(wn ? `${wn.name} WINS!` : 'NOBODY?!', 475, 220, 60, wn ? '#d9463b' : '#8e4a24', 8, 0, 800);
@@ -134,13 +142,13 @@ export function drawMg() {
     }
     ps.forEach((p, i) => {
       const x = cx(i); const foul = (d.fouls || []).includes(p.id), pts = (d.points || {})[p.id] || 0;
-      txt(pts ? '*'.repeat(pts) : '-', x, 372, 28, '#f0b429', 'center', 4);
-      if (foul) txtFit('TOO EARLY', x, 404, rowW(n) / n - 8, 15, '#d9463b', 'center');
-      if (rose('qdf' + K(p), foul)) { pow(x, 470, 70, '#d9463b', 'OOPS'); react(K(p), 'ko', 2); }
-      if (rose('qdw' + K(p), d.state === 'done' && d.winner === p.id)) { pow(x + 44, 462, 100, '#ffe08a', 'BANG'); spark('smoke', x + 44, 462, 10, { size: 12 }); spark('star', x, 372, 8, { speed: 280 }); react(K(p), 'cheer', 2.5); ps.forEach((q) => { if (q !== p) react(K(q), 'shock', 1.6, false); }); }
+      for (let k = 0; k < pts; k++) star(x + (k - (pts - 1) / 2) * 30, 400 - (foul ? 26 : 0), 13);
+      if (foul) txtFit('TOO EARLY', x, 408, rowW(n) / n - 8, 15, '#d9463b', 'center');
+      if (rose('qdf' + K(p), foul)) { pow(x, FEET - 40, 80, '#d9463b', 'OOPS'); react(K(p), 'ko', 2); }
+      if (rose('qdw' + K(p), d.state === 'done' && d.winner === p.id)) { pow(x + 56, FEET - 50, 110, '#ffe08a', 'BANG'); spark('smoke', x + 56, FEET - 50, 10, { size: 12 }); spark('star', x, 416, 8, { speed: 280 }); react(K(p), 'cheer', 2.5); ps.forEach((q) => { if (q !== p) react(K(q), 'shock', 1.6, false); }); }
       const tense = d.state === 'wait' && !foul;
-      who(p, x + (tense ? Math.sin(t * 34 + i * 2) * 1.5 : 0), 510, 48, { hop: d.state === 'draw' && !foul, alpha: foul ? 0.4 : 1, mood: foul ? 'sad' : tense ? 'effort' : '', sy: tense ? 0.94 : 1, sx: tense ? 1.05 : 1 });
-      nameUnder(p, x, 536, n, i);
+      who(p, x + (tense ? Math.sin(t * 34 + i * 2) * 1.5 : 0), FEET, big(n), { hop: d.state === 'draw' && !foul, alpha: foul ? 0.4 : 1, mood: foul ? 'sad' : tense ? 'effort' : '', sy: tense ? 0.94 : 1, sx: tense ? 1.05 : 1 });
+      nameUnder(p, x, NAMEY, n, i);
     });
   }
   if (m.id === 'boxes') {
@@ -165,9 +173,9 @@ export function drawMg() {
     if (waiting.length) stillPicking(waiting); else txt('Here we go.', 475, 548, 18, INK, 'center');
   }
   if (m.id === 'greed') {
-    txt('Matching numbers pay zero.', 475, 140, 20, INK, 'center');
+    txt('Matching numbers pay zero.', 475, 138, 22, INK, 'center');
     const counts = {}; if (d.revealed) for (const v of Object.values(d.picks || {})) counts[v] = (counts[v] || 0) + 1;
-    const bs = Math.min(80, rowW(n) / n - 14);
+    const bs = Math.min(104, rowW(n) / n - 26);
     ps.forEach((p, i) => {
       const x = cx(i), v = d.picks && d.picks[p.id];
       ctx.save(); ctx.translate(x, 290);
@@ -175,8 +183,8 @@ export function drawMg() {
       txt(d.revealed ? String(v) : v != null ? 'OK' : '...', 0, 2, d.revealed ? bs * 0.5 : bs * 0.3, '#fff', 'center', 4);
       ctx.restore();
       if (rose('gr' + K(p), !!d.revealed)) { if (counts[v] > 1) { pow(x, 290, bs * 1.5, '#d9463b', 'ZERO'); react(K(p), 'ko', 3); shake(0.2); } else { spark('coin', x, 290, 6 + v, { speed: 320, dir: -1.57, spread: 1.6 }); pop('+' + v, x, 236, { size: 30, color: '#2faa4a', life: 1.6 }); react(K(p), 'cheer', 3); } }
-      who(p, x, 490, 52, { hop: d.revealed && counts[v] === 1, mood: d.revealed && counts[v] > 1 ? 'sad' : !d.revealed && v != null ? 'smug' : '' });
-      nameUnder(p, x, 518, n, i);
+      who(p, x, FEET, big(n), { hop: d.revealed && counts[v] === 1, mood: d.revealed && counts[v] > 1 ? 'sad' : !d.revealed && v != null ? 'smug' : '' });
+      nameUnder(p, x, NAMEY, n, i);
     });
   }
   if (m.id === 'quip') {
@@ -224,13 +232,13 @@ export function drawMg() {
       const x = cx(i), dn = d.done && d.done[p.id], th = d.throws && d.throws[p.id], w = (d.wins || {})[p.id] || 0, h = (d.hw || {})[p.id] || 0;
       const line = voting ? (d.votes && d.votes[p.id] ? 'VOTED' : '...') : agreed ? fmt(d.votes[p.id] || d.bo) : dn > 0 ? `BEAT HIM ${w}-${h}` : dn < 0 ? `LOST ${w}-${h}` : th && d.zthrow ? ICON[th] : th ? 'LOCKED' : '...';
       // a party hat reached the throw word at 424; with six or more, YOU 0 - 1 HOSTO ran into the next one as one long line
-      txtFit(line, x, 416, rowW(n) / n - 8, 16, dn < 0 ? '#d9463b' : dn > 0 ? '#2faa4a' : INK, 'center');
-      if (!voting && !agreed && d.bo > 1 && !dn) txtFit(n > 5 ? `${w} - ${h}` : `YOU ${w} - ${h} HOSTO`, x, 395, rowW(n) / n - 8, n > 5 ? 15 : 13, '#8e4a24', 'center');
-      if (rose('jkw' + K(p), dn > 0)) { spark('confetti', x, 440, 18, { speed: 340 }); pop('BEAT HIM!', x, 380, { color: '#2faa4a', size: 20 }); react(K(p), 'cheer', 3); }
-      if (rose('jkl' + K(p), dn < 0)) { pow(x, 474, 70, '#d9463b'); react(K(p), 'ko', 3); }
+      txtFit(line, x, 416, rowW(n) / n - 8, 18, dn < 0 ? '#d9463b' : dn > 0 ? '#2faa4a' : INK, 'center');
+      if (!voting && !agreed && d.bo > 1 && !dn) txtFit(n > 5 ? `${w} - ${h}` : `YOU ${w} - ${h} HOSTO`, x, 394, rowW(n) / n - 8, n > 5 ? 17 : 15, '#8e4a24', 'center');
+      if (rose('jkw' + K(p), dn > 0)) { spark('confetti', x, 460, 18, { speed: 340 }); react(K(p), 'cheer', 3); }
+      if (rose('jkl' + K(p), dn < 0)) { pow(x, FEET - 40, 80, '#d9463b'); react(K(p), 'ko', 3); }
       if (rose('jkt' + K(p), !!(th && d.zthrow) && !dn)) { const wins = { rock: 'scissors', paper: 'rock', scissors: 'paper' }; if (wins[th] === d.zthrow) { spark('star', x, 424, 6, { speed: 240 }); react(K(p), 'cheer', 1.2); } else if (wins[d.zthrow] === th) react(K(p), 'shock', 1.2); }
-      who(p, x, 510, 44, { alpha: dn < 0 ? 0.35 : 1, mood: dn < 0 ? 'sad' : '', hop: dn > 0 || (!dn && !th && !voting) });
-      nameUnder(p, x, 534, n, i);
+      who(p, x, FEET, big(n), { alpha: dn < 0 ? 0.35 : 1, mood: dn < 0 ? 'sad' : '', hop: dn > 0 || (!dn && !th && !voting) });
+      nameUnder(p, x, NAMEY, n, i);
     });
   }
   if (m.id === 'math') {
@@ -273,13 +281,13 @@ export function drawMg() {
     ps.forEach((p, i) => {
       const x = cx(i), out = d.out && d.out[p.id] != null, early = (d.early || []).includes(p.id), si = (d.sat || []).indexOf(p.id), seated = si >= 0 && si < d.stools;
       const text = out ? 'OUT' : early ? 'TOO EARLY' : si >= 0 ? (seated ? 'SAT' : 'NO STOOL') : '';
-      if (text) lab(text, x, 410, out || early || (si >= 0 && !seated) ? '#d9463b' : '#2faa4a');
-      if (seated) { wobRect(x - 22, 500, 44, 9, i, 1); fillStroke('#c8803a', 3); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 16, 509); ctx.lineTo(x - 19, 522); ctx.moveTo(x + 16, 509); ctx.lineTo(x + 19, 522); ctx.stroke(); }
-      if (rose('sts' + K(p), seated)) { spark('dust', x, 520, 8, { w: 50 }); react(K(p), 'cheer', 1.4); }
-      if (rose('stn' + K(p), si >= 0 && !seated)) { pow(x, 480, 70, '#d9463b'); react(K(p), 'shock', 1.6); }
-      if (rose('ste' + K(p), early)) { pow(x, 480, 60, '#d9463b', 'EARLY'); react(K(p), 'ko', 1.6); }
-      who(p, x + (music && !out && !early ? Math.sin(t * 5 + i * 1.3) * 10 : 0), seated ? 500 : 512, 44, { hop: music && !out && !early, alpha: out ? 0.35 : 1, mood: out || early ? 'sad' : '', rot: music && !out && !early ? Math.sin(t * 5 + i * 1.3) * 0.16 : 0, lean: 0 });
-      nameUnder(p, x, 538, n, i);
+      if (text) lab(text, x, 396, out || early || (si >= 0 && !seated) ? '#d9463b' : '#2faa4a');
+      if (seated) { const f = FEET - 20; wobRect(x - 34, f, 68, 11, i, 1); fillStroke('#c8803a', 3); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 25, f + 11); ctx.lineTo(x - 29, f + 26); ctx.moveTo(x + 25, f + 11); ctx.lineTo(x + 29, f + 26); ctx.stroke(); }
+      if (rose('sts' + K(p), seated)) { spark('dust', x, FEET, 8, { w: 60 }); react(K(p), 'cheer', 1.4); }
+      if (rose('stn' + K(p), si >= 0 && !seated)) { pow(x, FEET - 40, 80, '#d9463b'); react(K(p), 'shock', 1.6); }
+      if (rose('ste' + K(p), early)) { pow(x, FEET - 40, 90, '#d9463b', 'EARLY'); react(K(p), 'ko', 1.6); }
+      who(p, x + (music && !out && !early ? Math.sin(t * 5 + i * 1.3) * 10 : 0), seated ? FEET - 20 : FEET, big(n) * 0.95, { hop: music && !out && !early, alpha: out ? 0.35 : 1, mood: out || early ? 'sad' : '', rot: music && !out && !early ? Math.sin(t * 5 + i * 1.3) * 0.16 : 0, lean: 0 });
+      nameUnder(p, x, NAMEY, n, i);
     });
   }
   if (m.id === 'tug') {
@@ -290,39 +298,39 @@ export function drawMg() {
     ctx.strokeStyle = '#8e4a24'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(110, 318); ctx.lineTo(840, 318); ctx.stroke();
     for (const [gx, col] of [[225, '#d9463b'], [725, '#4a6fd1']]) { ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(gx, 250); ctx.lineTo(gx, 370); ctx.stroke(); ctx.setLineDash([]); }
     { const pull = diff('tugp', d.pos || 0); if (Math.abs(pull) > 0.004) spark('dust', px, 322, 1, { w: 30 }); if (rose('tugw', !!d.winner)) { spark('confetti', px, 280, 34, { speed: 420 }); shake(0.35); }
-      ctx.strokeStyle = '#8e4a24'; ctx.lineWidth = 6; ctx.lineCap = 'round'; for (const [x0, dir] of [[100, 1], [850, -1]]) { ctx.beginPath(); ctx.moveTo(px - dir * 30, 318); ctx.quadraticCurveTo((px + x0) / 2, 380 + Math.sin(t * 30) * (d.winner ? 0 : 2), x0 + dir * 20, 440); ctx.stroke(); } ctx.lineCap = 'butt'; } // the rope comes down to the hands that are pulling it
+      ctx.strokeStyle = '#8e4a24'; ctx.lineWidth = 6; ctx.lineCap = 'round'; for (const [x0, dir] of [[0, 1], [950, -1]]) { ctx.beginPath(); ctx.moveTo(px - dir * 30, 318); ctx.quadraticCurveTo((px + x0) / 2, 400 + Math.sin(t * 30) * (d.winner ? 0 : 2), x0 + dir * 20, 480); ctx.stroke(); } ctx.lineCap = 'butt'; } // the rope comes down to the hands that are pulling it
     quiet(() => drawSoup(px + (d.winner ? 0 : Math.sin(t * 40) * 1.5), 300, 64, false));
     if (d.winner) wobText(d.winner === 'tie' ? 'A TIE?!' : d.winner.toUpperCase() + ' WINS!', 475, 222, 56, d.winner === 'red' ? '#d9463b' : d.winner === 'blue' ? '#4a6fd1' : '#8e4a24', 8);
     const side = (ids, x0, dir, col) => ids.forEach((id, k) => {
-      const p = playerById(id); if (!p) return; const x = x0 + dir * k * 78;
-      ctx.beginPath(); ctx.ellipse(x, 472, 30, 10, 0, 0, 7); ctx.fillStyle = col; ctx.fill();
+      const p = playerById(id); if (!p) return; const x = x0 + dir * k * 112;
+      ctx.beginPath(); ctx.ellipse(x, 522, 44, 14, 0, 0, 7); ctx.fillStyle = col; ctx.fill();
       const won = d.winner && d.winner !== 'tie' && (d.winner === 'red') === (dir > 0), lost = d.winner && d.winner !== 'tie' && !won;
-      if (diff('tugt' + K(p), (d.taps || {})[id] || 0) > 0) spark('dust', x - dir * 14, 472, 1, { w: 20, size: 6 });
-      who(p, x, 470, 44, { hop: !!won, mood: lost ? 'ko' : won ? 'cheer' : 'effort', rot: d.winner ? (lost ? dir * 0.9 : 0) : -dir * (0.3 + Math.sin(t * 14 + k) * 0.05), lean: 0 });
-      txt(String((d.taps || {})[id] || 0), x, 392, 20, INK, 'center');
-      txtFit(p.name, x, 500 + (k % 2) * 17, 144, 14, INK, 'center');
+      if (diff('tugt' + K(p), (d.taps || {})[id] || 0) > 0) spark('dust', x - dir * 18, 522, 1, { w: 26, size: 7 });
+      who(p, x, 520, 72, { hop: !!won, mood: lost ? 'ko' : won ? 'cheer' : 'effort', rot: d.winner ? (lost ? dir * 0.9 : 0) : -dir * (0.3 + Math.sin(t * 14 + k) * 0.05), lean: 0 });
+      txt(String((d.taps || {})[id] || 0), x, 582, 26, INK, 'center');
+      txtFit(p.name, x, 554, 106, 16, INK, 'center');
     });
-    side(red, 100, 1, '#d9463b'); side(blue, 850, -1, '#4a6fd1');
+    side(red, 0, 1, '#d9463b'); side(blue, 950, -1, '#4a6fd1');
   }
   if (m.id === 'copy') {
     const PADC = ['#d9463b', '#4a6fd1', '#2faa4a', '#f0b429'];
     txt(`ROUND ${d.round || 1}: ${(d.seq || []).length} pads`, 475, 128, 20, '#8e4a24', 'center');
     if (d.state === 'input') timeBar(d.left ?? 0, d.duration || 1, 156);
     for (let i = 0; i < 4; i++) {
-      const x = 475 + (i % 2 ? 66 : -66), y = 228 + (i > 1 ? 78 : 0), on = d.lit === i;
+      const x = 475 + (i % 2 ? 98 : -98), y = 212 + (i > 1 ? 100 : 0), on = d.lit === i;
       if (rose('cpl' + i, on)) ring(x, y, 96, PADC[i], 0.6);
-      if (on) glow(x, y, 120, PADC[i], 0.35);
-      ctx.globalAlpha = on ? 1 : 0.32; wobRect(x - 58, y - 33, 116, 66, 700 + i, on ? 4 : 2); fillStroke(PADC[i], on ? 6 : 3);
-      padShape(i, x, y, 17); ctx.globalAlpha = 1;
+      if (on) glow(x, y, 160, PADC[i], 0.35);
+      ctx.globalAlpha = on ? 1 : 0.45; wobRect(x - 88, y - 43, 176, 86, 700 + i, on ? 4 : 2); fillStroke(PADC[i], on ? 6 : 3);
+      padShape(i, x, y, 24); ctx.globalAlpha = 1;
     }
-    txt(d.state === 'show' ? 'WATCH...' : d.state === 'input' ? 'YOUR TURN' : 'Time!', 475, 368, 20, INK, 'center');
+    txt(d.state === 'show' ? 'WATCH...' : d.state === 'input' ? 'YOUR TURN' : 'TIME', 475, 376, 22, INK, 'center');
     ps.forEach((p, i) => {
       const x = cx(i), out = d.out && d.out[p.id] != null, bad = (d.failed || []).includes(p.id), pr = (d.prog || {})[p.id];
-      lab(out ? 'OUT' : bad ? 'WRONG' : pr != null && d.state !== 'show' ? `${pr} / ${d.seq.length}` : '', x, 404, out || bad ? '#d9463b' : pr >= (d.seq || []).length ? '#2faa4a' : INK, 18);
-      if (diff('cpp' + K(p), pr || 0) > 0) { spark('star', x, 470, 3, { speed: 200 }); if (pr >= (d.seq || []).length) { spark('confetti', x, 450, 12, { speed: 300 }); react(K(p), 'cheer', 1.5); } }
-      if (rose('cpb' + K(p), bad)) { pow(x, 474, 70, '#d9463b', 'X'); react(K(p), 'ko', 1.8); }
-      who(p, x, 510, 46, { alpha: out ? 0.35 : 1, mood: out || bad ? 'sad' : d.state === 'show' ? 'effort' : '', hop: pr >= (d.seq || []).length });
-      nameUnder(p, x, 536, n, i);
+      lab(out ? 'OUT' : bad ? 'WRONG' : pr != null && d.state !== 'show' ? `${pr} / ${d.seq.length}` : '', x, 402, out || bad ? '#d9463b' : pr >= (d.seq || []).length ? '#2faa4a' : INK, 18);
+      if (diff('cpp' + K(p), pr || 0) > 0) { spark('star', x, 490, 3, { speed: 200 }); if (pr >= (d.seq || []).length) { spark('confetti', x, 470, 12, { speed: 300 }); react(K(p), 'cheer', 1.5); } }
+      if (rose('cpb' + K(p), bad)) { pow(x, FEET - 40, 80, '#d9463b', 'X'); react(K(p), 'ko', 1.8); }
+      who(p, x, FEET, big(n), { alpha: out ? 0.35 : 1, mood: out || bad ? 'sad' : d.state === 'show' ? 'effort' : '', hop: pr >= (d.seq || []).length });
+      nameUnder(p, x, NAMEY, n, i);
     });
   }
   if (m.id === 'colors') {
@@ -332,27 +340,27 @@ export function drawMg() {
     txt(d.answer ? (d.honest ? 'No trick. It was ' + d.answer + '.' : 'It was printed in ' + d.answer + '.') : '', 475, 318, 20, d.honest ? '#d9463b' : INK, 'center');
     ps.forEach((p, i) => {
       const x = cx(i), ok = d.answer != null && (d.correct || []).includes(p.id);
-      lab(((d.points || {})[p.id] || 0) + ' pts', x, 400, ok ? '#2faa4a' : INK, 20);
-      if (rose('colr' + K(p), d.answer != null)) { if (ok) { spark('star', x, 400, 8, { speed: 280 }); react(K(p), 'cheer', 1.5); } else react(K(p), 'ko', 1.5); }
-      who(p, x, 510, 48, { hop: ok });
-      nameUnder(p, x, 536, n, i);
+      lab(((d.points || {})[p.id] || 0) + ' pts', x, 402, ok ? '#2faa4a' : INK, 22);
+      if (rose('colr' + K(p), d.answer != null)) { if (ok) { spark('star', x, 402, 5, { speed: 260 }); react(K(p), 'cheer', 1.5); } else react(K(p), 'ko', 1.5); }
+      who(p, x, FEET, big(n), { hop: ok });
+      nameUnder(p, x, NAMEY, n, i);
     });
   }
   if (m.id === 'hotsoup') {
     txt(`POT ${d.round || 1}`, 150, 128, 20, '#8e4a24', 'center');
     txt(`passes: ${d.passes || 0}`, 800, 128, 18, '#8e4a24', 'center');
-    if (d.boom) wobText('SPLASH!', 475, 345, 76, '#e8553a', 10);
-    else txt((d.heat || 0) > 0.45 ? 'It is getting REALLY hot...' : 'Pass it! Pass it!', 475, 345, 22, '#8e4a24', 'center');
+    if (d.boom) wobText('SPLASH!', 475, 366, 84, '#e8553a', 10);
+    else txt((d.heat || 0) > 0.45 ? 'IT IS ABOUT TO GO' : 'PASS IT', 475, 366, 26, '#8e4a24', 'center');
     ps.forEach((p, i) => {
-      const a = (i / n) * Math.PI * 2 - Math.PI / 2, x = 475 + Math.cos(a) * 330, y = 372 + Math.sin(a) * 128;
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2, x = 475 + Math.cos(a) * 400, y = 398 + Math.sin(a) * 142;
       const out = d.out && d.out[p.id] != null, hold = d.holder === p.id && !d.boom, hot = (d.heat || 0) > 0.45;
       if (rose('hph' + K(p), hold)) { ring(x, y - 40, 56, '#e8553a'); spark('drop', x, y - 80, 4, { color: '#f0902a', speed: 160 }); }
       if (rose('hpb' + K(p), !!d.boom && d.holder === p.id)) { pow(x, y - 60, 150, '#f0902a'); spark('drop', x, y - 70, 34, { color: '#f0902a', speed: 520, size: 12 }); spark('smoke', x, y - 70, 10, { size: 16 }); shake(0.5); react(K(p), 'ko', 3); ps.forEach((q) => { if (q !== p) react(K(q), 'shock', 1.2, false); }); }
-      who(p, x + (hold && hot ? Math.sin(t * 36) * 2.5 : 0), y, 44, { alpha: out ? 0.35 : 1, mood: out ? 'sad' : hold ? (hot ? 'scared' : 'effort') : hot && !d.boom ? 'worry' : '', hop: hold });
-      txtFit(out ? 'OUT' : p.name, x, y + 16, 150, 14, out ? '#d9463b' : INK, 'center');
+      who(p, x + (hold && hot ? Math.sin(t * 36) * 2.5 : 0), y, 66, { alpha: out ? 0.35 : 1, mood: out ? 'sad' : hold ? (hot ? 'scared' : 'effort') : hot && !d.boom ? 'worry' : '', hop: hold });
+      txtFit(out ? 'OUT' : p.name, x, y + 18, 170, 16, out ? '#d9463b' : INK, 'center');
       if (d.holder === p.id) {
         const sh = (d.heat || 0) * 5, jx = (hash(i, boil()) - 0.5) * sh * 2, jy = (hash(i + 9, boil()) - 0.5) * sh * 2;
-        const py = y - 78 + jy - (hold ? Math.abs(Math.sin(t * 7)) * 8 : 0);
+        const py = y - 104 + jy - (hold ? Math.abs(Math.sin(t * 7)) * 8 : 0);
         wobRect(x - 24 + jx, py - 12, 48, 26, 800, 1.5); fillStroke(d.boom ? '#55506a' : '#e8553a', 3);
         ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 24 + jx, py - 4); ctx.lineTo(x - 32 + jx, py - 4); ctx.moveTo(x + 24 + jx, py - 4); ctx.lineTo(x + 32 + jx, py - 4); ctx.stroke();
         if (!d.boom) for (let k = 0; k < 3; k++) { ctx.strokeStyle = 'rgba(42,22,12,.45)'; ctx.lineWidth = 2; ctx.beginPath(); const sx = x - 12 + k * 12 + jx, sy = py - 16 - ((t * 30 + k * 9) % 16); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + 5, sy - 6, sx, sy - 12); ctx.stroke(); }
@@ -361,16 +369,16 @@ export function drawMg() {
   }
   if (m.id === 'favorite') {
     const picked = Object.keys(d.acts || {}).length;
-    drawHosto(150, 250, 62, !!d.rule && !d.winners);
+    drawHosto(110, 300, 96, !!d.rule && !d.winners);
     if (d.rule) { txt(`HINT ${d.round || 1} / ${d.rounds || 3}`, 560, 150, 18, '#8e4a24', 'center'); txtMid('"' + d.rule + '"', 560, 232, 600, 28, 4, INK, 'center'); if (d.want) wobText(d.want + '!', 560, 330, 50, '#2faa4a', 8); }
     else { wobText(picked >= n ? 'HMMMM...' : 'IMPRESS ME', 560, 220, 70, '#8a5bd1', 9); txt(picked >= n ? 'The host is deciding.' : `Answers in: ${picked} / ${n}`, 560, 300, 20, INK, 'center'); }
     ps.forEach((p, i) => {
       const x = cx(i), act = (d.acts || {})[p.id], win = d.winners && d.winners.includes(p.id);
-      if (d.winners) lab(win ? 'FAVORITE!' : 'meh', x, 396, win ? '#2faa4a' : '#8e4a24', 16);
-      lab(act ? (d.winners ? act : 'OK') : '...', x, 424, INK, 15);
-      if (rose('fav' + K(p), !!d.winners)) { if (win) { for (let h = 0; h < 3; h++) pop('<3', x + (h - 1) * 26, 470 - h * 12, { color: '#ff5ab4', size: 22, life: 1.4 + h * 0.2 }); spark('star', x, 450, 8, { speed: 260 }); react(K(p), 'cheer', 2.5); } else react(K(p), 'sad', 2.5, false); }
-      who(p, x, 510, 46, { hop: !!win, mood: d.winners && !win ? 'sad' : !d.winners && act ? 'smug' : '' });
-      nameUnder(p, x, 536, n, i);
+      if (d.winners) lab(win ? 'FAVORITE!' : 'meh', x, 392, win ? '#2faa4a' : '#8e4a24', 18);
+      lab(act ? (d.winners ? act : 'OK') : '...', x, 416, INK, 16);
+      if (rose('fav' + K(p), !!d.winners)) { if (win) { for (let h = 0; h < 3; h++) pop('<3', x + (h - 1) * 30, 480 - h * 12, { color: '#ff5ab4', size: 26, life: 1.4 + h * 0.2 }); spark('star', x, 450, 8, { speed: 260 }); react(K(p), 'cheer', 2.5); } else react(K(p), 'sad', 2.5, false); }
+      who(p, x, FEET, big(n), { hop: !!win, mood: d.winners && !win ? 'sad' : !d.winners && act ? 'smug' : '' });
+      nameUnder(p, x, NAMEY, n, i);
     });
   }
   if (m.id === 'trapdoor' || m.id === 'rigged') {
@@ -402,22 +410,22 @@ export function drawMg() {
     const alt = d.done ? 0 : Math.max(0, Math.round(1000 * (1 - el / (d.dur || 1))));
     txt(`DROP ${d.drop || 1} / ${d.drops || 1}`, 150, 128, 20, '#8e4a24', 'center');
     txt(d.done ? 'GROUND' : alt + ' m', 475, 132, 26, alt < 250 ? '#d9463b' : '#3f7fd1', 'center');
-    ctx.strokeStyle = '#5bb04a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(70, 508); ctx.lineTo(880, 508); ctx.stroke();
+    ctx.strokeStyle = '#5bb04a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-90, 552); ctx.lineTo(1040, 552); ctx.stroke();
     ps.forEach((p, i) => {
       const x = cx(i), op = d.opened ? d.opened[p.id] : undefined, splat = op === 0;
-      const a = op != null ? op : alt, y = 250 + (1 - a / 1000) * 256;
-      if (op > 0) { ctx.beginPath(); ctx.arc(x, y - 62, 30, Math.PI, 0); ctx.closePath(); fillStroke(charById(p.char).color, 3); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 30, y - 62); ctx.lineTo(x, y - 30); ctx.lineTo(x + 30, y - 62); ctx.stroke(); }
-      if (splat) { ctx.beginPath(); ctx.ellipse(x, 505, 34, 8, 0, 0, 7); fillStroke(charById(p.char).color, 3); lab('SPLAT', x, 478, '#d9463b', 16); }
+      const a = op != null ? op : alt, y = 282 + (1 - a / 1000) * 268;
+      if (op > 0) { ctx.beginPath(); ctx.arc(x, y - 88, 42, Math.PI, 0); ctx.closePath(); fillStroke(charById(p.char).color, 3); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 42, y - 88); ctx.lineTo(x, y - 44); ctx.lineTo(x + 42, y - 88); ctx.stroke(); }
+      if (splat) { ctx.beginPath(); ctx.ellipse(x, 550, 48, 11, 0, 0, 7); fillStroke(charById(p.char).color, 3); lab('SPLAT', x, 514, '#d9463b', 18); }
       else {
         const falling = op == null && !d.done;
-        if (falling) quiet(() => { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; for (let k = 0; k < 3; k++) { const u = (t * 3 + k * 0.33 + i * 0.2) % 1, lx = x + (k - 1) * 17; ctx.globalAlpha = 1 - u; ctx.beginPath(); ctx.moveTo(lx, y - 52 - u * 46); ctx.lineTo(lx, y - 74 - u * 46); ctx.stroke(); } ctx.globalAlpha = 1; ctx.lineCap = 'butt'; }); // the air going past
-        quiet(() => who(p, x + (op > 0 && !d.done ? Math.sin(t * 2.2 + i) * 5 : 0), y, 40, { mood: falling ? (a < 300 ? 'scared' : 'shock') : op > 0 ? 'cheer' : '', sy: falling ? 1.14 : 1, sx: falling ? 0.92 : 1, lean: 0, still: true, rot: op > 0 && !d.done ? Math.sin(t * 2.2 + i) * 0.1 : 0 }));
-        if (op > 0 && d.done) lab(op + ' m', x, Math.min(470, y + 22), '#2faa4a', 15);
+        if (falling) quiet(() => { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; for (let k = 0; k < 3; k++) { const u = (t * 3 + k * 0.33 + i * 0.2) % 1, lx = x + (k - 1) * 24; ctx.globalAlpha = 1 - u; ctx.beginPath(); ctx.moveTo(lx, y - 76 - u * 46); ctx.lineTo(lx, y - 100 - u * 46); ctx.stroke(); } ctx.globalAlpha = 1; ctx.lineCap = 'butt'; }); // the air going past
+        quiet(() => who(p, x + (op > 0 && !d.done ? Math.sin(t * 2.2 + i) * 5 : 0), y, Math.min(62, big(n)), { mood: falling ? (a < 300 ? 'scared' : 'shock') : op > 0 ? 'cheer' : '', sy: falling ? 1.14 : 1, sx: falling ? 0.92 : 1, lean: 0, still: true, rot: op > 0 && !d.done ? Math.sin(t * 2.2 + i) * 0.1 : 0 }));
+        if (op > 0 && d.done) lab(op + ' m', x, Math.min(514, y + 26), '#2faa4a', 18);
       }
-      if (rose('ldo' + K(p), op > 0)) { ring(x, y - 60, 60, '#fff'); pop(op + ' m', x, y - 104, { color: '#2a160c', size: 20 }); }
-      if (rose('lds' + K(p), splat)) { pow(x, 498, 120, charById(p.char).color, 'SPLAT'); spark('dust', x, 504, 14, { w: 80, size: 12 }); shake(0.4); }
-      if (rose('ldd' + K(p), op > 0 && !!d.done)) spark('dust', x, 508, 8, { w: 50 });
-      nameUnder(p, x, 536, n, i);
+      if (rose('ldo' + K(p), op > 0)) { ring(x, y - 84, 76, '#fff'); if (!d.done) pop(op + ' m', x, y - 142, { color: '#fff4d6', size: 24 }); }
+      if (rose('lds' + K(p), splat)) { pow(x, 540, 120, charById(p.char).color); spark('dust', x, 548, 14, { w: 80, size: 12 }); shake(0.4); }
+      if (rose('ldd' + K(p), op > 0 && !!d.done)) spark('dust', x, 552, 8, { w: 60 });
+      nameUnder(p, x, NAMEY, n, i);
     });
   }
   if (m.id === 'steer') drawSteer(d, ps, n);
@@ -479,14 +487,13 @@ function drawSteer(d, ps, n) {
 }
 // Blob Ops on the TV: the whole warehouse from above, with a scoreboard.
 const opsPos = {};
-const OPS_WALL = { 1: '#8a5bd1', 2: '#e0b070', 3: '#d9463b', 4: '#3fb0a8' };
 function drawOps(d, ps) {
   timeBar(d.left ?? 0, d.duration || 1, 114);
   const CS = 42, x0 = 30, y0 = 132, now = d.now || 0;
   quiet(() => {
     lift(x0 - 6, y0 - 6, OPS.MW * CS + 12, OPS.MH * CS + 12);
     wobRect(x0 - 6, y0 - 6, OPS.MW * CS + 12, OPS.MH * CS + 12, 400, 2); fillStroke('#efe2c2', 5);
-    for (let y = 0; y < OPS.MH; y++) for (let x = 0; x < OPS.MW; x++) { const c = OPS.cell(x, y); if (c) { wobRect(x0 + x * CS, y0 + y * CS, CS, CS, 410 + x * 13 + y, 1); fillStroke(OPS_WALL[c], 3); } }
+    ctx.drawImage(planPic('ops', CS), x0, y0, OPS.MW * CS, OPS.MH * CS);
     ps.forEach((p, i) => {
       const s = d.pl && d.pl[p.id]; if (!s) return;
       const o = opsPos[p.id] || (opsPos[p.id] = { x: s.x, y: s.y });
@@ -523,7 +530,6 @@ function drawOps(d, ps) {
 // The kill cam: when somebody is on a streak, the TV cuts to the last two seconds through their eyes,
 // like a replay on a worn tape. It plays a little slow, holds on the splat, and cuts back.
 const cam = { id: 0, t0: 0 };
-const FP_WALL = { 1: ['#8a5bd1', '#7447ba'], 2: ['#e0b070', '#c9965a'], 3: ['#d9463b', '#bd3a30'], 4: ['#3fb0a8', '#34968f'] };
 function killCam(d, ps) {
   const c = d.cam; if (!c || !c.frames.length || !ps[c.k]) return;
   if (cam.id !== c.id || cam.d !== d) { cam.id = c.id; cam.d = d; cam.t0 = t; }
@@ -545,8 +551,8 @@ function killCam(d, ps) {
     ctx.fillStyle = '#3a2166'; ctx.fillRect(x0, y0, w, h / 2); ctx.fillStyle = '#e9d9b4'; ctx.fillRect(x0, mid, w, h / 2);
     for (let k = 0; k < NC; k++) {
       const ang = eye.a + Math.atan(((k + 0.5) / NC * 2 - 1) * pk), r = OPS.ray(eye.x, eye.y, ang), dist = Math.max(0.05, r.d * Math.cos(ang - eye.a)); zb[k] = dist;
-      const hh = Math.min(h * 6, h / dist * 0.95), edge = r.frac < 0.035 || r.frac > 0.965, lw = Math.max(2, hh * 0.02);
-      ctx.fillStyle = edge ? INK : FP_WALL[r.type][r.side]; ctx.fillRect(x0 + k * COLW, mid - hh / 2, COLW + 0.5, hh);
+      const hh = Math.min(h * 6, h / dist * 0.95), lw = Math.max(2, hh * 0.02);
+      wallColumn(ctx, 'ops', r, x0 + k * COLW, COLW + 0.5, mid - hh / 2, hh);
       ctx.fillStyle = INK; ctx.fillRect(x0 + k * COLW, mid - hh / 2, COLW + 0.5, lw); ctx.fillRect(x0 + k * COLW, mid + hh / 2 - lw, COLW + 0.5, lw);
     }
     // everyone else, far ones first
@@ -593,7 +599,7 @@ export function drawReadyUp(HOW, CONTROLS, RULES) {
   panel(fx + 20, fy + fh + 31, fw - 40, 50, PAPER, 702);
   txtFit(HOW[m.id] || m.desc[0], fx + fw / 2, fy + fh + 57, fw - 90, 26, INK, 'center');
   const one = m.solo && playerById(m.solo); // one against everyone: say who
-  if (m.duel || m.teams || one) { panel(fx + fw - 236, fy + 10, 222, 36, m.duel ? '#d9463b' : m.teams ? '#4a6fd1' : '#8a5bd1', 705); txtFit(m.duel ? `WINNER TAKES ${m.duel.pot}` : m.teams ? 'RED vs BLUE' : one.name + ' vs ALL', fx + fw - 125, fy + 29, 200, 18, '#fff', 'center'); }
+  if (m.duel || m.teams || one) { panel(fx + fw - 214, fy - 18, 222, 36, m.duel ? '#d9463b' : m.teams ? '#4a6fd1' : '#8a5bd1', 705); txtFit(m.duel ? `WINNER TAKES ${m.duel.pot}` : m.teams ? 'RED vs BLUE' : one.name + ' vs ALL', fx + fw - 103, fy + 1, 200, 18, '#fff', 'center'); }
   // controls: a row for each stick and button in the big games, a picture of the phone for the rest
   const rules = (RULES && RULES[m.id]) || null; // rules spelled out, one numbered line each (Black Market)
   const rx = 800, rw = 444, rows = rules ? [] : CONTROLS[m.id] || [], rh = 54, ch = rules ? rules.length * 50 + 44 : rows.length ? rows.length * rh + 52 : 222;
@@ -611,8 +617,8 @@ export function drawReadyUp(HOW, CONTROLS, RULES) {
       else if (pic === 'drag') { ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ix - 17, y); ctx.lineTo(ix + 17, y); ctx.moveTo(ix - 17, y); ctx.lineTo(ix - 9, y - 8); ctx.moveTo(ix - 17, y); ctx.lineTo(ix - 9, y + 8); ctx.moveTo(ix + 17, y); ctx.lineTo(ix + 9, y - 8); ctx.moveTo(ix + 17, y); ctx.lineTo(ix + 9, y + 8); ctx.stroke(); ctx.lineCap = 'butt'; }
       else { ctx.beginPath(); ctx.arc(ix, y + 3, 18, 0, 7); fillStroke(pic === 'btn2' ? '#2f4f9a' : '#8f2b22', 3); ctx.beginPath(); ctx.arc(ix, y + (Math.sin(t * 5 + i) > 0.6 ? 2 : -1), 18, 0, 7); fillStroke(pic === 'btn2' ? '#4a6fd1' : '#e8553a', 3.5); }
     });
-    txt(what, rx + 82, y - 9, 24, INK);
-    txtFit(how, rx + 82, y + 16, rw - 100, 17, '#8e4a24');
+    txt(what, rx + 82, how ? y - 9 : y + 1, 24, INK);
+    if (how) txtFit(how, rx + 82, y + 16, rw - 100, 17, '#8e4a24');
   });
   // who is ready
   const py = 96 + ch + 14, cols = n > 4 ? 2 : 1, per = Math.ceil(n / cols), ph2 = 612 - py, rh2 = Math.min(58, (ph2 - 60) / per);
@@ -632,7 +638,7 @@ export function drawReadyUp(HOW, CONTROLS, RULES) {
     else if (p.ready) quiet(() => { ctx.strokeStyle = '#2faa4a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + w - 26, y); ctx.lineTo(x + w - 20, y + 6); ctx.lineTo(x + w - 10, y - 8); ctx.stroke(); ctx.lineCap = 'butt'; });
   });
   const h = m.house, beat = h && Math.floor(t / 4) % 2; // the number to beat, taking turns with the reminder
-  txtFit(beat ? `HOUSE RECORD: ${h.label.toUpperCase()}, ${h.who}` : 'TAP READY ON YOUR PHONE WHEN YOU HAVE GOT IT', fx + fw / 2, 629, fw - 20, 20, beat ? '#ffe08a' : '#fff4d6', 'center', 5);
+  txtFit(beat ? `HOUSE RECORD: ${h.label.toUpperCase()}, ${h.who}` : 'TAP READY WHEN YOU HAVE GOT IT', fx + fw / 2, 630, fw - 20, 20, beat ? '#c23a2a' : '#8e4a24', 'center', 5);
 }
 // Each Copy Blob pad has its own shape as well as its own color, so color is never the only clue.
 function padShape(i, x, y, r) {

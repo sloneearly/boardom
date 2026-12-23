@@ -9,8 +9,8 @@
 //   spot / vignette / glow / sky           light
 //   crt(...)            a picture inside an old TV set, with scan lines
 //   slam / drawSlam     a word that hits the screen
-import { ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel } from './draw.js?v=12221636';
-import { shake, ease, opts as FXO } from './fx.js?v=12221636';
+import { ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel, onDark } from './draw.js?v=12221800';
+import { shake, ease, opts as FXO } from './fx.js?v=12221800';
 
 export const OX = 165;
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -83,7 +83,10 @@ export function spark(kind, x, y, n = 10, o = {}) {
     parts.push(p);
   }
 }
-export function pop(text, x, y, o = {}) { words.push({ text, x, y, age: 0, life: o.life || 1.0, size: o.size || 22, color: o.color || '#ffe08a', vy: o.vy == null ? -46 : o.vy, seed: Math.random() * 99 }); if (words.length > 40) words.shift(); }
+export function pop(text, x, y, o = {}) {
+  const twin = words.find((w) => w.text === text && Math.abs(w.x - x) < 90 && Math.abs(w.y - y) < 60 && w.age < 0.6); // the same shout twice in one spot is a smear. The first one stays up a little longer
+  if (twin) { twin.age = Math.min(twin.age, 0.15); return; }
+  words.push({ text, x, y, age: 0, life: o.life || 1.0, size: o.size || 22, color: o.color || '#ffe08a', vy: o.vy == null ? -46 : o.vy, seed: Math.random() * 99 }); if (words.length > 40) words.shift(); }
 export function pow(x, y, size = 60, color = '#ffe08a', text = '') { pows.push({ x, y, size, color, text, age: 0, rot: Math.random() * 6 }); if (pows.length > 30) pows.shift(); }
 export function ring(x, y, r = 60, color = '#fff4d6', ky = 1) { rings.push({ x, y, r, color, ky, age: 0 }); if (rings.length > 30) rings.shift(); }
 export function clearFx() { parts.length = words.length = pows.length = rings.length = slams.length = 0; }
@@ -94,7 +97,8 @@ export function drawFx() {
     for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.age += dt; const k = r.age / 0.45; if (k >= 1) { rings.splice(i, 1); continue; } ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r * ease.outCubic(k), r.r * ease.outCubic(k) * r.ky, 0, 0, 7); ctx.strokeStyle = r.color; ctx.lineWidth = 7 * (1 - k) + 1; ctx.stroke(); ctx.globalAlpha = 1; }
     for (let i = pows.length - 1; i >= 0; i--) {
       const p = pows[i]; p.age += dt; const k = p.age / 0.34; if (k >= 1) { pows.splice(i, 1); continue; }
-      const s = p.size * (0.5 + 0.7 * ease.outBack(Math.min(1, k * 1.6))); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1;
+      const s = p.size * 0.6 * (0.5 + 0.7 * ease.outBack(Math.min(1, k * 1.6))); // about as wide as the blob it hits. Any bigger and people lose themselves behind it
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1;
       ctx.beginPath(); for (let q = 0; q < 18; q++) { const rr = q % 2 ? s * 0.48 : s * (0.86 + hash(q, p.rot) * 0.3), a = q * Math.PI / 9; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); fillStroke(p.color, 4);
       ctx.beginPath(); for (let q = 0; q < 18; q++) { const rr = (q % 2 ? s * 0.3 : s * 0.55), a = q * Math.PI / 9 + 0.17; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = '#fffbe6'; ctx.fill();
       ctx.restore(); if (p.text) { ctx.globalAlpha = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1; txt(p.text, p.x, p.y + 2, p.size * 0.36, INK, 'center'); } ctx.globalAlpha = 1;
@@ -190,6 +194,20 @@ export function crt(x, y, w, h, inner, o = {}) {
   if (o.label) txtFit(o.label, x + (w - 44) / 2 - 2, y + h + 21, w - 56, 15, o.ink || INK, 'center');
 }
 
+// ---------------------------------------------------------------- the score cards along the bottom
+// One card a player: face, name, score. The number jumps when it goes up. hi: whose card is lit. dim(p): out, so greyed.
+const cardAt = {};
+export function strip(ps, val, y = 606, hi = null, dim = null) {
+  const n = ps.length, bw = Math.min(190, 1180 / n), h = 50, x0 = 475 - (n * bw) / 2;
+  ps.forEach((p, i) => {
+    const x = x0 + i * bw, off = !!(dim && dim(p)), v = String(val(p)), num = Number(v);
+    if (v !== '' && !Number.isNaN(num) && diff('strip' + p.id, num) > 0) { cardAt[p.id] = t; spark('star', x + bw - 22, y + 32, 4, { speed: 160, size: 6 }); }
+    const age = t - (cardAt[p.id] == null || t < cardAt[p.id] ? -9 : cardAt[p.id]), sc = age < 0.4 ? 1 + 0.5 * Math.exp(-age * 9) * Math.abs(Math.cos(age * 18)) : 1;
+    quiet(() => { wobRect(x + 3, y, bw - 6, h, 40 + i, 1.5); fillStroke(p.id === hi ? '#ffe08a' : off ? '#d8cdb8' : PAPER, 4); if (off) ctx.globalAlpha = 0.5; drawBlob(x + 28, y + h - 5, 36, p.char, { mood: off ? 'sad' : '', noShadow: true }); ctx.globalAlpha = 1; });
+    txtFit(p.name, x + 51, y + 15, bw - 60, 15, off ? '#8a7a68' : INK); txt(v, x + bw - 12, y + 34, (v.length > 4 ? 17 : 22) * sc, off ? '#8a7a68' : v === 'BLUE' ? '#4a6fd1' : '#d9463b', 'right');
+  });
+}
+
 // ---------------------------------------------------------------- small pieces of set
 export function cone(x, y, s = 1) { quiet(() => { ctx.beginPath(); ctx.moveTo(x - 11 * s, y); ctx.lineTo(x - 3 * s, y - 26 * s); ctx.lineTo(x + 3 * s, y - 26 * s); ctx.lineTo(x + 11 * s, y); ctx.closePath(); fillStroke('#f0803a', 3); ctx.fillStyle = '#fff4d6'; ctx.fillRect(x - 6.5 * s, y - 15 * s, 13 * s, 5 * s); wobRect(x - 14 * s, y - 2 * s, 28 * s, 6 * s, 960, 1); fillStroke('#f0803a', 3); }); }
 // A light stand, the kind every film set has: three legs, a pole and a lamp head that can point somewhere.
@@ -205,7 +223,7 @@ export function tagAt(s, x, y, size = 14, fill = PAPER, col = INK) { quiet(() =>
 // The game's name and a clock, for games that paint the whole screen and cover the usual ones.
 export function marquee(name, color, sub) {
   quiet(() => { ctx.font = '22px VCR, monospace'; const w = Math.max(260, ctx.measureText(name).width + 70); wobRect(475 - w / 2, 64, w, 38, 970, 2); fillStroke('#2a1b52', 5); for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(475 - w / 2 + 14 + i * ((w - 28) / 8), 64, 4, 0, 7); ctx.fillStyle = (i + Math.floor(t * 3)) % 3 ? '#8a6a3a' : '#ffe08a'; ctx.fill(); } });
-  txt(name, 475, 84, 22, color, 'center', 4, INK);
+  txt(name, 475, 85, 22, onDark(color), 'center');
   if (sub) txt(sub, 475, 116, 16, '#fff4d6', 'center', 4);
 }
 export { drawHosto, panel };

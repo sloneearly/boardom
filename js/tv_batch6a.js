@@ -1,13 +1,13 @@
 // How production batch 2, first half, looks on the TV. Rules in batch6a.js.
 //   PAPARAZZI: a premiere at night. RUNAWAY TRAM: the tour tram at full speed, from the side. HOSTO'S TURNTABLE: a record the size of a stage.
-import { PAPZ, TRAM, TURN } from './batch6a.js?v=12221636';
-import { AR } from './arena.js?v=12221636';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12221636';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, fan, spectators, marquee, shake, clamp, lerp, ease, colorOf } from './show.js?v=12221636';
+import { PAPZ, TRAM, TURN } from './batch6a.js?v=12221800';
+import { AR } from './arena.js?v=12221800';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12221800';
+import { strip, tagAt, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, fan, spectators, marquee, shake, clamp, lerp, ease, colorOf } from './show.js?v=12221800';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
-const scoreStrip = (ps, d, y = 610, hi = null) => { const n = ps.length, bw = Math.min(112, 900 / n), sx = 475 - (n * bw) / 2; ps.forEach((p, i) => { const x = sx + i * bw, me = p.id === hi; quiet(() => { wobRect(x + 2, y, bw - 4, 40, 40 + i, 1.5); fillStroke(me ? '#ffb0d0' : PAPER, me ? 5 : 3.5); drawBlob(x + 19, y + 37, 28, p.char, {}); }); txtFit(p.name, x + 36, y + 13, bw - 42, 11, INK); txt(String(Math.floor((d.pts && d.pts[p.id]) || 0)), x + bw - 10, y + 27, 19, INK, 'right'); }); };
+const scoreStrip = (ps, d, y = 610, hi = null) => strip(ps, (p) => Math.floor((d.pts && d.pts[p.id]) || 0), y, hi);
 
 // ---------------------------------------------------------------- PAPARAZZI
 function polaroid(x, y, w, shot, ps, rot, cap) {
@@ -60,7 +60,7 @@ function drawPapz(d, ps) {
   if (cam) txtFit(cam.name, F.x + 12, F.y - PAPZ.FH / 2 - 12, 150, 14, '#fff4d6', 'center', 4);
   // film left
   quiet(() => { wobRect(20, 108, 190, 34, 60, 1.5); fillStroke('#17121f', 4); for (let i = 0; i < PAPZ.FILM; i++) { wobRect(92 + i * 18, 115, 13, 20, 61 + i, 1); fillStroke(i < d.film ? '#ffe08a' : '#3a2a4a', 2); } }); txt('FILM', 54, 126, 15, '#ffe08a', 'center');
-  if (!d.lobby) txt(`PHOTOGRAPHER ${d.round} OF ${d.rounds}`, 820, 126, 15, '#fff4d6', 'center', 4);
+  if (!d.lobby) tagAt(`PHOTOGRAPHER ${d.round} OF ${d.rounds}`, 820, 82, 15);
   drawFx(); marquee('PAPARAZZI', '#ff9ad0'); scoreStrip(ps, d, 612, d.cam);
   const fl = clamp(1 - (t - m.flash) / 0.28); if (fl > 0) full(() => { ctx.fillStyle = `rgba(255,255,255,${fl})`; ctx.fillRect(0, 0, 1280, 720); });
   // the newest photos pile up on the right. At the end: the contact sheet

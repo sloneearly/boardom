@@ -289,6 +289,7 @@ To watch eight AI players play a whole show and report back: `python bench/playt
 | `js/audio.js`, `js/sounds.js`, `js/fx.js` | The sound player, the list of which sound file plays for which event, and all screen effects |
 | `assets/audio/` | Sound effects, voice lines and music (see `CREDITS.md` in there). Rebuild with `tools/audio.py` |
 | `js/ops.js` | The first-person maps and rules shared by the TV and the phones |
+| `js/places.js` | What each first-person place is made of: floor, walls, and what is painted on them, on the TV and the phones |
 | `js/words.js` | The word filter |
 | `js/game.js` | Rules, turns, items, bots, saving, admin commands |
 | `js/board.js` | The Backlot map: spaces, paths, forks. Edit to change the board |
