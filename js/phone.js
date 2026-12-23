@@ -1,21 +1,22 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12221806';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12221806';
-import { wallColumn } from './places.js?v=12221806';
-import * as OPS from './ops.js?v=12221806';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12221806';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12221806';
-import { CREDIT_ROWS } from './credits.js?v=12221806';
-import { NODES, TYPES, typeAt } from './board.js?v=12221806';
-import { CHARACTERS } from './content.js?v=12221806';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12221806';
-import { kartScreen } from './phone_kart.js?v=12221806';
-import { padScreen, marketScreen } from './phone_big5.js?v=12221806';
-import { touchScreen } from './phone_touch.js?v=12221806';
-import './phone_apps.js?v=12221806';
-import './phone_apps2.js?v=12221806';
-import './phone_apps3.js?v=12221806';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12221806';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12230740';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12230740';
+import { wallColumn } from './places.js?v=12230740';
+import * as OPS from './ops.js?v=12230740';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12230740';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12230740';
+import { CREDIT_ROWS } from './credits.js?v=12230740';
+import { NODES, TYPES, typeAt } from './board.js?v=12230740';
+import { CHARACTERS } from './content.js?v=12230740';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12230740';
+import { kartScreen } from './phone_kart.js?v=12230740';
+import { padScreen, marketScreen } from './phone_big5.js?v=12230740';
+import { touchScreen } from './phone_touch.js?v=12230740';
+import './phone_apps.js?v=12230740';
+import './phone_apps2.js?v=12230740';
+import './phone_apps3.js?v=12230740';
+import { makeRoad, CARW, REACH, TRAFFIC, TAPE } from './drive.js?v=12230740';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12230740';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -1020,87 +1021,23 @@ const SCREENS = {
     startTimerBar(dur);
     main.append(sc, cvs, el('p', { class: 'small', text: 'Tap the box to drop the can.' }));
   },
-  // Inebriated Steering: your own windshield. The controls answer late and the road sways.
   // Inebriated Steering: the drive home through town. Your phone is the windshield.
   steer(v) {
     const LEN = v.len || 1000, dur = v.duration || 60000, seed = v.seed || 1;
     const cw = Math.min(520, Math.max(260, main.clientWidth - 4)), ch = Math.max(260, Math.min(roomH() - 110, 620));
     const cvs = el('canvas', { width: cw, height: ch, class: 'steercv', 'aria-label': 'Drag left and right to steer' });
     const g = cvs.getContext('2d'), INK = '#2a160c';
-    const rnd = (i, s = 0) => { const q = Math.sin(i * 127.1 + seed * 0.013 + s * 311.7) * 43758.5453; return q - Math.floor(q); };
-    const curve = (z) => (Math.sin(z * 0.011 + seed) * 0.9 + Math.sin(z * 0.027 + seed * 2) * 0.5) * 0.5; // town streets bend, they do not wind
-    // The town: a building every BL along both sides, and a cross street every 10th lot.
-    const BL = 16, BX = 1.55, isX = (slot) => slot >= 4 && (slot - 4) % 10 === 0;
-    const PAL = ['#b5533c', '#d9a25f', '#3f8f8a', '#8a5bd1', '#c96f8e', '#6f7fb5', '#e0c9a0', '#a8573f'], AWN = ['#e8553a', '#fff4d6', '#3fa34d', '#f0c22a', '#4a6fd1'];
-    const SIGNS = ['SOUP', 'BAR', 'PAWN', 'HATS', 'TAXES', 'EGGS', 'LOANS', 'WIGS', 'BAIT', 'VHS'];
-    const CARS = ['#f0c22a', '#4a6fd1', '#e8553a', '#fff4d6', '#3fa34d'];
-    const obs = []; for (let i = 0, z = 90; z < LEN - 30; i++, z += 42 + rnd(i) * 36) { const kind = Math.floor(rnd(i, 2) * 4); obs.push({ z, x: [-0.62, 0, 0.62][Math.floor(rnd(i, 1) * 3)], kind, c: CARS[Math.floor(rnd(i, 3) * CARS.length)], hit: false }); }
+    const road = makeRoad({ seed, len: LEN, cw: cvs.width, ch: cvs.height }), { obs, curve } = road; // the street itself is in drive.js
     let wreckShown = false, z = 0, x = 0, speed = 0, lives = 3, input = 0, spin = 0, over = '', last = performance.now(), sent = 0, raf = 0, rumble = 0;
-    const start = last, hist = [];
+    const start = last, hist = [], tape = []; // tape: the last second or so, for the TV's replay
+    const cow = (sx, sy, u) => { const old = useCtx(g); try { drawCow(sx, sy, u); } finally { useCtx(old); } };
     const setIn = (e) => { const r = cvs.getBoundingClientRect(); input = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.6)); };
     probe(() => ({ kind: 'steer', x, z, input, lives, over, ahead: obs.filter((o) => !o.hit && o.z - z > -0.5 && o.z - z < 40).slice(0, 4).map((o) => ({ dz: o.z - z, x: o.x })) }));
     cvs.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); try { cvs.setPointerCapture(e.pointerId); } catch (err) {} setIn(e); });
     cvs.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setIn(e); });
-    const report = (crash) => send({ type: 'score', d: Math.round(z), l: lives, crash: !!crash });
-    // GY sets how high the driver's eye is above the street. It used to be so high the car seemed to fly:
-    // traffic slid under the hood without touching it. Now the eye sits low and the hood is as wide as the car really is.
-    const HALF = 0.44, hz = ch * 0.38, GY = (ch - hz) * 0.4, CARW = 0.42, cxAt = (dz, k) => cw / 2 + curve(z + dz) * dz * dz * 0.02 - x * cw * HALF * k;
-    // where a spot dz ahead and xo road-halves to the side lands on screen: [x, y of the ground, pixels per unit]
-    const P = (dz, xo) => { const k = 5 / dz; return [cxAt(dz, k) + xo * cw * HALF * k, hz + k * GY, cw * HALF * k]; };
-    const quad = (a, b, h0, h1, fill, lw) => { g.beginPath(); g.moveTo(a[0], a[1] - h0 * a[2]); g.lineTo(b[0], b[1] - h0 * b[2]); g.lineTo(b[0], b[1] - h1 * b[2]); g.lineTo(a[0], a[1] - h1 * a[2]); g.closePath(); g.fillStyle = fill; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); } };
-    const building = (slot, s) => {
-      const z0 = slot * BL, id = slot * 2 + (s > 0 ? 1 : 0), H = 2.3 + Math.floor(rnd(id, 3) * 4) * 0.9, col = PAL[Math.floor(rnd(id, 4) * PAL.length)];
-      const at = (t) => P(Math.max(1.4, z0 + t * BL - z), s * BX), n = at(0), f = at(1), lw = Math.max(1, Math.min(4, n[2] * 0.03));
-      if (z0 - z > 1.4) { // the end wall, seen across a cross street, with the shop sign on it
-        const w = 7 * n[2], x0 = s > 0 ? n[0] : n[0] - w, h = H * n[2];
-        g.fillStyle = col; g.fillRect(x0, n[1] - h, w, h); g.fillStyle = 'rgba(20,8,40,.28)'; g.fillRect(x0, n[1] - h, w, h); g.lineWidth = lw; g.strokeStyle = INK; g.strokeRect(x0, n[1] - h, w, h);
-        if (isX(slot - 1) && n[2] > 14) { const sw = 1.5 * n[2], sx = s > 0 ? n[0] + 0.25 * n[2] : n[0] - 0.25 * n[2] - sw, sy = n[1] - 1.75 * n[2]; g.fillStyle = '#fff4d6'; g.fillRect(sx, sy, sw, 0.55 * n[2]); g.strokeRect(sx, sy, sw, 0.55 * n[2]); g.fillStyle = INK; g.font = Math.round(0.36 * n[2]) + 'px VCR, monospace'; g.textAlign = 'center'; g.fillText(SIGNS[Math.floor(rnd(id, 8) * SIGNS.length)], sx + sw / 2, sy + 0.41 * n[2]); }
-      }
-      quad(n, f, 0, H, col, lw);
-      quad(at(0.12), at(0.88), 0.15, 0.85, rnd(id, 5) > 0.25 ? '#ffe9a0' : '#3a2f5a', lw * 0.7);
-      quad(at(0.05), at(0.95), 0.95, 1.22, AWN[Math.floor(rnd(id, 6) * AWN.length)], lw * 0.7);
-      for (let h = 1.6, fl = 0; h + 0.5 < H - 0.1; h += 0.9, fl++) for (let c = 0; c < 3; c++) quad(at(0.2 + c * 0.3 - 0.09), at(0.2 + c * 0.3 + 0.09), h, h + 0.5, rnd(id, 10 + fl * 3 + c) > 0.45 ? '#ffe08a' : '#3a2f5a', 0);
-    };
-    const lamp = (dz, s) => {
-      const [sx, y, u] = P(dz, s * 1.22), top = y - 2.5 * u, ax = sx - s * 0.42 * u;
-      g.strokeStyle = INK; g.lineWidth = Math.max(1.5, u * 0.07); g.beginPath(); g.moveTo(sx, y); g.lineTo(sx, top); g.lineTo(ax, top); g.stroke();
-      g.fillStyle = 'rgba(255,224,138,.22)'; g.beginPath(); g.arc(ax, top + 0.1 * u, Math.min(46, 0.5 * u), 0, 7); g.fill();
-      g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(ax, top + 0.08 * u, Math.max(1.5, 0.11 * u), 0, 7); g.fill();
-    };
-    const prop = (dz, s, kind) => {
-      const [sx, y, u] = P(dz, s * (kind === 0 ? 1.38 : 1.24)); g.strokeStyle = INK; g.lineWidth = Math.max(1, u * 0.04);
-      if (kind === 0) { g.fillStyle = '#6b4a2f'; g.fillRect(sx - 0.05 * u, y - 0.9 * u, 0.1 * u, 0.9 * u); g.fillStyle = '#2f7a55'; g.beginPath(); g.arc(sx, y - 1.25 * u, 0.5 * u, 0, 7); g.fill(); g.stroke(); }
-      else if (kind === 1) { g.fillStyle = '#e8324a'; g.fillRect(sx - 0.08 * u, y - 0.32 * u, 0.16 * u, 0.32 * u); g.strokeRect(sx - 0.08 * u, y - 0.32 * u, 0.16 * u, 0.32 * u); g.fillRect(sx - 0.13 * u, y - 0.22 * u, 0.26 * u, 0.08 * u); }
-      else if (kind === 2) { g.fillStyle = '#4a6fd1'; g.fillRect(sx - 0.13 * u, y - 0.55 * u, 0.26 * u, 0.4 * u); g.strokeRect(sx - 0.13 * u, y - 0.55 * u, 0.26 * u, 0.4 * u); g.fillStyle = INK; g.fillRect(sx - 0.03 * u, y - 0.15 * u, 0.06 * u, 0.15 * u); }
-      else { g.fillStyle = '#c9965a'; g.fillRect(sx - 0.3 * u, y - 0.26 * u, 0.6 * u, 0.09 * u); g.strokeRect(sx - 0.3 * u, y - 0.26 * u, 0.6 * u, 0.09 * u); g.fillStyle = INK; g.fillRect(sx - 0.26 * u, y - 0.17 * u, 0.05 * u, 0.17 * u); g.fillRect(sx + 0.21 * u, y - 0.17 * u, 0.05 * u, 0.17 * u); }
-    };
-    const signal = (dz, tt) => { // a traffic light hanging over the near side of each cross street
-      const [sx, y, u] = P(dz, 1.2), top = y - 2.9 * u, ax = sx - 0.8 * u, on = Math.floor(tt / 2.5) % 3;
-      g.strokeStyle = INK; g.lineWidth = Math.max(1.5, u * 0.08); g.beginPath(); g.moveTo(sx, y); g.lineTo(sx, top); g.lineTo(ax, top); g.stroke();
-      g.fillStyle = INK; g.fillRect(ax - 0.13 * u, top, 0.26 * u, 0.68 * u);
-      ['#e8324a', '#f0c22a', '#3fd16a'].forEach((c, i) => { g.fillStyle = i === on ? c : '#4a3a3a'; g.beginPath(); g.arc(ax, top + (0.13 + i * 0.21) * u, 0.075 * u, 0, 7); g.fill(); });
-    };
-    const sideCar = (dz, s, c) => { // somebody waiting at the cross street
-      const [sx, y, u] = P(dz, s * 2.5), w = 1.0 * u; g.strokeStyle = INK; g.lineWidth = Math.max(1, u * 0.05);
-      g.fillStyle = c; g.fillRect(sx - w / 2, y - 0.42 * u, w, 0.3 * u); g.strokeRect(sx - w / 2, y - 0.42 * u, w, 0.3 * u);
-      g.fillStyle = '#7fb4e0'; g.fillRect(sx - w * 0.24, y - 0.64 * u, w * 0.5, 0.22 * u); g.strokeRect(sx - w * 0.24, y - 0.64 * u, w * 0.5, 0.22 * u);
-      g.fillStyle = INK; for (const wx of [-0.3, 0.3]) { g.beginPath(); g.arc(sx + wx * w, y - 0.1 * u, 0.11 * u, 0, 7); g.fill(); }
-      g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(sx - s * w / 2, y - 0.28 * u, 0.06 * u, 0, 7); g.fill();
-    };
-    const obstacle = (o, dz, tt) => {
-      const k = 5 / dz, y = hz + k * GY, sx = cxAt(dz, k) + o.x * cw * HALF * k, s = Math.min(cw * 0.95, cw * HALF * k * 0.87);
-      g.lineWidth = Math.max(1, s * 0.05); g.strokeStyle = INK;
-      if (o.kind === 0) { for (const dx of [-0.2, 0.2]) { g.fillStyle = '#f08a2a'; g.beginPath(); g.moveTo(sx + (dx - 0.16) * s, y); g.lineTo(sx + dx * s, y - s * 0.6); g.lineTo(sx + (dx + 0.16) * s, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillRect(sx + (dx - 0.08) * s, y - s * 0.34, s * 0.16, s * 0.09); } }
-      else if (o.kind === 1) { g.fillStyle = '#fff4d6'; g.fillRect(sx - s * 0.3, y - s * 0.52, s * 0.6, s * 0.2); g.strokeRect(sx - s * 0.3, y - s * 0.52, s * 0.6, s * 0.2); g.fillStyle = '#f08a2a'; for (let q = 0; q < 3; q++) g.fillRect(sx - s * 0.27 + q * s * 0.2, y - s * 0.5, s * 0.1, s * 0.16); g.fillStyle = INK; g.fillRect(sx - s * 0.26, y - s * 0.32, s * 0.05, s * 0.32); g.fillRect(sx + s * 0.21, y - s * 0.32, s * 0.05, s * 0.32); g.fillStyle = Math.sin(tt * 9) > 0 ? '#ffd23f' : '#8a6a1a'; g.beginPath(); g.arc(sx, y - s * 0.6, s * 0.07, 0, 7); g.fill(); g.stroke(); }
-      else if (o.kind === 2) { // a slow car, seen from behind
-        g.fillStyle = INK; g.fillRect(sx - s * 0.27, y - s * 0.1, s * 0.12, s * 0.1); g.fillRect(sx + s * 0.15, y - s * 0.1, s * 0.12, s * 0.1);
-        g.fillStyle = o.c; g.fillRect(sx - s * 0.3, y - s * 0.4, s * 0.6, s * 0.32); g.strokeRect(sx - s * 0.3, y - s * 0.4, s * 0.6, s * 0.32);
-        g.fillRect(sx - s * 0.22, y - s * 0.6, s * 0.44, s * 0.2); g.strokeRect(sx - s * 0.22, y - s * 0.6, s * 0.44, s * 0.2);
-        g.fillStyle = '#4a5f8a'; g.fillRect(sx - s * 0.17, y - s * 0.56, s * 0.34, s * 0.13);
-        g.fillStyle = '#ff3a2a'; g.fillRect(sx - s * 0.27, y - s * 0.33, s * 0.1, s * 0.07); g.fillRect(sx + s * 0.17, y - s * 0.33, s * 0.1, s * 0.07);
-        if (o.c === '#f0c22a') { g.fillStyle = '#fff4d6'; g.fillRect(sx - s * 0.08, y - s * 0.68, s * 0.16, s * 0.08); g.strokeRect(sx - s * 0.08, y - s * 0.68, s * 0.16, s * 0.08); }
-      } else { g.fillStyle = '#3f8f5a'; g.fillRect(sx - s * 0.28, y - s * 0.46, s * 0.56, s * 0.46); g.strokeRect(sx - s * 0.28, y - s * 0.46, s * 0.56, s * 0.46); g.fillStyle = '#2f6b45'; g.fillRect(sx - s * 0.31, y - s * 0.54, s * 0.62, s * 0.1); g.strokeRect(sx - s * 0.31, y - s * 0.54, s * 0.62, s * 0.1); }
-    };
+    const report = (clip) => send({ type: 'score', d: Math.round(z), l: lives, crash: !!clip, ...(clip ? { clip } : {}) });
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const clipOf = (o, now, tt) => ({ h: obs.indexOf(o), o: obs.flatMap((q, i) => (q.hit && q !== o ? [i] : [])), m: obs.flatMap((q, i) => (!q.hit && q !== o && q.kind === 2 && q.z > z && q.z - z < 120 ? [[i, r2(q.z)]] : [])), hz: r2(o.z), tt: r2(tt), f: tape.map((a) => [Math.round(now - a[0]), r2(a[1]), r2(a[2]), r2(a[3])]) });
     const loop = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000), tt = (now - start) / 1000; last = now;
       const curb = Math.abs(x) > 1.05;
@@ -1113,66 +1050,17 @@ const SCREENS = {
         x = Math.max(-1.4, Math.min(1.4, x));
         if (curb && now - rumble > 180) { rumble = now; buzz(18); } // up on the sidewalk
         if (spin > 0) spin -= dt;
+        if (!tape.length || now - tape[tape.length - 1][0] > 55) { tape.push([now, z, x, input]); while (tape.length > 2 && tape[1][0] < now - TAPE) tape.shift(); }
         for (const o of obs) {
           if (o.hit) continue;
-          if (o.kind === 2 && o.z - z < 140) o.z += 9 * dt; // traffic keeps rolling
-          if (o.z - z < 3.1 && o.z - z > -0.6 && Math.abs(o.x - x) < CARW) { o.hit = true; lives--; spin = 0.9; snd('crash'); buzz(200); flash('#d9463b'); report(true); if (lives <= 0) over = 'WRECKED'; }
+          if (o.kind === 2 && o.z - z < 140) o.z += TRAFFIC * dt; // traffic keeps rolling
+          if (o.z - z < REACH && o.z - z > -0.6 && Math.abs(o.x - x) < CARW) { o.hit = true; lives--; spin = 0.9; snd('crash'); buzz(200); flash('#d9463b'); tape.push([now, z, x, input]); report(clipOf(o, now, tt)); if (lives <= 0) over = 'WRECKED'; }
         }
         if (z >= LEN) { z = LEN; over = 'HOME!'; snd('land'); flash('#ffe08a'); report(); }
         if (now - start > dur) over = over || 'TIME!';
         if (now - sent > 200) { sent = now; report(); }
       }
-      g.save(); g.clearRect(0, 0, cw, ch);
-      g.translate(cw / 2, ch / 2 + (curb && !over ? Math.sin(tt * 40) * 2.5 : 0)); g.rotate(calm ? 0 : Math.sin(tt * 1.3) * 0.06 + (spin > 0 ? Math.sin(spin * 22) * 0.35 : 0)); g.scale(1.2, 1.2); g.translate(-cw / 2, -ch / 2);
-      // dusk sky, a moon, and the far end of town
-      const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#2b1a55'); sky.addColorStop(0.6, '#a04a8a'); sky.addColorStop(1, '#ffa070'); g.fillStyle = sky; g.fillRect(-60, -60, cw + 120, hz + 62);
-      g.fillStyle = '#fff4d6'; for (let i = 0; i < 14; i++) g.fillRect(rnd(i, 20) * cw, rnd(i, 21) * hz * 0.5, 2, 2);
-      const drift = -curve(z + 60) * 46;
-      g.fillStyle = '#fff0c0'; g.beginPath(); g.arc(cw * 0.76 + drift * 0.4, hz * 0.34, 20, 0, 7); g.fill();
-      for (let i = -2; i < 16; i++) { const bw = cw / 11, h = 18 + rnd(i + 40, 22) * hz * 0.42, bx = i * bw + drift; g.fillStyle = i % 2 ? '#3a2466' : '#46307a'; g.fillRect(bx, hz - h, bw + 1, h + 2); g.fillStyle = '#ffd98a'; for (let w = 0; w < 4; w++) if (rnd(i * 7 + w, 23) > 0.5) g.fillRect(bx + 4 + (w % 2) * bw * 0.45, hz - h + 5 + Math.floor(w / 2) * 9, 3, 4); }
-      // the street, one strip at a time from near to far
-      for (let y = ch + 60; y > hz; y -= 3) {
-        const k = (y - hz) / GY, dz = 5 / k, wz = z + dz, band = Math.floor(wz / 5) % 2, cx = cxAt(dz, k), hw = cw * HALF * k, slot = Math.floor(wz / BL), into = wz - slot * BL;
-        if (isX(slot)) { g.fillStyle = '#4a4860'; g.fillRect(-60, y - 3, cw + 120, 3.6); if (Math.abs(into - BL / 2) < 0.22) { g.fillStyle = '#f0c22a'; for (let q = -9; q < 9; q += 2) if (Math.abs(q + 0.5) > 1.3) g.fillRect(cx + q * hw * 0.42, y - 3, hw * 0.42, 3.6); } continue; }
-        g.fillStyle = '#2f2748'; g.fillRect(-60, y - 3, cw + 120, 3.6);
-        g.fillStyle = Math.floor(wz / 2) % 2 ? '#b3adc2' : '#a8a2b8'; g.fillRect(cx - hw * BX, y - 3, hw * BX * 2, 3.6);
-        g.fillStyle = '#ebe6f2'; g.fillRect(cx - hw * 1.12, y - 3, hw * 2.24, 3.6);
-        g.fillStyle = band ? '#4f4d63' : '#494760'; g.fillRect(cx - hw, y - 3, hw * 2, 3.6);
-        const walk = (isX(slot + 1) && into > BL - 3.2) || (isX(slot - 1) && into < 3.2);
-        if (walk) { g.fillStyle = '#fffaf0'; for (let q = -5; q < 5; q++) g.fillRect(cx + (q + 0.2) * hw * 0.2, y - 3, hw * 0.12, 3.6); }
-        else if (band) { g.fillStyle = '#fffaf0'; g.fillRect(cx - hw * 0.345, y - 3, hw * 0.05, 3.6); g.fillRect(cx + hw * 0.295, y - 3, hw * 0.05, 3.6); }
-      }
-      // everything standing on the street, far ones first
-      const things = [], s0 = Math.floor((z + 1.5) / BL), s1 = Math.floor((z + 118) / BL);
-      for (let sl = s0; sl <= s1; sl++) {
-        const zs = sl * BL;
-        if (isX(sl)) { if (zs - z > 4.5) things.push([zs - z, () => signal(zs - z, tt)]); for (const s of [-1, 1]) if (rnd(sl, 30 + s) > 0.35 && zs + 8 - z > 2) things.push([zs + 8 - z, () => sideCar(zs + 8 - z, s, CARS[Math.floor(rnd(sl, 33 + s) * CARS.length)])]); continue; }
-        for (const s of [-1, 1]) {
-          things.push([zs + BL - z, () => building(sl, s)]);
-          if ((sl + (s > 0 ? 1 : 0)) % 2 === 0 && zs + 2 - z > 3) things.push([zs + 2 - z, () => lamp(zs + 2 - z, s)]);
-          const pk = Math.floor(rnd(sl * 2 + s, 34) * 7); if (pk < 4 && zs + 10 - z > 3) things.push([zs + 10 - z, () => prop(zs + 10 - z, s, pk)]);
-        }
-      }
-      for (const o of obs) { const dz = o.z - z; if (!o.hit && dz > 1.2 && dz < 115) things.push([dz, () => obstacle(o, dz, tt)]); }
-      if (v.skin) { const dz = LEN * 0.42 - z; if (dz > 1.5 && dz < 115) things.push([dz, () => { const xo = -1.5 + ((tt * 0.16) % 3), [sx, sy, u] = P(dz, xo), old = useCtx(g); try { drawCow(sx, sy, u * 0.9); } finally { useCtx(old); } }]); } // a rare night: a cow is crossing. It is in no hurry and it is not in the way
-      const fz = LEN - z;
-      if (fz > 1 && fz < 115) things.push([fz, () => { // home: a checkered line and a banner over the street
-        const a = P(fz, -1), b = P(fz, 1), u = a[2], h = Math.max(4, 0.22 * u);
-        for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? INK : '#fff'; g.fillRect(a[0] + i * (b[0] - a[0]) / 10, a[1] - h, (b[0] - a[0]) / 10 + 1, h); }
-        g.strokeStyle = INK; g.lineWidth = Math.max(1.5, u * 0.07); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0], a[1] - 2.6 * u); g.moveTo(b[0], b[1]); g.lineTo(b[0], b[1] - 2.6 * u); g.stroke();
-        g.fillStyle = '#ffe08a'; g.fillRect(a[0], a[1] - 2.6 * u, b[0] - a[0], 0.7 * u); g.strokeRect(a[0], a[1] - 2.6 * u, b[0] - a[0], 0.7 * u);
-        if (u > 12) { g.fillStyle = INK; g.font = Math.round(0.5 * u) + 'px VCR, monospace'; g.textAlign = 'center'; g.fillText('HOME', (a[0] + b[0]) / 2, a[1] - 2.08 * u); }
-      }]);
-      things.sort((a, b) => b[0] - a[0]); for (const th of things) th[1]();
-      g.restore();
-      if (!calm) { g.globalAlpha = 0.3; g.drawImage(cvs, Math.sin(tt * 2.1) * 12, Math.cos(tt * 1.7) * 7); g.globalAlpha = 1; } // seeing double (not in calm mode)
-      // dashboard: your hands answer right away, the car does not
-      g.fillStyle = 'rgba(20,8,30,.35)'; g.beginPath(); g.ellipse(cw / 2, ch - 50, cw * 0.36, 16, 0, 0, 7); g.fill(); // the car's shadow on the street
-      g.fillStyle = me ? me.color : '#e8553a'; g.strokeStyle = INK; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cw * 0.04, ch + 10); g.lineTo(cw * 0.2, ch - 44); g.quadraticCurveTo(cw * 0.5, ch - 70, cw * 0.8, ch - 44); g.lineTo(cw * 0.96, ch + 10); g.closePath(); g.fill(); g.stroke();
-      g.strokeStyle = 'rgba(42,22,12,.35)'; g.lineWidth = 4; g.beginPath(); g.moveTo(cw * 0.5, ch - 56); g.lineTo(cw * 0.5, ch - 14); g.stroke(); g.strokeStyle = INK; g.lineWidth = 5;
-      for (const d of [-1, 1]) { g.fillStyle = '#fff4c0'; g.beginPath(); g.ellipse(cw / 2 + d * cw * 0.25, ch - 43, 13, 7, d * 0.25, 0, 7); g.fill(); g.stroke(); } // headlights
-      g.save(); g.translate(cw / 2, ch - 40); g.rotate(input * 1.3); for (const [c, w] of [[INK, 17], ['#fff4d6', 9]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.moveTo(-46, 4); g.lineTo(-12, 4); g.moveTo(46, 4); g.lineTo(12, 4); g.moveTo(0, 14); g.lineTo(0, 46); g.stroke(); } // three spokes: one bar read as a "no" sign (AI playtest 1)
-      g.fillStyle = '#fff4d6'; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.arc(0, 4, 13, 0, 7); g.fill(); g.stroke(); g.restore();
+      road.draw(g, { z, x, tt, spin, input, curb, over, calm, color: me && me.color, cow: v.skin ? cow : null });
       g.fillStyle = 'rgba(20,8,30,.55)'; g.fillRect(10, 10, cw - 20, 16); g.fillStyle = '#ffe08a'; g.fillRect(12, 12, (cw - 24) * (z / LEN), 12);
       for (let i = 0; i < 3; i++) { g.fillStyle = i < lives ? '#e8324a' : 'rgba(20,8,30,.4)'; g.beginPath(); g.arc(24 + i * 26, 46, 9, 0, 7); g.fill(); }
       if (over) { g.fillStyle = 'rgba(20,8,30,.6)'; g.fillRect(0, 0, cw, ch); g.fillStyle = '#fff4d6'; g.font = '44px VCR, monospace'; g.textAlign = 'center'; g.fillText(over, cw / 2, ch / 2); }

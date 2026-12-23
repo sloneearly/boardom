@@ -1,14 +1,15 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12221806';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12221806';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12221806';
-import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12221806';
-import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift, marquee } from './show.js?v=12221806';
-import { planPic, wallColumn } from './places.js?v=12221806';
-import * as OPS from './ops.js?v=12221806';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12221806';
-import { pairResults, drawPairResults } from './tv_pairs.js?v=12221806';
+import { gnow, SPEED } from './game.js?v=12230740';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12230740';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12230740';
+import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12230740';
+import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift, marquee } from './show.js?v=12230740';
+import { planPic, wallColumn } from './places.js?v=12230740';
+import * as OPS from './ops.js?v=12230740';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12230740';
+import { crashBox, drawCrashCam, under } from './tv_crash.js?v=12230740';
+import { pairResults, drawPairResults } from './tv_pairs.js?v=12230740';
 
 const FEET = 570, NAMEY = 596; // where a row of blobs stands, and the names under it
 const ROW = { quickdraw: FEET, janken: FEET, stools: FEET, copy: FEET, colors: FEET, favorite: FEET, greed: FEET, math: 510, waiting: 510, orderup: 510 };
@@ -453,12 +454,14 @@ export function drawMg() {
 function drawSteer(d, ps, n) {
   timeBar(d.left ?? 0, d.duration || 1, 114);
   const step = Math.min(64, 400 / n), x0 = 230, x1 = 850;
+  const carAt = (i) => [x0 + Math.max(0, Math.min(1, (d.prog[ps[i].id] || 0) / (d.len || 1))) * (x1 - x0 - 30), 150 + i * step + step / 2];
+  const box = crashBox(d, ps, carAt, 164 + n * step, step), word = (x, y, fn) => (under(box, x, y) ? quiet(fn) : fn()); // words behind the crash cam do not count as on screen
   lift(8, 136, 934, n * step + 28);
   panel(8, 136, 934, n * step + 28, PAPER, 5);
   // finish line
   quiet(() => { for (let k = 0; k < Math.ceil(n * step / 12); k++) { ctx.fillStyle = k % 2 ? INK : '#fff'; ctx.fillRect(x1 + 6, 150 + k * 12, 12, 12); ctx.fillStyle = k % 2 ? '#fff' : INK; ctx.fillRect(x1 + 18, 150 + k * 12, 12, 12); } });
   ps.forEach((p, i) => {
-    const y = 150 + i * step + step / 2, k = Math.max(0, Math.min(1, (d.prog[p.id] || 0) / (d.len || 1))), x = x0 + k * (x1 - x0 - 30);
+    const [x, y] = carAt(i);
     const out = d.done && d.done[p.id] === -1, fin = d.done && d.done[p.id] > 0, c = charById(p.char).color;
     const lv = d.lives[p.id] == null ? 3 : d.lives[p.id], ss = steerSt[p.id] || (steerSt[p.id] = { l: 3, at: -9 }); if (lv < ss.l) { ss.at = t; pow(x + 30, y, 70, '#ffe08a'); spark('smoke', x, y, 6, { size: 11 }); spark('star', x, y - 10, 6, { speed: 260 }); shake(0.2); } ss.l = lv;
     if (rose('stfin' + p.id, !!fin)) { spark('confetti', x1, y, 26, { speed: 380 }); ring(x1 + 16, y, 50, '#2faa4a'); }
@@ -467,7 +470,7 @@ function drawSteer(d, ps, n) {
     const crash = t - ss.at; // seconds since this car last hit something
     wobRect(x0 - 20, y - step * 0.36, x1 - x0 + 40, step * 0.72, 200 + i, 1); fillStroke('#7a7a86', 3);
     quiet(() => { ctx.fillStyle = '#fffaf0'; for (let dx = ((t * -60) % 40); dx < x1 - x0; dx += 40) if (dx > 0) ctx.fillRect(x0 + dx, y - 2, 20, 4); });
-    txtFit(p.name, 20, y, 180, 16, out ? '#b04a2a' : INK);
+    word(60, y, () => txtFit(p.name, 20, y, 180, 16, out ? '#b04a2a' : INK));
     quiet(() => {
       const lives = d.lives[p.id] == null ? 3 : d.lives[p.id];
       for (let h = 0; h < 3; h++) { ctx.beginPath(); ctx.arc(30 + h * 16, y + 16, 5, 0, 7); ctx.fillStyle = h < lives ? '#e8324a' : '#c9b9a0'; ctx.fill(); }
@@ -481,9 +484,10 @@ function drawSteer(d, ps, n) {
       if (crash < 0.9 && !out) { for (let k = 0; k < 6; k++) { const a = k * 1.05 + i; txt('*', x + Math.cos(a) * (20 + crash * 50), y + Math.sin(a) * (12 + crash * 26), 20, '#ffe08a', 'center', 3); } txt('CRASH!', x + 70, y - step * 0.2, Math.min(18, step * 0.34), '#d9463b', 'center', 3); }
       if (out) { ctx.fillStyle = 'rgba(90,90,100,.6)'; for (let q = 0; q < 3; q++) { ctx.beginPath(); ctx.arc(x + Math.sin(t * 3 + q) * 8, y - 24 - ((t * 30 + q * 14) % 40), 7 + q * 2, 0, 7); ctx.fill(); } }
     });
-    if (fin) txt('#' + (Object.values(d.done).filter((v) => v > 0 && v < d.done[p.id]).length + 1), x1 + 62, y, 22, '#2faa4a', 'center');
-    if (out) { const r = x < x1 - 170; txt('WRECKED', x + (r ? 48 : -48), y + 2, Math.min(17, step * 0.3), '#ffe08a', r ? 'left' : 'right', 3); } // a flipped car read as a drawing bug without it (AI playtest 1)
+    if (fin) word(x1 + 62, y, () => txt('#' + (Object.values(d.done).filter((v) => v > 0 && v < d.done[p.id]).length + 1), x1 + 62, y, 22, '#2faa4a', 'center'));
+    if (out) { const r = x < x1 - 170; word(x + (r ? 80 : -80), y, () => txt('WRECKED', x + (r ? 48 : -48), y + 2, Math.min(17, step * 0.3), '#ffe08a', r ? 'left' : 'right', 3)); } // a flipped car read as a drawing bug without it (AI playtest 1)
   });
+  drawCrashCam(d, ps, box);
 }
 // Blob Ops on the TV: the whole warehouse from above, with a scoreboard.
 const opsPos = {};

@@ -2,10 +2,10 @@
 //   PIE FIGHT          three pies each. A hit puts you out of the round. CATCH one at the right moment and it is yours
 //   SOUP STORM         a battle royale on the lot. Silly weapons in crates, and the soup closes in
 //   DEMOLITION DERBY   your car always drives. Hit them in the side or the back. The ring of fire closes
-import { sleep, sfx, say, shuffle } from './game.js?v=12221806';
-import { tell, quip, labelsOf } from './biggames.js?v=12221806';
-import { emitter, wrapPi, plural } from './kit.js?v=12221806';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12221806';
+import { sleep, sfx, say, shuffle } from './game.js?v=12230740';
+import { tell, quip, labelsOf } from './biggames.js?v=12230740';
+import { emitter, wrapPi, plural } from './kit.js?v=12230740';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12230740';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 

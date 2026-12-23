@@ -48,7 +48,8 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.13 | The end screen bug that `test/robust.py` kept failing: PLAY AGAIN worked the instant the end screen came up, so one stray tap from the VIP threw the podium away. It is greyed out for the first 5 seconds now | **Done** |
 | 3.14 | What the Mario Party and Jackbox footage changed (`claude/boardom-footage-research.md` in the project docs), in six chunks: soup from round one and minigames that do not come back, a turn that is a choice, slot machines with a cast behind every counter, soup you can steal and an ending that hides the winner, who-am-I fixes and what the TV remembers, and a **Doubles** prototype. See below | **In** (PRs #27 to #32). Bots and scripted phones only, nobody has played it |
 | 3.15 | A de-slop and polish round over every live minigame, the board and the ending: Moon Landing's crash fixed, a look of its own for each first-person place (`js/places.js`), a bigger cast in the row games, one set of score cards, host lines rewritten. See below | **In** (PR #34). Bots and scripted phones only |
-| 3.16 | Life on the board: a crowd that plays the slots and wanders, three people losing to Zimblort, a Bank you can recognize, a WIN BIG sign that slips to LOSE BIG, the Intern on errands, and PAT chasing thieves. Pictures only, no rule changed. See below | Bots only, nobody has watched it on a real TV |
+| 3.16 | Life on the board: a crowd that plays the slots and wanders, three people losing to Zimblort, a Bank you can recognize, a WIN BIG sign that slips to LOSE BIG, the Intern on errands, and PAT chasing thieves. Pictures only, no rule changed. See below | **In** (PR #35). Bots only, nobody has watched it on a real TV |
+| 3.17 | The crash cam in Inebriated Steering: the TV replays a crash from the driver's seat. See below | **In** (PR #36). Bots and one scripted phone only |
 
 ## What milestone 1 built
 
@@ -581,7 +582,7 @@ No rule changed. Almost all of it is in the TV's drawing code, which reads the g
 - The older games still sit in a framed playfield on a backdrop. The production games paint the whole screen. Rebuilding 35 stages would have changed where everything is, which is a bigger job than a visual pass.
 - The smaller games still put the blobs in a row along the bottom (see `SLONE_TODO.md`, section 6).
 - The seven games that are switched off (see `CUTS.md`) only got the parts every game gets.
-- Blob Ops and Inebriated Steering still show a map and a progress chart on the TV.
+- Blob Ops and Inebriated Steering still show a map and a progress chart on the TV. (Steering got a crash cam in 3.17.)
 
 ## The opening, filmed (milestone 3.12)
 
@@ -694,7 +695,7 @@ Every live minigame was played by eight bots and looked at, one sheet of picture
 - Moon Landing: one knock from a wreck instead of dozens. Wrecks hang at 250, not 300. A light tips you away from it, not always to the right. The moving pad stays between its neighbors.
 - Kitchen Flood: the camera only. The soup rises as before.
 
-**Not done:** the TV view of Inebriated Steering is still a progress chart, and Blob Derby and Rat in the Casino still show the couch their least interesting view (the footage research suggests a short first-person clip at each crash). Stack Attack keeps the old narrow row because of its scenery.
+**Not done:** Blob Derby and Rat in the Casino still show the couch their least interesting view (the footage research suggests a short first-person clip at each crash). Inebriated Steering got one in 3.17. Stack Attack keeps the old narrow row because of its scenery.
 
 ## Life on the board (milestone 3.16)
 
@@ -726,6 +727,21 @@ Security's booth, the cards and the big chips moved a little so nothing covers t
 **The Intern (Slone's call, 22 December 2026):** the thin green one with the headset is the real one. `drawIntern` in `js/fun_draw.js` is the only drawing of him, and the board, the item spaces, the cutscenes and the opening all use it. The yellow shirt version and the white egg in Catch the Intern's cutscene are gone. In the game itself the Intern is still the player's own blob.
 
 **Checks:** `test/life.py` puts each scene on by hand and takes pictures.
+
+## The crash cam (milestone 3.17)
+
+Slone said yes to a short driver's-eye clip on the TV at each crash in Inebriated Steering. The footage research asked for it: the fun was on the phones and the couch watched a chart.
+
+- **What it shows:** the last second before the crash from the driver's seat, a little slow, then the hit. The thing goes over the roof, the windshield cracks, and the mirror shows the driver's face. About three seconds.
+- **It is the real drive.** The phone sends its last second with the crash (about 600 characters: where the car was, the wheel, the cars ahead). The street comes from a seed, so the TV can build the same one. A bot has no phone, so its crash is acted out against the next thing in its road.
+- **One street, two screens:** the town moved out of `js/phone.js` into `js/drive.js`. The phone's picture is the same as before, pixel for pixel.
+- **Where it sits:** under the lanes with three cars or fewer. With more, on the side away from the car that crashed.
+- **When:** one at a time, with 1.5 s of race in between. A crash during a replay waits up to 5 s, and a wreck goes first. With a full room some crashes get no replay. The game waits for the last wreck's replay, so it can end up to 3 s later. No replays in the warm-up.
+- **The host** names what the picture shows when a replay starts (`CRASHES_SEEN` in `js/content.js`, plus `HOUSE_CRASHES`). Other crashes keep the old list.
+- **Calm mode:** no spin, no white flash, no seeing double.
+- **Instant replays** after a game leave the crash cam out, and Blob Ops' kill cam too. The kill cam used to show as a box of static there.
+
+No crash, life, score or control changed. The timings are first guesses. `test/crashcam.py` checks it with a scripted phone and bots.
 
 ## Open questions for Slone
 

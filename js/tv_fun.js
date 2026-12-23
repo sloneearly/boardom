@@ -1,16 +1,16 @@
 // The TV side of the fun events (fun.js, game.js): the instant replay and the blooper reel, the commercial break,
 // the weather, the live audience and the fans, the cameo runs, the commentary booth, Hosto in the warm-up,
 // and the end of every show (silly awards, the players' own awards, the group photo).
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, fillStroke, txt, txtFit, wobText, wrap, quiet, panel, setFrame, drawBlob, drawHosto, drawZimblort, playerById, charById } from './draw.js?v=12221806';
-import { ease, seg } from './fx.js?v=12221806';
-import * as A from './audio.js?v=12221806';
-import * as Game from './game.js?v=12221806';
-import { drawMg } from './tv_mg.js?v=12221806';
-import { drawSet, setOf, OX } from './scenes.js?v=12221806';
-import { drawGhost } from './tv_board.js?v=12221806';
-import { drawCarl, drawIntern, drawZamblort, drawBooth, fanBlob, drawPhoto, star } from './fun_draw.js?v=12221806';
-import { ADS, BOOTH } from './content.js?v=12221806';
-import { CREDIT_ROWS } from './credits.js?v=12221806';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, fillStroke, txt, txtFit, wobText, wrap, quiet, panel, setFrame, drawBlob, drawHosto, drawZimblort, playerById, charById } from './draw.js?v=12230740';
+import { ease, seg } from './fx.js?v=12230740';
+import * as A from './audio.js?v=12230740';
+import * as Game from './game.js?v=12230740';
+import { drawMg } from './tv_mg.js?v=12230740';
+import { drawSet, setOf, OX } from './scenes.js?v=12230740';
+import { drawGhost } from './tv_board.js?v=12230740';
+import { drawCarl, drawIntern, drawZamblort, drawBooth, fanBlob, drawPhoto, star } from './fun_draw.js?v=12230740';
+import { ADS, BOOTH } from './content.js?v=12230740';
+import { CREDIT_ROWS } from './credits.js?v=12230740';
 
 const F = () => (S && S.fun) || {};
 const gsec = (at) => (Game.gnow() - at) / Game.SPEED / 1000; // seconds of game time since `at`
@@ -35,7 +35,8 @@ export function recordMg() {
   if (!m.finished) {
     if (now - REC.lastAt >= STEP * sp) {
       REC.lastAt = now;
-      try { REC.ring.push({ at: now, mg: structuredClone(m), players: S.players }); } catch (e) { REC.failed = true; REC.ring = []; return; }
+      // A crash cam or kill cam is a replay already. Every frame here is its own copy, so it would start over on each one and show only static.
+      try { REC.ring.push({ at: now, mg: structuredClone(m.data && m.data.cam ? { ...m, data: { ...m.data, cam: null } } : m), players: S.players }); } catch (e) { REC.failed = true; REC.ring = []; return; }
       while (REC.ring.length && now - REC.ring[0].at > KEEP * sp) REC.ring.shift();
     }
     if (m.firstOut && !REC.roast && now >= m.firstOut.at + 900 * sp) REC.roast = { kind: 'roast', pid: m.firstOut.pid, ...meta, frames: REC.ring.filter((f) => f.at >= m.firstOut.at - 2200 * sp) };
@@ -44,7 +45,7 @@ export function recordMg() {
     if (m.firstOut && !REC.roast) REC.roast = { kind: 'roast', pid: m.firstOut.pid, ...meta, frames: REC.ring.filter((f) => f.at >= m.firstOut.at - 2200 * sp) };
   }
 }
-if (new URLSearchParams(location.search).has('local')) window.__rec = () => ({ reelOn: REEL.on, reelDone: REEL.done, ring: REC.ring.length, win: REC.win && REC.win.frames.length, roast: REC.roast && REC.roast.frames.length, failed: REC.failed, reel: REC.reel.length }); // test bench only
+if (new URLSearchParams(location.search).has('local')) window.__rec = () => ({ reelOn: REEL.on, reelDone: REEL.done, ring: REC.ring.length, win: REC.win && REC.win.frames.length, roast: REC.roast && REC.roast.frames.length, failed: REC.failed, cams: [REC.win, REC.roast].reduce((n, c) => n + (c ? c.frames.filter((f) => f.mg.data && f.mg.data.cam).length : 0), 0), reel: REC.reel.length }); // test bench only
 export function hasClip(kind) { const c = kind === 'roast' ? REC.roast : REC.win; return !!c && c.frames.length >= 3; }
 // One frame of a clip, drawn as the minigame was drawn then: its own state, its own clock.
 function playFrame(f) {
