@@ -1,7 +1,7 @@
 // What the pad games of the production batches share: the floor they play on, a pad for every phone, and the
 // handful of sums every one of them does (run, slide, bump apart). The TV runs these games. Rules only: no drawing.
-import { tick, setView, onInput, SPEED } from './game.js?v=12221854';
-import { clamp, wires } from './kit.js?v=12221854';
+import { tick, setView, onInput, SPEED } from './game.js?v=12221912';
+import { clamp, wires } from './kit.js?v=12221912';
 export const AR = { X0: 40, Y0: 160, W: 870, H: 420, X1: 910, Y1: 580, CX: 475, CY: 370 };
 // Every phone becomes a pad with these buttons. Returns the live inputs (see wires in kit.js).
 export function padsFor(ps, o, title, btns, more = {}) {

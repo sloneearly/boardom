@@ -1,11 +1,11 @@
 // How the first-person games of the production batches look on the TV (rules in fpgames2.js). The room from above
 // on the left, as in the other first-person games, with what matters beside it.
-import * as OPS from './ops.js?v=12221854';
-import { SHOP, HOTEL, CREW } from './fpgames2.js?v=12221854';
-import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12221854';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12221854';
-import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12221854';
-import { drawVote } from './tv_batch8a.js?v=12221854';
+import * as OPS from './ops.js?v=12221912';
+import { SHOP, HOTEL, CREW } from './fpgames2.js?v=12221912';
+import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12221912';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12221912';
+import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12221912';
+import { drawVote } from './tv_batch8a.js?v=12221912';
 const col = (p) => charById(p.char).color;
 const roster = (ps, title, y, val, hi) => { const step = Math.min(34, 250 / Math.max(1, ps.length)); panel(704, y, 216, ps.length * step + 44, PAPER, 6); txt(title, 812, y + 18, 16, '#8e4a24', 'center'); ps.forEach((p, i) => { const yy = y + 46 + i * step; quiet(() => drawBlob(726, yy + 10, Math.min(26, step * 0.7), p.char, {})); txtFit(p.name, 746, yy, 120, 15, hi && hi(p) ? '#2f8a2f' : INK); txt(String(val(p)), 908, yy, 18, '#8e4a24', 'right'); }); };
 

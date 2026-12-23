@@ -5,16 +5,16 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12221854';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12221854';
-import * as B from './board.js?v=12221854';
-import { MINIGAMES } from './minigames.js?v=12221854';
-import { blocked } from './words.js?v=12221854';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12221854';
-import * as FUN from './fun.js?v=12221854';
-import { HOSTO, CAST_LINES } from './slone.js?v=12221854';
-import * as MEM from './memory.js?v=12221854';
-import * as PAIR from './pairs.js?v=12221854';
+import * as C from './content.js?v=12221912';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12221912';
+import * as B from './board.js?v=12221912';
+import { MINIGAMES } from './minigames.js?v=12221912';
+import { blocked } from './words.js?v=12221912';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12221912';
+import * as FUN from './fun.js?v=12221912';
+import { HOSTO, CAST_LINES } from './slone.js?v=12221912';
+import * as MEM from './memory.js?v=12221912';
+import * as PAIR from './pairs.js?v=12221912';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster

@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12221854';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12221912';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -366,7 +366,7 @@ export const CRASHES = [...HOUSE_CRASHES, 'a mailbox', 'a hydrant', 'a hot dog c
 export const CRASHES_SEEN = [
   ['the same cone twice', 'two cones', 'the cones around the last crash'],
   ['a road closed sign', 'the one sign telling them to stop', 'a very bright sign'],
-  ['a parked hearse', 'somebody driving to work', 'a car that had its lights on'],
+  ['somebody doing the speed limit', 'somebody driving to work', 'a car that had its lights on'],
   ['a dumpster', 'a dumpster they could see from a block away', 'the trash'],
 ];
 

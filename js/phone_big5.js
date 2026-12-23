@@ -2,13 +2,13 @@
 //   padScreen     a thumb stick and up to four named buttons, with a strip of private information above them (HUDS)
 // The TV runs every game. This page sends { type: 'g', x, y, b, n, k, q } (see wires in kit.js) and draws what it is told.
 // A laptop works too: WASD or the arrows are the stick, J K L I (or 1 2 3 4) are the buttons, ENTER is READY.
-import { drawBlob, useCtx, setFrame } from './draw.js?v=12221854';
-import { CHARACTERS } from './content.js?v=12221854';
-import { padKeys } from './phone_fp.js?v=12221854';
-import { swordView } from './sword_view.js?v=12221854';
-import { goodIcon, kindName } from './market_art.js?v=12221854';
-import { bowlView } from './alley_view.js?v=12221854';
-import { FOOD, FOOD_COL, foodIcon } from './food_art.js?v=12221854';
+import { drawBlob, useCtx, setFrame } from './draw.js?v=12221912';
+import { CHARACTERS } from './content.js?v=12221912';
+import { padKeys } from './phone_fp.js?v=12221912';
+import { swordView } from './sword_view.js?v=12221912';
+import { goodIcon, kindName } from './market_art.js?v=12221912';
+import { bowlView } from './alley_view.js?v=12221912';
+import { FOOD, FOOD_COL, foodIcon } from './food_art.js?v=12221912';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };

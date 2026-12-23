@@ -1,10 +1,10 @@
 // Production batch 5, first part (tv_batch9a.js draws these; phone: HUDS.hitmap in phone_big5.js, scope and gallery in phone_apps3.js).
 //   THE HIT                 one hitman with a scope against a red carpet of look-alikes. Three of them are your friends
 //   STUDIO TOUR SHOOTOUT    everyone on one tram through a haunted set, shooting what pops up
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12221854';
-import { tell, quip, labelsOf } from './biggames.js?v=12221854';
-import { emitter, plural, clamp } from './kit.js?v=12221854';
-import { AR, padsFor, play, toward } from './arena.js?v=12221854';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12221912';
+import { tell, quip, labelsOf } from './biggames.js?v=12221912';
+import { emitter, plural, clamp } from './kit.js?v=12221912';
+import { AR, padsFor, play, toward } from './arena.js?v=12221912';
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 
 // ---------------------------------------------------------------- THE HIT

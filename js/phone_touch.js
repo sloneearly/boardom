@@ -6,8 +6,8 @@
 //   cast(st, m)                 anything the TV sends afterwards (also sets st fields from m.h)
 //   key(st, k, down)            a laptop's keys
 // st.send({ ... }) tells the TV something: it arrives as { type: 'g', ... }. The mouse is a finger.
-import { outlined } from './phone_big5.js?v=12221854';
-import { CHARACTERS } from './content.js?v=12221854';
+import { outlined } from './phone_big5.js?v=12221912';
+import { CHARACTERS } from './content.js?v=12221912';
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 export const APPS = {};
