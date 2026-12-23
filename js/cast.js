@@ -2,7 +2,8 @@
 // Names, jobs and lines are in content.js (CAST), and Slone can rename or rewrite any of them in slone.js (CAST_NAMES, CAST_LINES).
 // Everybody here is drawn the same way as the blobs: ink outline, wobble, floating hands. (x, y) is the floor under them,
 // s is about how tall the body is. o.talking moves the mouth. o.mood: '' | 'glad' | 'cross'.
-import { ctx, t, INK, PAPER, wobPath, wobRect, fillStroke, hash, box, quiet } from './draw.js?v=12221912';
+import { drawIntern } from './fun_draw.js?v=12230740';
+import { ctx, t, INK, PAPER, wobPath, wobRect, fillStroke, hash, box, quiet } from './draw.js?v=12230740';
 
 const lw = (s) => Math.max(2, s * 0.042);
 const line = (pts, w, col = INK) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.lineCap = 'butt'; };
@@ -126,17 +127,9 @@ const DRAW = {
     for (const [dx, a] of [[-0.05, -0.3], [0.02, 0.05], [0.08, 0.35]]) line([[dx * s, cy - s * 0.54], [dx * s + Math.sin(a) * s * 0.1, cy - s * 0.66]], lw(s)); // three hairs
     const b = Math.sin(t * 3.2) * s * 0.02; hand(-s * 0.4, cy + s * 0.22 + b, s, skin, 92); hand(s * 0.4, cy + s * 0.22 - b, s, skin, 93);
   },
-  // THE INTERN. Free items. Has not slept. Wears the lanyard at home.
-  intern(s, o) {
-    const skin = '#8fd3c4'; feet(s, 0.17, '#fff');
-    const cy = body(s, 0.36, 0.42, skin, '#f0b429', 0.5, 101);
-    line([[-s * 0.24, cy + s * 0.21], [0, cy + s * 0.3], [s * 0.24, cy + s * 0.21]], lw(s) * 1.1, '#d9463b'); wobRect(-s * 0.065, cy + s * 0.27, s * 0.13, s * 0.13, 102, 1); fillStroke('#fff', lw(s) * 0.7); oval(0, cy + s * 0.32, s * 0.028, s * 0.028, skin, lw(s) * 0.4, 5);
-    ctx.beginPath(); ctx.moveTo(-s * 0.33, cy - s * 0.2); for (let i = 0; i <= 7; i++) ctx.lineTo(-s * 0.33 + i * s * 0.094, cy - s * (i % 2 ? 0.36 : 0.52) - Math.sin(i * 2.1) * s * 0.04); ctx.lineTo(s * 0.33, cy - s * 0.2); ctx.quadraticCurveTo(0, cy - s * 0.32, -s * 0.33, cy - s * 0.2); ctx.closePath(); fillStroke('#7a4a2a', lw(s));
-    for (const d of [-1, 1]) { eye(d * s * 0.14, cy - s * 0.05, s * 0.1, s, { look: [Math.sin(t * 9) * 0.12, 0.1], seed: 31 + d }); ctx.strokeStyle = '#4a7a78'; ctx.lineWidth = lw(s); ctx.beginPath(); ctx.arc(d * s * 0.14, cy - s * 0.01, s * 0.12, 0.25 * Math.PI, 0.75 * Math.PI); ctx.stroke(); }
-    mouth(0, cy + s * 0.13, s * 0.06, s, o, 0.4);
-    const b = Math.abs(Math.sin(t * 5)) * s * 0.02; wobRect(-s * 0.72, cy + s * 0.06 - b, s * 0.36, s * 0.28, 103, 1.5); fillStroke('#c9955a', lw(s)); line([[-s * 0.72, cy + s * 0.14 - b], [-s * 0.36, cy + s * 0.14 - b]], lw(s) * 0.7); hand(-s * 0.38, cy + s * 0.28 - b, s, skin, 104);
-    ctx.save(); ctx.translate(s * 0.5, cy + s * 0.1 + b); shape([[-s * 0.08, -s * 0.12], [s * 0.08, -s * 0.12], [s * 0.06, s * 0.1], [-s * 0.06, s * 0.1]], '#fff', lw(s) * 0.8); wobRect(-s * 0.075, -s * 0.05, s * 0.15, s * 0.08, 105, 0.5); fillStroke('#8e5a34', lw(s) * 0.5); hand(-s * 0.05, s * 0.05, s * 0.8, skin, 106); ctx.restore();
-  },
+  // THE INTERN. Free items. Has not slept. Wears the lanyard at home. Slone picked this one: thin, green, headset, clipboard.
+  // There is one drawing of him and it lives in fun_draw.js, because the opening and the cutscenes use it too.
+  intern(s, o) { drawIntern(0, 0, s * 1.15, { talk: o.talking, mood: o.mood, wave: o.talking, noShadow: true }); },
   // GUNNAR, the cannon. One eyebrow left. Cannot hear you.
   cannon(s, o) {
     const skin = '#d98a5a'; feet(s, 0.22, '#14141c');
@@ -154,9 +147,9 @@ const DRAW = {
 };
 export const isStaff = (who) => !!DRAW[who];
 // How tall each one is above the floor, as a share of s (hats and hair included).
-export const CAST_TALL = { soup: 1.1, slot: 1.32, wheel: 1.45, sec: 1.12, dir: 1.38, bank: 1.3, intern: 1, cannon: 1.18 };
+export const CAST_TALL = { soup: 1.1, slot: 1.32, wheel: 1.45, sec: 1.12, dir: 1.38, bank: 1.3, intern: 1.34, cannon: 1.18 };
 // How far up the middle of each body is, so a counter always leaves the face showing.
-export const CAST_MID = { soup: 0.42, slot: 0.6, wheel: 0.45, sec: 0.52, dir: 0.62, bank: 0.58, intern: 0.44, cannon: 0.46 };
+export const CAST_MID = { soup: 0.42, slot: 0.6, wheel: 0.45, sec: 0.52, dir: 0.62, bank: 0.58, intern: 0.69, cannon: 0.46 };
 export function drawStaff(who, x, y, s, o = {}) {
   if (!DRAW[who]) return;
   const h = (CAST_TALL[who] || 1.2) * s; box('gfx', x - s * 0.62, y - h, x + s * 0.62, y, who);

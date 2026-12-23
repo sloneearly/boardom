@@ -7,9 +7,9 @@
 //   you move the stick mid wind-up  a FEINT: the swing changes line, once
 // Two players: one bout, first to 3 hits. Three or more: a knock-out bracket, drawn at random on the TV, one bout at a
 // time. Everyone who is not fighting bets on each bout (Slone's note). It runs longer than other games, on purpose.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, ask, shuffle, SPEED } from './game.js?v=12221912';
-import { tell, labelsOf } from './biggames.js?v=12221912';
-import { clamp, emitter, wires } from './kit.js?v=12221912';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, ask, shuffle, SPEED } from './game.js?v=12230740';
+import { tell, labelsOf } from './biggames.js?v=12230740';
+import { clamp, emitter, wires } from './kit.js?v=12230740';
 
 export const SWORD = { WIND: 0.52, STRIKE: 0.2, STUN: 0.9, HURT: 0.75, LINES: ['HIGH', 'MID', 'LOW'] };
 const PAY = [10, 6, 3, 3, 1, 1, 1, 1], STAKES = [1, 2, 3];

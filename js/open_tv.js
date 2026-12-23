@@ -1,8 +1,8 @@
 // What is on the TV in the opening. Every picture is drawn in a 400 x 300 box; open_room.js fits that box to the glass
 // whatever the camera is doing, so the same picture works from across the room and with the lens against the screen.
-import { ctx, t, INK, hash, wobPath, wobRect, fillStroke, txt, txtFit, quiet, drawHosto } from './draw.js?v=12221912';
-import { glove, mic, sprite, clamp, mix } from './cine.js?v=12221912';
-import { drawIntern, drawPigeon } from './fun_draw.js?v=12221912';
+import { ctx, t, INK, hash, wobPath, wobRect, fillStroke, txt, txtFit, quiet, drawHosto } from './draw.js?v=12230740';
+import { glove, mic, sprite, clamp, mix } from './cine.js?v=12230740';
+import { drawIntern, drawPigeon } from './fun_draw.js?v=12230740';
 
 const SW = 400, SH = 300;
 export function showStatic() {

@@ -6,10 +6,10 @@
 // On the last lap anyone whose order is slipping away gets one more whip. Fifteen seconds after the first horse
 // is home the stragglers are placed where they stand, so two people who both want to be last cannot wait for ever.
 // Afterwards everyone guesses what one rival was up to (4 more points), and the stewards open every envelope.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, ask, shuffle, SPEED } from './game.js?v=12221912';
-import { tell, labelsOf } from './biggames.js?v=12221912';
-import { TRACK, trackSpot } from './track.js?v=12221912';
-import { clamp, emitter, ORD } from './kit.js?v=12221912';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, ask, shuffle, SPEED } from './game.js?v=12230740';
+import { tell, labelsOf } from './biggames.js?v=12230740';
+import { TRACK, trackSpot } from './track.js?v=12230740';
+import { clamp, emitter, ORD } from './kit.js?v=12230740';
 
 export const FIX = { LAPS: 3, GATE: 6500, TAIL: 15000 };
 const textOf = (o, name) => (o.type === 'win' ? 'WIN THE RACE' : o.type === 'last' ? 'FINISH LAST' : o.type === 'notlast' ? 'DO NOT|FINISH LAST' : o.type === 'nth' ? `FINISH EXACTLY|${ORD[o.k - 1].toUpperCase()}` : o.type === 'beat' ? `FINISH AHEAD OF|${name(o.x)}` : `FINISH BEHIND|${name(o.x)}`);
