@@ -124,7 +124,7 @@ There are 78 in the code and 71 switched on. The seven that are off each shared 
 | Paint the Set | Roll around to paint the floor your color. SPLAT paints a big circle. Most floor wins |
 | Blob Derby | A five-lap race from the driver's seat: your phone is the windshield. Drag to steer, the car goes by itself, three boosts. A lap counts at the checkered gate. The TV shows the race from above |
 | Kitchen Flood | The kitchen floods. Jump from shelf to shelf, never straight up. Last dry blob wins |
-| Inebriated Steering | Drive home through town without hitting anything. Your phone is the windshield. The host calls the crashes |
+| Inebriated Steering | Drive home through town without hitting anything. Your phone is the windshield. The TV replays the crashes from the driver's seat |
 | Meatbrawl | Red against blue and one giant meatball. Shove it into the other team's bowl |
 | Red Carpet | You never stop rolling and you unroll a carpet behind you. Touch a carpet and you are out. Roll off one side and you come back on the other. HOP jumps one. Three rounds |
 | Putt Luck | Mini golf, everybody at once on the same hole. Aim, hold for power, let go. Three holes, picked at random from seven |
@@ -290,6 +290,7 @@ To watch eight AI players play a whole show and report back: `python bench/playt
 | `assets/audio/` | Sound effects, voice lines and music (see `CREDITS.md` in there). Rebuild with `tools/audio.py` |
 | `js/ops.js` | The first-person maps and rules shared by the TV and the phones |
 | `js/places.js` | What each first-person place is made of: floor, walls, and what is painted on them, on the TV and the phones |
+| `js/drive.js`, `js/tv_crash.js` | Inebriated Steering's street, shared by the phone and the TV, and the TV's crash replays |
 | `js/words.js` | The word filter |
 | `js/game.js` | Rules, turns, items, bots, saving, admin commands |
 | `js/board.js` | The Backlot map: spaces, paths, forks. Edit to change the board |

@@ -2,12 +2,12 @@
 //   CRASH TEST BLOBS   everyone is fired out of the prop cannon at once. Stop the needle, steer, smash the set
 // Each phone flies its own blob (crash_sim.js) and tells the TV where it is and what it hit:
 //   { act: 'power', p }   { act: 'fly', x, y, z, v }   { act: 'hit', id }   { act: 'land' }
-import { sleep, sfx, say, setView, onInput, SPEED } from './game.js?v=12221622';
-import { tell, quip, labelsOf } from './biggames.js?v=12221622';
-import { emitter, plural, clamp } from './kit.js?v=12221622';
-import { play } from './arena.js?v=12221622';
-import { voteNum } from './batch8a.js?v=12221622';
-import { CRASH, PROPS, buildSet, launch, stepFlight } from './crash_sim.js?v=12221622';
+import { sleep, sfx, say, setView, onInput, SPEED } from './game.js?v=12221824';
+import { tell, quip, labelsOf } from './biggames.js?v=12221824';
+import { emitter, plural, clamp } from './kit.js?v=12221824';
+import { play } from './arena.js?v=12221824';
+import { voteNum } from './batch8a.js?v=12221824';
+import { CRASH, PROPS, buildSet, launch, stepFlight } from './crash_sim.js?v=12221824';
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const crash = {
   id: 'crash', name: 'CRASH TEST BLOBS', tag: 'STUNT', color: '#f07a2a', min: 1, duel: true, big: true, ring: true,

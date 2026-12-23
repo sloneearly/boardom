@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12221622';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12221824';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -362,6 +362,13 @@ export const ZIM = {
 };
 // What a drunk driver can hit in Inebriated Steering. Slone's local landmarks (slone.js) are mixed in.
 export const CRASHES = [...HOUSE_CRASHES, 'a mailbox', 'a hydrant', 'a hot dog cart', 'a parked hearse', 'a mime', 'a very slow pigeon', 'the same cone twice', 'a wedding'];
+// When the TV replays the crash everybody can see what it was, so the line has to fit the picture. In the order the street draws them.
+export const CRASHES_SEEN = [
+  ['the same cone twice', 'two cones', 'the cones around the last crash'],
+  ['a road closed sign', 'the one sign telling them to stop', 'a very bright sign'],
+  ['a parked hearse', 'somebody driving to work', 'a car that had its lights on'],
+  ['a dumpster', 'a dumpster they could see from a block away', 'the trash'],
+];
 
 // ---------------------------------------------------------------- fun events (fun.js)
 // The roast replay: the first player out of a minigame, slowed down while the host takes them apart. {name}

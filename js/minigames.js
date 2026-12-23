@@ -10,18 +10,19 @@
 //   run(d, ps, o)          plays it. d is a blank object the TV can read, ps are the players,
 //                          o.practice is true for the practice round, o.teams = [redIds, blueIds].
 //                          Returns { scores, higher } to be ranked, or { deltas } in coins. Plus labels.
-import * as C from './content.js?v=12221622';
-import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12221622';
-import { BIG } from './biggames.js?v=12221622';
-import { HOUSE_PROMPTS } from './slone.js?v=12221622';
-import { BIG2 } from './biggames2.js?v=12221622';
-import * as OPS from './ops.js?v=12221622';
-import { FPGAMES } from './fpgames.js?v=12221622';
-import { FPGAMES2 } from './fpgames2.js?v=12221622';
-import { FPGAMES3 } from './fpgames3.js?v=12221622';
-import { BIG3 } from './biggames3.js?v=12221622';
-import { BIG4 } from './biggames4.js?v=12221622';
-import { BIG5 } from './biggames5.js?v=12221622';
+import * as C from './content.js?v=12221824';
+import { ask, sleep, tick, say, sfx, setView, waitView, onInput, cast, gnow, SPEED, rand, pick, shuffle, gauss, clean, safeText } from './game.js?v=12221824';
+import { BIG } from './biggames.js?v=12221824';
+import { makeRoad, readTape, botTape, CLIP, CLIP_MS } from './drive.js?v=12221824';
+import { HOUSE_PROMPTS, HOUSE_CRASHES } from './slone.js?v=12221824';
+import { BIG2 } from './biggames2.js?v=12221824';
+import * as OPS from './ops.js?v=12221824';
+import { FPGAMES } from './fpgames.js?v=12221824';
+import { FPGAMES2 } from './fpgames2.js?v=12221824';
+import { FPGAMES3 } from './fpgames3.js?v=12221824';
+import { BIG3 } from './biggames3.js?v=12221824';
+import { BIG4 } from './biggames4.js?v=12221824';
+import { BIG5 } from './biggames5.js?v=12221824';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -582,34 +583,46 @@ export const MINIGAMES = [
     desc: ['Everybody chugs a drink and drives home. Your phone is the windshield.', 'The steering answers late. Three crashes and you are wrecked.'],
     async run(d, ps, o) {
       const LEN = o.practice ? 330 : 1000, dur = o.practice ? 20000 : 62000, seed = 1 + rand(99999), bots = {};
-      d.len = LEN; d.prog = zero(ps); d.lives = zero(ps, 3); d.done = {}; d.duration = dur; d.left = dur;
+      d.len = LEN; d.prog = zero(ps); d.lives = zero(ps, 3); d.done = {}; d.duration = dur; d.left = dur; d.seed = seed; d.cam = null;
       let now = 0, lastCall = -9999;
       // the host calls the crashes, so the room knows what the phones are swerving around
-      const HIT = C.CRASHES;
-      const crashed = (p) => { sfx('crash'); if (!o.practice && now - lastCall > 2600) { lastCall = now; say(d.lives[p.id] <= 0 ? `${p.name} is wrecked.` : `${p.name} hit ${pick(HIT)}.`); } };
+      // The crash cam: the TV replays a crash from the driver's seat. One at a time, with a look at the race in between. A crash that
+      // happens during a replay waits its turn for a moment, and a wreck goes first.
+      const road = o.practice ? null : makeRoad({ seed, len: LEN, cw: 10, ch: 10 }); let next = null;
+      const camFree = () => !d.cam || now - d.cam.at > CLIP_MS + CLIP.gap;
+      const play = (c) => { d.cam = { ...c, id: (d.cam ? d.cam.id : 0) + 1, at: now }; };
+      const crashed = (p, tape) => {
+        sfx('crash'); if (o.practice) return;
+        const out = d.lives[p.id] <= 0, clip = tape && { p: ps.indexOf(p), lives: d.lives[p.id], since: now, ...tape }, shown = !!clip && camFree();
+        if (shown) { play(clip); next = null; } else if (clip && (!next || out || next.lives > 0)) next = clip;
+        if (now - lastCall > 2600) { lastCall = now; say(out ? `${p.name} is wrecked.` : `${p.name} hit ${pick(shown ? [...C.CRASHES_SEEN[road.obs[clip.h].kind], ...HOUSE_CRASHES] : C.CRASHES)}.`); }
+      };
       const finish = (p, how) => { if (d.done[p.id] != null) return; d.done[p.id] = how; sfx(how > 0 ? 'soup' : 'bomb'); if (how > 0 && !o.practice) { lastCall = now; say(`${p.name} made it home.`); } };
       for (const p of ps) if (p.bot) bots[p.id] = { v: 16 + Math.random() * 7, stall: 0 };
       onInput((p, m) => {
         if (m.type !== 'score' || d.prog[p.id] == null || d.done[p.id] != null) return;
         d.prog[p.id] = Math.max(d.prog[p.id], Math.min(LEN, Number(m.d) || 0));
         const l = Math.max(0, Math.min(3, Number(m.l)));
-        if (l < d.lives[p.id]) { d.lives[p.id] = l; crashed(p); }
+        if (l < d.lives[p.id]) { d.lives[p.id] = l; crashed(p, road && readTape(m.clip, road, LEN)); }
         if (d.prog[p.id] >= LEN) finish(p, now + 1); else if (l <= 0) finish(p, -1);
       });
       all(ps, { screen: 'steer', seed, len: LEN, duration: dur * SPEED });
       sfx('honk');
       await tick(dur, (dt, el) => {
         d.left = dur - el; now = el;
+        if (next && camFree()) { if (now - next.since < 5000) play(next); next = null; }
         for (const p of ps) {
           const b = bots[p.id]; if (!b || d.done[p.id] != null) continue;
           if (b.stall > 0) { b.stall -= dt; continue; }
           d.prog[p.id] = Math.min(LEN, d.prog[p.id] + b.v * dt);
-          if (Math.random() < dt * 0.04) { d.lives[p.id]--; b.stall = 1.1; crashed(p); if (d.lives[p.id] <= 0) finish(p, -1); }
+          if (Math.random() < dt * 0.04) { d.lives[p.id]--; b.stall = 1.1; crashed(p, road && botTape(road, d.prog[p.id], b.v, el / 1000)); if (d.lives[p.id] <= 0) finish(p, -1); }
           if (d.prog[p.id] >= LEN) finish(p, el + 1);
         }
         return ps.every((p) => d.done[p.id] != null);
       });
       d.left = 0; onInput(null);
+      if (next && next.lives <= 0) play(next); // the last wreck gets its replay before FINISH
+      if (d.cam && now - d.cam.at < CLIP_MS) await sleep(CLIP_MS - (now - d.cam.at));
       const scores = {};
       for (const p of ps) scores[p.id] = d.done[p.id] > 0 ? 1e6 - d.done[p.id] : d.prog[p.id];
       const pct = (p) => Math.round(d.prog[p.id] / LEN * 100) + '%';
