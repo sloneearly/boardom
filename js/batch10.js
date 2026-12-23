@@ -3,10 +3,10 @@
 //   GETAWAY                 crews of two. The driver drives from the driver's seat. The passenger looks out of the back
 //                           window (phone_apps3.js, the "rear" app) and throws money bags at cops and rival cars
 // Each driver's phone moves its own car and tells the TV where it is. The TV is the referee and runs the bots.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, shuffle, SPEED } from './game.js?v=12221622';
-import { tell, quip, labelsOf } from './biggames.js?v=12221622';
-import { TRACK, trackSpot } from './track.js?v=12221622';
-import { clamp, emitter, ORD, plural } from './kit.js?v=12221622';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, shuffle, SPEED } from './game.js?v=12221806';
+import { tell, quip, labelsOf } from './biggames.js?v=12221806';
+import { TRACK, trackSpot } from './track.js?v=12221806';
+import { clamp, emitter, ORD, plural } from './kit.js?v=12221806';
 
 const { N, pts: TP } = TRACK, at = (i) => TP[((Math.round(i) % N) + N) % N];
 // Put the racers on the grid, listen to the phones, and step the bots. Returns what both games need.

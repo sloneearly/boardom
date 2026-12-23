@@ -1,14 +1,15 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12221622';
-import { ITEMS } from './content.js?v=12221622';
-import { gnow, SPEED, opts } from './game.js?v=12221622';
-import { play } from './audio.js?v=12221622';
-import { drawStaff } from './cast.js?v=12221622';
-import { burst } from './fx.js?v=12221622';
-import { drawCake, drawFamous } from './fun_draw.js?v=12221622';
-import { FAMOUS_NAME } from './content.js?v=12221622';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12221622';
+import * as B from './board.js?v=12221806';
+import { ITEMS } from './content.js?v=12221806';
+import { gnow, SPEED, opts } from './game.js?v=12221806';
+import { play } from './audio.js?v=12221806';
+import { drawStaff } from './cast.js?v=12221806';
+import { burst } from './fx.js?v=12221806';
+import { drawCake, drawFamous } from './fun_draw.js?v=12221806';
+import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12221806';
+import { FAMOUS_NAME } from './content.js?v=12221806';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12221806';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -203,10 +204,10 @@ function sign(x, y, text, sub, fill = PAPER, color = INK) {
   if (sub) txt(sub, sx, sy - 26 * z - 9 * z, 10 * z, '#8e4a24', 'center');
 }
 // One stack of giant casino chips.
-function chipStack(x, y, n, colors, r) {
+function chipStack(x, y, n, colors, r, th = 6) {
   const z = cam.z;
-  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.ellipse(x, y - i * 6 * z, r * z, r * 0.42 * z, 0, 0, 7); fillStroke(colors[i % colors.length], 2.5 * z); }
-  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2.5 * z; const ty = y - (n - 1) * 6 * z;
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.ellipse(x, y - i * th * z, r * z, r * 0.42 * z, 0, 0, 7); fillStroke(colors[i % colors.length], (r > 10 ? 2.5 : 1.6) * z); }
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; if (r < 10) return; ctx.lineWidth = 2.5 * z; const ty = y - (n - 1) * th * z;
   for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.7 * z, ty + Math.sin(a) * r * 0.3 * z); ctx.lineTo(x + Math.cos(a) * r * 0.95 * z, ty + Math.sin(a) * r * 0.4 * z); ctx.stroke(); }
 }
 function prop(p) {
@@ -220,21 +221,14 @@ function prop(p) {
     txt(String(S.b.light), x, y - 43 * z, 20 * z, INK, 'center');
     txt('SPOTLIGHT', x, y + 11 * z, 13 * z, hot ? '#ffe08a' : '#cdb8ee', 'center', 3);
   } else if (p.kind === 'shop') {
-    // Catering Carl's snack bar: counter, striped awning, sign on top
+    // Catering Carl's snack bar: counter, striped awning, sign on top, and Carl
+    carlAt(x, y);
     R(-44, -30, 88, 30, '#e86fa8'); poly([[x + 44 * z, y - 30 * z], [x + 56 * z, y - 38 * z], [x + 56 * z, y - 8 * z], [x + 44 * z, y]], '#b04a7a', 3 * z);
     for (const [dx, c] of [[-28, '#f0c22a'], [-8, '#5bb04a'], [12, '#e8553a'], [30, '#3fb0a8']]) { ctx.beginPath(); ctx.arc(x + dx * z, y - 36 * z, 6 * z, 0, 7); fillStroke(c, 2 * z); }
     ctx.strokeStyle = INK; ctx.lineWidth = 3 * z; for (const dx of [-42, 42]) { ctx.beginPath(); ctx.moveTo(x + dx * z, y - 30 * z); ctx.lineTo(x + dx * z, y - 70 * z); ctx.stroke(); }
     for (let i = 0; i < 6; i++) poly([[x + (-48 + i * 16) * z, y - 84 * z], [x + (-32 + i * 16) * z, y - 84 * z], [x + (-30 + i * 16) * z, y - 66 * z], [x + (-50 + i * 16) * z, y - 66 * z]], i % 2 ? '#fff4d6' : '#e8553a', 2.5 * z);
     R(-50, -104, 100, 19, PAPER, 3, 3); txt('SNACKS + ITEMS', x, y - 94 * z, 11.5 * z, INK, 'center');
-  } else if (p.kind === 'vault') {
-    // the Bank: a fat safe with a spinning door wheel
-    poly([[x + 34 * z, y - 62 * z], [x + 48 * z, y - 72 * z], [x + 48 * z, y - 10 * z], [x + 34 * z, y]], '#3d7a32', 3 * z);
-    poly([[x - 34 * z, y - 62 * z], [x - 20 * z, y - 72 * z], [x + 48 * z, y - 72 * z], [x + 34 * z, y - 62 * z]], '#7ccf6a', 3 * z);
-    R(-34, -62, 68, 62, '#5bb04a', 3.5);
-    ctx.beginPath(); ctx.arc(x, y - 31 * z, 19 * z, 0, 7); fillStroke('#c9c9d6', 3 * z);
-    ctx.strokeStyle = INK; ctx.lineWidth = 3 * z; for (let k = 0; k < 3; k++) { const a = t * 0.5 + k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * 14 * z, y - 31 * z - Math.sin(a) * 14 * z); ctx.lineTo(x + Math.cos(a) * 14 * z, y - 31 * z + Math.sin(a) * 14 * z); ctx.stroke(); }
-    txt('BANK', x, y - 84 * z, 15 * z, CREAM, 'center', 4);
-    R(-24, 4, 48, 18, INK, 0, 5); txt('$' + S.b.bank, x, y + 13.5 * z, 13 * z, '#ffe08a', 'center');
+  } else if (p.kind === 'vault') { drawBank(p);
   } else if (p.kind === 'slots') {
     // three one-armed bandits against the back wall
     for (let i = 0; i < 3; i++) {
@@ -251,10 +245,6 @@ function prop(p) {
     const s = (S.b.slots || {})[p.at], owner = s && S.players.find((q) => q.id === s.owner), c = owner ? (S.characters.find((q) => q.id === owner.char) || {}).color : '#8a7a70';
     miniMachine(x, y, 46 * z, c); if (owner) drawBlob(x, y - 45 * z, 21 * z, owner.char, { noShadow: true });
     else { R(-19, -62, 38, 15, '#d9463b', 2.5, 9); txt('10', x, y - 54 * z, 11 * z, '#fff', 'center'); }
-  } else if (p.kind === 'neon') {
-    const on = hash(Math.floor(t * 7), 3) > 0.12;
-    R(-58, -34, 116, 30, '#2a0f22', 3);
-    ctx.globalAlpha = on ? 1 : 0.35; txt(p.text, x, y - 18.5 * z, 19 * z, p.color, 'center', 0); ctx.globalAlpha = 1;
   } else if (p.kind === 'chips') {
     const C1 = ['#d9463b', '#fff4d6'], C2 = ['#4a6fd1', '#fff4d6'], C3 = ['#2a2a33', '#f0c22a'];
     chipStack(x - 22 * z, y - 4 * z, 5, C2, 17); chipStack(x + 22 * z, y - 6 * z, p.n ? 4 : 8, C3, 17); chipStack(x, y + 8 * z, p.n ? 2 : 3, C1, 17);
@@ -292,13 +282,15 @@ function prop(p) {
     poly([[x + 28 * z, y - 52 * z], [x + 40 * z, y - 60 * z], [x + 40 * z, y - 8 * z], [x + 28 * z, y]], '#1f3668', 3 * z);
     R(-28, -52, 56, 52, '#2f4f9a', 3.5);
     R(-20, -44, 40, 22, '#bfe3ff', 2.5, 2);
-    ctx.beginPath(); ctx.arc(x, y - 26 * z, 9 * z, Math.PI, 0); fillStroke('#55506a', 2 * z); R(-11, -37, 22, 5, INK, 0, 4); // the guard, mostly hat
+    const out = patIsOut();
+    if (!out) { ctx.beginPath(); ctx.arc(x, y - 26 * z, 9 * z, Math.PI, 0); fillStroke('#55506a', 2 * z); R(-11, -37, 22, 5, INK, 0, 4); } // the guard, mostly hat, unless there is somebody to run after
     poly([[x - 34 * z, y - 52 * z], [x - 20 * z, y - 62 * z], [x + 44 * z, y - 62 * z], [x + 32 * z, y - 52 * z]], '#fff4d6', 3 * z);
-    const red = Math.floor(t * 4) % 2;
-    ctx.beginPath(); ctx.arc(x + 4 * z, y - 63 * z, 7 * z, Math.PI, 0); fillStroke(red ? '#ff5a4a' : '#5a8aff', 2.5 * z);
+    const red = out && Math.floor(t * 4) % 2; // the light only goes round when somebody is getting away with something
+    ctx.beginPath(); ctx.arc(x + 4 * z, y - 63 * z, 7 * z, Math.PI, 0); fillStroke(red ? '#ff5a4a' : out ? '#5a8aff' : '#3a4a7a', 2.5 * z);
     R(-26, -18, 52, 14, '#fff4d6', 2, 6); txt('SECURITY', x, y - 10.5 * z, 9.5 * z, INK, 'center');
   } else if (p.kind === 'table') {
-    // Zimblort deals at a card table
+    // Zimblort deals at a card table. Most nights there are three people losing at it (tv_life.js)
+    if (!lifeOff()) { drawTable(x, y); return; }
     drawZimblort(x, y - 22 * z, 46 * z);
     ctx.strokeStyle = INK; ctx.lineWidth = 5 * z; for (const dx of [-34, 34]) { ctx.beginPath(); ctx.moveTo(x + dx * z, y - 12 * z); ctx.lineTo(x + dx * z, y + 6 * z); ctx.stroke(); }
     ctx.beginPath(); ctx.ellipse(x, y - 8 * z, 54 * z, 17 * z, 0, 0, 7); fillStroke('#8e4a24', 3.5 * z);
@@ -499,12 +491,14 @@ function token(p, w, isCur) {
   }
 }
 
+setView({ P, cam, poly, bulbs, chipStack });
+
 // ---------------------------------------------------------------- the whole board
 export function drawBoard(dt) {
-  stepAnim(dt); stepCamera(dt); stepGhost(dt);
+  stepAnim(dt); stepCamera(dt); stepGhost(dt); stepLife(dt);
   quiet(() => {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, VIEW.w + 20, VIEW.h + 6); ctx.clip();
-    floor(); roulette(); roads(false); spaces(false);
+    floor(); bankRunner(); roulette(); roads(false); spaces(false);
     if (S.fun && S.fun.birthday) { const [cx, cy] = P(500, 300); drawCake(cx, cy + 4 * cam.z, 70 * cam.z); } // Hosto's birthday: a cake on the roulette table
     // everything that stands up is drawn back to front, so nothing ends up under a tile or a path
     const cur = S.players[S.cur], items = [], up = [], top = [];
@@ -522,6 +516,7 @@ export function drawBoard(dt) {
       const a = anim[p.id], A = a && B.NODES[a.from], Z = a && B.NODES[a.to], high = !!a && ((Z && Z.z > 0) || (a.k < 1 && A && A.z > 0));
       if (flying(p) || (high && a.kind === 'jump' && a.k < 1)) top.push({ fn }); else if (high) up.push({ y: w[1], x: w[0], fn }); else items.push({ y: w[1], fn });
     }
+    lifeItems(items);
     items.push({ y: B.NODES.c0.y + 34, fn: () => { roads(true); spaces(true); up.sort((a, b) => a.y - b.y || a.x - b.x); for (const it of up) it.fn(); } });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.fn();
@@ -573,7 +568,7 @@ export function drawShow() {
       txtFit(o, cx + 60, y + rh / 2 - 3, 540, 24, on ? '#fff' : '#e9dcff', 'center');
     });
     if (pl) quiet(() => drawBlob(cx - 300, w.who ? 500 : 400, 110, pl.char, { hop: !w.done }));
-    if (w.who) drawStaff(w.who, cx - 300, 290, 150, {});
+    if (w.who) drawStaff(w.who, cx - 300, 290, 150, { flip: w.who === 'intern' }); // his clipboard hangs off the side away from the list
   } else if (w.kind === 'lucky') {
     const open = w.val != null, bob = open ? 0 : Math.abs(Math.sin(el / 1000 * 3.3)) * 34;
     txt('LUCKY BOX', cx, 96, 38, '#ffe08a', 'center', 8);

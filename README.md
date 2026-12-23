@@ -306,6 +306,7 @@ To watch eight AI players play a whole show and report back: `python bench/playt
 | `js/batch7a.js` to `js/batch11.js`, `js/fpgames2.js`, `js/fpgames3.js`, and the matching `js/tv_batch*.js` and `js/tv_fp*.js` | The rest of the production batches: the rules, and how they look on the TV |
 | `js/phone_touch.js`, `js/phone_apps*.js`, `js/phone_kart.js` | Phone screens for the games played by touch, and the first-person racer |
 | `js/cast.js`, `js/tv_scene.js` | The people behind the counters on the board, and their scenes |
+| `js/tv_life.js` | Everybody on the board who is not playing: the crowd, Zimblort's table, the Bank, the sign, the Intern and the heist |
 | `js/pairs.js`, `js/tv_pairs.js` | Doubles |
 | `js/memory.js` | What the TV remembers between shows |
 | `js/net.js` | Room codes and connections |
