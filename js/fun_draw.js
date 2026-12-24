@@ -1,14 +1,18 @@
 // Drawings for the fun events (fun.js): the cast who only turn up now and then, and their props.
 // All in the same thick wobbly ink as everything else. (x, y) is where the feet touch the ground unless it says otherwise.
-import { ctx, t, S, INK, PAPER, hash, wobPath, wobRect, fillStroke, txt, txtFit, drawBlob, drawZimblort, useCtx, setFrame } from './draw.js?v=12242131';
+import { ctx, t, S, INK, PAPER, hash, wobPath, wobRect, fillStroke, txt, txtFit, drawBlob, drawZimblort, useCtx, setFrame, puppet } from './draw.js?v=12242150';
 
 const lw = (s) => Math.max(2, s * 0.055);
 
 // Catering Carl: a round cook in a tall white hat and an apron, holding a ladle. He runs the snack bar on the board.
 export function drawCarl(x, y, s, talking = false) {
-  const bob = Math.sin(t * 2.4) * s * 0.03, w = lw(s);
+  const bob = Math.sin(t * 2.4) * s * 0.03, open = talking ? Math.round((0.5 + 0.5 * Math.sin(t * 16)) * 4) / 4 : 0;
   ctx.save(); ctx.translate(x, y - bob);
   ctx.fillStyle = 'rgba(20,8,30,.28)'; ctx.beginPath(); ctx.ellipse(0, bob + 2, s * 0.42, s * 0.08, 0, 0, 7); ctx.fill();
+  if (!puppet('carl' + open, s, -0.75, -1.65, 1.5, 1.85, (z) => carl(z, lw(z), open))) carl(s, lw(s), open);
+  ctx.restore();
+}
+function carl(s, w, open) {
   for (const d of [-1, 1]) { wobPath(d * s * 0.2, -s * 0.04, s * 0.14, s * 0.08, 60 + d, 0.05, 10); fillStroke('#3a2a1e', w); }
   wobPath(0, -s * 0.48, s * 0.48, s * 0.44, 61, 0.03, 22); fillStroke('#f3d2a8', w); // body
   ctx.beginPath(); ctx.moveTo(-s * 0.3, -s * 0.62); ctx.lineTo(s * 0.3, -s * 0.62); ctx.lineTo(s * 0.36, -s * 0.12); ctx.quadraticCurveTo(0, -s * 0.02, -s * 0.36, -s * 0.12); ctx.closePath(); fillStroke(PAPER, w); // apron
@@ -16,7 +20,6 @@ export function drawCarl(x, y, s, talking = false) {
   for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(d * s * 0.15, -s * 0.72, s * 0.045, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
   ctx.strokeStyle = INK; ctx.lineWidth = w; ctx.lineCap = 'round';
   for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, -s * 0.6); ctx.quadraticCurveTo(d * s * 0.16, -s * 0.52, d * s * 0.26, -s * 0.6); ctx.stroke(); } // mustache
-  const open = talking ? 0.5 + 0.5 * Math.sin(t * 16) : 0;
   if (open > 0.2) { ctx.beginPath(); ctx.ellipse(0, -s * 0.5, s * 0.05, s * 0.02 + s * 0.04 * open, 0, 0, 7); fillStroke('#7a1f2e', w * 0.5); }
   ctx.lineCap = 'butt';
   // the tall white hat: a band and a puff
@@ -26,7 +29,6 @@ export function drawCarl(x, y, s, talking = false) {
   ctx.save(); ctx.translate(s * 0.5, -s * 0.5 + Math.sin(t * 3) * s * 0.04); ctx.rotate(-0.5);
   ctx.strokeStyle = INK; ctx.lineWidth = w * 1.4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -s * 0.42); ctx.stroke();
   ctx.beginPath(); ctx.arc(0, s * 0.04, s * 0.1, 0, Math.PI); fillStroke('#c9c9d6', w);
-  ctx.restore();
   ctx.restore();
 }
 

@@ -4,12 +4,12 @@
 //   MONSTER MOVIE   one player in the rubber suit sees the city from above and stomps. The army is at street level and has to get behind it
 //   LIGHT FINGERS   a gala. Everyone lifts wallets. Anyone can call security on anyone
 //   QUIET ON SET    one director cutting between four cameras. Everyone else sneaks to the script. Move in the live shot and you are fired
-import { tick, sleep, sfx, say, setView, onInput, cast, ask, SPEED, pick, shuffle, rand } from './game.js?v=12242131';
-import * as OPS from './ops.js?v=12242131';
-import { sliced, quip, labelsOf } from './biggames.js?v=12242131';
-import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12242131';
-import { emitter, plural, clamp } from './kit.js?v=12242131';
-import { voteNum } from './batch8a.js?v=12242131';
+import { tick, sleep, sfx, say, setView, onInput, cast, ask, SPEED, pick, shuffle, rand } from './game.js?v=12242150';
+import * as OPS from './ops.js?v=12242150';
+import { sliced, quip, labelsOf } from './biggames.js?v=12242150';
+import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12242150';
+import { emitter, plural, clamp } from './kit.js?v=12242150';
+import { voteNum } from './batch8a.js?v=12242150';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };
