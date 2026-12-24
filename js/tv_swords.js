@@ -1,10 +1,10 @@
 // PROP SWORD DUEL on the TV: a little theatre. The bout is in the middle, seen from the side. On the far left and
 // right are two old TV sets, each showing what one fighter sees on their phone (Slone's note). The people who bet
 // stand under the fighter they backed. Between bouts the whole screen is the bracket.
-import { SWORD } from './swords.js?v=12230740';
-import { swordView } from './sword_view.js?v=12230740';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById, playerById } from './draw.js?v=12230740';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, clearFx, slam, drawSlam, sky, glow, spot, vignette, fan, crt, marquee, shake, clamp, lerp, ease } from './show.js?v=12230740';
+import { SWORD } from './swords.js?v=12242118';
+import { swordView } from './sword_view.js?v=12242118';
+import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById, playerById } from './draw.js?v=12242118';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, clearFx, slam, drawSlam, sky, glow, spot, vignette, fan, crt, marquee, shake, clamp, lerp, ease } from './show.js?v=12242118';
 
 const XA = 335, XB = 615, FLOOR = 588, SIZE = 112, LH = [0.98, 0.56, 0.2];
 const mems = new WeakMap();

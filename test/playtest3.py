@@ -69,8 +69,8 @@ async def main():
         # ---- main menu from the phone, and free play picked from the phone
         await vip.click('text=MAIN MENU')
         check('the VIP phone sends the TV to the main menu', await until(lambda: tv.evaluate("window.__front() === 'menu'"), 5))
-        check('the VIP phone offers the menu places', await until(lambda: vip.evaluate("!!document.body.textContent.includes('MINIGAME FREE PLAY')"), 5))
-        await vip.click('text=MINIGAME FREE PLAY')
+        check('the VIP phone turns into the TV remote', await until(lambda: vip.evaluate("document.body.dataset.screen === 'tvpad'"), 5))
+        await tv.wait_for_timeout(1000); await vip.click('[data-k=right]'); await vip.wait_for_timeout(300); await vip.click('[data-k=ok]')
         check('and picks free play from the phone', await until(lambda: tv.evaluate("window.__front() === null && window.__state().mode === 'free'"), 6))
         await vip.click('text=PICK A MINIGAME', timeout=8000); await tv.wait_for_timeout(700)
         o = await vip.evaluate(PHONE_JS); check('remote layout', not o, '; '.join(o[:3]))

@@ -1,10 +1,10 @@
 // Inebriated Steering's crash cam: the TV cuts to the last second before a crash, from the driver's seat.
 // The street is the one the phone drew (drive.js). The mirror shows who was driving.
 // It sits under the lanes when there is room, or on the side away from the car, so the crash and the replay are both in view.
-import { ctx, t, INK, PAPER, panel, txt, txtFit, wobText, drawBlob, charById, quiet, S, useCtx, hash } from './draw.js?v=12230740';
-import { drawCow } from './fun_draw.js?v=12230740';
-import { crt, calm, clamp } from './show.js?v=12230740';
-import { makeRoad, atTape, setRoad, CLIP, TAPE } from './drive.js?v=12230740';
+import { ctx, t, INK, PAPER, panel, txt, txtFit, wobText, drawBlob, charById, quiet, S, useCtx, hash } from './draw.js?v=12242118';
+import { drawCow } from './fun_draw.js?v=12242118';
+import { crt, calm, clamp } from './show.js?v=12242118';
+import { makeRoad, atTape, setRoad, CLIP, TAPE } from './drive.js?v=12242118';
 
 const SC = 1.5; // the clip is drawn a little bigger than it shows, so it stays sharp on a 1080p TV
 const cam = { id: 0, d: null, t0: 0, box: null, road: null, cv: null, drawn: 0 };

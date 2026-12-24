@@ -4,7 +4,7 @@
 
 export const W = 1280, H = 720;
 export const cv = document.getElementById('c') || document.createElement('canvas');
-export let ctx = cv.getContext('2d');
+export let ctx = cv.getContext('2d', { alpha: cv.id !== 'c' }); // nothing shows through the TV's picture, so the browser need not blend it
 // Point the drawing kit at another canvas for a moment (phones use this to make character sprites).
 export function useCtx(c) { const old = ctx; ctx = c; return old; }
 export const INK = '#2a160c', CREAM = '#fbe8c8', PAPER = '#fffaf0';
@@ -40,6 +40,41 @@ export function shinyOf(hex) {
 function sparkle(x, y, r) { ctx.beginPath(); for (let q = 0; q < 8; q++) { const rr = q % 2 ? r * 0.3 : r, a = q * Math.PI / 4; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = '#fffbe0'; ctx.fill(); }
 export function setScale(s, x, y) { scale = s; offX = x; offY = y; }
 
+// ---------------------------------------------------------------- pictures that are kept (TV boxes)
+// Drawing hundreds of ink lines is what a TV box is slow at. Stamping a finished picture is what it is good at. On a
+// slow machine (LITE.on, set with the plain opening) the parts that only boil are drawn three times, kept, and stamped.
+// A fast computer draws everything live, as before.
+//   id      a name for the part     key  everything it is drawn from: a new key draws it again
+//   x y w h the box it stays inside, in game units
+// At most one kept picture is redrawn a frame while there is an older one of the same key to show, so there is no hitch.
+export const LITE = { on: false };
+export const keeping = () => LITE.on && !window.__collect && ctx.canvas === cv;
+const kept = new Map(); let keptAt = -1;
+export function keep(id, key, x, y, w, h, draw, frames = 3) {
+  const k = `${key}|${scale}|${x}|${y}|${w}|${h}`, f = boil() % frames; let e = kept.get(id);
+  if (!e) kept.set(id, (e = { pics: [] }));
+  if (e.key !== k) { e.key = k; for (const p of e.pics) if (p) p.ok = false; }
+  let p = e.pics[f];
+  if (!p || !p.ok) {
+    const older = e.pics.find((q) => q && q.ok);
+    if (older && keptAt === t) return older.c;
+    keptAt = t;
+    const pw = Math.ceil(w * scale) + 1, ph = Math.ceil(h * scale) + 1;
+    if (!p) { const c = document.createElement('canvas'); p = e.pics[f] = { c, g: c.getContext('2d') }; }
+    if (p.c.width !== pw || p.c.height !== ph) { p.c.width = pw; p.c.height = ph; } else { p.g.setTransform(1, 0, 0, 1, 0, 0); p.g.clearRect(0, 0, pw, ph); }
+    p.g.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
+    const old = useCtx(p.g); p.g.save(); try { draw(); } finally { p.g.restore(); useCtx(old); }
+    p.ok = true;
+  }
+  return p.c;
+}
+// Draw a part, or stamp the kept picture of it on whole pixels, so it is as sharp as the real thing.
+export function still(id, key, x, y, w, h, draw, frames = 3) {
+  if (!keeping()) return draw();
+  const c = keep(id, key, x, y, w, h, draw, frames), m = ctx.getTransform();
+  if (m.b || Math.abs(m.a - scale) > 1e-6) { ctx.drawImage(c, x, y, c.width / scale, c.height / scale); return; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, Math.round(m.a * x + m.e), Math.round(m.d * y + m.f)); ctx.restore();
+}
 
 // ---------------------------------------------------------------- layout checker
 // When window.__collect is on, every piece of text and every character records its box,

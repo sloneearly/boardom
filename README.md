@@ -16,6 +16,10 @@ A party board game hosted by Hosto Mosto. The TV shows the board, everyone plays
 4. On each phone, open **sloneearly.github.io/boardom**, type the code and a name.
 5. The first player in is the VIP. They pick the game length and start.
 
+The address and the room code are also on the title screen and the main menu. The first phone in works as the TV's remote there: arrows, OK and BACK.
+
+On a TV box (Google TV, Fire TV, a TV's own browser) the game starts with the plain opening and keeps finished pictures of the menu street and the board in place of redrawing them, because those boxes are slow at drawing. A computer that cannot keep up switches to the same by itself. `/tv/?lite=1` turns it on anywhere and `/tv/?lite=0` starts without it.
+
 ### The main menu
 
 Hosto's lot at night, with four places on it, each with its own host:
@@ -268,7 +272,7 @@ To watch eight AI players play a whole show and report back: `python bench/playt
   - **Relay:** messages passed through free public MQTT brokers over a normal secure web connection. Works wherever a web page works. The admin page shows which route each player is on.
 - The relay brokers are public test servers. Do not type anything private into the game.
 - The game autosaves to the TV browser at the start of every turn and minigame.
-- `?local=1` swaps WebRTC for an in-browser channel. The debug page and the tests use that. It also starts the TV in the lobby, unless `?intro=1` (power button and opening) or `?intro=menu` (straight to the main menu) is added. `?lite=1` plays the opening the way a slow computer gets it (no cel shading, no grain).
+- `?local=1` swaps WebRTC for an in-browser channel. The debug page and the tests use that. It also starts the TV in the lobby, unless `?intro=1` (power button and opening) or `?intro=menu` (straight to the main menu) is added. `?lite=1` runs the TV the way a slow computer gets it (no cel shading or grain in the opening, kept pictures of the menu and the board).
 - The room opens as soon as the TV page loads, before the opening. The main menu only decides what the room is for (`setMode` in `game.js`).
 
 ## Files

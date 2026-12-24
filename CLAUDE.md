@@ -48,6 +48,7 @@ Serve the repo with `python3 -m http.server 8080`, then run what your change tou
 | `python3 test/footage1.py` to `footage5.py`, `doubles.py` | Turns, soup, slots, ending, doubles |
 | `python3 test/life.py` | The background of the board: crowd, table, Bank, sign, Intern, heist |
 | `python3 test/crashcam.py` | The crash replays in Inebriated Steering |
+| `python3 test/remote.py` | The VIP phone as the TV remote, and the plain start on a TV box |
 | `python3 test/front.py`, `fun.py`, `eggs.py`, `music.py` | Opening and menu, surprises, hidden things, audio files |
 
 `peer.py` and `routes.py` also need a local PeerServer (9000) and MQTT brokers (8888, 8889).
