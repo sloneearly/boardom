@@ -1,12 +1,12 @@
 // Production batch 4, second half (tv_batch8b.js draws these, phone_apps2.js is what the phones show).
 //   CATCH OF THE DAY   fishing in the studio tank. Cast, reel, ease off when the line goes red. Lines can cut lines
 //   LIVE ON AIR        every phone is a control desk. Your order is for a control on somebody else's. Say it out loud
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12242118';
-import { tell, quip, labelsOf } from './biggames.js?v=12242118';
-import { emitter, plural, clamp } from './kit.js?v=12242118';
-import { play } from './arena.js?v=12242118';
-import { touchFor } from './batch8a.js?v=12242118';
-import { CHARACTERS } from './content.js?v=12242118';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12242131';
+import { tell, quip, labelsOf } from './biggames.js?v=12242131';
+import { emitter, plural, clamp } from './kit.js?v=12242131';
+import { play } from './arena.js?v=12242131';
+import { touchFor } from './batch8a.js?v=12242131';
+import { CHARACTERS } from './content.js?v=12242131';
 const colOf = (p) => (CHARACTERS.find((c) => c.id === p.char) || { color: '#999' }).color;
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 

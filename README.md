@@ -18,7 +18,7 @@ A party board game hosted by Hosto Mosto. The TV shows the board, everyone plays
 
 The address and the room code are also on the title screen and the main menu. The first phone in works as the TV's remote there: arrows, OK and BACK.
 
-On a TV box (Google TV, Fire TV, a TV's own browser) the game starts with the plain opening and keeps finished pictures of the menu street and the board in place of redrawing them, because those boxes are slow at drawing. A computer that cannot keep up switches to the same by itself. `/tv/?lite=1` turns it on anywhere and `/tv/?lite=0` starts without it.
+On a TV box (Google TV, Fire TV, a TV's own browser) the game plays the opening as a film (`assets/film/opening.mp4`) and keeps finished pictures of the menu street and the board in place of redrawing them, because those boxes are slow at drawing. A computer that cannot keep up switches to the same by itself. `/tv/?lite=1` turns it on anywhere and `/tv/?lite=0` starts without it.
 
 ### The main menu
 
@@ -292,6 +292,7 @@ To watch eight AI players play a whole show and report back: `python bench/playt
 | `js/scenes.js` | Minigame sets, cutscenes and how-to pictures |
 | `js/audio.js`, `js/sounds.js`, `js/fx.js` | The sound player, the list of which sound file plays for which event, and all screen effects |
 | `assets/audio/` | Sound effects, voice lines and music (see `CREDITS.md` in there). Rebuild with `tools/audio.py` |
+| `assets/film/` | The opening as a film, for TV boxes. Rebuild with `tools/film.py` |
 | `js/ops.js` | The first-person maps and rules shared by the TV and the phones |
 | `js/places.js` | What each first-person place is made of: floor, walls, and what is painted on them, on the TV and the phones |
 | `js/drive.js`, `js/tv_crash.js` | Inebriated Steering's street, shared by the phone and the TV, and the TV's crash replays |

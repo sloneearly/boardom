@@ -1,9 +1,9 @@
 // How production batch 7 looks on the TV: both races from above. Rules in batch10.js.
 //   OFFICE CHAIR DOWNHILL: a corridor laid out round the lot, chairs, a wrecking ball. GETAWAY: the town at night, crews, cops.
-import { CHAIRS, GETAWAY } from './batch10.js?v=12242118';
-import { TRACK } from './track.js?v=12242118';
-import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12242118';
-import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12242118';
+import { CHAIRS, GETAWAY } from './batch10.js?v=12242131';
+import { TRACK } from './track.js?v=12242131';
+import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12242131';
+import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12242131';
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color, pts = TRACK.pts, HW = TRACK.HW, at = (i) => pts[((Math.round(i) % TRACK.N) + TRACK.N) % TRACK.N];

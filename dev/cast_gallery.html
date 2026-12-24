@@ -1,5 +1,5 @@
 <!doctype html><!-- Everybody who works the casino floor (js/cast.js), side by side. Open it through the local server: /dev/cast_gallery.html --><canvas id=c width=1280 height=720></canvas><script type=module>
-import * as D from '../js/draw.js?v=12242118'; import * as C from '../js/cast.js?v=12242118'; import { CHARACTERS } from '../js/content.js?v=12242118';
+import * as D from '../js/draw.js?v=12242131'; import * as C from '../js/cast.js?v=12242131'; import { CHARACTERS } from '../js/content.js?v=12242131';
 const g = c.getContext('2d'); D.useCtx(g); D.setFrame(1.35, { characters: CHARACTERS, players: [] });
 g.fillStyle='#2f1a4a'; g.fillRect(0,0,1280,720);
 ['soup','slot','wheel','sec','dir','bank','intern','cannon'].forEach((w,i)=>{ C.drawStaff(w, 170+(i%4)*310, 330+Math.floor(i/4)*355, 200, { talking: i%3===1 }); });

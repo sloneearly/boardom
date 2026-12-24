@@ -1,9 +1,9 @@
 // The Strip from the opening: Hosto's lot at night, built as a street the camera can stand in (cine.js).
 // One long road of board spaces between casinos and sound stages, signs hanging out over the pavement,
 // and the Main Stage at the far end with the Golden Soup on its roof.
-import { ctx, W, H, t, INK, PAPER, hash, wobPath, fillStroke, txt, quiet, drawSoup } from './draw.js?v=12242118';
-import { cam, P, poly, line3, box3, pool, put, ink, setLight, clamp, rgb, css } from './cine.js?v=12242118';
-import { drawDie } from './fx.js?v=12242118';
+import { ctx, W, H, t, INK, PAPER, hash, wobPath, fillStroke, txt, quiet, drawSoup } from './draw.js?v=12242131';
+import { cam, P, poly, line3, box3, pool, put, ink, setLight, clamp, rgb, css } from './cine.js?v=12242131';
+import { drawDie } from './fx.js?v=12242131';
 
 export const FAR = -2300;                       // where the street ends
 export const SOUP_AT = [0, 452, FAR + 30];      // where the Golden Soup comes to rest

@@ -5,7 +5,7 @@
 //             a bright edge on the side that faces it
 //   glove     Hosto's floating hands, with poses
 // Nothing in here knows about the story. tv_opening.js has the shots.
-import { ctx, W, H, t, INK, PAPER, hash, boil, useCtx, wobPath, wobRect, fillStroke, drawBlob } from './draw.js?v=12242118';
+import { ctx, W, H, t, INK, PAPER, hash, boil, useCtx, wobPath, wobRect, fillStroke, drawBlob } from './draw.js?v=12242131';
 
 // ---------------------------------------------------------------- vectors
 export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -301,7 +301,7 @@ export function lens(vig = 0.5, grain = 0.06) {
     const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.72); g.addColorStop(0, 'rgba(4,4,14,0)'); g.addColorStop(1, `rgba(4,4,14,${vig})`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  if (grain > 0 && !LIGHT.calm && !LIGHT.lite) {
+  if (grain > 0 && !LIGHT.calm && !LIGHT.lite && !window.__film) { // no grain on the film for TV boxes: it made the file three times the size
     if (!grainC) { grainC = document.createElement('canvas'); grainC.width = grainC.height = 256; const g = grainC.getContext('2d'), im = g.createImageData(256, 256); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); }
     const f = Math.floor(t * 12), ox = Math.floor(hash(f, 1) * 256), oy = Math.floor(hash(f, 2) * 256);
     ctx.save(); ctx.globalAlpha = grain; ctx.globalCompositeOperation = 'overlay';

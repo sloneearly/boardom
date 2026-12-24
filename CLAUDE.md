@@ -31,6 +31,7 @@ His calls, not yours: cutting or renaming games, characters and the game itself,
 - Ask when the answer changes what you build. Otherwise pick, carry on, and tell him what you picked.
 - Branch and pull request, never straight to `main`. Merge when he says so for that work. The repo has no CI, so your test run is the only check.
 - After any change in `js/` or `css/`: `python3 tools/stamp.py`. Without it, phones keep the old files. Stamps cause most merge conflicts: take `main`'s lines and stamp again.
+- After any change to how the opening looks or its timing: `python3 tools/film.py`, or TV boxes keep showing the old one.
 - Update `DESIGN.md` and the README in the same pull request as the change.
 - End commits with the co-author line your session gives you.
 - Say what was not tested. Bots and scripted phones are not people, and you cannot hear the audio.

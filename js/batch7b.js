@@ -2,10 +2,10 @@
 //   CATERING CHAOS        fetch, chop and serve what your tickets ask for. The tickets are on your phone only
 //   DOGFIGHT OVER THE LOT paper biplanes. They never stop flying. Shoot rivals and the blimp. No tilt (Slone's note)
 //   HOUSE BAND            a rhythm game on three lanes. The notes are on your phone and are judged there
-import { sleep, sfx, say, shuffle, setView, onInput, SPEED } from './game.js?v=12242118';
-import { tell, quip, labelsOf } from './biggames.js?v=12242118';
-import { emitter, wrapPi, plural } from './kit.js?v=12242118';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12242118';
+import { sleep, sfx, say, shuffle, setView, onInput, SPEED } from './game.js?v=12242131';
+import { tell, quip, labelsOf } from './biggames.js?v=12242131';
+import { emitter, wrapPi, plural } from './kit.js?v=12242131';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12242131';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const rnd = (n) => Math.floor(Math.random() * n);

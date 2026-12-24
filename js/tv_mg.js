@@ -1,15 +1,15 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12242118';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12242118';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12242118';
-import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12242118';
-import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift, marquee } from './show.js?v=12242118';
-import { planPic, wallColumn } from './places.js?v=12242118';
-import * as OPS from './ops.js?v=12242118';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12242118';
-import { crashBox, drawCrashCam, under } from './tv_crash.js?v=12242118';
-import { pairResults, drawPairResults } from './tv_pairs.js?v=12242118';
+import { gnow, SPEED } from './game.js?v=12242131';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12242131';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12242131';
+import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12242131';
+import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift, marquee } from './show.js?v=12242131';
+import { planPic, wallColumn } from './places.js?v=12242131';
+import * as OPS from './ops.js?v=12242131';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12242131';
+import { crashBox, drawCrashCam, under } from './tv_crash.js?v=12242131';
+import { pairResults, drawPairResults } from './tv_pairs.js?v=12242131';
 
 const FEET = 570, NAMEY = 596; // where a row of blobs stands, and the names under it
 const ROW = { quickdraw: FEET, janken: FEET, stools: FEET, copy: FEET, colors: FEET, favorite: FEET, greed: FEET, math: 510, waiting: 510, orderup: 510 };

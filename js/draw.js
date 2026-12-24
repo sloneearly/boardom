@@ -7,6 +7,9 @@ export const cv = document.getElementById('c') || document.createElement('canvas
 export let ctx = cv.getContext('2d', { alpha: cv.id !== 'c' }); // nothing shows through the TV's picture, so the browser need not blend it
 // Point the drawing kit at another canvas for a moment (phones use this to make character sprites).
 export function useCtx(c) { const old = ctx; ctx = c; return old; }
+// Run something that draws without drawing it: for when only the sounds it cues are wanted.
+const NOWHERE = new Proxy({ measureText: (s) => ({ width: String(s).length * 10 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, { get: (o, k) => (k in o ? o[k] : () => NOWHERE), set: (o, k, v) => { o[k] = v; return true; } });
+export function dry(fn) { const old = useCtx(NOWHERE); try { return fn(); } finally { useCtx(old); } }
 export const INK = '#2a160c', CREAM = '#fbe8c8', PAPER = '#fffaf0';
 
 export let t = 0, S = null, scale = 1, offX = 0, offY = 0;
