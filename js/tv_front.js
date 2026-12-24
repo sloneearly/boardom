@@ -6,16 +6,16 @@
 //   menu     Hosto's lot at night. Four places, each with its own host, like Mario Party 4's rooms and 8's tents:
 //            the Main Stage (a show), the Rehearsal Hall (free play), the Booth (options), the Back Alley (extras)
 // The room and its code exist the whole time (game.js opens it as the page loads). The menu decides what it is for.
-import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawSandwich, drawZimblort } from './draw.js?v=12230740';
-import { ease, seg, flash, drawDie, curtain } from './fx.js?v=12230740';
-import * as A from './audio.js?v=12230740';
-import * as Game from './game.js?v=12230740';
-import { timeline, drawOpening as playOpening, shotAt, resetOpening, gateRoom, grabbed, setLite, isLite, OPENING_CAST } from './tv_opening.js?v=12230740';
-import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12230740';
-import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12230740';
-import { drawGhost } from './tv_board.js?v=12230740';
-import { rollAt, markSeen, FUN, wasSeen, seenCount } from './fun.js?v=12230740';
-import { drawIntern, drawPigeon, drawUmbrella, drawZamblort, drawCarl, drawDuck, drawFamous } from './fun_draw.js?v=12230740';
+import { ctx, W, H, t, S, INK, PAPER, CREAM, hash, wobRect, wobPath, fillStroke, txt, txtFit, quiet, font, panel, drawBlob, drawHosto, drawSoup, drawSandwich, drawZimblort, still, keeping, dry } from './draw.js?v=12242131';
+import { ease, seg, flash, drawDie, curtain } from './fx.js?v=12242131';
+import * as A from './audio.js?v=12242131';
+import * as Game from './game.js?v=12242131';
+import { timeline, drawOpening as playOpening, shotAt, resetOpening, gateRoom, grabbed, setLite, isLite, OPENING_CAST } from './tv_opening.js?v=12242131';
+import { ODD, saveOdd, routeAt, routeDone } from './odd.js?v=12242131';
+import { startTree, treeInput, drawTree, startTape, drawTape, tapeDone } from './tv_odd.js?v=12242131';
+import { drawGhost } from './tv_board.js?v=12242131';
+import { rollAt, markSeen, FUN, wasSeen, seenCount } from './fun.js?v=12242131';
+import { drawIntern, drawPigeon, drawUmbrella, drawZamblort, drawCarl, drawDuck, drawFamous } from './fun_draw.js?v=12242131';
 
 const FRONT_KEY = 'boardom_front';
 export const prefs = { opening: true };
@@ -24,27 +24,20 @@ const savePrefs = () => { try { localStorage.setItem(FRONT_KEY, JSON.stringify(p
 
 // kind: 'gate' | 'opening' | 'menu' | null (null = the room is on screen)
 const F = { kind: null, age: 0, was: -1, sel: 0, panel: null, row: 0, hover: -1, leaving: 0, then: null, skipped: false, said: 0, menuAge: 0 };
-let hooks = { start() {}, credits() {}, keys() {} };
+let hooks = { start() {}, credits() {}, keys() {}, joinUrl: '' };
 export const frontOn = () => F.kind !== null;
 export const frontKind = () => F.kind;
 // kind null: the TV starts in the room (a refresh), but the menu is still there behind ESC.
 // The friendly menu events (fun.js). None once the route has started: the menu is busy being wrong.
 function rollFun() { F.fun = routeAt() >= 1 ? new Set() : rollAt('menu'); F.grabWhat = ['cat', 'lamp', 'pizza'][Math.floor(Math.random() * 3)]; F.pigeon = F.fun.has('pigeon') ? { at: 0, gone: false } : null; F.standSaid = -9; F.crooked = false; }
 const fun = (id) => !!F.fun && F.fun.has(id);
-export function initFront(kind, h) { hooks = { ...hooks, ...h }; Game.rollMenu(); rollFun(); F.kind = kind; F.age = 0; F.was = -1; F.menuAge = 0; if (kind === 'menu') A.music('title'); }
+export function initFront(kind, h) { hooks = { ...hooks, ...h }; Game.rollMenu(); rollFun(); loadFilm(); F.kind = kind; F.age = 0; F.was = -1; F.menuAge = 0; if (kind === 'menu') A.music('title'); }
 // Back to the menu from the lobby. The room stays open and everyone in it stays in.
 export function toMenu(mode) {
   if (F.kind) return;
   F.sel = mode === 'free' ? 1 : 0; F.selAt = 0; F.said = 0; // the place you came out of is the one picked
   curtain(true); A.play('back');
   setTimeout(() => { F.kind = 'menu'; F.panel = null; F.menuAge = 0; F.skipped = true; Game.rollMenu(); rollFun(); curtain(false); }, 650);
-}
-// The VIP's phone picked a place on the main menu (playtest 3): the same as walking up to it and pressing ENTER.
-export function chooseMode(mode) {
-  if (F.kind === 'gate' || F.kind === 'opening') skip(); // the VIP's phone skips the opening too
-  if (F.kind !== 'menu' || F.leaving) return;
-  F.panel = null; const i = PLACES.findIndex((p) => p.id === mode); if (i < 0) return;
-  F.sel = i; choose(i);
 }
 // The opening is quiet until Hosto turns up. His music runs under the grab; the theme starts when they go down the tube.
 export const frontMusic = () => (F.kind === 'tree' || F.kind === 'tape' ? null : F.kind === 'menu' || (F.kind === 'opening' && F.age >= T.tunnel) ? 'title' : F.kind === 'opening' && F.age >= T.sly ? 'sly' : null);
@@ -81,6 +74,7 @@ function begin() {
   startOpening(); A.preload('sly'); A.preload('title');
 }
 function skip() {
+  stopFilm();
   resetOpening(); // hand back the memory the opening's drawings were kept in
   F.kind = 'menu'; F.menuAge = 0; F.skipped = true; F.said = 0;
   flash('#fff', 0.5, 0.25); A.play('swish'); A.music('title');
@@ -144,9 +138,7 @@ function chip(x, y, r, color, rot = 0) { // a poker chip seen from the front
 
 // ---------------------------------------------------------------- the Strip: Hosto's lot at night
 function strip(dim = 0, tower = true) {
-  const g = ctx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, '#08121f'); g.addColorStop(0.7, '#14283a'); g.addColorStop(1, '#4a2a1e');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 560);
-  for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,244,214,${0.3 + hash(i, 9) * 0.6})`; ctx.fillRect(hash(i, 3) * W, hash(i, 4) * 260, 2, 2); }
+  still('sky', '', 0, 0, W, 562, stripSky, 1);
   // searchlights
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const [bx, sp, ph] of [[230, 0.5, 0], [1050, 0.42, 2]]) {
@@ -155,6 +147,14 @@ function strip(dim = 0, tower = true) {
     ctx.lineTo(bx + Math.cos(an - 0.07) * 900, 560 + Math.sin(an - 0.07) * 900); ctx.lineTo(bx + Math.cos(an + 0.07) * 900, 560 + Math.sin(an + 0.07) * 900); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
+  still('town', `${dim} ${tower}`, 0, 0, W, H, () => stripTown(dim, tower));
+}
+function stripSky() {
+  const g = ctx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, '#08121f'); g.addColorStop(0.7, '#14283a'); g.addColorStop(1, '#4a2a1e');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 560);
+  for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,244,214,${0.3 + hash(i, 9) * 0.6})`; ctx.fillRect(hash(i, 3) * W, hash(i, 4) * 260, 2, 2); }
+}
+function stripTown(dim, tower) {
   // the skyline: casinos and sound stages
   const blocks = [[0, 330, 160, '#1f2b4a'], [140, 270, 140, '#2a1f3a'], [270, 350, 200, '#1d3440'], [460, 220, 120, '#2c2340'], [570, 320, 170, '#1f2b4a'], [730, 250, 150, '#2a2a3c'], [870, 340, 190, '#1d3440'], [1050, 260, 120, '#2c2340'], [1160, 310, 140, '#1f2b4a']];
   for (const [x, y, w, c] of blocks) {
@@ -207,25 +207,62 @@ export function logo(cx, cy, s, drop = null, o = {}) { // drop(i) = 0..1 how far
 function cue(at, fn) { if (F.was < at && F.age >= at) fn(); }
 const openEnv = () => ({ a: F.age, was: F.was, T, cast: cast(), fun, cue, typed, bubble, route: routeAt(), calm: !!Game.opts.calm, grabWhat: F.grabWhat, logo, logoMids, menuBg: () => strip(0.25, false) });
 function logoMids() { const ws = logoWidths(1), total = ws.reduce((x, y) => x + y, 0); let x = 640 - total / 2; return ws.map((w) => { const m = x + w / 2; x += w; return m; }); }
-function startOpening() { T = timeline(fun('grab') ? 1.3 : 0); resetOpening(); F.kind = 'opening'; F.age = 0; F.was = -1; F.shot = null; F.said = 0; }
-// The opening is drawn with a lot more care than the rest of the game, and costs more. If this computer cannot keep up
-// (most frames in the last second and a half took longer than a 24th of a second), it drops to the plain version for good.
+// A TV box cannot draw the opening smoothly, so it plays a film of it: this same code, drawn on a computer with
+// everything turned on (tools/film.py makes it). The code still runs, drawing nowhere, to set off the sounds in time. The
+// rare openings are not on film, so a TV box never gets those. No film, or a film that stops: it is drawn live, plainly.
+let reel = null;
+export function loadFilm() {
+  if (!isLite() || reel) return;
+  const v = document.createElement('video'); if (!v.canPlayType('video/mp4; codecs="avc1.640028"')) return;
+  Object.assign(v, { src: '../assets/film/opening.mp4', muted: true, playsInline: true, preload: 'auto', disableRemotePlayback: true }); v.onerror = () => { v.bad = true; };
+  const note = document.createElement('div'); note.style.cssText = 'position:absolute;display:none;pointer-events:none;color:#ffe08a;white-space:nowrap;font-family:VCR,monospace;justify-content:space-between;align-items:center';
+  v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none;pointer-events:none';
+  document.body.append(v, note); reel = { v, note };
+}
+function rollFilm() {
+  if (!reel || reel.v.bad || reel.v.readyState < 3 || Game.opts.calm || routeAt() !== 0) return false;
+  const { v, note } = reel, k = Math.min(innerWidth / W, innerHeight / H), left = (innerWidth - W * k) / 2, top = (innerHeight - H * k) / 2;
+  F.fun.delete('grab'); F.fun.delete('intern'); v.currentTime = 0; F.stuck = 0; F.seen = 0; v.play().catch(() => { v.bad = true; });
+  Object.assign(note.style, { display: 'none', left: `${left + 24 * k}px`, width: `${(W - 48) * k}px`, top: `${top + (H - 34) * k}px`, height: `${34 * k}px`, fontSize: `${17 * k}px` });
+  note.textContent = ''; for (const s of [Game.opts.hide || !S.code ? '' : `PHONES: ${hooks.joinUrl}   ROOM ${S.code}`, 'ANY BUTTON: SKIP']) { const e = document.createElement('span'); e.textContent = s; note.append(e); }
+  v.style.display = 'block'; return true;
+}
+function stopFilm() { F.film = false; if (reel) { reel.v.pause(); reel.v.style.display = reel.note.style.display = 'none'; } }
+function filmFrame(dt) {
+  const { v, note } = reel, at = v.currentTime;
+  F.stuck = at > F.seen ? 0 : F.stuck + dt; F.seen = at;
+  if (v.bad || (F.stuck > 2 && !v.ended)) { stopFilm(); return; } // carry on live from here
+  const age = v.ended ? T.end : at; if (age - F.age < 0.05 && age < T.end) return;
+  F.was = F.age; F.age = age; if (age > 1) note.style.display = 'flex';
+  if (age >= T.end) return;
+  const env = openEnv(), shot = shotAt(env); if (shot !== F.shot) { F.shot = shot; F.said = 0; }
+  dry(() => playOpening(env));
+}
+function startOpening() { stopFilm(); const film = rollFilm(); T = timeline(fun('grab') ? 1.3 : 0); resetOpening(); F.kind = 'opening'; F.age = 0; F.was = -1; F.shot = null; F.said = 0; F.film = film; }
+// The opening is drawn with a lot more care than the rest of the game, and costs more. A TV box (anything on Android, or a
+// TV's own browser) starts on the plain version. Any other computer that cannot keep up, with about a second of frames
+// slower than a 24th of a second, drops to it for good. /tv/?lite=0 starts with the full one anywhere, to compare.
+const TV_BOX = /Android|SMART-?TV|SmartTV|Tizen|Web0S|WebOS/i.test(navigator.userAgent);
+if (TV_BOX && new URLSearchParams(location.search).get('lite') !== '0') setLite(true);
 function watchSpeed(dt) {
   if (isLite() || dt <= 0) return;
-  F.slowN = (F.slowN || 0) * 0.97 + (dt > 1 / 24 ? 1 : 0); F.seenN = (F.seenN || 0) + 1;
-  if (F.seenN > 30 && F.slowN > 22) setLite(true);
+  F.seenN = (F.seenN || 0) + 1; if (F.seenN < 4) return; // the first frames are still loading things
+  F.slowT = Math.max(0, (F.slowT || 0) + (dt > 1 / 24 ? dt : -dt));
+  if (F.slowT > 1) setLite(true);
 }
 function drawOpening(dt) {
+  if (F.film) { filmFrame(dt); if (F.film && F.age < T.end) return; }
   watchSpeed(dt);
   F.was = F.age; F.age += dt;
   if (F.was <= 0) { if (fun('grab')) markSeen('grab'); if (fun('intern')) { markSeen('intern'); F.crooked = true; } }
-  if (F.age >= T.end) { resetOpening(); F.kind = 'menu'; F.menuAge = 0; F.skipped = false; F.said = 0; return drawMenu(0); }
+  if (F.age >= T.end) { stopFilm(); resetOpening(); F.kind = 'menu'; F.menuAge = 0; F.skipped = false; F.said = 0; return drawMenu(0); }
   const env = openEnv(), shot = shotAt(env);
   if (shot !== F.shot) { F.shot = shot; F.said = 0; }
   playOpening(env);
   // letterbox bars, so it reads as a film
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 34); ctx.fillRect(0, H - 34, W, 34);
-  if (F.age > 1) txt('ANY BUTTON: SKIP', W - 24, H - 16, 14, 'rgba(255,244,214,.55)', 'right');
+  if (F.age > 1 && !window.__film) joinLine(H - 16); // __film: the film is made without them, and the page writes them over it
+  if (F.age > 1 && !window.__film) txt('ANY BUTTON: SKIP', W - 24, H - 16, 14, 'rgba(255,244,214,.55)', 'right');
 }
 window.__frontAge = (sec) => { if (sec != null && F.kind === 'opening') { F.age = sec; F.was = sec - 0.001; } return F.kind === 'opening' ? F.age : -1; }; // test hook: jump about in the opening
 window.__frontT = () => T;
@@ -272,11 +309,14 @@ function gateIdle(dt) {
 }
 function drawGate(dt) {
   gateIdle(dt); watchSpeed(dt);
-  quiet(() => gateRoom(openEnv()));
+  still('gate', `${routeAt()}`, 0, 0, W, H, () => quiet(() => gateRoom(openEnv())));
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 34); ctx.fillRect(0, H - 34, W, 34);
   const pulse = 0.55 + 0.45 * Math.sin(t * 3);
   txt('PRESS ANY BUTTON', W / 2, 628, 34, `rgba(255,244,214,${pulse})`, 'center', 6);
+  joinLine(H - 16);
 }
+// How to join, on the title screen and the menu, so a phone can work them. Nothing in it when the code is hidden.
+function joinLine(y) { if (S && S.code && !(S.opts && S.opts.hide)) txtFit(`PHONES: ${hooks.joinUrl}   ROOM ${S.code}`, 24, y, 800, 18, '#ffe08a'); }
 
 // ---------------------------------------------------------------- the main menu
 // Four places on the lot. Each has a host who says what it is when it is picked.
@@ -388,7 +428,10 @@ function drawMenu(dt) {
   // a spotlight on the place that is picked
   if (k > 0.9 && !F.panel) { const x = placeX(F.sel); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,236,170,.09)'; ctx.beginPath(); ctx.moveTo(x - 30, 0); ctx.lineTo(x + 30, 0); ctx.lineTo(x + 170, 610); ctx.lineTo(x - 170, 610); ctx.closePath(); ctx.fill(); ctx.restore(); }
   // behind an open panel the street is scenery: its words are not checked for overlap
-  const street = () => { for (let i = 0; i < PLACES.length; i++) storefront(i, i === F.sel && !F.panel, ease.outBack(Math.max(0, Math.min(1, k * 1.25 - i * 0.08)))); };
+  const settled = k >= 1 && m > 1.6 && keeping(), dark = (i) => i !== F.sel || F.panel;
+  const street = () => {
+    if (settled) still('street', `${F.panel ? -1 : F.sel}`, 0, 160, W, 450, () => { for (let i = 0; i < PLACES.length; i++) if (dark(i)) storefront(i, false, 1); });
+    for (let i = 0; i < PLACES.length; i++) if (!settled || !dark(i)) storefront(i, i === F.sel && !F.panel, ease.outBack(Math.max(0, Math.min(1, k * 1.25 - i * 0.08)))); };
   if (F.panel) quiet(street); else street();
   if (k > 0.6 && !F.panel) for (let i = 0; i < PLACES.length; i++) hostAt(i, i === F.sel);
   if (k > 0.6) drawMenuFun();
@@ -403,10 +446,10 @@ function drawMenu(dt) {
       txtFit(line.slice(0, n), 176, 672, 930, 21, INK);
     }
   }
-  // who is in the room already (people who joined, then the host came back here)
-  if (S && S.players && S.players.length) {
-    const code = S.opts && S.opts.hide ? '' : `ROOM ${S.code}  `;
-    txt(`${code}${S.players.length} IN`, 24, 30, 16, '#e6d6ff', 'left', 3);
+  // how to join, and who is in the room already
+  if (S && !F.panel) {
+    if (!(S.opts && S.opts.hide)) { txtFit(hooks.joinUrl, 24, 28, 300, 17, '#e6d6ff', 'left', 3); txt(`ROOM ${S.code}`, 24, 54, 22, '#ffe08a', 'left', 4); }
+    if (S.players.length) txt(`${S.players.length} IN`, 24, 80, 16, '#e6d6ff', 'left', 3);
   }
   if (F.panel) drawPanel();
 }

@@ -3,25 +3,25 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12230740';
-import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES, CAST } from './content.js?v=12230740';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE, ARENA } from './draw.js?v=12230740';
-import { drawStaff, isStaff } from './cast.js?v=12230740';
-import { pairs, pairWith, mates, sides, sideName, duo, drawPairRow, drawPairStrip, drawPairMarks, setPairIcons, lobbyTag, pairMenu } from './tv_pairs.js?v=12230740';
-import { drawScene, drawTurnCard, drawFocus, setIcons } from './tv_scene.js?v=12230740';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken, nodeScreen, camNow, miniMachine } from './tv_board.js?v=12230740';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12230740';
-import * as A from './audio.js?v=12230740';
-import * as FX from './fx.js?v=12230740';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12230740';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12230740';
-import { SKETCHES } from './slone.js?v=12230740';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu, chooseMode } from './tv_front.js?v=12230740';
-import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12230740';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12230740';
-import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12230740';
-import { star } from './fun_draw.js?v=12230740';
-import { clearFx } from './show.js?v=12230740';
+import * as Game from './game.js?v=12242131';
+import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES, CAST } from './content.js?v=12242131';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, still, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE, ARENA } from './draw.js?v=12242131';
+import { drawStaff, isStaff } from './cast.js?v=12242131';
+import { pairs, pairWith, mates, sides, sideName, duo, drawPairRow, drawPairStrip, drawPairMarks, setPairIcons, lobbyTag, pairMenu } from './tv_pairs.js?v=12242131';
+import { drawScene, drawTurnCard, drawFocus, setIcons } from './tv_scene.js?v=12242131';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken, nodeScreen, camNow, miniMachine } from './tv_board.js?v=12242131';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12242131';
+import * as A from './audio.js?v=12242131';
+import * as FX from './fx.js?v=12242131';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12242131';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12242131';
+import { SKETCHES } from './slone.js?v=12242131';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12242131';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12242131';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12242131';
+import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12242131';
+import { star } from './fun_draw.js?v=12242131';
+import { clearFx } from './show.js?v=12242131';
 
 // /tv/?watch=CODE: this screen only watches another TV. The watch page lives with the phone page (playtest 3).
 { const w = new URLSearchParams(location.search).get('watch'); if (w) location.replace('../' + location.search); }
@@ -57,6 +57,11 @@ addEventListener('pointerdown', (e) => {
   if (S && S.phase === 'free') freePoint(x, y, true);
 });
 addEventListener('wheel', (e) => { if (S && S.phase === 'free' && !frontOn()) Game.key(e.deltaY > 0 ? 'down' : 'up'); }, { passive: true });
+// One button on the title screen or the main menu, from a gamepad or from the VIP's phone.
+function frontButton(btn) {
+  if (showCredits || showKeys) { if (btn === 'ok' || btn === 'back') showCredits = showKeys = false; return; }
+  frontInput(btn);
+}
 // Gamepads: the d-pad and left stick move, A (or START) picks, B goes back. Any button skips the opening.
 const padWas = {};
 function pollPads() {
@@ -75,9 +80,8 @@ function pollPads() {
     if (!any && !dir) continue;
     A.unlock();
     if (frontOn()) {
-      if (showCredits || showKeys) { if (ok || back) showCredits = showKeys = false; continue; }
-      if (frontKind() !== 'menu' && frontKind() !== 'tree') { frontInput('any'); continue; }
-      if (dir) frontInput(dir); if (ok) frontInput('ok'); if (back) frontInput('back');
+      if (frontKind() !== 'menu' && frontKind() !== 'tree') { frontButton('any'); continue; }
+      if (dir) frontButton(dir); if (ok) frontButton('ok'); if (back) frontButton('back');
       continue;
     }
     if (S.phase === 'free') { if (dir) Game.key(dir); if (ok) Game.key('enter'); if (back) Game.key('escape'); }
@@ -181,7 +185,7 @@ function onEvent(m) {
   if (window.__benchEvent) window.__benchEvent(m); // AI playtest bench: hears what the TV hears
   if (m.kind === 'menu') { toMenu(S.mode); return; } // the VIP's phone: back to the main menu
   if (m.kind === 'watch') { sendPicture(m.peer, m.conn); return; } // a screen that only watches
-  if (m.kind === 'place') { chooseMode(m.mode); return; } // the VIP's phone picked a place on the main menu
+  if (m.kind === 'front') { if (frontOn()) { A.unlock(); frontButton(m.btn); } return; } // the VIP's phone is the remote for the title screen and the menu
   if (m.kind === 'sfx') { A.play(m.name); if (JUICE[m.name]) JUICE[m.name](); if (['soup', 'bad', 'sad', 'event', 'win', 'sting', 'coin'].includes(m.name)) audienceReact(); }
   if (m.kind === 'fx' && FXH[m.name]) FXH[m.name](m);
   if (m.kind === 'pop') {
@@ -350,7 +354,7 @@ function drawSidebar() {
 const codeText = () => (S.opts && S.opts.hide ? '????' : S.code);
 function drawHostBubble() {
   if (drawPairStrip(() => A.play('tick'))) return; // doubles: the pot is down here while the pair decides
-  const pr = talk(); if (!pr) { if (S.phase === 'board') drawLegend(22, 612, 886); return; }
+  const pr = talk(); if (!pr) { if (S.phase === 'board') still('legend', '', 16, 606, 900, 110, () => drawLegend(22, 612, 886)); return; }
   const k = FX.bumpScale('say', 0.12);
   quiet(() => { if (S.sayWho === 'zim') drawZimblort(72, 700, 96); else if (S.sayWho === 'tax') drawGhost(72, 712, 104, { look: [0.6, 0], open: pr.talking ? 0.35 + 0.3 * Math.sin(t * 16) : 0 }); else if (isStaff(S.sayWho)) drawStaff(S.sayWho, 72, 706, 78 * k, { talking: pr.talking, noShadow: true }); else drawSpeaker(S.sayWho, 72, 668, 50 * k, pr.talking); });
   panel(150, 600, 760, 100, PAPER, 7);
@@ -714,6 +718,7 @@ window.__front = () => frontKind(); // test hook: 'gate', 'opening', 'menu' or n
 // show, or in a lobby people were just sitting in, goes straight back to the room: nobody wants the opening then.
 // The test bench (?local=1) starts in the room unless ?intro=1 (or ?intro=menu) asks for the front.
 const Q = new URLSearchParams(location.search);
+A.prefetch();
 document.fonts.load('24px VCR').finally(() => {
   const info = Game.boot({ onEvent, hasClip });
   const st = Game.state(), wanted = Q.has('intro') || (!st.local && !Q.has('nomenu'));
@@ -722,6 +727,7 @@ document.fonts.load('24px VCR').finally(() => {
     start: (mode) => Game.setMode(mode),
     credits: () => { showCredits = true; },
     keys: () => { showKeys = true; },
+    joinUrl: JOIN_URL,
   });
   requestAnimationFrame(frame);
 });

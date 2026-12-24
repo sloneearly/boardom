@@ -743,6 +743,17 @@ Slone said yes to a short driver's-eye clip on the TV at each crash in Inebriate
 
 No crash, life, score or control changed. The timings are first guesses. `test/crashcam.py` checks it with a scripted phone and bots.
 
+## Running on a TV box (Christmas Eve 2026)
+
+Slone put the game on a Google TV Streamer and it lagged. What changed, all behind `LITE.on` in `js/draw.js` (a TV box, or a computer that falls behind in the opening):
+
+- **Kept pictures.** The menu street, the floor, the ground spaces, the VIP deck, the props that stand still and the legend are drawn three times, once per boil frame, and stamped from then on. While the camera moves, one picture drawn from a fixed camera is slid and stretched to fit. Canvas calls a frame went from about 530 to 170 on the menu and about 1,700 to 800 on the board. A fast computer still draws everything live, and so does the overlap checker (`window.__collect`).
+- **The opening** is a film on a TV box: `assets/film/opening.mp4`, made by `tools/film.py` from the game's own drawing at full quality. The code still runs underneath and draws nothing, so the sounds and lines land where they always did. If the film is missing, slow to load or stuck, the plain opening is drawn live. The two rare openings are not on TV boxes, because the film is of the usual one. **Film it again after any change to how the opening looks or how long it lasts.**
+- **Loading.** The TV page lists its modules up front (`tools/stamp.py` writes the list), sound files download while the title screen waits, and four at a time get unpacked in place of all of them on the first press.
+- **The VIP's phone is the remote** on the title screen and the menu, before it has a blob. The address and code are on both.
+
+`test/remote.py` checks the remote and the plain start.
+
 ## Open questions for Slone
 
 1. Is "BOARDOM" the real name?

@@ -5,16 +5,16 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12230740';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12230740';
-import * as B from './board.js?v=12230740';
-import { MINIGAMES } from './minigames.js?v=12230740';
-import { blocked } from './words.js?v=12230740';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12230740';
-import * as FUN from './fun.js?v=12230740';
-import { HOSTO, CAST_LINES } from './slone.js?v=12230740';
-import * as MEM from './memory.js?v=12230740';
-import * as PAIR from './pairs.js?v=12230740';
+import * as C from './content.js?v=12242131';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12242131';
+import * as B from './board.js?v=12242131';
+import { MINIGAMES } from './minigames.js?v=12242131';
+import { blocked } from './words.js?v=12242131';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12242131';
+import * as FUN from './fun.js?v=12242131';
+import { HOSTO, CAST_LINES } from './slone.js?v=12242131';
+import * as MEM from './memory.js?v=12242131';
+import * as PAIR from './pairs.js?v=12242131';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -566,7 +566,7 @@ function handlePhone(p, m) {
   if (m.type === 'quitmg') { if (isVip(p) && arcade && arcade.from === 'lobby') { if (G.paused) setPaused(false); stopArcade(); say('Stopped. Pick another one.'); sfx('back'); } return; }
   if (m.type === 'endshow') { if (isVip(p) && inGame() && !arcade) { if (G.paused) setPaused(false); if (m.how === 'lobby') backToLobby(); else if (G.step.kind !== 'end' && G.step.kind !== 'awards' && G.step.kind !== 'silly') { interrupt(); say('The VIP calls it. Straight to the results!'); G.step = { kind: 'awards' }; runLoop(); } } return; }
   if (m.type === 'menu') { if (isVip(p) && lobbyish() && !arcade) { if (G.phase === 'free') { G.phase = 'lobby'; refreshLobbyViews(); } H.onEvent({ kind: 'menu' }); } return; }
-  if (m.type === 'place') { if (isVip(p) && G.front && (m.mode === 'show' || m.mode === 'free')) H.onEvent({ kind: 'place', mode: m.mode }); return; }
+  if (m.type === 'front') { if (isVip(p) && G.front && ['up', 'down', 'left', 'right', 'ok', 'back'].includes(m.btn)) H.onEvent({ kind: 'front', btn: m.btn }); return; }
   if (G.paused) return;
   if (m.type === 'aim') { const c = G.scene; if (c && c.kind === 'steal' && c.stage === 'pick' && c.pid === p.id && c.list.includes(m.pid)) { c.aim = m.pid; sfx('tick'); touch(); } return; } // the thief's cursor moves over the faces on the TV
   if (m.type === 'ready') { if (warmReady) warmReady(p); return; }
@@ -615,10 +615,11 @@ function refreshLobbyViews() {
   const pr = pairsView();
   for (const p of G.players) {
     if (p.bot) continue;
-    if (!p.char) p.view = { screen: 'pickchar', chars: C.CHARACTERS.map((c) => ({ id: c.id, name: c.name, color: c.color, taken: G.players.some((q) => q !== p && q.char === c.id) })) };
+    if (G.front && isVip(p)) p.view = { screen: 'tvpad' }; // the TV is on its title or main menu: the VIP's phone is its remote, blob or no blob yet
+    else if (!p.char) p.view = { screen: 'pickchar', chars: C.CHARACTERS.map((c) => ({ id: c.id, name: c.name, color: c.color, taken: G.players.some((q) => q !== p && q.char === c.id) })) };
     else if (!p.hat) p.view = { screen: 'outfit', char: p.char, hats: p.fun && p.fun.hat ? [p.fun.hat, ...C.HATS] : C.HATS, rare: (p.fun && p.fun.hat) || null, own: (charOf(p) || {}).hat || 'none' };
     else if (G.phase === 'free') p.view = isVip(p) ? freeRemote() : { ...waitView('The VIP is picking a minigame.'), canRepick: true };
-    else if (isVip(p)) p.view = { screen: 'vip', mode: G.mode, menu: !!G.front, count: G.players.length, bots: G.players.filter((q) => q.bot).length, botList: botList(), allPicked, picking: slow, max: MAX_PLAYERS, calm: opts.calm, slow: opts.slow, turn: opts.turn, secs: TURN_SECS, pairs: opts.pairs, partner: pr && pr(p) };
+    else if (isVip(p)) p.view = { screen: 'vip', mode: G.mode, count: G.players.length, bots: G.players.filter((q) => q.bot).length, botList: botList(), allPicked, picking: slow, max: MAX_PLAYERS, calm: opts.calm, slow: opts.slow, turn: opts.turn, secs: TURN_SECS, pairs: opts.pairs, partner: pr && pr(p) };
     else p.view = { ...waitView(G.mode === 'free' ? 'You are in! The VIP picks the minigames.' : 'You are in! The VIP starts the game when everyone is here.'), canRepick: true, partner: pr && pr(p) };
     sendView(p);
   }

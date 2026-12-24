@@ -1,10 +1,10 @@
 // How production batch 3, first half, looks on the TV. Rules in batch7a.js.
 //   DEADLY QUIZ SHOW: a game show over a pit. MECHA ZIMBLORT: a slot machine on legs. MOON LANDING: a film set, wires and all.
-import { QUIZ, MECHA, MOON } from './batch7a.js?v=12230740';
-import { AR } from './arena.js?v=12230740';
-import { GOODS, goodIcon } from './market_art.js?v=12230740';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12230740';
-import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, shake, clamp, lerp, ease } from './show.js?v=12230740';
+import { QUIZ, MECHA, MOON } from './batch7a.js?v=12242131';
+import { AR } from './arena.js?v=12242131';
+import { GOODS, goodIcon } from './market_art.js?v=12242131';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12242131';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, shake, clamp, lerp, ease } from './show.js?v=12242131';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };

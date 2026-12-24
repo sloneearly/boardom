@@ -5,18 +5,27 @@
 //   blip(who, ch)     talking noises: a short sample per letter, a different voice per character
 //   music(track)      looping background music with a short crossfade
 //   crowd(kind)       clap, cheer, aww, gasp, laugh
-import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12230740';
-import { RECORDINGS } from './slone.js?v=12230740';
+import { AUDIO_BASE, SFX, VOICES, PLAYER_VOICES, MUSIC, MUSIC_LEN, MUSIC_RESUME, OWN } from './sounds.js?v=12242131';
+import { RECORDINGS } from './slone.js?v=12242131';
 
 let AC = null, master = null, bus = {}, comp = null, sdest = null;
 const buf = {};            // file name -> decoded sound
 const loading = {};
-export const ready = () => !!AC;
+export const ready = () => !!AC && AC.state !== 'suspended'; // a phone's button can start the show, but the browser may still want a press on the TV for sound
 
 function decode(ab) { return new Promise((res, rej) => { const p = AC.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); }); }
+// Unpacking every effect at the same moment made the first seconds of the opening stutter, so four go at a time. The
+// files themselves are fetched while the title screen waits (prefetch), so the first press has nothing to download.
+let decoding = 0; const queue = [];
+const nextDecode = () => { while (decoding < 4 && queue.length) { decoding++; queue.shift()(); } };
+const decodeSoon = (ab) => new Promise((res, rej) => { queue.push(() => decode(ab).then(res, rej).finally(() => { decoding--; nextDecode(); })); nextDecode(); });
+const bytes = {};
+const grab = (key) => bytes[key] || (bytes[key] = fetch(AUDIO_BASE + key + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))));
+const effectFiles = () => { const files = new Set(); for (const s of Object.values(SFX)) s.f.forEach((f) => files.add(f)); for (const v of Object.values(VOICES)) files.add(v.f); PLAYER_VOICES.forEach((f) => files.add(f)); return [...files]; };
+export function prefetch() { for (const f of effectFiles()) grab('sfx/' + f).catch(() => { delete bytes['sfx/' + f]; }); }
 function load(dir, name) {
   const key = dir + '/' + name;
-  if (!loading[key]) loading[key] = fetch(AUDIO_BASE + key + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then(decode).then((b) => (buf[key] = b)).catch(() => null);
+  if (!loading[key]) loading[key] = grab(key).then(decodeSoon).then((b) => (buf[key] = b)).catch(() => null).finally(() => { delete bytes[key]; });
   return loading[key];
 }
 // Slone's own recordings: files in assets/audio/slone/, listed by slot in slone.js. Loaded like any other sound.
@@ -41,11 +50,7 @@ export function unlock() {
   for (const k of ['sfx', 'voice', 'music', 'crowd']) { bus[k] = AC.createGain(); bus[k].connect(master); }
   applyVol();
   // effects first (small), then the music
-  const files = new Set();
-  for (const s of Object.values(SFX)) s.f.forEach((f) => files.add(f));
-  for (const v of Object.values(VOICES)) files.add(v.f);
-  PLAYER_VOICES.forEach((f) => files.add(f));
-  Promise.all([...files].map((f) => load('sfx', f))).then(() => { play('join'); });
+  Promise.all(effectFiles().map((f) => load('sfx', f))).then(() => { play('join'); });
   for (const slot of Object.keys(RECORDINGS)) ownFiles(slot).forEach(loadOwn);
   if (wantTrack) startMusic(wantTrack);
   (async () => { for (const f of new Set(Object.values(MUSIC))) await fetchMusic(f); })();

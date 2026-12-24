@@ -1,15 +1,15 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12230740';
-import { ITEMS } from './content.js?v=12230740';
-import { gnow, SPEED, opts } from './game.js?v=12230740';
-import { play } from './audio.js?v=12230740';
-import { drawStaff } from './cast.js?v=12230740';
-import { burst } from './fx.js?v=12230740';
-import { drawCake, drawFamous } from './fun_draw.js?v=12230740';
-import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12230740';
-import { FAMOUS_NAME } from './content.js?v=12230740';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil } from './draw.js?v=12230740';
+import * as B from './board.js?v=12242131';
+import { ITEMS } from './content.js?v=12242131';
+import { gnow, SPEED, opts } from './game.js?v=12242131';
+import { play } from './audio.js?v=12242131';
+import { drawStaff } from './cast.js?v=12242131';
+import { burst } from './fx.js?v=12242131';
+import { drawCake, drawFamous } from './fun_draw.js?v=12242131';
+import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12242131';
+import { FAMOUS_NAME } from './content.js?v=12242131';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil, keep, keeping, still } from './draw.js?v=12242131';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -100,7 +100,35 @@ function stepCamera(dt) {
     }
   }
   const k = Math.min(1, dt * rate);
+  const was = `${cam.x}|${cam.y}|${cam.z}`;
   cam.x += (target.x - cam.x) * k; cam.y += (target.y - cam.y) * k; cam.z += (target.z - cam.z) * k;
+  if (keeping() && Math.abs(target.x - cam.x) < 0.6 && Math.abs(target.y - cam.y) < 0.6 && Math.abs(target.z - cam.z) < 0.003) Object.assign(cam, { x: target.x, y: target.y, z: target.z }); // come to a real stop, so the kept pictures fit
+  camKey = `${cam.x}|${cam.y}|${cam.z}`; camStill = camKey === was;
+}
+
+// ---------------------------------------------------------------- kept pictures of the board (draw.js, keep)
+// While the camera stands still a part is kept exactly as it looks on the screen. While it moves, one picture of the
+// part, drawn from a fixed camera, is slid and stretched to fit: from above, the floor only ever moves and scales.
+let camKey = '', camStill = false;
+const PIN = { x: 500, y: 300, z: 1.3 };
+function held(id, key, rect, draw) {
+  if (!keeping()) return draw();
+  if (camStill) return still(id, key + camKey, ...rect(), draw);
+  const c = { ...cam }; Object.assign(cam, PIN);
+  const [x, y, w, h] = rect(); let pic;
+  try { pic = keep('pin ' + id, key, x, y, w, h, draw, 1); } finally { Object.assign(cam, c); }
+  const q = c.z / PIN.z, s = ctx.getTransform().a;
+  ctx.drawImage(pic, VIEW.x + (PIN.x - c.x) * c.z + (x - VIEW.x) * q, VIEW.y + (PIN.y - c.y) * KY * c.z + (y - VIEW.y) * q, pic.width / s * q, pic.height / s * q);
+}
+// The whole floor when the camera is pinned, or just what is on the screen when it stands still.
+const floorRect = () => { if (camStill) return [0, 0, VIEW.w + 22, VIEW.h + 8]; const [x0, y0] = P(FLOOR.x0, FLOOR.y0, WALL_H), [x1, y1] = P(FLOOR.x1, FLOOR.y1, -34); return [x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16]; };
+const groundKey = () => JSON.stringify([S.b.twist, S.b.traps, S.b.light <= 2 ? S.b.light : 9]);
+// Props that only stand there. The others move, or have somebody in them.
+const STANDS = ['slots', 'chips', 'cards', 'dice'];
+function heldProp(p) {
+  const s = (S.b.slots || {})[p.at], ok = STANDS.includes(p.kind) || (p.kind === 'machine' && !(s && s.owner)) || (p.kind === 'booth' && !patIsOut());
+  if (!ok) return prop(p);
+  held(`prop ${p.kind} ${p.x} ${p.y}`, '', () => { const z = cam.z, [x, y] = P(p.x, p.y); return [Math.floor(x - 80 * z), Math.floor(y - 84 * z), Math.ceil(160 * z), Math.ceil(108 * z)]; }, () => prop(p));
 }
 
 // ---------------------------------------------------------------- pieces of the casino floor
@@ -498,11 +526,11 @@ export function drawBoard(dt) {
   stepAnim(dt); stepCamera(dt); stepGhost(dt); stepLife(dt);
   quiet(() => {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, VIEW.w + 20, VIEW.h + 6); ctx.clip();
-    floor(); bankRunner(); roulette(); roads(false); spaces(false);
+    held('floor', groundKey(), floorRect, floor); bankRunner(); roulette(); held('ground', groundKey(), floorRect, () => { roads(false); spaces(false); });
     if (S.fun && S.fun.birthday) { const [cx, cy] = P(500, 300); drawCake(cx, cy + 4 * cam.z, 70 * cam.z); } // Hosto's birthday: a cake on the roulette table
     // everything that stands up is drawn back to front, so nothing ends up under a tile or a path
     const cur = S.players[S.cur], items = [], up = [], top = [];
-    for (const p of B.PROPS) items.push({ y: p.y, fn: () => prop(p) });
+    for (const p of B.PROPS) items.push({ y: p.y, fn: () => heldProp(p) });
     for (const [x, y] of [[172, 266], [852, 266]]) items.push({ y: B.NODES.c0.y + 35, fn: () => sign(x, y, 'HIGH ROLLER ROW', '', '#2a0f22', '#ffe08a') }); // street signs at both ends of the Row. They stand nearer than the balcony, so they go on after its posts
     if (S.b.gate) items.push({ y: B.NODES[B.GATE_AT[S.b.gate]].y + 1, fn: barricade });
     if (S.b.tax && gh.id) (gh.z > 10 ? up : items).push({ y: gh.y + 0.5, x: gh.x, fn: ghost });
@@ -517,7 +545,7 @@ export function drawBoard(dt) {
       if (flying(p) || (high && a.kind === 'jump' && a.k < 1)) top.push({ fn }); else if (high) up.push({ y: w[1], x: w[0], fn }); else items.push({ y: w[1], fn });
     }
     lifeItems(items);
-    items.push({ y: B.NODES.c0.y + 34, fn: () => { roads(true); spaces(true); up.sort((a, b) => a.y - b.y || a.x - b.x); for (const it of up) it.fn(); } });
+    items.push({ y: B.NODES.c0.y + 34, fn: () => { held('deck', groundKey(), floorRect, () => { roads(true); spaces(true); }); up.sort((a, b) => a.y - b.y || a.x - b.x); for (const it of up) it.fn(); } });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.fn();
     mapMarks();

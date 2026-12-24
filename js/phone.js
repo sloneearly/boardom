@@ -1,22 +1,22 @@
 // BOARDOM phone controller. Shows whatever "view" the TV sends and sends back taps.
-import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12230740';
-import { AUDIO_BASE, PHONE } from './sounds.js?v=12230740';
-import { wallColumn } from './places.js?v=12230740';
-import * as OPS from './ops.js?v=12230740';
-import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12230740';
-import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12230740';
-import { CREDIT_ROWS } from './credits.js?v=12230740';
-import { NODES, TYPES, typeAt } from './board.js?v=12230740';
-import { CHARACTERS } from './content.js?v=12230740';
-import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12230740';
-import { kartScreen } from './phone_kart.js?v=12230740';
-import { padScreen, marketScreen } from './phone_big5.js?v=12230740';
-import { touchScreen } from './phone_touch.js?v=12230740';
-import './phone_apps.js?v=12230740';
-import './phone_apps2.js?v=12230740';
-import './phone_apps3.js?v=12230740';
-import { makeRoad, CARW, REACH, TRAFFIC, TAPE } from './drive.js?v=12230740';
-import { drawPhoto, drawCow } from './fun_draw.js?v=12230740';
+import { joinRoom, watchPeer, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12242131';
+import { AUDIO_BASE, PHONE } from './sounds.js?v=12242131';
+import { wallColumn } from './places.js?v=12242131';
+import * as OPS from './ops.js?v=12242131';
+import { drawBlob, useCtx, setFrame, setHats, zimblortPicture } from './draw.js?v=12242131';
+import { livingRoom, couch, lighting, tvSet, staticNoise, TVX, TVY, TVW, TVH, SEAT_Y } from './room.js?v=12242131';
+import { CREDIT_ROWS } from './credits.js?v=12242131';
+import { NODES, TYPES, typeAt } from './board.js?v=12242131';
+import { CHARACTERS } from './content.js?v=12242131';
+import { fpScreen, mapScreen, standoffScreen, padKeys } from './phone_fp.js?v=12242131';
+import { kartScreen } from './phone_kart.js?v=12242131';
+import { padScreen, marketScreen } from './phone_big5.js?v=12242131';
+import { touchScreen } from './phone_touch.js?v=12242131';
+import './phone_apps.js?v=12242131';
+import './phone_apps2.js?v=12242131';
+import './phone_apps3.js?v=12242131';
+import { makeRoad, CARW, REACH, TRAFFIC, TAPE } from './drive.js?v=12242131';
+import { drawPhoto, drawCow } from './fun_draw.js?v=12242131';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -791,13 +791,15 @@ const SCREENS = {
     }
     main.append(el('h2', { text: 'Pick your blob' }), grid);
   },
+  // The TV is on its title screen, the opening or the main menu. The VIP's phone works like the TV's own remote.
+  tvpad() {
+    const key = (label, btn, name) => { const b = tapBtn(label, () => send({ type: 'front', btn }), 'btn'); b.setAttribute('aria-label', name || label); b.dataset.k = btn; return b; };
+    const ok = key('OK', 'ok'); if (me) ok.style.background = me.color;
+    main.append(el('h2', { text: 'TV remote' }),
+      el('div', { class: 'tvpad' }, [key('\u25B2', 'up', 'Up'), key('\u25C0', 'left', 'Left'), ok, key('\u25B6', 'right', 'Right'), key('\u25BC', 'down', 'Down')]),
+      el('div', { class: 'row' }, [key('BACK', 'back'), tapBtn('VIP MENU', () => openVip([]))]));
+  },
   vip(v) {
-    if (v.menu) { // the TV is on its main menu: the VIP can pick a place from here
-      main.append(el('h2', { text: 'The TV is on the main menu' }), el('p', { text: 'Where to?' }));
-      const a = tapBtn('START A SHOW', () => send({ type: 'place', mode: 'show' }), 'btn big'); colorBig(a);
-      main.append(a, tapBtn('MINIGAME FREE PLAY', () => send({ type: 'place', mode: 'free' })), tapBtn('VIP MENU', () => openVip([]), 'btn small'));
-      return;
-    }
     main.append(el('h2', { text: 'You are the VIP' }), el('p', { text: `${v.count} player${v.count === 1 ? '' : 's'} in${v.bots ? ` (${v.bots} bot${v.bots === 1 ? '' : 's'})` : ''}. ${v.allPicked ? 'Start when everyone is here.' : `Still picking a blob: ${(v.picking || []).join(', ')}. Start anyway and the show picks for them.`}` }));
     if (v.mode === 'free') { const b = tapBtn('PICK A MINIGAME', () => send({ type: 'freeplay' }), 'btn big'); colorBig(b); main.append(b); }
     else {

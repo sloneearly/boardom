@@ -1,10 +1,10 @@
 // BLOB ALLEY on the TV: a bowling alley after hours. The lane runs left to right, from above and a little behind.
 // The bowler stands at the foul line, the pins waddle about the deck, and a monitor over the lane shows the view
 // from behind the ball. A strike gets the full treatment.
-import { ALLEY } from './alley.js?v=12230740';
-import { bowlView } from './alley_view.js?v=12230740';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById } from './draw.js?v=12230740';
-import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crt, marquee, shake, clamp, lerp, ease } from './show.js?v=12230740';
+import { ALLEY } from './alley.js?v=12242131';
+import { bowlView } from './alley_view.js?v=12242131';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById } from './draw.js?v=12242131';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crt, marquee, shake, clamp, lerp, ease } from './show.js?v=12242131';
 
 const { X0, X1, CY, HW, DX0, DX1, BR, PR, FOUL } = ALLEY;
 const mems = new WeakMap();
