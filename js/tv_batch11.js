@@ -1,9 +1,9 @@
 // How production batch 7's last game looks on the TV. Rules in batch11.js, the course in sets_level.js.
 //   SET BUILDERS: a sound stage from the side. Scaffold platforms over a pit of crash mats, a catwalk in the rafters, a flag at the far end.
-import { SETS } from './batch11.js?v=12250822';
-import { LEVEL, TRAPS, drawTrap } from './sets_level.js?v=12250822';
-import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250822';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, marquee, tagAt, shake, clamp } from './show.js?v=12250822';
+import { SETS } from './batch11.js?v=12250856';
+import { LEVEL, TRAPS, drawTrap } from './sets_level.js?v=12250856';
+import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250856';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, marquee, tagAt, shake, clamp } from './show.js?v=12250856';
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color, ORD = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH'];

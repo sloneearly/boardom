@@ -1,11 +1,11 @@
 // How the first-person minigames (fpgames.js) look on the TV: the room from above, and a panel that says who is doing what.
 // The phones have the close-up. The TV is where the whole room sees the story.
-import * as OPS from './ops.js?v=12250822';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12250822';
-import { paintProp, TEAM_COL, drawScary, ghostSheet } from './phone_fp.js?v=12250822';
-import { place, planPic } from './places.js?v=12250822';
-import { SOUPMAP } from './fpgames.js?v=12250822';
-import { actor, react, spark, pop, pow, ring, slam, diff, rose, chg, lift, shake, glow } from './show.js?v=12250822';
+import * as OPS from './ops.js?v=12250856';
+import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, drawBlob, quiet } from './draw.js?v=12250856';
+import { paintProp, TEAM_COL, drawScary, ghostSheet } from './phone_fp.js?v=12250856';
+import { place, planPic } from './places.js?v=12250856';
+import { SOUPMAP } from './fpgames.js?v=12250856';
+import { actor, react, spark, pop, pow, ring, slam, diff, rose, chg, lift, shake, glow } from './show.js?v=12250856';
 
 const pics = {}, propPic = (k) => pics[k] || (pics[k] = (() => { const c = document.createElement('canvas'); c.width = 140; c.height = 170; paintProp(c.getContext('2d'), k); return c; })());
 const seen = {};

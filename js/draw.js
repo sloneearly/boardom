@@ -2,7 +2,6 @@
 // Everything is drawn in a fixed 1280x720 space and scaled to the window.
 // t (seconds) and S (game state) are live values that tv.js refreshes every frame.
 
-import { fastInk } from './ink.js?v=12250822';
 export const W = 1280, H = 720;
 export const cv = document.getElementById('c') || document.createElement('canvas');
 export let ctx = cv.getContext('2d', { alpha: cv.id !== 'c' }); // nothing shows through the TV's picture, so the browser need not blend it
@@ -52,35 +51,30 @@ export function setScale(s, x, y) { scale = s; offX = x; offY = y; }
 //   x y w h the box it stays inside, in game units
 // At most one kept picture is redrawn a frame while there is an older one of the same key to show, so there is no hitch.
 export const LITE = { on: false };
-export const keeping = () => LITE.on && !window.__collect && (ctx.canvas === cv || !!ctx.lively);
-//   every   for a part that moves a little: one picture, drawn again when it is this many seconds old. Two of those a frame
-//           at most, so they take turns
-const kept = new Map(); let keptAt = -1, turnAt = -1, turns = 0;
-export function keep(id, key, x, y, w, h, draw, frames = 3, every = 0) {
+export const keeping = () => LITE.on && !window.__collect && ctx.canvas === cv;
+const kept = new Map(); let keptAt = -1;
+export function keep(id, key, x, y, w, h, draw, frames = 3) {
   const k = `${key}|${scale}|${x}|${y}|${w}|${h}`, f = boil() % frames; let e = kept.get(id);
   if (!e) kept.set(id, (e = { pics: [] }));
   if (e.key !== k) { e.key = k; for (const p of e.pics) if (p) p.ok = false; }
   let p = e.pics[f];
-  if (turnAt !== t) { turnAt = t; turns = 0; }
-  if (every && p && p.ok && Math.abs(t - p.at) > every && turns < 2) { turns++; p.ok = false; }
   if (!p || !p.ok) {
     const older = e.pics.find((q) => q && q.ok);
     if (older && keptAt === t) return older.c;
-    if (!every) keptAt = t;
+    keptAt = t;
     const pw = Math.ceil(w * scale) + 1, ph = Math.ceil(h * scale) + 1;
     if (!p) { const c = document.createElement('canvas'); p = e.pics[f] = { c, g: c.getContext('2d') }; }
     if (p.c.width !== pw || p.c.height !== ph) { p.c.width = pw; p.c.height = ph; } else { p.g.setTransform(1, 0, 0, 1, 0, 0); p.g.clearRect(0, 0, pw, ph); }
     p.g.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
-    if (every && !p.g.lively) { p.g.lively = true; fastInk(p.g, true); }
     const old = useCtx(p.g); p.g.save(); try { draw(); } finally { p.g.restore(); useCtx(old); }
-    p.ok = true; p.at = t;
+    p.ok = true;
   }
   return p.c;
 }
 // Draw a part, or stamp the kept picture of it on whole pixels, so it is as sharp as the real thing.
-export function still(id, key, x, y, w, h, draw, frames = 3, every = 0) {
+export function still(id, key, x, y, w, h, draw, frames = 3) {
   if (!keeping()) return draw();
-  const c = keep(id, key, x, y, w, h, draw, frames, every), m = ctx.getTransform();
+  const c = keep(id, key, x, y, w, h, draw, frames), m = ctx.getTransform();
   if (m.b || Math.abs(m.a - scale) > 1e-6) { ctx.drawImage(c, x, y, c.width / scale, c.height / scale); return; }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, Math.round(m.a * x + m.e), Math.round(m.d * y + m.f)); ctx.restore();
 }
@@ -93,6 +87,7 @@ export function still(id, key, x, y, w, h, draw, frames = 3, every = 0) {
 //   draw    draws it at a size it is given, with the spot at 0, 0
 //   o.kin    the name of the character. When a new look has to wait for its turn, their last one is shown
 //   o.frames how many boil frames it has (3)
+//   o.hold   make no new size now if any picture of o.kin will do (the camera is moving)
 // Sizes go up in steps of 10%, so a zooming camera does not ask for a new one every frame. Returns false if it was not drawn.
 const puppets = new Map(); let puppetPx = 0, puppetAt = -1, puppetNew = 0, puppetLast = -1; const kinfolk = new Map();
 const PUPPET_STEP = Math.log(1.1), PUPPET_MAX = 260, PUPPET_ROOM = 12e6; // biggest size kept, and how many pixels are kept in all (4 bytes each)
@@ -102,7 +97,7 @@ export function puppet(look, s, l, u, w, h, draw, o = {}) {
   if (puppetAt !== t) { puppetAt = t; puppetNew = 0; }
   const step = Math.ceil(Math.log(px) / PUPPET_STEP), f = boil() % (o.frames || 3), key = `${look}|${scale}|${step}`;
   let e = puppets.get(key), p = e && e[f];
-  if (!p && (puppetNew >= 1 || Math.abs(t - puppetLast) < 0.06)) { // one new one at a time: show the nearest there is
+  if (!p && (o.hold || puppetNew >= 1 || Math.abs(t - puppetLast) < 0.06)) { // one new one at a time: show the nearest there is
     for (const d of [0, 1, -1, 2, -2, 3, -3]) { const q = d ? puppets.get(`${look}|${scale}|${step + d}`) : e; p = q && q.find(Boolean); if (p) break; }
     if (!p && o.kin) { p = kinfolk.get(o.kin); if (p && !p.c.width) p = null; }
   }

@@ -1,6 +1,6 @@
 // Drawings for the fun events (fun.js): the cast who only turn up now and then, and their props.
 // All in the same thick wobbly ink as everything else. (x, y) is where the feet touch the ground unless it says otherwise.
-import { ctx, t, S, INK, PAPER, hash, wobPath, wobRect, fillStroke, txt, txtFit, drawBlob, drawZimblort, useCtx, setFrame, puppet } from './draw.js?v=12250822';
+import { ctx, t, S, INK, PAPER, hash, wobPath, wobRect, fillStroke, txt, txtFit, drawBlob, drawZimblort, useCtx, setFrame, puppet, part } from './draw.js?v=12250856';
 
 const lw = (s) => Math.max(2, s * 0.055);
 
@@ -35,17 +35,20 @@ function carl(s, w, open) {
 // The Intern: a thin nervous blob with a headset, a clipboard and a lanyard. The only drawing of him: the item counter,
 // the board, the cutscenes and the opening all use it. o.talk moves the mouth, o.mood is '' | 'glad' | 'cross'. hat: 'tiny' gives him Hosto's hat in a size that does not fit
 export function drawIntern(x, y, s, o = {}) {
-  const w = lw(s), jit = Math.sin(t * 13) * s * 0.01;
-  ctx.save(); ctx.translate(x + jit, y);
-  if (o.flip) ctx.scale(-1, 1);
+  const step = o.walk ? Math.sin(t * 14) : 0, wave = o.wave ? Math.sin(t * 9) : 0, open = o.talk ? 0.5 + 0.5 * Math.sin(t * 16) : 0;
+  ctx.save(); ctx.translate(x + Math.sin(t * 13) * s * 0.01, y); if (o.flip) ctx.scale(-1, 1);
+  const q = [part(step, 2), part(wave, 2), part(open, 2)]; // on a slow machine he is a set of kept pictures
+  if (!puppet(`intern|${q}|${o.mood || ''}|${o.hat || ''}|${!!o.noShadow}`, s, -0.62, -1.3, 1.24, 1.42, (k) => internArt(k, o, ...q), { kin: 'intern', frames: o.walk ? 1 : 3 })) internArt(s, o, step, wave, open);
+  ctx.restore();
+}
+function internArt(s, o, step, wave, open) {
+  const w = lw(s);
   if (!o.noShadow) { ctx.fillStyle = 'rgba(20,8,30,.28)'; ctx.beginPath(); ctx.ellipse(0, 2, s * 0.26, s * 0.06, 0, 0, 7); ctx.fill(); }
-  const step = o.walk ? Math.sin(t * 14) : 0;
   for (const d of [-1, 1]) { ctx.strokeStyle = INK; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(d * s * 0.1, -s * 0.3); ctx.lineTo(d * s * 0.12 + step * d * s * 0.08, -s * 0.02); ctx.stroke(); }
   wobPath(0, -s * 0.62, s * 0.26, s * 0.38, 70, 0.04, 18); fillStroke('#b7d16a', w); // body
   ctx.strokeStyle = '#4a6fd1'; ctx.lineWidth = w * 0.8; ctx.beginPath(); ctx.moveTo(-s * 0.12, -s * 0.86); ctx.lineTo(0, -s * 0.6); ctx.lineTo(s * 0.12, -s * 0.86); ctx.stroke(); // lanyard
   wobRect(-s * 0.07, -s * 0.62, s * 0.14, s * 0.12, 71, 0.5); fillStroke(PAPER, w * 0.6);
   for (const d of [-1, 1]) { wobPath(d * s * 0.09, -s * 0.8, s * 0.06, s * 0.07, 72 + d, 0.08, 9); fillStroke('#fff', w * 0.6); ctx.beginPath(); ctx.arc(d * s * 0.09 + s * 0.015, -s * 0.8, s * 0.025, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
-  const open = o.talk ? 0.5 + 0.5 * Math.sin(t * 16) : 0;
   if (open > 0.2) { wobPath(0, -s * 0.675, s * 0.035, s * (0.012 + 0.026 * open), 77, 0.05, 10); fillStroke('#4a1020', w * 0.5); }
   else { ctx.beginPath(); ctx.moveTo(-s * 0.06, -s * 0.68); ctx.quadraticCurveTo(0, -s * (o.mood === 'glad' ? 0.63 : o.mood === 'cross' ? 0.71 : 0.66), s * 0.06, -s * 0.69); ctx.strokeStyle = INK; ctx.lineWidth = w * 0.6; ctx.stroke(); } // a worried mouth
   // headset
@@ -55,9 +58,8 @@ export function drawIntern(x, y, s, o = {}) {
   ctx.strokeStyle = INK; ctx.lineWidth = w * 0.8;
   ctx.beginPath(); ctx.moveTo(-s * 0.24, -s * 0.84); ctx.quadraticCurveTo(-s * 0.22, -s * 0.66, -s * 0.06, -s * 0.66); ctx.stroke();
   // clipboard
-  ctx.save(); ctx.translate(s * 0.3, -s * 0.5); ctx.rotate(0.15 + (o.wave ? Math.sin(t * 9) * 0.4 : 0)); wobRect(-s * 0.1, -s * 0.14, s * 0.2, s * 0.26, 73, 0.6); fillStroke('#c9a26a', w * 0.7); wobRect(-s * 0.07, -s * 0.1, s * 0.14, s * 0.18, 74, 0.4); fillStroke(PAPER, w * 0.4); ctx.restore();
+  ctx.save(); ctx.translate(s * 0.3, -s * 0.5); ctx.rotate(0.15 + wave * 0.4); wobRect(-s * 0.1, -s * 0.14, s * 0.2, s * 0.26, 73, 0.6); fillStroke('#c9a26a', w * 0.7); wobRect(-s * 0.07, -s * 0.1, s * 0.14, s * 0.18, 74, 0.4); fillStroke(PAPER, w * 0.4); ctx.restore();
   if (o.hat === 'tiny') { ctx.save(); ctx.translate(s * 0.02, -s * 0.98); ctx.rotate(0.3); wobRect(-s * 0.06, -s * 0.14, s * 0.12, s * 0.13, 75, 0.4); fillStroke('#2b2140', w * 0.7); wobRect(-s * 0.1, -s * 0.02, s * 0.2, s * 0.035, 76, 0.4); fillStroke('#2b2140', w * 0.7); ctx.restore(); }
-  ctx.restore();
 }
 
 // Zamblort, Zimblort's cousin: the same lump with a fake mustache and a little sales hat

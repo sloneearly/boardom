@@ -1,8 +1,8 @@
 // How the third batch of big minigames looks on the TV. The rules are in biggames3.js.
-import { LAVA, lavaAt, PYRO, PYRO_SPIRAL, cartSpot } from './biggames3.js?v=12250822';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, drawHosto, quiet, hash } from './draw.js?v=12250822';
-import { gnow, SPEED } from './game.js?v=12250822';
-import { actor, react, spark, pop, pow, ring, diff, rose, chg, born, steam, lift, shake, glow } from './show.js?v=12250822';
+import { LAVA, lavaAt, PYRO, PYRO_SPIRAL, cartSpot } from './biggames3.js?v=12250856';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, drawHosto, quiet, hash } from './draw.js?v=12250856';
+import { gnow, SPEED } from './game.js?v=12250856';
+import { actor, react, spark, pop, pow, ring, diff, rose, chg, born, steam, lift, shake, glow } from './show.js?v=12250856';
 
 // What a grid cell was a frame ago, so the TV can throw splinters when one goes. was[key] is reset when the game is.
 const cells = { key: '', was: [], at: 0 };
