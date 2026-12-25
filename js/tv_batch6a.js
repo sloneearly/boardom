@@ -1,9 +1,9 @@
 // How production batch 2, first half, looks on the TV. Rules in batch6a.js.
 //   PAPARAZZI: a premiere at night. RUNAWAY TRAM: the tour tram at full speed, from the side. HOSTO'S TURNTABLE: a record the size of a stage.
-import { PAPZ, TRAM, TURN } from './batch6a.js?v=12250954';
-import { AR } from './arena.js?v=12250954';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById, still, puppet } from './draw.js?v=12250954';
-import { strip, tagAt, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, fan, spectators, marquee, shake, clamp, lerp, ease, colorOf, scene, OX } from './show.js?v=12250954';
+import { PAPZ, TRAM, TURN } from './batch6a.js?v=12251415';
+import { AR } from './arena.js?v=12251415';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById, still, puppet } from './draw.js?v=12251415';
+import { strip, tagAt, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, fan, spectators, marquee, shake, clamp, lerp, ease, colorOf, scene, OX } from './show.js?v=12251415';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };

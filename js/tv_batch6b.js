@@ -1,9 +1,9 @@
 // How production batch 2, second half, looks on the TV. Rules in batch6b.js.
 //   PIE FIGHT: the canteen, and a floor that fills up with cream. SOUP STORM: the lot going under. DEMOLITION DERBY: a dirt bowl at night.
-import { PIES, STORM, DEMO } from './batch6b.js?v=12250954';
-import { AR } from './arena.js?v=12250954';
-import { puppet, still, ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById, LITE } from './draw.js?v=12250954';
-import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease, scene, OX } from './show.js?v=12250954';
+import { PIES, STORM, DEMO } from './batch6b.js?v=12251415';
+import { AR } from './arena.js?v=12251415';
+import { puppet, still, ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById, LITE } from './draw.js?v=12251415';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease, scene, OX } from './show.js?v=12251415';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };

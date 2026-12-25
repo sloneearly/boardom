@@ -1,10 +1,10 @@
 // How production batch 3, second half, looks on the TV. Rules in batch7b.js.
 //   CATERING CHAOS: Carl's kitchen. DOGFIGHT: paper planes high over the lot. HOUSE BAND: a gig.
-import { CATER, DOGS, BAND } from './batch7b.js?v=12250954';
-import { AR } from './arena.js?v=12250954';
-import { FOOD, FOOD_COL, foodIcon } from './food_art.js?v=12250954';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById, still, LITE } from './draw.js?v=12250954';
-import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease, scene } from './show.js?v=12250954';
+import { CATER, DOGS, BAND } from './batch7b.js?v=12251415';
+import { AR } from './arena.js?v=12251415';
+import { FOOD, FOOD_COL, foodIcon } from './food_art.js?v=12251415';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById, still, LITE } from './draw.js?v=12251415';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease, scene } from './show.js?v=12251415';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };

@@ -1,10 +1,10 @@
 // THE FIX IS IN on the TV: race day at Hosto Downs, as a TV broadcast. The course from above, a grandstand that
 // bounces, a running-order tower, a jockey camera on an old TV set, and a ticker of commentary. Then the stewards
 // open every envelope, one at a time, and stamp it. (Slone: "really go over-the-top".)
-import { TRACK } from './track.js?v=12250954';
-import { FIX } from './fix.js?v=12250954';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250954';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crt, marquee, shake, clamp, lerp, ease, scene, OX } from './show.js?v=12250954';
+import { TRACK } from './track.js?v=12251415';
+import { FIX } from './fix.js?v=12251415';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12251415';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crt, marquee, shake, clamp, lerp, ease, scene, OX } from './show.js?v=12251415';
 
 const COATS = ['#8a5a3a', '#5a3a22', '#c9a35a', '#3b2a1a', '#a8703a', '#d9c7a0', '#6a4a3a', '#2a2233'];
 const ORD = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH'];
