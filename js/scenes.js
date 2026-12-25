@@ -2,10 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { keeping, still, posed, ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12250541';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12250541';
-import { play, crowd } from './audio.js?v=12250541';
-import { drawIntern } from './fun_draw.js?v=12250541';
+import { keeping, puppet, still, posed, ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12250822';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12250822';
+import { play, crowd } from './audio.js?v=12250822';
+import { drawIntern } from './fun_draw.js?v=12250822';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -186,7 +186,7 @@ const LIFE = {
   western() {
     for (let i = 0; i < 3; i++) { ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 3; ctx.beginPath(); for (let x = 340; x <= 820; x += keeping() ? 60 : 20) { const y = 416 + i * 12 + Math.sin(x * 0.03 + t * 2 + i) * 3; x === 340 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); } // heat
     { const a = t * 0.5; bird(1050 + Math.cos(a) * 70, 120 + Math.sin(a) * 22, 13, 0); } // a vulture with time on its hands
-    const k = cyc(12); if (k < 0.6) { const u = k / 0.6, x = -50 + u * (W + 100), y = GY + 10 - Math.abs(Math.sin(u * 14)) * 22; ctx.save(); ctx.translate(x, y); ctx.rotate(u * 26); ctx.strokeStyle = '#8e5a2a'; ctx.lineWidth = 3; for (let q = 0; q < 5; q++) { ctx.beginPath(); ctx.ellipse(0, 0, 20, 12 + q * 2, q * 0.63, 0, 7); ctx.stroke(); } ctx.restore(); } // tumbleweed
+    const k = cyc(12); if (k < 0.6) { const u = k / 0.6, x = -50 + u * (W + 100), y = GY + 10 - Math.abs(Math.sin(u * 14)) * 22; ctx.save(); ctx.translate(x, y); ctx.rotate(u * 26); ctx.strokeStyle = '#8e5a2a'; ctx.lineWidth = 3; const weed = (r) => { ctx.strokeStyle = '#8e5a2a'; ctx.lineWidth = 3; for (let q = 0; q < 5; q++) { ctx.beginPath(); ctx.ellipse(0, 0, r, r * (0.6 + q * 0.1), q * 0.63, 0, 7); ctx.stroke(); } }; if (!puppet('weed', 20, -1.2, -1.2, 2.4, 2.4, weed, { frames: 1 })) weed(20); ctx.restore(); } // tumbleweed
   },
   vault() {
     motes(10, '255,255,255', 7); for (let i = 0; i < 5; i++) glint(1132 + i * 28, GY - 14 - (i % 3) * 14, 13);

@@ -1,9 +1,9 @@
 // How production batch 2, second half, looks on the TV. Rules in batch6b.js.
 //   PIE FIGHT: the canteen, and a floor that fills up with cream. SOUP STORM: the lot going under. DEMOLITION DERBY: a dirt bowl at night.
-import { PIES, STORM, DEMO } from './batch6b.js?v=12250541';
-import { AR } from './arena.js?v=12250541';
-import { puppet, ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById } from './draw.js?v=12250541';
-import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease } from './show.js?v=12250541';
+import { PIES, STORM, DEMO } from './batch6b.js?v=12250822';
+import { AR } from './arena.js?v=12250822';
+import { puppet, still, ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById } from './draw.js?v=12250822';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease } from './show.js?v=12250822';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
@@ -13,6 +13,8 @@ const bar = (x, y, w, k, c) => { ctx.fillStyle = 'rgba(20,8,30,.6)'; ctx.fillRec
 // ---------------------------------------------------------------- PIE FIGHT
 function pie(x, y, r, rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); if (!puppet('pie', r, -1.3, -1.3, 2.6, 2.6, pieTop)) pieTop(r); ctx.restore(); }
 function pieTop(r) { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); fillStroke('#c9a35a', 3); wobPath(0, 0, r * 0.78, r * 0.78, 4, 0.14, 10); fillStroke('#fffaf0', 2); ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, 7); fillStroke('#e8324a', 1.5); }
+const splat = (s, cut) => { ctx.fillStyle = 'rgba(255,250,240,.9)'; ctx.beginPath(); for (let q = 0; q < 12; q++) { const rr = (q % 2 ? 10 : 20 + hash(q, cut) * 12) * s, a = q * Math.PI / 6; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.7); } ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(42,22,12,.25)'; ctx.lineWidth = 2; ctx.stroke(); };
+const ammo = (r, full) => { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); fillStroke(full ? '#fffaf0' : 'rgba(42,22,12,.3)', 2); };
 function drawPies(d, ps) {
   if (!d.pl) return;
   const m = memOf(d, () => ({ splats: [], round: 0, face: {} }));
@@ -24,17 +26,17 @@ function drawPies(d, ps) {
     win() { spark('confetti', 475, 240, 50, { speed: 500, life: 1.2 }); },
     round(e) { slam('ROUND ' + e.r, { size: 90, color: '#ffe08a', y: 300, life: 1, shake: 0 }); },
   });
-  full(() => { // the canteen: a tiled floor, a counter, the menu
+  full(() => still('canteen', '', 0, 0, 1280, 720, () => { // the canteen: a tiled floor, a counter, the menu
     sky(0, 720, ['#ffe9c4', '#f6d9a6', '#e8c68a']);
     for (let r = 0; r < 12; r++) for (let c = 0; c < 22; c++) { if ((r + c) % 2) continue; ctx.fillStyle = 'rgba(140,90,40,.16)'; ctx.fillRect(c * 60 - 20, 130 + r * 50, 60, 50); }
     ctx.fillStyle = '#c98a4a'; ctx.fillRect(0, 0, 1280, 118); ctx.fillStyle = INK; ctx.fillRect(0, 116, 1280, 6);
     for (let i = 0; i < 5; i++) { const x = 60 + i * 250; ctx.fillStyle = '#2f5d46'; ctx.fillRect(x, 22, 190, 74); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(x, 22, 190, 74); ctx.font = '15px VCR, monospace'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff4d6'; ['PIE ........ 2', 'MORE PIE ... 3', 'SOUP ....... NO'].forEach((s2, k) => ctx.fillText(s2, x + 14, 46 + k * 20)); }
-  });
+  }, 1));
   quiet(() => {
     wobRect(AR.X0 - 8, AR.Y0 - 8, AR.W + 16, AR.H + 16, 20, 2); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.stroke();
     for (const b of d.belts) { ctx.fillStyle = '#6a6480'; ctx.fillRect(AR.X0, b.y, AR.W, b.h); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(AR.X0, b.y, AR.W, b.h); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 5; const off = ((t * b.v) % 60 + 60) % 60, dir = Math.sign(b.v); ctx.save(); ctx.beginPath(); ctx.rect(AR.X0, b.y, AR.W, b.h); ctx.clip(); for (let x = AR.X0 - 60 + off; x < AR.X1 + 60; x += 60) { ctx.beginPath(); ctx.moveTo(x - dir * 10, b.y + 10); ctx.lineTo(x + dir * 10, b.y + b.h / 2); ctx.lineTo(x - dir * 10, b.y + b.h - 10); ctx.stroke(); } ctx.restore(); }
-    for (const sp of m.splats) { ctx.save(); ctx.translate(sp.x, sp.y); ctx.rotate(sp.r); ctx.fillStyle = 'rgba(255,250,240,.9)'; ctx.beginPath(); for (let q = 0; q < 12; q++) { const rr = (q % 2 ? 10 : 20 + hash(q, sp.r) * 12) * sp.s, a = q * Math.PI / 6; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.7); } ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(42,22,12,.25)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
-    PIES.RACKS.forEach(([x, y], i) => { wobRect(x - 34, y - 30, 68, 60, 30 + i, 2); fillStroke('#8a8296', 4); for (let k = 0; k < 3; k++) { if (k < d.racks[i]) pie(x - 20 + k * 20, y - 6 + (k % 2) * 12, 11, k); else { ctx.beginPath(); ctx.arc(x - 20 + k * 20, y - 6 + (k % 2) * 12, 9, 0, 7); ctx.strokeStyle = 'rgba(42,22,12,.3)'; ctx.lineWidth = 2; ctx.stroke(); } } });
+    for (const sp of m.splats) { ctx.save(); ctx.translate(sp.x, sp.y); ctx.rotate(sp.r); const cut = Math.floor(sp.r); if (!puppet('splat|' + cut, sp.s * 34, -1, -0.8, 2, 1.6, (k) => splat(k / 34, cut), { frames: 1 })) splat(sp.s, cut); ctx.restore(); }
+    PIES.RACKS.forEach(([x, y], i) => still('pierack' + i, d.racks[i], x - 40, y - 36, 80, 72, () => { wobRect(x - 34, y - 30, 68, 60, 30 + i, 2); fillStroke('#8a8296', 4); for (let k = 0; k < 3; k++) { if (k < d.racks[i]) pie(x - 20 + k * 20, y - 6 + (k % 2) * 12, 11, k); else { ctx.beginPath(); ctx.arc(x - 20 + k * 20, y - 6 + (k % 2) * 12, 9, 0, 7); ctx.strokeStyle = 'rgba(42,22,12,.3)'; ctx.lineWidth = 2; ctx.stroke(); } } }));
     const list = ps.slice().sort((a, b) => d.pl[a.id].y - d.pl[b.id].y);
     for (const p of list) {
       const s = d.pl[p.id];
@@ -44,7 +46,7 @@ function drawPies(d, ps) {
       ctx.globalAlpha = 1;
       if (s.catchT > 0) { ctx.beginPath(); ctx.arc(s.x, s.y - 6, 34, 0, 7); ctx.strokeStyle = '#7dff8a'; ctx.lineWidth = 5; ctx.stroke(); }
       if (s.ammo > 0) pie(s.x + s.fx * 24, s.y - 6 + s.fy * 16, 10, t * 2); // the next pie, held out the way it will go
-      for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(s.x - 12 + k * 12, s.y - 44, 4.5, 0, 7); fillStroke(k < s.ammo ? '#fffaf0' : 'rgba(42,22,12,.3)', 2); }
+      for (let k = 0; k < 3; k++) { const full = k < s.ammo; ctx.save(); ctx.translate(s.x - 12 + k * 12, s.y - 44); if (!puppet('ammo' + full, 4.5, -1.6, -1.6, 3.2, 3.2, (r) => ammo(r, full), { frames: 1 })) ammo(4.5, full); ctx.restore(); }
     }
     for (const q of d.pies) { ctx.fillStyle = 'rgba(20,8,30,.25)'; ctx.beginPath(); ctx.ellipse(q.x, q.y + 14, 12, 5, 0, 0, 7); ctx.fill(); pie(q.x, q.y - 8, 13, t * 14); }
   });

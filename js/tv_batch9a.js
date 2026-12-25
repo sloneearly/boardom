@@ -1,9 +1,9 @@
 // How production batch 5, first part, looks on the TV. Rules in batch9a.js.
 //   THE HIT: a premiere, a red carpet, forty of the same blob and a scope. STUDIO TOUR SHOOTOUT: the tram and the haunted set.
-import { HIT, TOUR } from './batch9a.js?v=12250541';
-import { tourTarget, TOUR_R } from './tour_art.js?v=12250541';
-import { puppet, still, part, ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250541';
-import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12250541';
+import { HIT, TOUR } from './batch9a.js?v=12250822';
+import { tourTarget, TOUR_R } from './tour_art.js?v=12250822';
+import { puppet, still, part, ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250822';
+import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12250822';
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color;
@@ -12,7 +12,8 @@ const clock = (d, x = 68, y = 126) => { const s = Math.ceil(d.left / 1000); quie
 // ---------------------------------------------------------------- THE HIT
 function extra(b, now) { // everybody on the carpet is this blob
   const x = b.x, y = b.y, s = 30, bob = b.wait > 0 ? 0 : Math.abs(Math.sin(t * 9 + b.id)) * 3;
-  ctx.fillStyle = 'rgba(20,8,10,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 2, s * 0.42, s * 0.14, 0, 0, 7); ctx.fill();
+  const shade = (s) => { ctx.fillStyle = 'rgba(20,8,10,.25)'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.42, s * 0.14, 0, 0, 7); ctx.fill(); };
+  ctx.save(); ctx.translate(x, y + 2); if (!puppet('extrashade', s, -0.5, -0.2, 1, 0.4, shade, { frames: 1 })) shade(s); ctx.restore();
   const body = (s) => { ctx.beginPath(); ctx.ellipse(0, -s * 0.5, s * 0.42, s * 0.5, 0, 0, 7); fillStroke('#9a9aa6', 3.5);
     ctx.beginPath(); ctx.arc(b.f * s * 0.14, -s * 0.62, s * 0.14, 0, 7); fillStroke('#fffaf0', 2.5); ctx.beginPath(); ctx.arc(b.f * s * 0.18, -s * 0.62, s * 0.06, 0, 7); fillStroke(INK, 0); };
   ctx.save(); ctx.translate(x, y - bob); if (!puppet('extra' + part(b.f), s, -0.6, -1.15, 1.2, 1.3, body)) body(s); ctx.restore();
@@ -31,16 +32,19 @@ function drawHit(d, ps) {
     still('premiere', '', 0, 0, 1280, 720, () => { sky(0, 720, ['#0f0a24', '#2a1450', '#3a1a4a']);
       for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * hash(i)})`; ctx.fillRect(hash(i, 2) * 1280, hash(i, 3) * 200, 2, 2); } }, 1);
     for (const [sx, ph] of [[180, 0], [1100, 2]]) spot(sx, 240, sx + Math.sin(t * 0.6 + ph) * 260, -40, 30, 120, 'rgba(255,244,200,', 0.14);
-    ctx.fillStyle = '#3a2166'; ctx.fillRect(330, 110, 620, 130); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(330, 110, 620, 130);
+    still('theatre', '', 0, 90, 1280, 630, () => {
+      ctx.fillStyle = '#3a2166'; ctx.fillRect(330, 110, 620, 130); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(330, 110, 620, 130);
     wobRect(410, 126, 460, 66, 3, 2); fillStroke('#fffaf0', 5); ctx.font = '34px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#d9463b'; ctx.fillText('WORLD PREMIERE TONIGHT', 640, 170);
-    for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.arc(420 + i * 29.4, 200, 6, 0, 7); ctx.fillStyle = (i + Math.floor(t * 4)) % 2 ? '#ffe08a' : '#8a6a2a'; ctx.fill(); }
     ctx.fillStyle = '#241a3a'; ctx.fillRect(0, 236, 1280, 500);
     ctx.fillStyle = '#b02a2a'; ctx.fillRect(X0 + 165 - 10, Y0 - 10, X1 - X0 + 20, Y1 - Y0 + 20); for (let i = 0; i < 14; i++) { ctx.fillStyle = 'rgba(0,0,0,.07)'; ctx.fillRect(X0 + 165 + i * 60, Y0 - 10, 30, Y1 - Y0 + 20); } ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 5; ctx.strokeRect(X0 + 165 - 10, Y0 - 10, X1 - X0 + 20, Y1 - Y0 + 20);
+      for (const side of [0, 1]) for (let i = 0; i < 6; i++) { const x = side ? 1190 + (i % 2) * 40 : 60 + (i % 2) * 40, y = 290 + i * 54; ctx.beginPath(); ctx.ellipse(x, y, 22, 26, 0, 0, 7); ctx.fillStyle = '#17121f'; ctx.fill(); ctx.fillRect(x + (side ? -30 : 14), y - 12, 16, 12); }
+    });
+    for (const on of [true, false]) { ctx.beginPath(); for (let i = 0; i < 16; i++) if (((i + Math.floor(t * 4)) % 2 === 1) === on) { ctx.moveTo(426 + i * 29.4, 200); ctx.arc(420 + i * 29.4, 200, 6, 0, 7); } ctx.fillStyle = on ? '#ffe08a' : '#8a6a2a'; ctx.fill(); }
     // the press along both sides, flashes going off
-    for (const side of [0, 1]) for (let i = 0; i < 6; i++) { const x = side ? 1190 + (i % 2) * 40 : 60 + (i % 2) * 40, y = 290 + i * 54; ctx.beginPath(); ctx.ellipse(x, y, 22, 26, 0, 0, 7); ctx.fillStyle = '#17121f'; ctx.fill(); ctx.fillRect(x + (side ? -30 : 14), y - 12, 16, 12); if (hash(i, side, Math.floor(t * 3)) > 0.86) glow(x + (side ? -22 : 22), y - 8, 60, 'rgba(255,255,255,.95)', 0.9); }
+    for (const side of [0, 1]) for (let i = 0; i < 6; i++) { const x = side ? 1190 + (i % 2) * 40 : 60 + (i % 2) * 40, y = 290 + i * 54; if (hash(i, side, Math.floor(t * 3)) > 0.86) glow(x + (side ? -22 : 22), y - 8, 60, 'rgba(255,255,255,.95)', 0.9); }
   });
   quiet(() => {
-    for (const x of [X0 - 14, X1 + 14]) for (let y = Y0; y <= Y1; y += 62) { ctx.fillStyle = '#ffd23a'; ctx.fillRect(x - 3, y - 26, 6, 26); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(x - 3, y - 26, 6, 26); ctx.beginPath(); ctx.arc(x, y - 28, 5, 0, 7); fillStroke('#ffd23a', 2); if (y + 62 <= Y1) { ctx.strokeStyle = '#7a1f2a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y - 24); ctx.quadraticCurveTo(x, y + 14, x, y + 38); ctx.stroke(); } }
+    for (const x of [X0 - 14, X1 + 14]) still('rope' + x, '', x - 14, Y0 - 40, 28, Y1 - Y0 + 90, () => { for (let y = Y0; y <= Y1; y += 62) { ctx.fillStyle = '#ffd23a'; ctx.fillRect(x - 3, y - 26, 6, 26); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(x - 3, y - 26, 6, 26); ctx.beginPath(); ctx.arc(x, y - 28, 5, 0, 7); fillStroke('#ffd23a', 2); if (y + 62 <= Y1) { ctx.strokeStyle = '#7a1f2a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y - 24); ctx.quadraticCurveTo(x, y + 14, x, y + 38); ctx.stroke(); } } }, 1);
     d.marks.forEach((mk, i) => { glow(mk.x, mk.y, 50, 'rgba(255,220,90,.9)', 0.35 + 0.15 * Math.sin(t * 4 + i)); ctx.beginPath(); for (let q = 0; q < 10; q++) { const a = (q / 10) * 6.283 - 1.57, r = q % 2 ? 9 : 20; ctx.lineTo(mk.x + Math.cos(a) * r, mk.y + Math.sin(a) * r * 0.6); } ctx.closePath(); fillStroke('#ffd23a', 3.5); });
     const live = d.bodies.filter((b) => !b.gone).sort((a, b) => a.y - b.y);
     for (const b of d.bodies) if (b.gone && !b.left && d.now - b.fall < 60000) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(1.5); ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.ellipse(0, -8, 12, 15, 0, 0, 7); fillStroke('#7a7a86', 3); ctx.restore(); ctx.globalAlpha = 1; }

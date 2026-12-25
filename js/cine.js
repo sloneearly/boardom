@@ -5,7 +5,7 @@
 //             a bright edge on the side that faces it
 //   glove     Hosto's floating hands, with poses
 // Nothing in here knows about the story. tv_opening.js has the shots.
-import { ctx, W, H, t, INK, PAPER, hash, boil, useCtx, wobPath, wobRect, fillStroke, drawBlob } from './draw.js?v=12250541';
+import { ctx, W, H, t, INK, PAPER, hash, boil, useCtx, wobPath, wobRect, fillStroke, drawBlob } from './draw.js?v=12250822';
 
 // ---------------------------------------------------------------- vectors
 export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

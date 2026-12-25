@@ -1,27 +1,37 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12250541';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12250541';
-import { drawDuck } from './fun_draw.js?v=12250541';
-import { actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow } from './show.js?v=12250541';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12250822';
+import { puppet, still, ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12250822';
+import { drawDuck } from './fun_draw.js?v=12250822';
+import { actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow } from './show.js?v=12250822';
 
 const colorOf = (p) => charById(p.char).color;
 
 // ---------------------------------------------------------------- BUMPER BLOBS: a plate floating in a pot of soup
+const SOUP = {
+  bubble(s) { ctx.beginPath(); ctx.arc(0, 0, s, 0, 7); ctx.strokeStyle = 'rgba(255,244,214,.6)'; ctx.lineWidth = 3; ctx.stroke(); },
+  carrot() { ctx.beginPath(); ctx.ellipse(0, 0, 11, 8, 0, 0, 7); fillStroke('#f8b04a', 2.5); ctx.beginPath(); ctx.ellipse(0, 0, 5, 3.5, 0, 0, 7); ctx.strokeStyle = 'rgba(42,22,12,.3)'; ctx.lineWidth = 2; ctx.stroke(); },
+  herb() { ctx.beginPath(); ctx.ellipse(0, 0, 12, 5, 0, 0, 7); fillStroke('#7cc068', 2.5); },
+  noodle() { ctx.beginPath(); ctx.moveTo(-14, 0); ctx.bezierCurveTo(-6, -9, 4, 9, 14, -2); ctx.strokeStyle = '#fff0c0'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt'; },
+};
+function piece(kind, x, y, s, rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); if (!puppet('soup ' + kind, s, -1.5, -1.5, 3, 3, SOUP[kind], { frames: 1 })) SOUP[kind](s); ctx.restore(); }
 function drawBumper(d, ps) {
   const { CX, CY, KY, RAD } = BUMP, R = d.R || BUMP.R0, sy = (y) => CY + (y - CY) * KY;
   quiet(() => {
     lift(30, 136, 660, 450);
+    still('soup pot', '', 20, 126, 680, 470, () => {
     wobRect(30, 136, 660, 450, 600, 2); fillStroke('#3a2166', 5);
     ctx.save(); ctx.beginPath(); ctx.rect(33, 139, 654, 444); ctx.clip();
     ctx.beginPath(); ctx.ellipse(CX, CY + 14, 318, 318 * KY, 0, 0, 7); fillStroke('#8e4a24', 6);
-    ctx.beginPath(); ctx.ellipse(CX, CY + 4, 296, 296 * KY, 0, 0, 7); fillStroke('#f0902a', 5);
-    for (let i = 0; i < 9; i++) { const a = i * 2.4 + t * 0.2, rr = 240 + hash(i, 4) * 40, s = 5 + ((t * 0.7 + i * 0.37) % 1) * 9; ctx.beginPath(); ctx.arc(CX + Math.cos(a) * rr, CY + 4 + Math.sin(a) * rr * KY, s, 0, 7); ctx.strokeStyle = 'rgba(255,244,214,.6)'; ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(CX, CY + 4, 296, 296 * KY, 0, 0, 7); fillStroke('#f0902a', 5); ctx.restore();
+    });
+    ctx.save(); ctx.beginPath(); ctx.rect(33, 139, 654, 444); ctx.clip();
+    for (let i = 0; i < 9; i++) { const a = i * 2.4 + t * 0.2, rr = 240 + hash(i, 4) * 40, s = 5 + ((t * 0.7 + i * 0.37) % 1) * 9; piece('bubble', CX + Math.cos(a) * rr, CY + 4 + Math.sin(a) * rr * KY, s, 0); }
     for (let i = 0; i < 8; i++) { // what is in the soup: carrot coins, herbs and a noodle or two, going round slowly
       const a = i * 0.83 + t * 0.1, rr = 262 + hash(i, 7) * 26, x = CX + Math.cos(a) * rr, y = CY + 6 + Math.sin(a) * rr * KY + Math.sin(t * 2 + i) * 2;
-      if (i % 3 === 0) { ctx.beginPath(); ctx.ellipse(x, y, 11, 8, 0, 0, 7); fillStroke('#f8b04a', 2.5); ctx.beginPath(); ctx.ellipse(x, y, 5, 3.5, 0, 0, 7); ctx.strokeStyle = 'rgba(42,22,12,.3)'; ctx.lineWidth = 2; ctx.stroke(); }
-      else if (i % 3 === 1) { ctx.beginPath(); ctx.ellipse(x, y, 12, 5, a, 0, 7); fillStroke('#7cc068', 2.5); }
-      else { ctx.beginPath(); ctx.moveTo(x - 14, y); ctx.bezierCurveTo(x - 6, y - 9, x + 4, y + 9, x + 14, y - 2); ctx.strokeStyle = '#fff0c0'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt'; }
+      if (i % 3 === 0) piece('carrot', x, y, 14, 0);
+      else if (i % 3 === 1) piece('herb', x, y, 14, a);
+      else piece('noodle', x, y, 14, 0);
     }
     ctx.beginPath(); ctx.ellipse(CX, CY + 24, R * 1.04, R * 1.04 * KY, 0, 0, 7); ctx.fillStyle = 'rgba(90,40,10,.28)'; ctx.fill(); // the plate's shadow in the soup
     // the plate: a side and a top
@@ -223,13 +233,13 @@ function drawFlood(d, ps) {
   for (const [k, name, v] of [[0, 'STILL DRY', dry], [1, 'SHELVES UP', Math.round(lead / ROW)]]) { const x = X0 + (k ? W + 76 : -76); quiet(() => { wobRect(x - 62, Y0 + 230, 124, 88, 670 + k, 2); fillStroke(PAPER, 5); }); txt(name, x, Y0 + 250, 16, '#8e4a24', 'center'); txt(d.lobby ? '-' : String(v), x, Y0 + 288, 42, INK, 'center'); } // in the wings, so the arrows over the top edge stay in view
 }
 
-import { BIGDRAW2 } from './tv_big2.js?v=12250541';
-import { FPDRAW } from './tv_fp.js?v=12250541';
-import { FPDRAW2 } from './tv_fp2.js?v=12250541';
-import { FPDRAW3 } from './tv_fp3.js?v=12250541';
-import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12250541';
-import { BIGDRAW4 } from './tv_big4.js?v=12250541';
-import { BIGDRAW5, OWN_STAGE } from './tv_big5.js?v=12250541';
+import { BIGDRAW2 } from './tv_big2.js?v=12250822';
+import { FPDRAW } from './tv_fp.js?v=12250822';
+import { FPDRAW2 } from './tv_fp2.js?v=12250822';
+import { FPDRAW3 } from './tv_fp3.js?v=12250822';
+import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12250822';
+import { BIGDRAW4 } from './tv_big4.js?v=12250822';
+import { BIGDRAW5, OWN_STAGE } from './tv_big5.js?v=12250822';
 export { OWN_STAGE };
 export const SELF_FX = new Set([...OWN_STAGE, ...Object.keys(FPDRAW2), ...Object.keys(FPDRAW3)]); // these draw their own sparks and shouts
 export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2, ...FPDRAW, ...FPDRAW2, ...FPDRAW3, ...BIGDRAW3, ...BIGDRAW4, ...BIGDRAW5 };

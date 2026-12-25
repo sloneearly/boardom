@@ -2,7 +2,7 @@
 // Everything is drawn in a fixed 1280x720 space and scaled to the window.
 // t (seconds) and S (game state) are live values that tv.js refreshes every frame.
 
-import { fastInk } from './ink.js?v=12250541';
+import { fastInk } from './ink.js?v=12250822';
 export const W = 1280, H = 720;
 export const cv = document.getElementById('c') || document.createElement('canvas');
 export let ctx = cv.getContext('2d', { alpha: cv.id !== 'c' }); // nothing shows through the TV's picture, so the browser need not blend it
