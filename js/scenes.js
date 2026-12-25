@@ -2,10 +2,10 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12242150';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12242150';
-import { play, crowd } from './audio.js?v=12242150';
-import { drawIntern } from './fun_draw.js?v=12242150';
+import { keeping, still, posed, ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12250541';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12250541';
+import { play, crowd } from './audio.js?v=12250541';
+import { drawIntern } from './fun_draw.js?v=12250541';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -57,6 +57,7 @@ function stageLip() {
   ctx.fillStyle = '#2a1b52'; ctx.fillRect(0, 648, W, 80); ctx.fillStyle = INK; ctx.fillRect(0, 644, W, 6);
   for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.arc(40 + i * 80, 652, 9, Math.PI, 0); ctx.fillStyle = (i + Math.floor(t * 2)) % 3 ? '#8a6a3a' : '#ffe08a'; ctx.fill(); }
 }
+const lane = () => { ctx.fillStyle = '#fffaf0'; for (let x = -((t * 300) % 160); x < W; x += 160) ctx.fillRect(x, 580, 90, 12); }; // the dashes rush by on the road set
 const SETS = {
   gym() {
     wall('#f8e6cc', '#f3d6b0'); ctx.strokeStyle = 'rgba(140,90,40,.18)'; ctx.lineWidth = 3;
@@ -154,7 +155,6 @@ const SETS = {
       x += w + 4;
     }
     floor('#4f4d63'); ctx.fillStyle = '#b3adc2'; ctx.fillRect(0, GY, W, 22); ctx.fillStyle = INK; ctx.fillRect(0, GY + 20, W, 4);
-    ctx.fillStyle = '#fffaf0'; for (let x = -((t * 300) % 160); x < W; x += 160) ctx.fillRect(x, 580, 90, 12);
     for (const x of [150, 640, 1130]) { ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, GY + 20); ctx.lineTo(x, GY - 150); ctx.lineTo(x + 34, GY - 150); ctx.stroke(); ctx.fillStyle = 'rgba(255,224,138,.25)'; ctx.beginPath(); ctx.arc(x + 34, GY - 144, 30, 0, 7); ctx.fill(); ctx.fillStyle = '#fff4c0'; ctx.beginPath(); ctx.arc(x + 34, GY - 146, 8, 0, 7); ctx.fill(); }
   },
 };
@@ -184,7 +184,7 @@ const LIFE = {
     for (let i = 0; i < 4; i++) { const u = cyc(3.2, i * 0.8); ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - u)})`; ctx.beginPath(); ctx.arc(60 + i * 26, 350 + u * 40, 2.5, 0, 7); ctx.fill(); } // chalk dust
   },
   western() {
-    for (let i = 0; i < 3; i++) { ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 3; ctx.beginPath(); for (let x = 340; x <= 820; x += 20) { const y = 416 + i * 12 + Math.sin(x * 0.03 + t * 2 + i) * 3; x === 340 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); } // heat
+    for (let i = 0; i < 3; i++) { ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 3; ctx.beginPath(); for (let x = 340; x <= 820; x += keeping() ? 60 : 20) { const y = 416 + i * 12 + Math.sin(x * 0.03 + t * 2 + i) * 3; x === 340 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); } // heat
     { const a = t * 0.5; bird(1050 + Math.cos(a) * 70, 120 + Math.sin(a) * 22, 13, 0); } // a vulture with time on its hands
     const k = cyc(12); if (k < 0.6) { const u = k / 0.6, x = -50 + u * (W + 100), y = GY + 10 - Math.abs(Math.sin(u * 14)) * 22; ctx.save(); ctx.translate(x, y); ctx.rotate(u * 26); ctx.strokeStyle = '#8e5a2a'; ctx.lineWidth = 3; for (let q = 0; q < 5; q++) { ctx.beginPath(); ctx.ellipse(0, 0, 20, 12 + q * 2, q * 0.63, 0, 7); ctx.stroke(); } ctx.restore(); } // tumbleweed
   },
@@ -229,8 +229,11 @@ const LIFE = {
 export function drawSet(name, dim = 0) {
   quiet(() => {
     const k = SETS[name] ? name : 'club';
-    SETS[k](); if (LIFE[k]) { ctx.save(); try { LIFE[k](); } finally { ctx.restore(); } }
-    stageLip(); lamps();
+    // On a slow machine the set and its lamps are a kept picture that only boils. What lives on it still moves
+    const paint = () => { SETS[k](); stageLip(); lamps(); };
+    if (keeping()) { still('set', k + (k === 'class' ? S.mg && S.mg.id : ''), 0, 0, W, H, () => posed(paint)); if (k === 'road') lane(); } else { SETS[k](); if (k === 'road') lane(); }
+    if (LIFE[k]) { ctx.save(); try { LIFE[k](); } finally { ctx.restore(); } }
+    if (!keeping()) { stageLip(); lamps(); }
     if (dim) { ctx.fillStyle = `rgba(255,250,240,${dim})`; ctx.fillRect(0, 44, W, 604); }
     const vg = ctx.createRadialGradient(W / 2, 340, 330, W / 2, 340, 800); vg.addColorStop(0, 'rgba(30,12,50,0)'); vg.addColorStop(1, 'rgba(30,12,50,.2)'); ctx.fillStyle = vg; ctx.fillRect(0, 14, W, 630); // the edges fall away from the lights
   });

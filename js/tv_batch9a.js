@@ -1,9 +1,9 @@
 // How production batch 5, first part, looks on the TV. Rules in batch9a.js.
 //   THE HIT: a premiere, a red carpet, forty of the same blob and a scope. STUDIO TOUR SHOOTOUT: the tram and the haunted set.
-import { HIT, TOUR } from './batch9a.js?v=12242150';
-import { tourTarget, TOUR_R } from './tour_art.js?v=12242150';
-import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12242150';
-import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12242150';
+import { HIT, TOUR } from './batch9a.js?v=12250541';
+import { tourTarget, TOUR_R } from './tour_art.js?v=12250541';
+import { puppet, still, part, ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250541';
+import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12250541';
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color;
@@ -13,8 +13,9 @@ const clock = (d, x = 68, y = 126) => { const s = Math.ceil(d.left / 1000); quie
 function extra(b, now) { // everybody on the carpet is this blob
   const x = b.x, y = b.y, s = 30, bob = b.wait > 0 ? 0 : Math.abs(Math.sin(t * 9 + b.id)) * 3;
   ctx.fillStyle = 'rgba(20,8,10,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 2, s * 0.42, s * 0.14, 0, 0, 7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(x, y - s * 0.5 - bob, s * 0.42, s * 0.5, 0, 0, 7); fillStroke('#9a9aa6', 3.5);
-  ctx.beginPath(); ctx.arc(x + b.f * s * 0.14, y - s * 0.62 - bob, s * 0.14, 0, 7); fillStroke('#fffaf0', 2.5); ctx.beginPath(); ctx.arc(x + b.f * s * 0.18, y - s * 0.62 - bob, s * 0.06, 0, 7); fillStroke(INK, 0);
+  const body = (s) => { ctx.beginPath(); ctx.ellipse(0, -s * 0.5, s * 0.42, s * 0.5, 0, 0, 7); fillStroke('#9a9aa6', 3.5);
+    ctx.beginPath(); ctx.arc(b.f * s * 0.14, -s * 0.62, s * 0.14, 0, 7); fillStroke('#fffaf0', 2.5); ctx.beginPath(); ctx.arc(b.f * s * 0.18, -s * 0.62, s * 0.06, 0, 7); fillStroke(INK, 0); };
+  ctx.save(); ctx.translate(x, y - bob); if (!puppet('extra' + part(b.f), s, -0.6, -1.15, 1.2, 1.3, body)) body(s); ctx.restore();
   if (b.wave > 0) { ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - b.f * s * 0.36, y - s * 0.6 - bob); ctx.lineTo(x - b.f * s * 0.62, y - s * (1.02 + Math.sin(t * 16 + b.id) * 0.1) - bob); ctx.stroke(); ctx.lineCap = 'butt'; }
 }
 function drawHit(d, ps) {
@@ -27,8 +28,8 @@ function drawHit(d, ps) {
     end() { slam(d.shots <= 0 ? 'OUT OF SHOTS' : "THAT'S A WRAP", { size: 70, color: '#ffe08a', y: 170, life: 2.4 }); },
   });
   full(() => { // a premiere at night: the theatre front, searchlights, the carpet, ropes, the press
-    sky(0, 720, ['#0f0a24', '#2a1450', '#3a1a4a']);
-    for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * hash(i)})`; ctx.fillRect(hash(i, 2) * 1280, hash(i, 3) * 200, 2, 2); }
+    still('premiere', '', 0, 0, 1280, 720, () => { sky(0, 720, ['#0f0a24', '#2a1450', '#3a1a4a']);
+      for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * hash(i)})`; ctx.fillRect(hash(i, 2) * 1280, hash(i, 3) * 200, 2, 2); } }, 1);
     for (const [sx, ph] of [[180, 0], [1100, 2]]) spot(sx, 240, sx + Math.sin(t * 0.6 + ph) * 260, -40, 30, 120, 'rgba(255,244,200,', 0.14);
     ctx.fillStyle = '#3a2166'; ctx.fillRect(330, 110, 620, 130); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(330, 110, 620, 130);
     wobRect(410, 126, 460, 66, 3, 2); fillStroke('#fffaf0', 5); ctx.font = '34px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#d9463b'; ctx.fillText('WORLD PREMIERE TONIGHT', 640, 170);

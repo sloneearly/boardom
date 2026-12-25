@@ -1,15 +1,15 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12242150';
-import { ITEMS } from './content.js?v=12242150';
-import { gnow, SPEED, opts } from './game.js?v=12242150';
-import { play } from './audio.js?v=12242150';
-import { drawStaff } from './cast.js?v=12242150';
-import { burst } from './fx.js?v=12242150';
-import { drawCake, drawFamous } from './fun_draw.js?v=12242150';
-import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12242150';
-import { FAMOUS_NAME } from './content.js?v=12242150';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil, keep, keeping, still, puppet } from './draw.js?v=12242150';
+import * as B from './board.js?v=12250541';
+import { ITEMS } from './content.js?v=12250541';
+import { gnow, SPEED, opts } from './game.js?v=12250541';
+import { play } from './audio.js?v=12250541';
+import { drawStaff } from './cast.js?v=12250541';
+import { burst } from './fx.js?v=12250541';
+import { drawCake, drawFamous } from './fun_draw.js?v=12250541';
+import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12250541';
+import { FAMOUS_NAME } from './content.js?v=12250541';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil, keep, keeping, still, puppet } from './draw.js?v=12250541';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -111,12 +111,12 @@ function stepCamera(dt) {
 // part, drawn from a fixed camera, is slid and stretched to fit: from above, the floor only ever moves and scales.
 let camKey = '', camStill = false;
 const PIN = { x: 500, y: 300, z: 1.3 };
-function held(id, key, rect, draw) {
+function held(id, key, rect, draw, every = 0) {
   if (!keeping()) return draw();
-  if (camStill) return still(id, key + camKey, ...rect(), draw);
+  if (camStill) return still(id, key + camKey, ...rect(), draw, every ? 1 : 3, every);
   const c = { ...cam }; Object.assign(cam, PIN);
   const [x, y, w, h] = rect(); let pic;
-  try { pic = keep('pin ' + id, key, x, y, w, h, draw, 1); } finally { Object.assign(cam, c); }
+  try { pic = keep('pin ' + id, key, x, y, w, h, draw, 1, every); } finally { Object.assign(cam, c); }
   const q = c.z / PIN.z, s = ctx.getTransform().a;
   ctx.drawImage(pic, VIEW.x + (PIN.x - c.x) * c.z + (x - VIEW.x) * q, VIEW.y + (PIN.y - c.y) * KY * c.z + (y - VIEW.y) * q, pic.width / s * q, pic.height / s * q);
 }
@@ -127,7 +127,11 @@ const groundKey = () => JSON.stringify([S.b.twist, S.b.traps, S.b.light <= 2 ? S
 const STANDS = ['slots', 'chips', 'cards', 'dice'];
 function heldProp(p) {
   const s = (S.b.slots || {})[p.at], ok = STANDS.includes(p.kind) || (p.kind === 'machine' && !(s && s.owner)) || (p.kind === 'booth' && !patIsOut());
-  if (!ok) return prop(p);
+  // The rest move a little (Carl, the card table, the cannon's label). They are drawn again a few times a second, in turns
+  if (!ok) {
+    if (p.kind === 'cannon' && (boom > 0 || Object.keys(loads).length)) return prop(p);
+    return held(`live ${p.kind} ${p.x} ${p.y}`, p.kind === 'machine' ? s && s.owner : p.kind === 'spotlight' ? S.b.light : '', () => { const z = cam.z, [x, y] = P(p.x, p.y); return [Math.floor(x - 130 * z), Math.floor(y - 150 * z), Math.ceil(260 * z), Math.ceil(190 * z)]; }, () => prop(p), 0.14);
+  }
   held(`prop ${p.kind} ${p.x} ${p.y}`, '', () => { const z = cam.z, [x, y] = P(p.x, p.y); return [Math.floor(x - 80 * z), Math.floor(y - 84 * z), Math.ceil(160 * z), Math.ceil(108 * z)]; }, () => prop(p));
 }
 
@@ -180,11 +184,9 @@ function roulette() {
   const z = cam.z, [x, y] = P(500, 300), R = 60 * z, COL = ['#d9463b', '#2a2a33'];
   ctx.save(); ctx.translate(x, y + 8 * z); ctx.scale(1, KY); ctx.beginPath(); ctx.arc(0, 0, R + 7 * z, 0, 7); fillStroke('#3b2a1a', 4 * z); ctx.restore();
   ctx.save(); ctx.translate(x, y); ctx.scale(1, KY);
-  ctx.beginPath(); ctx.arc(0, 0, R + 7 * z, 0, 7); fillStroke('#8e4a24', 4 * z);
   ctx.rotate(S.wheel ? t * 5 : t * 0.25);
-  const slices = (r) => { for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, i * Math.PI / 8, (i + 1) * Math.PI / 8); ctx.closePath(); fillStroke(i === 0 ? '#2faa6a' : COL[i % 2], r / 40); } };
-  if (!puppet('roulette', R, -1.05, -1.05, 2.1, 2.1, slices)) slices(R);
-  ctx.beginPath(); ctx.arc(0, 0, R * 0.56, 0, 7); fillStroke('#c9972a', 3 * z);
+  const slices = (r) => { const u = r / 60; ctx.beginPath(); ctx.arc(0, 0, r + 7 * u, 0, 7); fillStroke('#8e4a24', 4 * u); for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, i * Math.PI / 8, (i + 1) * Math.PI / 8); ctx.closePath(); fillStroke(i === 0 ? '#2faa6a' : COL[i % 2], 1.5 * u); } ctx.beginPath(); ctx.arc(0, 0, r * 0.56, 0, 7); fillStroke('#c9972a', 3 * u); };
+  if (!puppet('roulette', R, -1.2, -1.2, 2.4, 2.4, slices)) slices(R);
   ctx.restore();
 }
 // Many lines of the same width and color go out as one path and one stroke. The TV draws the board 60 times a second,

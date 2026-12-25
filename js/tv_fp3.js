@@ -1,10 +1,10 @@
 // How the games in fpgames3.js look on the TV. The room from above on the left, as in the other first-person games.
-import * as OPS from './ops.js?v=12242150';
-import { DOLLY, MONSTER, FINGERS, QUIET } from './fpgames3.js?v=12242150';
-import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12242150';
-import { TEAM_COL } from './phone_fp.js?v=12242150';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12242150';
-import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12242150';
+import * as OPS from './ops.js?v=12250541';
+import { DOLLY, MONSTER, FINGERS, QUIET } from './fpgames3.js?v=12250541';
+import { plan, body, prop, feedLine, glide } from './tv_fp.js?v=12250541';
+import { TEAM_COL } from './phone_fp.js?v=12250541';
+import { puppet, ctx, t, INK, PAPER, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, charById } from './draw.js?v=12250541';
+import { events, spark, pop, pow, drawFx, slam, drawSlam, glow, shake, clamp, tagAt } from './show.js?v=12250541';
 const roster = (ps, title, y, val, col) => { const step = Math.min(34, 250 / Math.max(1, ps.length)); panel(704, y, 216, ps.length * step + 44, PAPER, 6); txt(title, 812, y + 18, 16, '#8e4a24', 'center'); ps.forEach((p, i) => { const yy = y + 46 + i * step; quiet(() => drawBlob(726, yy + 10, Math.min(26, step * 0.7), p.char, {})); txtFit(p.name, 746, yy, 120, 15, col ? col(p) : INK); txt(String(val(p)), 908, yy, 18, '#8e4a24', 'right'); }); };
 
 // ---------------------------------------------------------------- ROLL CAMERA
@@ -70,7 +70,8 @@ function drawFingers(d, ps) {
     M = plan(); const list = [];
     for (let i = 0; i < 5; i++) { const c = OPS.openCells[(i * 23 + 11) % OPS.openCells.length]; glow(M.X(c[0] + 0.5), M.Y(c[1] + 0.5), M.CS * 2, 'rgba(255,224,138,.9)', d.dim ? 0.08 : 0.2); }
     // everybody from the ceiling looks the same: a top hat and a mask. A name only comes up when somebody is caught
-    const guest = (x, y, a, lifting) => { ctx.beginPath(); ctx.ellipse(x, y, M.CS * 0.34, M.CS * 0.34, 0, 0, 7); fillStroke('#3a3050', 3); ctx.beginPath(); ctx.arc(x, y, M.CS * 0.2, 0, 7); fillStroke('#17121f', 2.5); ctx.strokeStyle = '#d9463b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, M.CS * 0.2, 0, 7); ctx.stroke(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * M.CS * 0.42, y + Math.sin(a) * M.CS * 0.42); ctx.stroke(); if (lifting) { ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, M.CS * (0.5 + 0.1 * Math.sin(t * 20)), 0, 7); ctx.stroke(); } };
+    const hat = (k) => { ctx.beginPath(); ctx.ellipse(0, 0, k * 0.34, k * 0.34, 0, 0, 7); fillStroke('#3a3050', 3); ctx.beginPath(); ctx.arc(0, 0, k * 0.2, 0, 7); fillStroke('#17121f', 2.5); ctx.strokeStyle = '#d9463b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, k * 0.2, 0, 7); ctx.stroke(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(k * 0.42, 0); ctx.stroke(); };
+    const guest = (x, y, a, lifting) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); if (!puppet('guest', M.CS, -0.5, -0.5, 1, 1, hat)) hat(M.CS); ctx.restore(); if (lifting) { ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, M.CS * (0.5 + 0.1 * Math.sin(t * 20)), 0, 7); ctx.stroke(); } };
     for (const g of d.guests) if (!g.gone) list.push([g.y, () => guest(M.X(g.x), M.Y(g.y), g.a, false)]);
     for (const g of d.guards) list.push([g.y, () => { const x = M.X(g.x), y = M.Y(g.y); ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, M.CS * 3.2, g.a - 0.5, g.a + 0.5); ctx.closePath(); ctx.fillStyle = 'rgba(255,90,58,.25)'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, M.CS * 0.36, 0, 7); fillStroke('#4a6fd1', 3); tagAt('GUARD', x, y - M.CS * 0.7, 9, '#9ad6ff'); }]);
     ps.forEach((p) => { const s = d.pl[p.id], gq = glide(p.id, s); list.push([s.y, () => { guest(M.X(gq.x), M.Y(gq.y), s.a, !!s.lift && d.lobby); if (s.cuff > 0) { quiet(() => drawBlob(M.X(gq.x), M.Y(gq.y) + M.CS * 0.4, M.CS * 0.8, p.char, { mood: 'sad' })); tagAt(p.name + ' IN CUFFS', M.X(gq.x), M.Y(gq.y) - M.CS * 0.8, 10, '#ff9a8a'); } }]); });

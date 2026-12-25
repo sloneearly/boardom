@@ -8,11 +8,11 @@
 // Rules that keep it a background: the crowd is smaller and duller than the players and never stands on a space, only one
 // chase or errand is on at a time, nothing makes a sound, and nothing new starts while the room is being asked something.
 // tv_board.js owns the camera and the sorting. It calls setView once, stepLife every frame, and lifeItems for what to draw.
-import * as B from './board.js?v=12242150';
-import { opts } from './game.js?v=12242150';
-import { drawStaff } from './cast.js?v=12242150';
-import { drawIntern, drawCarl } from './fun_draw.js?v=12242150';
-import { ctx, t, S, INK, PAPER, wobPath, wobRect, fillStroke, txt, font, drawBlob, drawZimblort } from './draw.js?v=12242150';
+import * as B from './board.js?v=12250541';
+import { opts } from './game.js?v=12250541';
+import { drawStaff } from './cast.js?v=12250541';
+import { drawIntern, drawCarl } from './fun_draw.js?v=12250541';
+import { ctx, t, S, INK, PAPER, wobPath, wobRect, fillStroke, txt, font, drawBlob, drawZimblort } from './draw.js?v=12250541';
 
 let P, cam, poly, bulbs, chipStack;
 export function setView(v) { ({ P, cam, poly, bulbs, chipStack } = v); }

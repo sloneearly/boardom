@@ -3,25 +3,25 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12242150';
-import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES, CAST } from './content.js?v=12242150';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, still, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE, ARENA } from './draw.js?v=12242150';
-import { drawStaff, isStaff } from './cast.js?v=12242150';
-import { pairs, pairWith, mates, sides, sideName, duo, drawPairRow, drawPairStrip, drawPairMarks, setPairIcons, lobbyTag, pairMenu } from './tv_pairs.js?v=12242150';
-import { drawScene, drawTurnCard, drawFocus, setIcons } from './tv_scene.js?v=12242150';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken, nodeScreen, camNow, miniMachine } from './tv_board.js?v=12242150';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12242150';
-import * as A from './audio.js?v=12242150';
-import * as FX from './fx.js?v=12242150';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12242150';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12242150';
-import { SKETCHES } from './slone.js?v=12242150';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12242150';
-import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12242150';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12242150';
-import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12242150';
-import { star } from './fun_draw.js?v=12242150';
-import { clearFx } from './show.js?v=12242150';
+import * as Game from './game.js?v=12250541';
+import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES, CAST } from './content.js?v=12250541';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, still, posed, puppet, LITE, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE, ARENA } from './draw.js?v=12250541';
+import { drawStaff, isStaff } from './cast.js?v=12250541';
+import { pairs, pairWith, mates, sides, sideName, duo, drawPairRow, drawPairStrip, drawPairMarks, setPairIcons, lobbyTag, pairMenu } from './tv_pairs.js?v=12250541';
+import { drawScene, drawTurnCard, drawFocus, setIcons } from './tv_scene.js?v=12250541';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken, nodeScreen, camNow, miniMachine } from './tv_board.js?v=12250541';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12250541';
+import * as A from './audio.js?v=12250541';
+import * as FX from './fx.js?v=12250541';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12250541';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12250541';
+import { SKETCHES } from './slone.js?v=12250541';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12250541';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12250541';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12250541';
+import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12250541';
+import { star } from './fun_draw.js?v=12250541';
+import { clearFx } from './show.js?v=12250541';
 
 // /tv/?watch=CODE: this screen only watches another TV. The watch page lives with the phone page (playtest 3).
 { const w = new URLSearchParams(location.search).get('watch'); if (w) location.replace('../' + location.search); }
@@ -244,6 +244,10 @@ function talk(stay) {
 
 // ---------------------------------------------------------------- background: a game show studio
 function drawBG() {
+  if (LITE.on && isFull()) return; // a minigame's own set covers all of it
+  still('bg', '', 0, 0, W, H, () => posed(paintBG));
+}
+function paintBG() {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1b52'); g.addColorStop(1, '#5b2d86');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // slow sunburst
@@ -328,7 +332,7 @@ function drawSidebar() {
     else if (!p.connected) txt('(phone asleep?)', x + 72, y2, 14, '#b04a2a');
     else {
       drawSoup(x + 82, y2, 18, false); txtFit('x' + p.soups, x + 95, y2, 42, 19 * FX.bumpScale('s' + p.id, 0.4), INK);
-      ctx.beginPath(); ctx.arc(x + 148, y2, 9, 0, 7); fillStroke('#f0c22a', 2);
+      ctx.save(); ctx.translate(x + 148, y2); const coin = (r) => { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); fillStroke('#f0c22a', r / 4.5); }; if (!puppet('coin', 9, -1.3, -1.3, 2.6, 2.6, coin)) coin(9); ctx.restore();
       txt(String(FX.counted('c' + p.id)), x + 162, y2, 19 * FX.bumpScale('c' + p.id, 0.4), INK);
       // items in the pocket
       (p.items || []).slice(0, 2).forEach((it, k) => {

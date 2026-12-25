@@ -1,9 +1,9 @@
 // How production batch 2, second half, looks on the TV. Rules in batch6b.js.
 //   PIE FIGHT: the canteen, and a floor that fills up with cream. SOUP STORM: the lot going under. DEMOLITION DERBY: a dirt bowl at night.
-import { PIES, STORM, DEMO } from './batch6b.js?v=12242150';
-import { AR } from './arena.js?v=12242150';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById } from './draw.js?v=12242150';
-import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease } from './show.js?v=12242150';
+import { PIES, STORM, DEMO } from './batch6b.js?v=12250541';
+import { AR } from './arena.js?v=12250541';
+import { puppet, ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById } from './draw.js?v=12250541';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease } from './show.js?v=12250541';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
@@ -11,7 +11,8 @@ const col = (p) => charById(p.char).color;
 const bar = (x, y, w, k, c) => { ctx.fillStyle = 'rgba(20,8,30,.6)'; ctx.fillRect(x - w / 2 - 2, y - 2, w + 4, 9); ctx.fillStyle = c; ctx.fillRect(x - w / 2, y, w * clamp(k), 5); };
 
 // ---------------------------------------------------------------- PIE FIGHT
-function pie(x, y, r, rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); fillStroke('#c9a35a', 3); wobPath(0, 0, r * 0.78, r * 0.78, 4, 0.14, 10); fillStroke('#fffaf0', 2); ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, 7); fillStroke('#e8324a', 1.5); ctx.restore(); }
+function pie(x, y, r, rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); if (!puppet('pie', r, -1.3, -1.3, 2.6, 2.6, pieTop)) pieTop(r); ctx.restore(); }
+function pieTop(r) { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); fillStroke('#c9a35a', 3); wobPath(0, 0, r * 0.78, r * 0.78, 4, 0.14, 10); fillStroke('#fffaf0', 2); ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, 7); fillStroke('#e8324a', 1.5); }
 function drawPies(d, ps) {
   if (!d.pl) return;
   const m = memOf(d, () => ({ splats: [], round: 0, face: {} }));

@@ -1,10 +1,10 @@
 // How production batch 4, first half, looks on the TV. Rules in batch8a.js.
 //   SAFECRACKER: the vault, a door for each player. MAKEUP DEPARTMENT: a row of mirrors and the photo.
 //   CLIMB THE BILLBOARD: the whole billboard at dusk.
-import { SAFE, CLIMB } from './batch8a.js?v=12242150';
-import { drawFace } from './face_art.js?v=12242150';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12242150';
-import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease as EZ } from './show.js?v=12242150';
+import { SAFE, CLIMB } from './batch8a.js?v=12250541';
+import { drawFace } from './face_art.js?v=12250541';
+import { puppet, ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250541';
+import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease as EZ } from './show.js?v=12250541';
 const ease = (k) => EZ.outCubic(k);
 
 const mems = new WeakMap();
@@ -91,6 +91,11 @@ function drawSafe(d, ps) {
 
 // ---------------------------------------------------------------- MAKEUP DEPARTMENT
 function mirror(x, y, w, lit, seed) {
+  const on = Math.floor(t * 2.5) % 2; ctx.save(); ctx.translate(x, y);
+  if (!puppet(`mirror|${lit}|${seed}|${on}`, w, -0.6, -0.65, 1.2, 1.3, (k) => glass(0, 0, k, lit, seed))) glass(0, 0, w, lit, seed);
+  ctx.restore();
+}
+function glass(x, y, w, lit, seed) {
   wobRect(x - w / 2, y - w * 0.56, w, w * 1.12, 300 + seed, 1.5); fillStroke('#f7d9e8', 5);
   wobRect(x - w * 0.42, y - w * 0.48, w * 0.84, w * 0.96, 310 + seed, 1); fillStroke(lit ? '#e7f6fa' : '#b8c4cc', 3);
   for (let i = 0; i < 5; i++) for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(x + sx * w * 0.46, y - w * 0.44 + i * w * 0.22, 4.5, 0, 7); ctx.fillStyle = (i + seed + Math.floor(t * 2.5)) % 2 ? '#ffe08a' : '#fff4d6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }

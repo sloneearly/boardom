@@ -9,8 +9,8 @@
 //   spot / vignette / glow / sky           light
 //   crt(...)            a picture inside an old TV set, with scan lines
 //   slam / drawSlam     a word that hits the screen
-import { ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel, onDark } from './draw.js?v=12242150';
-import { shake, ease, opts as FXO } from './fx.js?v=12242150';
+import { LITE, ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel, onDark } from './draw.js?v=12250541';
+import { shake, ease, opts as FXO } from './fx.js?v=12250541';
 
 export const OX = 165;
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -73,7 +73,8 @@ const parts = [], words = [], pows = [], rings = [];
 let fxAt = 0;
 const CONF = ['#e8553a', '#f0c22a', '#5bb04a', '#4a6fd1', '#e86fa8', '#8a5bd1', '#3fb0a8'];
 export function spark(kind, x, y, n = 10, o = {}) {
-  if (parts.length > 500) parts.splice(0, parts.length - 500);
+  if (LITE.on) n = Math.ceil(n / 2); // a slow machine throws half as much
+  const most = LITE.on ? 120 : 500; if (parts.length > most) parts.splice(0, parts.length - most);
   for (let i = 0; i < n; i++) {
     const a = o.dir != null ? o.dir + (Math.random() - 0.5) * (o.spread == null ? 1.2 : o.spread) : Math.random() * 6.283, sp = (o.speed || 240) * (0.35 + Math.random() * 0.85);
     const p = { kind, x: x + (Math.random() - 0.5) * (o.w || 8), y: y + (Math.random() - 0.5) * (o.h || 6), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: 0, life: (o.life || 0.7) * (0.6 + Math.random() * 0.7), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14, size: (o.size || 8) * (0.6 + Math.random() * 0.8), g: o.g == null ? 700 : o.g, color: o.color || '#ffe08a' };
