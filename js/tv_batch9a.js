@@ -1,9 +1,9 @@
 // How production batch 5, first part, looks on the TV. Rules in batch9a.js.
 //   THE HIT: a premiere, a red carpet, forty of the same blob and a scope. STUDIO TOUR SHOOTOUT: the tram and the haunted set.
-import { HIT, TOUR } from './batch9a.js?v=12242150';
-import { tourTarget, TOUR_R } from './tour_art.js?v=12242150';
-import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12242150';
-import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12242150';
+import { HIT, TOUR } from './batch9a.js?v=12250954';
+import { tourTarget, TOUR_R } from './tour_art.js?v=12250954';
+import { puppet, still, part, ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250954';
+import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12250954';
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color;
@@ -12,9 +12,11 @@ const clock = (d, x = 68, y = 126) => { const s = Math.ceil(d.left / 1000); quie
 // ---------------------------------------------------------------- THE HIT
 function extra(b, now) { // everybody on the carpet is this blob
   const x = b.x, y = b.y, s = 30, bob = b.wait > 0 ? 0 : Math.abs(Math.sin(t * 9 + b.id)) * 3;
-  ctx.fillStyle = 'rgba(20,8,10,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 2, s * 0.42, s * 0.14, 0, 0, 7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(x, y - s * 0.5 - bob, s * 0.42, s * 0.5, 0, 0, 7); fillStroke('#9a9aa6', 3.5);
-  ctx.beginPath(); ctx.arc(x + b.f * s * 0.14, y - s * 0.62 - bob, s * 0.14, 0, 7); fillStroke('#fffaf0', 2.5); ctx.beginPath(); ctx.arc(x + b.f * s * 0.18, y - s * 0.62 - bob, s * 0.06, 0, 7); fillStroke(INK, 0);
+  const shade = (s) => { ctx.fillStyle = 'rgba(20,8,10,.25)'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.42, s * 0.14, 0, 0, 7); ctx.fill(); };
+  ctx.save(); ctx.translate(x, y + 2); if (!puppet('extrashade', s, -0.5, -0.2, 1, 0.4, shade, { frames: 1 })) shade(s); ctx.restore();
+  const body = (s) => { ctx.beginPath(); ctx.ellipse(0, -s * 0.5, s * 0.42, s * 0.5, 0, 0, 7); fillStroke('#9a9aa6', 3.5);
+    ctx.beginPath(); ctx.arc(b.f * s * 0.14, -s * 0.62, s * 0.14, 0, 7); fillStroke('#fffaf0', 2.5); ctx.beginPath(); ctx.arc(b.f * s * 0.18, -s * 0.62, s * 0.06, 0, 7); fillStroke(INK, 0); };
+  ctx.save(); ctx.translate(x, y - bob); if (!puppet('extra' + part(b.f), s, -0.6, -1.15, 1.2, 1.3, body)) body(s); ctx.restore();
   if (b.wave > 0) { ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - b.f * s * 0.36, y - s * 0.6 - bob); ctx.lineTo(x - b.f * s * 0.62, y - s * (1.02 + Math.sin(t * 16 + b.id) * 0.1) - bob); ctx.stroke(); ctx.lineCap = 'butt'; }
 }
 function drawHit(d, ps) {
@@ -27,19 +29,22 @@ function drawHit(d, ps) {
     end() { slam(d.shots <= 0 ? 'OUT OF SHOTS' : "THAT'S A WRAP", { size: 70, color: '#ffe08a', y: 170, life: 2.4 }); },
   });
   full(() => { // a premiere at night: the theatre front, searchlights, the carpet, ropes, the press
-    sky(0, 720, ['#0f0a24', '#2a1450', '#3a1a4a']);
-    for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * hash(i)})`; ctx.fillRect(hash(i, 2) * 1280, hash(i, 3) * 200, 2, 2); }
+    still('premiere', '', 0, 0, 1280, 720, () => { sky(0, 720, ['#0f0a24', '#2a1450', '#3a1a4a']);
+      for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * hash(i)})`; ctx.fillRect(hash(i, 2) * 1280, hash(i, 3) * 200, 2, 2); } }, 1);
     for (const [sx, ph] of [[180, 0], [1100, 2]]) spot(sx, 240, sx + Math.sin(t * 0.6 + ph) * 260, -40, 30, 120, 'rgba(255,244,200,', 0.14);
-    ctx.fillStyle = '#3a2166'; ctx.fillRect(330, 110, 620, 130); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(330, 110, 620, 130);
+    still('theatre', '', 0, 90, 1280, 630, () => {
+      ctx.fillStyle = '#3a2166'; ctx.fillRect(330, 110, 620, 130); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(330, 110, 620, 130);
     wobRect(410, 126, 460, 66, 3, 2); fillStroke('#fffaf0', 5); ctx.font = '34px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#d9463b'; ctx.fillText('WORLD PREMIERE TONIGHT', 640, 170);
-    for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.arc(420 + i * 29.4, 200, 6, 0, 7); ctx.fillStyle = (i + Math.floor(t * 4)) % 2 ? '#ffe08a' : '#8a6a2a'; ctx.fill(); }
     ctx.fillStyle = '#241a3a'; ctx.fillRect(0, 236, 1280, 500);
     ctx.fillStyle = '#b02a2a'; ctx.fillRect(X0 + 165 - 10, Y0 - 10, X1 - X0 + 20, Y1 - Y0 + 20); for (let i = 0; i < 14; i++) { ctx.fillStyle = 'rgba(0,0,0,.07)'; ctx.fillRect(X0 + 165 + i * 60, Y0 - 10, 30, Y1 - Y0 + 20); } ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 5; ctx.strokeRect(X0 + 165 - 10, Y0 - 10, X1 - X0 + 20, Y1 - Y0 + 20);
+      for (const side of [0, 1]) for (let i = 0; i < 6; i++) { const x = side ? 1190 + (i % 2) * 40 : 60 + (i % 2) * 40, y = 290 + i * 54; ctx.beginPath(); ctx.ellipse(x, y, 22, 26, 0, 0, 7); ctx.fillStyle = '#17121f'; ctx.fill(); ctx.fillRect(x + (side ? -30 : 14), y - 12, 16, 12); }
+    });
+    for (const on of [true, false]) { ctx.beginPath(); for (let i = 0; i < 16; i++) if (((i + Math.floor(t * 4)) % 2 === 1) === on) { ctx.moveTo(426 + i * 29.4, 200); ctx.arc(420 + i * 29.4, 200, 6, 0, 7); } ctx.fillStyle = on ? '#ffe08a' : '#8a6a2a'; ctx.fill(); }
     // the press along both sides, flashes going off
-    for (const side of [0, 1]) for (let i = 0; i < 6; i++) { const x = side ? 1190 + (i % 2) * 40 : 60 + (i % 2) * 40, y = 290 + i * 54; ctx.beginPath(); ctx.ellipse(x, y, 22, 26, 0, 0, 7); ctx.fillStyle = '#17121f'; ctx.fill(); ctx.fillRect(x + (side ? -30 : 14), y - 12, 16, 12); if (hash(i, side, Math.floor(t * 3)) > 0.86) glow(x + (side ? -22 : 22), y - 8, 60, 'rgba(255,255,255,.95)', 0.9); }
+    for (const side of [0, 1]) for (let i = 0; i < 6; i++) { const x = side ? 1190 + (i % 2) * 40 : 60 + (i % 2) * 40, y = 290 + i * 54; if (hash(i, side, Math.floor(t * 3)) > 0.86) glow(x + (side ? -22 : 22), y - 8, 60, 'rgba(255,255,255,.95)', 0.9); }
   });
   quiet(() => {
-    for (const x of [X0 - 14, X1 + 14]) for (let y = Y0; y <= Y1; y += 62) { ctx.fillStyle = '#ffd23a'; ctx.fillRect(x - 3, y - 26, 6, 26); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(x - 3, y - 26, 6, 26); ctx.beginPath(); ctx.arc(x, y - 28, 5, 0, 7); fillStroke('#ffd23a', 2); if (y + 62 <= Y1) { ctx.strokeStyle = '#7a1f2a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y - 24); ctx.quadraticCurveTo(x, y + 14, x, y + 38); ctx.stroke(); } }
+    for (const x of [X0 - 14, X1 + 14]) still('rope' + x, '', x - 14, Y0 - 40, 28, Y1 - Y0 + 90, () => { for (let y = Y0; y <= Y1; y += 62) { ctx.fillStyle = '#ffd23a'; ctx.fillRect(x - 3, y - 26, 6, 26); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(x - 3, y - 26, 6, 26); ctx.beginPath(); ctx.arc(x, y - 28, 5, 0, 7); fillStroke('#ffd23a', 2); if (y + 62 <= Y1) { ctx.strokeStyle = '#7a1f2a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y - 24); ctx.quadraticCurveTo(x, y + 14, x, y + 38); ctx.stroke(); } } }, 1);
     d.marks.forEach((mk, i) => { glow(mk.x, mk.y, 50, 'rgba(255,220,90,.9)', 0.35 + 0.15 * Math.sin(t * 4 + i)); ctx.beginPath(); for (let q = 0; q < 10; q++) { const a = (q / 10) * 6.283 - 1.57, r = q % 2 ? 9 : 20; ctx.lineTo(mk.x + Math.cos(a) * r, mk.y + Math.sin(a) * r * 0.6); } ctx.closePath(); fillStroke('#ffd23a', 3.5); });
     const live = d.bodies.filter((b) => !b.gone).sort((a, b) => a.y - b.y);
     for (const b of d.bodies) if (b.gone && !b.left && d.now - b.fall < 60000) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(1.5); ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.ellipse(0, -8, 12, 15, 0, 0, 7); fillStroke('#7a7a86', 3); ctx.restore(); ctx.globalAlpha = 1; }
@@ -76,13 +81,15 @@ function drawTour(d, ps) {
     trainDown(e) { const p = ps.find((q) => q.id === e.pid); slam('GHOST TRAIN DOWN', { size: 76, color: '#7dff8a', y: 230, life: 2, sub: p ? 'Last shot: ' + p.name : '' }); spark('confetti', 475, 280, 60, { speed: 520, life: 1.5 }); shake(0.8); },
     end() { },
   });
+  // a thing on the ground at x, 470, kept as one picture while it slides by. The box is from its foot
+  const layer = (id, x, l, u, w, h, draw) => { ctx.save(); ctx.translate(x, 470); if (!puppet(id, 100, l / 100, u / 100, w / 100, h / 100, (k) => { ctx.scale(k / 100, k / 100); ctx.translate(0, -470); draw(0); }, { frames: 1 })) { ctx.translate(0, -470); draw(0); } ctx.restore(); };
   full(() => { // inside the haunted set: purple dark, a moon on a wire, cobweb corners
     sky(0, 720, ['#120a24', '#2a1a4a', '#1c1238']);
     // a house on the hill with somebody home, dead trees, gravestones, lanterns: each layer slides at its own speed
     { const hx = (((300 - sc * 0.15) % 1900) + 1900) % 1900 - 300; ctx.fillStyle = '#1a1036'; ctx.fillRect(hx, 250, 260, 220); ctx.beginPath(); ctx.moveTo(hx - 20, 250); ctx.lineTo(hx + 130, 150); ctx.lineTo(hx + 280, 250); ctx.closePath(); ctx.fill(); ctx.fillRect(hx + 180, 130, 50, 130); ctx.beginPath(); ctx.moveTo(hx + 170, 130); ctx.lineTo(hx + 205, 80); ctx.lineTo(hx + 240, 130); ctx.closePath(); ctx.fill();
       for (let i = 0; i < 6; i++) { const on = hash(i, Math.floor(t * 0.8)) > 0.35; ctx.fillStyle = on ? 'rgba(255,214,90,.85)' : 'rgba(255,214,90,.12)'; ctx.fillRect(hx + 30 + (i % 3) * 78, 290 + Math.floor(i / 3) * 80, 34, 46); } }
-    for (let i = 0; i < 7; i++) { const x = (((i * 290 - sc * 0.3) % 2000) + 2000) % 2000 - 300; ctx.strokeStyle = '#1a1036'; ctx.lineCap = 'round'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(x, 470); ctx.lineTo(x + 10, 330); ctx.stroke(); ctx.lineWidth = 7; for (const [dx, dy] of [[-50, -70], [46, -90], [-24, -120], [60, -40]]) { ctx.beginPath(); ctx.moveTo(x + 8, 380 + dy * 0.3); ctx.lineTo(x + 8 + dx, 380 + dy); ctx.stroke(); } ctx.lineCap = 'butt'; }
-    for (let i = 0; i < 12; i++) { const x = (((i * 140 - sc * 0.55) % 1700) + 1700) % 1700 - 200, h = 50 + hash(i) * 70; ctx.beginPath(); ctx.moveTo(x - 30, 470); ctx.lineTo(x - 30, 470 - h); ctx.arc(x, 470 - h, 30, Math.PI, 0); ctx.lineTo(x + 30, 470); ctx.closePath(); ctx.fillStyle = '#3a2c66'; ctx.fill(); ctx.strokeStyle = '#5a4a8a'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#5a4a8a'; ctx.font = '16px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillText('RIP', x, 470 - h + 6); }
+    for (let i = 0; i < 7; i++) { const x = (((i * 290 - sc * 0.3) % 2000) + 2000) % 2000 - 300; layer('tree', x, -70, -220, 150, 230, (x) => { ctx.strokeStyle = '#1a1036'; ctx.lineCap = 'round'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(x, 470); ctx.lineTo(x + 10, 330); ctx.stroke(); ctx.lineWidth = 7; for (const [dx, dy] of [[-50, -70], [46, -90], [-24, -120], [60, -40]]) { ctx.beginPath(); ctx.moveTo(x + 8, 380 + dy * 0.3); ctx.lineTo(x + 8 + dx, 380 + dy); ctx.stroke(); } ctx.lineCap = 'butt'; }); }
+    for (let i = 0; i < 12; i++) { const x = (((i * 140 - sc * 0.55) % 1700) + 1700) % 1700 - 200, h = 50 + hash(i) * 70; layer('grave' + i, x, -34, -160, 68, 164, (x) => { ctx.beginPath(); ctx.moveTo(x - 30, 470); ctx.lineTo(x - 30, 470 - h); ctx.arc(x, 470 - h, 30, Math.PI, 0); ctx.lineTo(x + 30, 470); ctx.closePath(); ctx.fillStyle = '#3a2c66'; ctx.fill(); ctx.strokeStyle = '#5a4a8a'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#5a4a8a'; ctx.font = '16px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillText('RIP', x, 470 - h + 6); }); }
     for (let i = 0; i < 5; i++) { const x = (((i * 330 - sc * 1.1) % 1700) + 1700) % 1700 - 200; ctx.fillStyle = '#17102a'; ctx.fillRect(x - 4, 380, 8, 100); glow(x, 372, 90, 'rgba(255,190,90,.9)', 0.35 + 0.1 * Math.sin(t * 7 + i)); ctx.beginPath(); ctx.arc(x, 372, 11, 0, 7); ctx.fillStyle = '#ffd98a'; ctx.fill(); ctx.strokeStyle = '#17102a'; ctx.lineWidth = 3; ctx.stroke(); }
     for (let i = 0; i < 8; i++) { ctx.fillStyle = 'rgba(200,190,255,.07)'; ctx.beginPath(); ctx.ellipse((((i * 210 + t * 22) % 1700) + 1700) % 1700 - 200, 450 + (i % 3) * 14, 190, 26, 0, 0, 7); ctx.fill(); }
     ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(1050, 0); ctx.lineTo(1050, 150); ctx.stroke(); ctx.beginPath(); ctx.arc(1050, 190, 40, 0, 7); ctx.fillStyle = '#fff4d6'; ctx.fill(); glow(1050, 190, 160, 'rgba(255,244,200,.9)', 0.25);

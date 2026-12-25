@@ -1,9 +1,9 @@
 // How production batch 7 looks on the TV: both races from above. Rules in batch10.js.
 //   OFFICE CHAIR DOWNHILL: a corridor laid out round the lot, chairs, a wrecking ball. GETAWAY: the town at night, crews, cops.
-import { CHAIRS, GETAWAY } from './batch10.js?v=12242150';
-import { TRACK } from './track.js?v=12242150';
-import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12242150';
-import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12242150';
+import { CHAIRS, GETAWAY } from './batch10.js?v=12250954';
+import { TRACK } from './track.js?v=12250954';
+import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250954';
+import { full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, marquee, tagAt, shake, clamp, lerp, scene, OX } from './show.js?v=12250954';
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color, pts = TRACK.pts, HW = TRACK.HW, at = (i) => pts[((Math.round(i) % TRACK.N) + TRACK.N) % TRACK.N];
@@ -24,6 +24,7 @@ function drawChairs(d, ps) {
     first(e) { slam('FIRST DOWN!', { size: 80, color: '#ffe08a', y: 200, life: 1.6 }); spark('confetti', 475, 200, 50, { speed: 500, life: 1.4 }); },
     home(e) { react('ch' + e.pid, 'cheer', 4); }, off() { slam('GO!', { size: 120, color: '#7dff8a', y: 330, life: 0.8 }); }, end() { },
   });
+    scene('chairs lot', '', -OX, 0, 1280, 720, () => {
   full(() => { // the lot from above: tarmac, parking bays, a canteen in the middle of the loop
     sky(0, 720, ['#b9a8c9', '#a898ba']);
     for (let i = 0; i < 22; i++) { ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3; ctx.strokeRect(20 + i * 58, 640, 50, 90); ctx.strokeRect(20 + i * 58, 96, 50, 40); }
@@ -36,6 +37,8 @@ function drawChairs(d, ps) {
     { const [x, y] = at(0), [x2, y2] = at(1), a = Math.atan2(y2 - y, x2 - x); ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2); for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? INK : '#fffaf0'; ctx.fillRect(-HW + i * (HW / 4), -6 + j * 6, HW / 4, 6); } ctx.restore(); }
     // inside the loop: the canteen, with Hosto at the door
     wobRect(330, 300, 290, 120, 940, 2); fillStroke('#f3e6c8', 6); ctx.fillStyle = '#d9463b'; ctx.fillRect(330, 300, 290, 26); ctx.font = '20px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#fffaf0'; ctx.fillText('CANTEEN', 475, 320); for (let i = 0; i < 4; i++) { ctx.fillStyle = '#9ad6ff'; ctx.fillRect(350 + i * 68, 344, 46, 40); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(350 + i * 68, 344, 46, 40); } drawHosto(475, 440, 54, false);
+  }); });
+  quiet(() => { ctx.lineJoin = 'round';
     // the wrecking ball, and the crane arm it hangs from
     if (d.ball) { const b = d.ball; m.spin += 0.2; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(475, 362); ctx.lineTo(b.x, b.y - 10); ctx.stroke(); ctx.fillStyle = 'rgba(20,10,10,.3)'; ctx.beginPath(); ctx.ellipse(b.x + 6, b.y + 20, 30, 12, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(b.x, b.y, 28, 0, 7); fillStroke(b.hold ? '#6a6480' : '#3a3050', 6); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(b.x - 9 + Math.sin(m.spin) * 4, b.y - 9, 8, 0, 7); ctx.fill(); if (!b.hold) spark('dust', b.x, b.y + 16, 1, { speed: 60, size: 6, life: 0.5 }); }
     for (const p of ps.slice().sort((a, b) => d.pl[a.id].y - d.pl[b.id].y)) { const s = d.pl[p.id], g = glideOf(m, p.id, s);
@@ -67,6 +70,7 @@ function drawGetaway(d, ps) {
     first(e) { const c = d.crews[e.crew]; slam('THE DOCKS!', { size: 84, color: '#ffe08a', y: 200, life: 1.8, sub: c ? `${c.drv.name} and ${c.pas.name}` : '' }); spark('confetti', 475, 200, 50, { speed: 500, life: 1.4 }); },
     off() { slam('GO!', { size: 120, color: '#7dff8a', y: 330, life: 0.8 }); }, end() { },
   });
+    scene('getaway town', '', -OX, 0, 1280, 720, () => {
   full(() => { // the town at night: blocks of buildings with lit windows, the harbour along the bottom
     sky(0, 720, ['#17122e', '#221a44']);
     for (let i = 0; i < 26; i++) for (let j = 0; j < 9; j++) { const x = i * 52 + (j % 2) * 20, y = 100 + j * 70; if (hash(i, j) < 0.55) continue; ctx.fillStyle = '#2f2658'; ctx.fillRect(x, y, 44, 56); for (let w = 0; w < 4; w++) if (hash(i, j, w) > 0.5) { ctx.fillStyle = 'rgba(255,224,138,.7)'; ctx.fillRect(x + 6 + (w % 2) * 20, y + 8 + Math.floor(w / 2) * 22, 10, 12); } }
@@ -77,6 +81,8 @@ function drawGetaway(d, ps) {
     ctx.lineJoin = 'round'; road(); ctx.strokeStyle = '#0a0614'; ctx.lineWidth = HW * 2 + 16; ctx.stroke(); road(); ctx.strokeStyle = '#3a3a4a'; ctx.lineWidth = HW * 2; ctx.stroke(); road(); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 3; ctx.setLineDash([14, 16]); ctx.stroke(); ctx.setLineDash([]);
     for (let i = 0; i < TRACK.N; i += 10) { const [x, y] = at(i), [x2, y2] = at(i + 1), a = Math.atan2(y2 - y, x2 - x); glow(x - Math.sin(a) * (HW + 14), y + Math.cos(a) * (HW + 14), 46, 'rgba(255,220,140,.9)', 0.3); }
     { const [x, y] = at(0); wobRect(x - 60, y - HW - 44, 120, 30, 950, 1.5); fillStroke('#fffaf0', 4); ctx.font = '16px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#2f6fb0'; ctx.fillText('THE DOCKS', x, y - HW - 23); }
+  }); });
+  quiet(() => { ctx.lineJoin = 'round';
     // the casino in the middle, alarm going
     wobRect(350, 300, 250, 120, 951, 2); fillStroke('#3a2166', 6); ctx.font = '26px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = Math.floor(t * 3) % 2 ? '#ff5a3a' : '#ffe08a'; ctx.fillText('CASINO', 475, 350); ctx.font = '14px VCR, monospace'; ctx.fillStyle = '#ff9a8a'; ctx.fillText('ROBBED. AGAIN.', 475, 384);
     for (const c of d.cops) { if (c.x == null) continue; ctx.globalAlpha = c.stun > 0 ? 0.5 : 1; car(c.x, c.y, c.h, '#fffaf0', true); ctx.globalAlpha = 1; if (c.stun > 0) tagAt('$', c.x, c.y - 24, 14, '#7dff8a'); }

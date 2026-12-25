@@ -3,25 +3,25 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12242150';
-import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES, CAST } from './content.js?v=12242150';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, still, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE, ARENA } from './draw.js?v=12242150';
-import { drawStaff, isStaff } from './cast.js?v=12242150';
-import { pairs, pairWith, mates, sides, sideName, duo, drawPairRow, drawPairStrip, drawPairMarks, setPairIcons, lobbyTag, pairMenu } from './tv_pairs.js?v=12242150';
-import { drawScene, drawTurnCard, drawFocus, setIcons } from './tv_scene.js?v=12242150';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken, nodeScreen, camNow, miniMachine } from './tv_board.js?v=12242150';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12242150';
-import * as A from './audio.js?v=12242150';
-import * as FX from './fx.js?v=12242150';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12242150';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12242150';
-import { SKETCHES } from './slone.js?v=12242150';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12242150';
-import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12242150';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12242150';
-import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12242150';
-import { star } from './fun_draw.js?v=12242150';
-import { clearFx } from './show.js?v=12242150';
+import * as Game from './game.js?v=12250954';
+import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES, CAST } from './content.js?v=12250954';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, still, posed, puppet, LITE, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE, ARENA } from './draw.js?v=12250954';
+import { drawStaff, isStaff } from './cast.js?v=12250954';
+import { pairs, pairWith, mates, sides, sideName, duo, drawPairRow, drawPairStrip, drawPairMarks, setPairIcons, lobbyTag, pairMenu } from './tv_pairs.js?v=12250954';
+import { drawScene, drawTurnCard, drawFocus, setIcons } from './tv_scene.js?v=12250954';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken, nodeScreen, camNow, miniMachine } from './tv_board.js?v=12250954';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12250954';
+import * as A from './audio.js?v=12250954';
+import * as FX from './fx.js?v=12250954';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12250954';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12250954';
+import { SKETCHES } from './slone.js?v=12250954';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12250954';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12250954';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12250954';
+import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12250954';
+import { star } from './fun_draw.js?v=12250954';
+import { clearFx } from './show.js?v=12250954';
 
 // /tv/?watch=CODE: this screen only watches another TV. The watch page lives with the phone page (playtest 3).
 { const w = new URLSearchParams(location.search).get('watch'); if (w) location.replace('../' + location.search); }
@@ -244,6 +244,10 @@ function talk(stay) {
 
 // ---------------------------------------------------------------- background: a game show studio
 function drawBG() {
+  if (LITE.on && isFull()) return; // a minigame's own set covers all of it
+  still('bg', '', 0, 0, W, H, () => posed(paintBG));
+}
+function paintBG() {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1b52'); g.addColorStop(1, '#5b2d86');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // slow sunburst
@@ -261,18 +265,22 @@ function drawBG() {
   for (let x = 0; x <= W; x += 40) { const y = 585 + Math.sin(x * 0.011) * 6 + (hash(x, 3, boil()) - 0.5) * 2; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
   ctx.stroke();
   // marquee bulbs along the top
+  still('top bulbs' + Math.floor(t * 2) % 3, '', 0, 0, W, 12, () => {
   for (const lit of [true, false]) {
     ctx.beginPath();
     for (let i = 0; i < 33; i++) if (((i + Math.floor(t * 2)) % 3 === 0) === lit) { ctx.moveTo(24 + i * 38.75, 5); ctx.arc(20 + i * 38.75, 5, 4, 0, 7); }
     ctx.fillStyle = lit ? '#ffe08a' : '#8a6a3a'; ctx.fill();
   }
+  }, 1);
 }
 
 // ---------------------------------------------------------------- top bar, sidebar, host bubble
 function drawTopBar() {
+  still('top bar', `${S.turn}|${S.maxTurns}|${!!S.frenzy}`, 10, 4, 510, 60, () => {
   panel(20, 12, 200, 40, CREAM, 4);
   txt(`TURN ${Math.max(1, Math.min(S.turn, S.maxTurns))} / ${S.maxTurns}`, 120, 33, 22, INK, 'center');
   if (S.frenzy) { panel(236, 12, 264, 40, '#d9463b', 5); txt('SPACES PAY DOUBLE', 368, 33, 18, '#fff', 'center'); }
+  });
   // steps left: a card over the head of whoever is walking
   const mover = S.players[S.cur];
   if (S.phase === 'board' && S.dice > 0 && mover && !S.wheel && !S.show && !S.focus && !FX.diceBusy()) {
@@ -281,11 +289,12 @@ function drawTopBar() {
     quiet(() => { const k = FX.bumpScale('steps', 0.5); ctx.save(); ctx.translate(x, y); ctx.scale(k, k); wobRect(-22, -22, 44, 44, 9, 2); fillStroke('#fffaf0', 4); txt(String(S.dice), 0, 2, S.dice > 9 ? 20 : 28, '#d9463b', 'center'); ctx.beginPath(); ctx.moveTo(-7, 22); ctx.lineTo(0, 31); ctx.lineTo(7, 22); fillStroke('#fffaf0', 0); ctx.restore(); });
   }
 }
+function queueCurtain(x) { ctx.fillStyle = '#a81f2c'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x + d * 25, 18); ctx.lineTo(x + d * 25, 44); ctx.quadraticCurveTo(x + d * 10, 36, x, 18); ctx.closePath(); fillStroke('#a81f2c', 3); } ctx.beginPath(); ctx.arc(x, 37, 4.5, 0, 7); fillStroke('#ffe08a', 2); }
 // Who is still to move this round, in order, and the minigame at the end of the line.
 function drawQueue() {
   const o = S.b.order || [], cur = S.players[S.cur]; if (S.phase !== 'board' || !cur || S.junction || S.b.hide || o.length < 2 || S.wheel || S.show) return;
   const mine = pairWith(cur.id), at = o.findIndex((id) => id === cur.id || (mine && mine.ids.includes(id))); if (at < 0) return; const next = o.slice(at + 1).map(playerById).filter(Boolean), step = pairs() ? 46 : 34, w = next.length * step + 74, x0 = 908 - w;
-  quiet(() => { wobRect(x0, 10, w, 42, 12, 1.5); fillStroke('rgba(34,16,40,.86)', 3); next.forEach((p, i) => { const q = pairWith(p.id); if (q) duo(x0 + 24 + i * step, 45, 21, ...mates(q), { noShadow: true }); else drawBlob(x0 + 24 + i * step, 45, 25, p.char, { noShadow: true }); }); const x = x0 + next.length * step + 40; ctx.fillStyle = '#a81f2c'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x + d * 25, 18); ctx.lineTo(x + d * 25, 44); ctx.quadraticCurveTo(x + d * 10, 36, x, 18); ctx.closePath(); fillStroke('#a81f2c', 3); } ctx.beginPath(); ctx.arc(x, 37, 4.5, 0, 7); fillStroke('#ffe08a', 2); });
+  quiet(() => { still('queue', w, x0 - 6, 4, w + 12, 54, () => { wobRect(x0, 10, w, 42, 12, 1.5); fillStroke('rgba(34,16,40,.86)', 3); queueCurtain(x0 + next.length * step + 40); }); next.forEach((p, i) => { const q = pairWith(p.id); if (q) duo(x0 + 24 + i * step, 45, 21, ...mates(q), { noShadow: true }); else drawBlob(x0 + 24 + i * step, 45, 25, p.char, { noShadow: true }); }); });
 }
 const SB = { x: 935, w: 330 };
 // Rows on the scoreboard: a player under Space Zero is not listed, and the Ninth Seat can add a row for one turn.
@@ -315,27 +324,28 @@ function drawSidebar() {
     if (pairs()) { const pr = pairWith(p.id); FX.setTarget('c' + p.id, p.coins); FX.setTarget('s' + p.id, p.soups);
       drawPairRow(p, { x, y, w, h }, { i, cur: !!curP && pr.ids.includes(curP.id), curId: curP && S.stage !== 'pair' ? curP.id : null, hide, ranked, icons: ITEM_ICONS, coins: FX.counted('c' + p.id), bump: (q) => FX.bumpScale('row' + q.id, 0.3), bumpS: FX.bumpScale('s' + p.id, 0.4), bumpC: FX.bumpScale('c' + p.id, 0.4), own: Object.values(S.b.slots || {}).filter((q) => pr.ids.includes(q.owner)).length, star: badgeStar, machine: (mx, my, mh, c, n) => { for (let k = 0; k < n; k++) miniMachine(mx - k * 18, my, mh, c); } }); return; }
     const isCur = curP && curP.id === p.id, y2 = y + h * 0.7;
-    panel(x, y, w, h, isCur ? '#fff3a8' : CREAM, 30 + i);
-    drawBlob(x + 36, y + h - 8, h * 0.6 * FX.bumpScale('row' + p.id, 0.3), p.char, { hop: isCur || p.asking });
-    FX.setTarget('c' + p.id, p.coins); FX.setTarget('s' + p.id, p.soups);
-    const own = Object.values(S.b.slots || {}).filter((q) => q.owner === p.id).length; // their slot machines
-    txtFit(p.name, x + 72, y + h * 0.32, own ? 126 - (own - 1) * 18 : p.egg ? 172 : 196, 22, !p.connected ? '#9a7a60' : p.bot ? '#6a3fb0' : INK);
-    if (p.egg) quiet(() => drawEgg(x + w - 48, y + h * 0.32, 16)); // it changes nothing. It is just there
-    if (own && !hide) quiet(() => { for (let k = 0; k < own; k++) miniMachine(x + 214 - k * 18, y + h * 0.32 + 9, 20, charById(p.char).color); });
-    if (p.badge && !hide) quiet(() => badgeStar(x + 18, y + 16, 11)); // whoever is holding Pat's badge
-    if (ranked && !hide) txt('#' + p.place, x + w - 12, y + h * 0.32, 20, p.place === 1 ? '#d9463b' : '#8e4a24', 'right');
-    if (hide) txt('? ? ?', x + 72, y2, 19, '#a08a68');
-    else if (!p.connected) txt('(phone asleep?)', x + 72, y2, 14, '#b04a2a');
-    else {
-      drawSoup(x + 82, y2, 18, false); txtFit('x' + p.soups, x + 95, y2, 42, 19 * FX.bumpScale('s' + p.id, 0.4), INK);
-      ctx.beginPath(); ctx.arc(x + 148, y2, 9, 0, 7); fillStroke('#f0c22a', 2);
-      txt(String(FX.counted('c' + p.id)), x + 162, y2, 19 * FX.bumpScale('c' + p.id, 0.4), INK);
-      // items in the pocket
-      (p.items || []).slice(0, 2).forEach((it, k) => {
+    const own = Object.values(S.b.slots || {}).filter((q) => q.owner === p.id).length, items = (p.items || []).slice(0, 2), pocket = p.connected && !hide; // own: their slot machines
+    still('row' + i, JSON.stringify([isCur, own, items, hide, ranked, p.name, p.place, p.connected, p.bot, !!p.egg]), x - 6, y - 6, w + 18, h + 18, () => {
+      panel(x, y, w, h, isCur ? '#fff3a8' : CREAM, 30 + i);
+      txtFit(p.name, x + 72, y + h * 0.32, own ? 126 - (own - 1) * 18 : p.egg ? 172 : 196, 22, !p.connected ? '#9a7a60' : p.bot ? '#6a3fb0' : INK);
+      if (ranked && !hide) txt('#' + p.place, x + w - 12, y + h * 0.32, 20, p.place === 1 ? '#d9463b' : '#8e4a24', 'right');
+      if (pocket) items.forEach((it, k) => { // items in the pocket
         const ix = x + 206 + k * 40;
         wobRect(ix, y2 - 11, 36, 22, 300 + i * 3 + k, 1); fillStroke('#9af0e0', 2);
         quiet(() => { ctx.save(); ctx.translate(ix + 18, y2); if (ITEM_ICONS[it]) ITEM_ICONS[it](); ctx.restore(); });
       });
+    });
+    drawBlob(x + 36, y + h - 8, h * 0.6 * FX.bumpScale('row' + p.id, 0.3), p.char, { hop: isCur || p.asking });
+    FX.setTarget('c' + p.id, p.coins); FX.setTarget('s' + p.id, p.soups);
+    if (p.egg) quiet(() => drawEgg(x + w - 48, y + h * 0.32, 16)); // it changes nothing. It is just there
+    if (own && !hide) quiet(() => { for (let k = 0; k < own; k++) miniMachine(x + 214 - k * 18, y + h * 0.32 + 9, 20, charById(p.char).color); });
+    if (p.badge && !hide) quiet(() => badgeStar(x + 18, y + 16, 11)); // whoever is holding Pat's badge
+    if (hide) txt('? ? ?', x + 72, y2, 19, '#a08a68');
+    else if (!p.connected) txt('(phone asleep?)', x + 72, y2, 14, '#b04a2a');
+    else {
+      drawSoup(x + 82, y2, 18, false); txtFit('x' + p.soups, x + 95, y2, 42, 19 * FX.bumpScale('s' + p.id, 0.4), INK);
+      ctx.save(); ctx.translate(x + 148, y2); const coin = (r) => { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); fillStroke('#f0c22a', r / 4.5); }; if (!puppet('coin', 9, -1.3, -1.3, 2.6, 2.6, coin)) coin(9); ctx.restore();
+      txt(String(FX.counted('c' + p.id)), x + 162, y2, 19 * FX.bumpScale('c' + p.id, 0.4), INK);
     }
   });
   if (S.odd && S.odd.ninthRow) { // somebody who is not here, for one turn

@@ -1,7 +1,7 @@
 // BOARDOM TV "juice": screen shake, particles, flashes, banners, the stage curtain and the dice.
 // Nothing in here changes the rules. It only makes things that happen feel like they happened.
-import { ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12242150';
-import { play } from './audio.js?v=12242150';
+import { LITE, ctx, W, H, t, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, font, drawBlob } from './draw.js?v=12250954';
+import { play } from './audio.js?v=12250954';
 
 export const opts = { shake: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), calm: false };
 export const ease = {
@@ -26,6 +26,7 @@ export function shakeNow() { const k = trauma * trauma; return { x: 24 * k * sn(
 const parts = [];
 const CONF = ['#e8553a', '#f0c22a', '#5bb04a', '#4a6fd1', '#e86fa8', '#8a5bd1', '#3fb0a8'];
 export function burst(kind, x, y, n = 12, o = {}) {
+  if (LITE.on) n = Math.ceil(n / 2); // a slow machine throws half as much
   for (let i = 0; i < n; i++) {
     const a = o.up ? -Math.PI / 2 + (Math.random() - 0.5) * (o.spread || 1.6) : Math.random() * Math.PI * 2;
     const sp = (o.speed || 260) * (0.4 + Math.random() * 0.8);
@@ -39,18 +40,19 @@ export function burst(kind, x, y, n = 12, o = {}) {
     if (kind === 'note') { p.color = o.color || '#8a5bd1'; p.g = -90; p.vx *= 0.4; p.vr = 0; p.rot = 0; }
     parts.push(p);
   }
-  if (parts.length > 700) parts.splice(0, parts.length - 700);
+  const most = LITE.on ? 140 : 700; if (parts.length > most) parts.splice(0, parts.length - most);
 }
 let rainKind = null, rainLeft = 0;
 export function rain(kind, seconds) { rainKind = kind; rainLeft = seconds; }
+let partAt = null; // the canvas transform the particles are drawn under
 function drawPart(p) {
   const k = p.age / p.life, a = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1, s = p.size;
-  ctx.save(); ctx.translate(p.x, p.y); ctx.globalAlpha = a;
+  if (p.kind === 'confetti') { const c = Math.cos(p.rot), q = Math.sin(p.rot), e = s * 0.5 * Math.cos(p.rot * 3), m = partAt; ctx.globalAlpha = a; ctx.fillStyle = p.color; ctx.setTransform(m.a * c + m.c * q, m.b * c + m.d * q, m.c * c - m.a * q, m.d * c - m.b * q, m.a * p.x + m.c * p.y + m.e, m.b * p.x + m.d * p.y + m.f); ctx.fillRect(-s * 0.5, -e / 2, s, e); return; } // hundreds of these at once, so no save and restore
+  ctx.setTransform(partAt); ctx.save(); ctx.translate(p.x, p.y); ctx.globalAlpha = a;
   if (p.kind === 'dust') { ctx.globalAlpha = 1; ctx.fillStyle = p.color + (0.6 * (1 - k)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(0, 0, s * (0.6 + k * 1.4), 0, 7); ctx.fill(); ctx.restore(); return; }
   ctx.rotate(p.rot);
   ctx.strokeStyle = INK; ctx.lineWidth = 2;
   if (p.kind === 'coin') { ctx.scale(Math.abs(Math.cos(p.rot * 2)) * 0.8 + 0.2, 1); ctx.beginPath(); ctx.arc(0, 0, s * 0.6, 0, 7); ctx.fillStyle = p.color; ctx.fill(); ctx.stroke(); }
-  else if (p.kind === 'confetti') { ctx.fillStyle = p.color; ctx.fillRect(-s * 0.5, -s * 0.25 * Math.cos(p.rot * 3), s, s * 0.5 * Math.cos(p.rot * 3)); }
   else if (p.kind === 'star') { ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? s * 0.3 : s * 0.8, an = i * Math.PI / 4; ctx.lineTo(Math.cos(an) * r, Math.sin(an) * r); } ctx.closePath(); ctx.fillStyle = p.color; ctx.fill(); ctx.stroke(); }
   else if (p.kind === 'bad') { ctx.beginPath(); ctx.moveTo(-s * 0.5, 0); ctx.lineTo(0, -s * 0.2); ctx.lineTo(s * 0.5, 0); ctx.lineTo(0, s * 0.2); ctx.closePath(); ctx.fillStyle = p.color; ctx.fill(); ctx.stroke(); }
   else if (p.kind === 'heart') { ctx.rotate(-p.rot); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(-s * 0.25, 0, s * 0.3, 0, 7); ctx.arc(s * 0.25, 0, s * 0.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-s * 0.52, s * 0.12); ctx.lineTo(0, s * 0.75); ctx.lineTo(s * 0.52, s * 0.12); ctx.fill(); }
@@ -218,7 +220,7 @@ export function update(dt) {
     shownN[k] = nv;
   }
 }
-export function drawParticles() { quiet(() => { for (const p of parts) drawPart(p); }); }
+export function drawParticles() { if (parts.length) quiet(() => { ctx.save(); partAt = ctx.getTransform(); for (const p of parts) drawPart(p); ctx.restore(); }); }
 export function drawOver(dt) {
   drawBanner(); drawDice(dt);
   for (const f of flashes) { ctx.globalAlpha = f.a * (1 - f.age / f.d); ctx.fillStyle = f.color; ctx.fillRect(-40, -40, W + 80, H + 80); ctx.globalAlpha = 1; }

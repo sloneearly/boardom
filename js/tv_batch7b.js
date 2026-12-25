@@ -1,10 +1,10 @@
 // How production batch 3, second half, looks on the TV. Rules in batch7b.js.
 //   CATERING CHAOS: Carl's kitchen. DOGFIGHT: paper planes high over the lot. HOUSE BAND: a gig.
-import { CATER, DOGS, BAND } from './batch7b.js?v=12242150';
-import { AR } from './arena.js?v=12242150';
-import { FOOD, FOOD_COL, foodIcon } from './food_art.js?v=12242150';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12242150';
-import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease } from './show.js?v=12242150';
+import { CATER, DOGS, BAND } from './batch7b.js?v=12250954';
+import { AR } from './arena.js?v=12250954';
+import { FOOD, FOOD_COL, foodIcon } from './food_art.js?v=12250954';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById, still, LITE } from './draw.js?v=12250954';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease, scene } from './show.js?v=12250954';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
@@ -34,27 +34,33 @@ function drawCater(d, ps) {
     rush() { slam('DOUBLE PLATES!', { size: 80, color: '#ffe08a', y: 330, life: 1.5 }); },
   });
   full(() => { // a working kitchen: tiles, steel, steam, heat lamps
+    scene('kitchen', '', 0, 0, 1280, 720, () => {
     sky(0, 720, ['#e9f4f0', '#d6ebe4', '#c4ddd4']);
     for (let r = 0; r < 14; r++) for (let c = 0; c < 26; c++) if ((r + c) % 2) { ctx.fillStyle = 'rgba(60,120,110,.1)'; ctx.fillRect(c * 50 - 10, 230 + r * 36, 50, 36); }
     ctx.fillStyle = '#f3ead6'; ctx.fillRect(0, 0, 1280, 104); for (let c = 0; c < 34; c++) { ctx.strokeStyle = 'rgba(42,22,12,.07)'; ctx.lineWidth = 2; ctx.strokeRect(c * 40 - 10, 20, 40, 42); ctx.strokeRect(c * 40 - 30, 62, 40, 42); }
     ctx.fillStyle = '#b8c4cc'; ctx.fillRect(0, 104, 1280, 126); ctx.fillStyle = INK; ctx.fillRect(0, 228, 1280, 6); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(0, 112, 1280, 8);
+    }, 1);
     if (d.rush) { ctx.fillStyle = `rgba(255,90,58,${0.06 + 0.05 * Math.sin(t * 8)})`; ctx.fillRect(0, 0, 1280, 720); }
   });
   quiet(() => {
     // between the crates: a stove with a pot going, a sink, a fridge
+    scene('stove and sink', '', 200, 50, 560, 190, () => {
     wobRect(214, 150, 96, 78, 11, 1.5); fillStroke('#4a4a5a', 5); for (const dx of [0, 46]) { ctx.beginPath(); ctx.ellipse(240 + dx, 162, 16, 5, 0, 0, 7); fillStroke('#2a2233', 2.5); ctx.fillStyle = `rgba(255,${140 + Math.sin(t * 20 + dx) * 60},40,.9)`; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.ellipse(240 + dx + k * 8, 160, 3, 5 + Math.sin(t * 22 + k + dx) * 2, 0, 0, 7); ctx.fill(); } }
     ctx.beginPath(); ctx.moveTo(222, 156); ctx.lineTo(226, 128); ctx.lineTo(258, 128); ctx.lineTo(262, 156); ctx.closePath(); fillStroke('#c9c9d6', 4); for (let i = 0; i < 3; i++) { const k = (t * 0.5 + i / 3) % 1; ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - k)})`; ctx.beginPath(); ctx.ellipse(242 + Math.sin(t * 2 + i * 2) * 8, 124 - k * 50, 10 + k * 12, 7 + k * 8, 0, 0, 7); ctx.fill(); }
     wobRect(428, 170, 94, 58, 12, 1.5); fillStroke('#c2ccd4', 5); wobRect(440, 178, 70, 24, 13, 1); fillStroke('#7ec8e8', 3); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(475, 178); ctx.lineTo(475, 156); ctx.lineTo(490, 156); ctx.stroke(); if (Math.floor(t * 2) % 3 === 0) { ctx.fillStyle = '#7ec8e8'; ctx.beginPath(); ctx.ellipse(490, 162 + ((t * 2) % 1) * 14, 2.5, 4, 0, 0, 7); ctx.fill(); }
     wobRect(642, 118, 96, 110, 14, 1.5); fillStroke('#e4eef2', 5); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(642, 160); ctx.lineTo(738, 160); ctx.stroke(); ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(726, 132); ctx.lineTo(726, 150); ctx.moveTo(726, 172); ctx.lineTo(726, 204); ctx.stroke(); ctx.font = '11px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#d9463b'; ctx.fillText("CARL'S", 682, 138); ctx.fillText('DO NOT', 682, 152);
+    });
     // crates along the back wall: what is in them, and how many are left
-    CRATES.forEach(([x, y], i) => { wobRect(x - 56, y - 50, 112, 82, 20 + i, 2); fillStroke('#c98a4a', 5); wobRect(x - 48, y - 42, 96, 48, 24 + i, 1); fillStroke('#fffaf0', 3); for (let k = 0; k < 3; k++) { if (k < d.crates[i]) foodIcon(ctx, i, x - 30 + k * 30, y - 18, 30); else { ctx.beginPath(); ctx.arc(x - 30 + k * 30, y - 18, 9, 0, 7); ctx.strokeStyle = 'rgba(42,22,12,.2)'; ctx.lineWidth = 2; ctx.stroke(); } } ctx.font = '15px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff4d6'; ctx.fillText(FOOD[i], x, y + 25); if (!d.crates[i]) { ctx.save(); ctx.translate(x, y - 18); ctx.rotate(-0.12); ctx.fillStyle = '#d9463b'; ctx.fillRect(-36, -11, 72, 22); ctx.fillStyle = '#fff4d6'; ctx.font = '14px VCR, monospace'; ctx.fillText('EMPTY', 0, 5); ctx.restore(); } });
+    CRATES.forEach(([x, y], i) => still('food crate' + i, d.crates[i], x - 64, y - 58, 128, 98, () => { wobRect(x - 56, y - 50, 112, 82, 20 + i, 2); fillStroke('#c98a4a', 5); wobRect(x - 48, y - 42, 96, 48, 24 + i, 1); fillStroke('#fffaf0', 3); for (let k = 0; k < 3; k++) { if (k < d.crates[i]) foodIcon(ctx, i, x - 30 + k * 30, y - 18, 30); else { ctx.beginPath(); ctx.arc(x - 30 + k * 30, y - 18, 9, 0, 7); ctx.strokeStyle = 'rgba(42,22,12,.2)'; ctx.lineWidth = 2; ctx.stroke(); } } ctx.font = '15px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff4d6'; ctx.fillText(FOOD[i], x, y + 25); if (!d.crates[i]) { ctx.save(); ctx.translate(x, y - 18); ctx.rotate(-0.12); ctx.fillStyle = '#d9463b'; ctx.fillRect(-36, -11, 72, 22); ctx.fillStyle = '#fff4d6'; ctx.font = '14px VCR, monospace'; ctx.fillText('EMPTY', 0, 5); ctx.restore(); } }));
     // left wall: the rat's hole. Right wall: Carl's window
     ctx.fillStyle = '#9aa8b2'; ctx.fillRect(-170, 234, 196, 500); ctx.fillStyle = INK; ctx.fillRect(22, 234, 5, 500); ctx.beginPath(); ctx.arc(HOLE[0] - 22, HOLE[1] + 10, 22, Math.PI, 0); ctx.lineTo(HOLE[0], HOLE[1] + 34); ctx.lineTo(HOLE[0] - 44, HOLE[1] + 34); ctx.closePath(); fillStroke('#17121f', 4);
     if (!d.rat) for (const dx of [-8, 6]) { ctx.beginPath(); ctx.arc(HOLE[0] - 22 + dx, HOLE[1] + 14, 2.5, 0, 7); ctx.fillStyle = Math.floor(t * 0.7) % 4 ? '#ffe08a' : '#17121f'; ctx.fill(); }
     const [px, py] = PASS; ctx.fillStyle = '#9aa8b2'; ctx.fillRect(px - 16, 234, 300, 500); ctx.fillStyle = INK; ctx.fillRect(px - 18, 234, 5, 500);
     // things on the walls: a shelf of jars and hanging pans on the left, the specials board on the right
+    still('jars', '', -158, 282, 166, 66, () => {
     ctx.fillStyle = '#8a5a3a'; ctx.fillRect(-150, 330, 150, 10); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(-150, 330, 150, 10);
     for (let i = 0; i < 4; i++) { const jx = -136 + i * 36; wobRect(jx, 296, 24, 34, 70 + i, 1); fillStroke(['#e8553a', '#f0c22a', '#5bb04a', '#e8a8c8'][i], 3); ctx.fillStyle = '#c9c9d6'; ctx.fillRect(jx - 1, 290, 26, 7); ctx.strokeRect(jx - 1, 290, 26, 7); }
+    });
     for (let i = 0; i < 3; i++) { const hx = -120 + i * 46, sw = Math.sin(t * 1.4 + i) * 0.06; ctx.save(); ctx.translate(hx, 392); ctx.rotate(sw); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 34); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 52, 18 - i * 2, 0, 7); fillStroke(i === 1 ? '#4a4a5a' : '#b87a4a', 4); ctx.restore(); }
     ctx.fillStyle = '#6a7480'; ctx.fillRect(-150, 386, 150, 7); ctx.strokeRect(-150, 386, 150, 7);
     wobRect(px + 96, 300, 130, 120, 44, 1.5); fillStroke('#2a3a34', 6, '#8a5a3a'); ctx.font = '15px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#e9f4f0'; ctx.fillText('SPECIALS', px + 161, 326); [0, 1, 2, 3].forEach((k, i) => foodIcon(ctx, k, px + 122 + (i % 2) * 78, 356 + Math.floor(i / 2) * 36, 24));
@@ -119,7 +125,7 @@ function drawDogs(d, ps) {
     if (d.blimp) { const b = d.blimp, y = b.y + Math.sin(t * 1.5) * 6; ctx.fillStyle = 'rgba(20,8,30,.15)'; ctx.beginPath(); ctx.ellipse(b.x - 10, y + 60, 70, 18, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(b.x, y, 84, 36, 0, 0, 7); fillStroke('#8a5bd1', 5); for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(b.x - b.dir * 70, y); ctx.lineTo(b.x - b.dir * 104, y + sx * 26); ctx.lineTo(b.x - b.dir * 84, y); ctx.closePath(); fillStroke('#6a3fb0', 4); } wobRect(b.x - 24, y + 30, 48, 20, 9, 1); fillStroke('#fffaf0', 3); drawHosto(b.x, y + 26, 16, false); ctx.font = '22px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe08a'; ctx.fillText('HOSTO', b.x, y + 6); for (let k = 0; k < 10; k++) { ctx.fillStyle = k < b.hp ? '#7dff8a' : 'rgba(20,8,30,.4)'; ctx.fillRect(b.x - 50 + k * 10, y - 52, 8, 6); } }
     for (const p of ps) { // a ribbon behind every plane, in its own color
       const s = d.pl[p.id], tr = m.trail[p.id] || (m.trail[p.id] = []); if (s.down <= 0) { const last = tr[tr.length - 1]; if (last && Math.hypot(last[0] - s.x, last[1] - s.y) > 200) tr.length = 0; tr.push([s.x, s.y]); if (tr.length > 26) tr.shift(); } else tr.length = 0;
-      ctx.strokeStyle = col(p); ctx.lineCap = 'round'; for (let i = 1; i < tr.length; i++) { ctx.globalAlpha = (i / tr.length) * 0.6; ctx.lineWidth = 2 + (i / tr.length) * 5; ctx.beginPath(); ctx.moveTo(tr[i - 1][0], tr[i - 1][1]); ctx.lineTo(tr[i][0], tr[i][1]); ctx.stroke(); } ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+      ctx.strokeStyle = col(p); ctx.lineCap = 'round'; const hop = LITE.on ? 5 : 1; for (let i = hop; i < tr.length; i += hop) { ctx.globalAlpha = (i / tr.length) * 0.6; ctx.lineWidth = 2 + (i / tr.length) * 5; ctx.beginPath(); ctx.moveTo(tr[i - hop][0], tr[i - hop][1]); for (let q = i - hop + 1; q <= i; q++) ctx.lineTo(tr[q][0], tr[q][1]); ctx.stroke(); } ctx.globalAlpha = 1; ctx.lineCap = 'butt';
     }
     for (const q of d.shots) { ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, 7); fillStroke('#fffaf0', 2.5); }
     for (const f of m.falls) { const k = (t - f.at) / 2.6; if (k > 1) continue; const p = ps.find((q) => q.id === f.pid); if (!p) continue; ctx.globalAlpha = 1 - k; ctx.save(); ctx.translate(f.x, f.y + k * 40); ctx.scale(1 - k * 0.7, 1 - k * 0.7); plane(0, 0, k * 20, col(p), 0, true); ctx.restore(); ctx.globalAlpha = 1; }

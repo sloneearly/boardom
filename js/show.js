@@ -9,14 +9,17 @@
 //   spot / vignette / glow / sky           light
 //   crt(...)            a picture inside an old TV set, with scan lines
 //   slam / drawSlam     a word that hits the screen
-import { ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel, onDark } from './draw.js?v=12242150';
-import { shake, ease, opts as FXO } from './fx.js?v=12242150';
+import { LITE, puppet, still, ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel, onDark, posed, keeping } from './draw.js?v=12250954';
+import { shake, ease, opts as FXO } from './fx.js?v=12250954';
 
 export const OX = 165;
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, k) => a + (b - a) * k;
 export const colorOf = (p) => charById(p.char).color;
 export const full = (fn) => quiet(() => { ctx.save(); ctx.translate(-OX, 0); try { fn(); } finally { ctx.restore(); } });
+// A backdrop and what stands still in front of it. On a TV box it is painted three times, kept, and stamped (see still in
+// draw.js), so whatever sways or bobs in it takes one of three poses instead of gliding.
+export function scene(id, key, x, y, w, h, draw, frames = 3) { if (!keeping()) return draw(); still(id, key, x, y, w, h, () => posed(draw), frames); }
 export const calm = () => !!FXO.calm;
 export { shake, ease };
 
@@ -73,7 +76,8 @@ const parts = [], words = [], pows = [], rings = [];
 let fxAt = 0;
 const CONF = ['#e8553a', '#f0c22a', '#5bb04a', '#4a6fd1', '#e86fa8', '#8a5bd1', '#3fb0a8'];
 export function spark(kind, x, y, n = 10, o = {}) {
-  if (parts.length > 500) parts.splice(0, parts.length - 500);
+  if (LITE.on) n = Math.ceil(n / 2); // a slow machine throws half as much
+  const most = LITE.on ? 120 : 500; if (parts.length > most) parts.splice(0, parts.length - most);
   for (let i = 0; i < n; i++) {
     const a = o.dir != null ? o.dir + (Math.random() - 0.5) * (o.spread == null ? 1.2 : o.spread) : Math.random() * 6.283, sp = (o.speed || 240) * (0.35 + Math.random() * 0.85);
     const p = { kind, x: x + (Math.random() - 0.5) * (o.w || 8), y: y + (Math.random() - 0.5) * (o.h || 6), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: 0, life: (o.life || 0.7) * (0.6 + Math.random() * 0.7), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14, size: (o.size || 8) * (0.6 + Math.random() * 0.8), g: o.g == null ? 700 : o.g, color: o.color || '#ffe08a' };
@@ -90,6 +94,13 @@ export function pop(text, x, y, o = {}) {
 export function pow(x, y, size = 60, color = '#ffe08a', text = '') { pows.push({ x, y, size, color, text, age: 0, rot: Math.random() * 6 }); if (pows.length > 30) pows.shift(); }
 export function ring(x, y, r = 60, color = '#fff4d6', ky = 1) { rings.push({ x, y, r, color, ky, age: 0 }); if (rings.length > 30) rings.shift(); }
 export function clearFx() { parts.length = words.length = pows.length = rings.length = slams.length = 0; }
+const ONE = { frames: 1 }; // these do not boil
+const star = (s, color) => { ctx.beginPath(); for (let q = 0; q < 10; q++) { const rr = q % 2 ? s * 0.45 : s, a = q * Math.PI / 5; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); fillStroke(color, 2); };
+const dot = (s, color) => { ctx.beginPath(); ctx.arc(0, 0, s * 0.5, 0, 7); fillStroke(color, 1.5); };
+const burst = (s, color, cut) => {
+  ctx.beginPath(); for (let q = 0; q < 18; q++) { const rr = q % 2 ? s * 0.48 : s * (0.86 + hash(q, cut) * 0.3), a = q * Math.PI / 9; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); fillStroke(color, 4);
+  ctx.beginPath(); for (let q = 0; q < 18; q++) { const rr = (q % 2 ? s * 0.3 : s * 0.55), a = q * Math.PI / 9 + 0.17; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = '#fffbe6'; ctx.fill();
+};
 // Draws everything above and moves it on. A game calls it once, last (or between its layers with what = 'under').
 export function drawFx() {
   const dt = clamp(t - fxAt, 0, 0.1); fxAt = t;
@@ -99,8 +110,7 @@ export function drawFx() {
       const p = pows[i]; p.age += dt; const k = p.age / 0.34; if (k >= 1) { pows.splice(i, 1); continue; }
       const s = p.size * 0.6 * (0.5 + 0.7 * ease.outBack(Math.min(1, k * 1.6))); // about as wide as the blob it hits. Any bigger and people lose themselves behind it
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1;
-      ctx.beginPath(); for (let q = 0; q < 18; q++) { const rr = q % 2 ? s * 0.48 : s * (0.86 + hash(q, p.rot) * 0.3), a = q * Math.PI / 9; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); fillStroke(p.color, 4);
-      ctx.beginPath(); for (let q = 0; q < 18; q++) { const rr = (q % 2 ? s * 0.3 : s * 0.55), a = q * Math.PI / 9 + 0.17; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = '#fffbe6'; ctx.fill();
+      const cut = Math.floor(p.rot); if (!puppet(`pow|${p.color}|${cut}`, s, -1.3, -1.3, 2.6, 2.6, (r) => burst(r, p.color, cut), ONE)) burst(s, p.color, cut);
       ctx.restore(); if (p.text) { ctx.globalAlpha = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1; txt(p.text, p.x, p.y + 2, p.size * 0.36, INK, 'center'); } ctx.globalAlpha = 1;
     }
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -108,10 +118,10 @@ export function drawFx() {
       p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; const k = p.age / p.life;
       if (p.kind === 'dust' || p.kind === 'smoke') { ctx.fillStyle = p.color + (0.6 * (1 - k)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.6 + k * 1.3), 0, 7); ctx.fill(); continue; }
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
-      if (p.kind === 'star') { ctx.beginPath(); for (let q = 0; q < 10; q++) { const rr = q % 2 ? p.size * 0.45 : p.size, a = q * Math.PI / 5; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); fillStroke(p.color, 2); }
+      if (p.kind === 'star') { if (!puppet('star|' + p.color, p.size, -1.4, -1.4, 2.8, 2.8, (r) => star(r, p.color), ONE)) star(p.size, p.color); }
       else if (p.kind === 'coin') { ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * Math.abs(Math.cos(p.rot * 2)) + 1, 0, 0, 7); fillStroke(p.color, 2); }
       else if (p.kind === 'line') { ctx.strokeStyle = p.color; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.rotate(-p.rot + Math.atan2(p.vy, p.vx)); ctx.beginPath(); ctx.moveTo(-p.size, 0); ctx.lineTo(p.size, 0); ctx.stroke(); ctx.lineCap = 'butt'; }
-      else if (p.kind === 'drop') { ctx.beginPath(); ctx.arc(0, 0, p.size * 0.5, 0, 7); fillStroke(p.color, 1.5); }
+      else if (p.kind === 'drop') { if (!puppet('drop|' + p.color, p.size, -0.8, -0.8, 1.6, 1.6, (r) => dot(r, p.color), ONE)) dot(p.size, p.color); }
       else { ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66); if (p.kind !== 'confetti') { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.strokeRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66); } }
       ctx.restore();
     }
@@ -203,7 +213,7 @@ export function strip(ps, val, y = 606, hi = null, dim = null) {
     const x = x0 + i * bw, off = !!(dim && dim(p)), v = String(val(p)), num = Number(v);
     if (v !== '' && !Number.isNaN(num) && diff('strip' + p.id, num) > 0) { cardAt[p.id] = t; spark('star', x + bw - 22, y + 32, 4, { speed: 160, size: 6 }); }
     const age = t - (cardAt[p.id] == null || t < cardAt[p.id] ? -9 : cardAt[p.id]), sc = age < 0.4 ? 1 + 0.5 * Math.exp(-age * 9) * Math.abs(Math.cos(age * 18)) : 1;
-    quiet(() => { wobRect(x + 3, y, bw - 6, h, 40 + i, 1.5); fillStroke(p.id === hi ? '#ffe08a' : off ? '#d8cdb8' : PAPER, 4); if (off) ctx.globalAlpha = 0.5; drawBlob(x + 28, y + h - 5, 36, p.char, { mood: off ? 'sad' : '', noShadow: true }); ctx.globalAlpha = 1; });
+    quiet(() => still('card' + p.id, `${p.char}|${p.id === hi}|${off}`, x - 2, y - 6, bw + 4, h + 12, () => { wobRect(x + 3, y, bw - 6, h, 40 + i, 1.5); fillStroke(p.id === hi ? '#ffe08a' : off ? '#d8cdb8' : PAPER, 4); if (off) ctx.globalAlpha = 0.5; drawBlob(x + 28, y + h - 5, 36, p.char, { mood: off ? 'sad' : '', noShadow: true }); ctx.globalAlpha = 1; }));
     txtFit(p.name, x + 51, y + 15, bw - 60, 15, off ? '#8a7a68' : INK); txt(v, x + bw - 12, y + 34, (v.length > 4 ? 17 : 22) * sc, off ? '#8a7a68' : v === 'BLUE' ? '#4a6fd1' : '#d9463b', 'right');
   });
 }
@@ -222,7 +232,9 @@ export function crate(x, y, w, h, fill = '#c98a4a', seed = 1) { quiet(() => { wo
 export function tagAt(s, x, y, size = 14, fill = PAPER, col = INK) { quiet(() => { ctx.font = `${size}px VCR, monospace`; const w = ctx.measureText(s).width + 14; wobRect(x - w / 2, y - size * 0.72, w, size * 1.44, 963, 1); fillStroke(fill, 2.5); }); txt(s, x, y + 1, size, col, 'center'); }
 // The game's name and a clock, for games that paint the whole screen and cover the usual ones.
 export function marquee(name, color, sub) {
-  quiet(() => { ctx.font = '22px VCR, monospace'; const w = Math.max(260, ctx.measureText(name).width + 70); wobRect(475 - w / 2, 64, w, 38, 970, 2); fillStroke('#2a1b52', 5); for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(475 - w / 2 + 14 + i * ((w - 28) / 8), 64, 4, 0, 7); ctx.fillStyle = (i + Math.floor(t * 3)) % 3 ? '#8a6a3a' : '#ffe08a'; ctx.fill(); } });
+  ctx.font = '22px VCR, monospace'; const w = Math.max(260, ctx.measureText(name).width + 70);
+  const sign = () => { wobRect(475 - w / 2, 64, w, 38, 970, 2); fillStroke('#2a1b52', 5); for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(475 - w / 2 + 14 + i * ((w - 28) / 8), 64, 4, 0, 7); ctx.fillStyle = (i + Math.floor(t * 3)) % 3 ? '#8a6a3a' : '#ffe08a'; ctx.fill(); } };
+  quiet(() => still('marquee' + Math.floor(t * 3) % 3, name, 465 - w / 2, 54, w + 20, 58, sign, 1));
   txt(name, 475, 85, 22, onDark(color), 'center');
   if (sub) txt(sub, 475, 116, 16, '#fff4d6', 'center', 4);
 }

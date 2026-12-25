@@ -1,15 +1,15 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12242150';
-import { ITEMS } from './content.js?v=12242150';
-import { gnow, SPEED, opts } from './game.js?v=12242150';
-import { play } from './audio.js?v=12242150';
-import { drawStaff } from './cast.js?v=12242150';
-import { burst } from './fx.js?v=12242150';
-import { drawCake, drawFamous } from './fun_draw.js?v=12242150';
-import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut } from './tv_life.js?v=12242150';
-import { FAMOUS_NAME } from './content.js?v=12242150';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil, keep, keeping, still, puppet } from './draw.js?v=12242150';
+import * as B from './board.js?v=12250954';
+import { ITEMS } from './content.js?v=12250954';
+import { gnow, SPEED, opts } from './game.js?v=12250954';
+import { play } from './audio.js?v=12250954';
+import { drawStaff } from './cast.js?v=12250954';
+import { burst } from './fx.js?v=12250954';
+import { drawCake, drawFamous } from './fun_draw.js?v=12250954';
+import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut, bankBusy } from './tv_life.js?v=12250954';
+import { FAMOUS_NAME } from './content.js?v=12250954';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil, keep, keeping, still, posed, puppet } from './draw.js?v=12250954';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -111,9 +111,9 @@ function stepCamera(dt) {
 // part, drawn from a fixed camera, is slid and stretched to fit: from above, the floor only ever moves and scales.
 let camKey = '', camStill = false;
 const PIN = { x: 500, y: 300, z: 1.3 };
-function held(id, key, rect, draw) {
+function held(id, key, rect, draw, frames = 3) {
   if (!keeping()) return draw();
-  if (camStill) return still(id, key + camKey, ...rect(), draw);
+  if (camStill) return still(id, key + camKey, ...rect(), draw, frames);
   const c = { ...cam }; Object.assign(cam, PIN);
   const [x, y, w, h] = rect(); let pic;
   try { pic = keep('pin ' + id, key, x, y, w, h, draw, 1); } finally { Object.assign(cam, c); }
@@ -123,12 +123,28 @@ function held(id, key, rect, draw) {
 // The whole floor when the camera is pinned, or just what is on the screen when it stands still.
 const floorRect = () => { if (camStill) return [0, 0, VIEW.w + 22, VIEW.h + 8]; const [x0, y0] = P(FLOOR.x0, FLOOR.y0, WALL_H), [x1, y1] = P(FLOOR.x1, FLOOR.y1, -34); return [x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16]; };
 const groundKey = () => JSON.stringify([S.b.twist, S.b.traps, S.b.light <= 2 ? S.b.light : 9]);
-// Props that only stand there. The others move, or have somebody in them.
-const STANDS = ['slots', 'chips', 'cards', 'dice'];
+// A small tag at a spot on the screen, kept by its size. draw gets the zoom and paints around 0, 0.
+function kept(look, x, y, [l, u, w, h], draw) { ctx.save(); ctx.translate(x, y); if (!puppet(look, 20 * cam.z, l / 20, u / 20, w / 20, h / 20, (s) => draw(s / 20))) draw(cam.z); ctx.restore(); }
+// Something that stands at a place on the floor, kept as a picture by its size (draw.js, puppet). The camera can go anywhere
+// and come back, and nothing is painted again. look: everything it depends on. The box is in floor units around the spot.
+// draw paints it the usual way, with P and cam. The clock is held (posed), so what depends on it goes in the look.
+export function stood(look, kin, [x, y, up = 0], [l, u, w, h], draw, frames = 3) {
+  if (!keeping()) return draw();
+  const z = cam.z, [sx, sy] = P(x, y, up);
+  if (sx + (l + w) * z < -10 || sx + l * z > VIEW.w + 30 || sy + (u + h) * z < -10 || sy + u * z > VIEW.h + 16) return; // the camera cannot see it
+  const paint = (s) => { const c = { ...cam }; cam.z = s / 50; cam.x = x + VIEW.x / cam.z; cam.y = y + (VIEW.y / cam.z - up * KZ) / KY; try { posed(draw); } finally { Object.assign(cam, c); } };
+  ctx.save(); ctx.translate(sx, sy); const ok = puppet(look, 50 * z, l / 50, u / 50, w / 50, h / 50, paint, { kin, frames, hold: !camStill }); ctx.restore();
+  if (!ok) draw();
+}
+const BOXES = { slots: [-72, -74, 146, 82], chips: [-46, -70, 92, 86], cards: [-46, -66, 92, 80], dice: [-40, -46, 88, 62], vault: [-74, -98, 150, 106], shop: [-58, -110, 120, 116], spotlight: [-52, -68, 104, 88], cannon: [-96, -78, 164, 94], booth: [-40, -76, 90, 82], machine: [-34, -76, 74, 82] };
+// Each prop as one kept picture, except the ones with somebody moving in them. Their people are kept pictures already.
 function heldProp(p) {
-  const s = (S.b.slots || {})[p.at], ok = STANDS.includes(p.kind) || (p.kind === 'machine' && !(s && s.owner)) || (p.kind === 'booth' && !patIsOut());
-  if (!ok) return prop(p);
-  held(`prop ${p.kind} ${p.x} ${p.y}`, '', () => { const z = cam.z, [x, y] = P(p.x, p.y); return [Math.floor(x - 80 * z), Math.floor(y - 84 * z), Math.ceil(160 * z), Math.ceil(108 * z)]; }, () => prop(p));
+  const s = (S.b.slots || {})[p.at], owner = s && s.owner, out = p.kind === 'booth' && patIsOut(), n = S.b.bank || 0;
+  const busy = p.kind === 'table' || p.kind === 'lurk' || (p.kind === 'cannon' && (boom > 0 || Object.keys(loads).length > 0)) || (p.kind === 'vault' && bankBusy());
+  if (busy || !keeping()) return prop(p);
+  const flick = p.kind === 'spotlight' ? `${S.b.light}|${S.b.light <= 2 && Math.sin(t * 10) > 0}` : out ? `out${Math.floor(t * 4) % 2}` : p.kind === 'vault' ? n : owner || '', now = t;
+  if (p.kind === 'shop') carlAt(...P(p.x, p.y)); // he stands behind the counter
+  const id = `prop|${p.kind}|${p.x}|${p.y}`; stood(`${id}|${flick}`, id, [p.x, p.y], BOXES[p.kind], () => prop(p, now));
 }
 
 // ---------------------------------------------------------------- pieces of the casino floor
@@ -176,15 +192,13 @@ function floor() {
   }
 }
 // The roulette table in the middle of the floor. The hub space sits on its centre.
+function rouletteSide() { const z = cam.z, [x, y] = P(500, 300); ctx.save(); ctx.translate(x, y + 8 * z); ctx.scale(1, KY); ctx.beginPath(); ctx.arc(0, 0, 67 * z, 0, 7); fillStroke('#3b2a1a', 4 * z); ctx.restore(); }
 function roulette() {
   const z = cam.z, [x, y] = P(500, 300), R = 60 * z, COL = ['#d9463b', '#2a2a33'];
-  ctx.save(); ctx.translate(x, y + 8 * z); ctx.scale(1, KY); ctx.beginPath(); ctx.arc(0, 0, R + 7 * z, 0, 7); fillStroke('#3b2a1a', 4 * z); ctx.restore();
   ctx.save(); ctx.translate(x, y); ctx.scale(1, KY);
-  ctx.beginPath(); ctx.arc(0, 0, R + 7 * z, 0, 7); fillStroke('#8e4a24', 4 * z);
   ctx.rotate(S.wheel ? t * 5 : t * 0.25);
-  const slices = (r) => { for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, i * Math.PI / 8, (i + 1) * Math.PI / 8); ctx.closePath(); fillStroke(i === 0 ? '#2faa6a' : COL[i % 2], r / 40); } };
-  if (!puppet('roulette', R, -1.05, -1.05, 2.1, 2.1, slices)) slices(R);
-  ctx.beginPath(); ctx.arc(0, 0, R * 0.56, 0, 7); fillStroke('#c9972a', 3 * z);
+  const slices = (r) => { const u = r / 60; ctx.beginPath(); ctx.arc(0, 0, r + 7 * u, 0, 7); fillStroke('#8e4a24', 4 * u); for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, i * Math.PI / 8, (i + 1) * Math.PI / 8); ctx.closePath(); fillStroke(i === 0 ? '#2faa6a' : COL[i % 2], 1.5 * u); } ctx.beginPath(); ctx.arc(0, 0, r * 0.56, 0, 7); fillStroke('#c9972a', 3 * u); };
+  if (!puppet('roulette', R, -1.2, -1.2, 2.4, 2.4, slices)) slices(R);
   ctx.restore();
 }
 // Many lines of the same width and color go out as one path and one stroke. The TV draws the board 60 times a second,
@@ -244,19 +258,19 @@ function chips(x, y, n, colors, r, th, z) {
   ctx.strokeStyle = 'rgba(255,255,255,.7)'; if (r < 10) return; ctx.lineWidth = 2.5 * z; const ty = y - (n - 1) * th * z;
   for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.7 * z, ty + Math.sin(a) * r * 0.3 * z); ctx.lineTo(x + Math.cos(a) * r * 0.95 * z, ty + Math.sin(a) * r * 0.4 * z); ctx.stroke(); }
 }
-function prop(p) {
+function prop(p, now = null) { // now: it is being kept, at this time
   const z = cam.z, [x, y] = P(p.x, p.y);
   const R = (dx, dy, w, h, fill, lw = 3, seed = 7) => { wobRect(x + dx * z, y + dy * z, w * z, h * z, p.x + seed, 1); fillStroke(fill, lw * z); };
   if (p.kind === 'spotlight') {
     // lamp tower with the countdown on it
     ctx.strokeStyle = INK; ctx.lineWidth = 4 * z; ctx.beginPath(); ctx.moveTo(x - 9 * z, y); ctx.lineTo(x, y - 34 * z); ctx.lineTo(x + 9 * z, y); ctx.stroke();
-    const hot = S.b.light <= 2;
-    ctx.beginPath(); ctx.arc(x, y - 44 * z, 17 * z, 0, 7); fillStroke(hot ? (Math.sin(t * 10) > 0 ? '#ffe08a' : '#ff8a4a') : '#c9c9d6', 3 * z);
+    const hot = S.b.light <= 2, at = now == null ? t : now;
+    ctx.beginPath(); ctx.arc(x, y - 44 * z, 17 * z, 0, 7); fillStroke(hot ? (Math.sin(at * 10) > 0 ? '#ffe08a' : '#ff8a4a') : '#c9c9d6', 3 * z);
     txt(String(S.b.light), x, y - 43 * z, 20 * z, INK, 'center');
     txt('SPOTLIGHT', x, y + 11 * z, 13 * z, hot ? '#ffe08a' : '#cdb8ee', 'center', 3);
   } else if (p.kind === 'shop') {
     // Catering Carl's snack bar: counter, striped awning, sign on top, and Carl
-    carlAt(x, y);
+    if (now == null) carlAt(x, y);
     R(-44, -30, 88, 30, '#e86fa8'); poly([[x + 44 * z, y - 30 * z], [x + 56 * z, y - 38 * z], [x + 56 * z, y - 8 * z], [x + 44 * z, y]], '#b04a7a', 3 * z);
     for (const [dx, c] of [[-28, '#f0c22a'], [-8, '#5bb04a'], [12, '#e8553a'], [30, '#3fb0a8']]) { ctx.beginPath(); ctx.arc(x + dx * z, y - 36 * z, 6 * z, 0, 7); fillStroke(c, 2 * z); }
     ctx.strokeStyle = INK; ctx.lineWidth = 3 * z; for (const dx of [-42, 42]) { ctx.beginPath(); ctx.moveTo(x + dx * z, y - 30 * z); ctx.lineTo(x + dx * z, y - 70 * z); ctx.stroke(); }
@@ -319,7 +333,7 @@ function prop(p) {
     const out = patIsOut();
     if (!out) { ctx.beginPath(); ctx.arc(x, y - 26 * z, 9 * z, Math.PI, 0); fillStroke('#55506a', 2 * z); R(-11, -37, 22, 5, INK, 0, 4); } // the guard, mostly hat, unless there is somebody to run after
     poly([[x - 34 * z, y - 52 * z], [x - 20 * z, y - 62 * z], [x + 44 * z, y - 62 * z], [x + 32 * z, y - 52 * z]], '#fff4d6', 3 * z);
-    const red = out && Math.floor(t * 4) % 2; // the light only goes round when somebody is getting away with something
+    const red = out && Math.floor((now == null ? t : now) * 4) % 2; // the light only goes round when somebody is getting away with something
     ctx.beginPath(); ctx.arc(x + 4 * z, y - 63 * z, 7 * z, Math.PI, 0); fillStroke(red ? '#ff5a4a' : out ? '#5a8aff' : '#3a4a7a', 2.5 * z);
     R(-26, -18, 52, 14, '#fff4d6', 2, 6); txt('SECURITY', x, y - 10.5 * z, 9.5 * z, INK, 'center');
   } else if (p.kind === 'table') {
@@ -361,10 +375,15 @@ function stepGhost(dt) {
 }
 // x, y: where the hem touches down. s: how tall. look: where the eyes point (-1..1 each way). open: 0..1 mouth.
 export function drawGhost(x, y, s, o = {}) {
-  const w = s * 0.66, top = y - s, lw = Math.max(2, s * 0.05), glitch = hash(Math.floor(t * 9), 7) > 0.92, lx = (o.look ? o.look[0] : 0) * s * 0.03, ly = (o.look ? o.look[1] : 0) * s * 0.03, open = o.open || 0;
+  const glitch = hash(Math.floor(t * 9), 7) > 0.92, open = o.open || 0, eyes = (o.look || [0, 0]).map((v) => (keeping() ? Math.round(v * 2) / 2 : v));
   ctx.save(); ctx.globalAlpha = (o.alpha == null ? 1 : o.alpha) * (glitch ? 0.45 : 0.86);
   if (glitch) ctx.translate((hash(Math.floor(t * 9), 8) - 0.5) * s * 0.16, 0);
-  ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.3) * 0.06); ctx.translate(-x, -y);
+  ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.3) * 0.06);
+  if (open > 0.05 || !puppet('tax ghost|' + eyes, s, -0.5, -1.35, 1, 1.45, (k) => posed(() => ghostArt(k, eyes, 0)), { kin: 'tax ghost' })) ghostArt(s, eyes, open);
+  ctx.restore();
+}
+function ghostArt(s, eyes, open) {
+  const x = 0, y = 0, w = s * 0.66, top = y - s, lw = Math.max(2, s * 0.05), lx = eyes[0] * s * 0.03, ly = eyes[1] * s * 0.03;
   ctx.beginPath(); ctx.moveTo(x - w / 2, y - s * 0.1);
   ctx.bezierCurveTo(x - w / 2, top + s * 0.08, x - w * 0.32, top, x, top); ctx.bezierCurveTo(x + w * 0.32, top, x + w / 2, top + s * 0.08, x + w / 2, y - s * 0.1);
   for (let i = 0; i <= 6; i++) ctx.lineTo(x + w / 2 - (i / 6) * w, y - s * 0.1 + (i % 2 ? s * 0.13 : 0) + Math.sin(t * 5 + i * 1.7) * s * 0.03); // a ragged hem that never sits still
@@ -383,7 +402,6 @@ export function drawGhost(x, y, s, o = {}) {
   wobRect(-s * 0.2, -s * 0.2, s * 0.4, s * 0.2, 94, 1); fillStroke('#17112a', lw * 0.7, '#2a2440'); wobRect(-s * 0.3, -s * 0.02, s * 0.6, s * 0.06, 95, 1); fillStroke('#17112a', lw * 0.7, '#2a2440');
   ctx.restore();
   ctx.fillStyle = '#17112a'; ctx.beginPath(); ctx.moveTo(x - s * 0.035, top + s * 0.7); ctx.lineTo(x + s * 0.035, top + s * 0.7); ctx.lineTo(x + s * 0.05, top + s * 0.86); ctx.lineTo(x, top + s * 0.92); ctx.lineTo(x - s * 0.05, top + s * 0.86); ctx.closePath(); ctx.fill();
-  ctx.restore();
 }
 function ghost() {
   const z = cam.z, [x, y] = P(gh.x, gh.y, gh.z), cur = S.players[S.cur], k = Math.max(0, gh.fade);
@@ -393,7 +411,7 @@ function ghost() {
   ctx.fillStyle = `rgba(150,190,255,${0.2 * k})`; ctx.beginPath(); ctx.ellipse(x, y + 2 * z, 30 * z, 13 * z, 0, 0, 7); ctx.fill();
   const bob = Math.sin(t * 1.7) * 4 * z, s = 62 * z;
   drawGhost(x, y - (8 + (1 - k) * -30) * z + bob, s * (0.5 + 0.5 * k), { alpha: k, look });
-  if (k > 0.6 && gh.scare <= 0) { const ty = y - 8 * z + bob - s - 15 * z; wobRect(x - 44 * z, ty - 10 * z, 88 * z, 20 * z, 96, 1); fillStroke('#17112a', 0); txt('TAX GHOST', x, ty + 0.5, 12 * z, '#cfe0ff', 'center'); }
+  if (k > 0.6 && gh.scare <= 0) { const ty = y - 8 * z + bob - s - 15 * z; kept('ghost name', x, ty, [-48, -13, 96, 26], (z) => { wobRect(-44 * z, -10 * z, 88 * z, 20 * z, 96, 1); fillStroke('#17112a', 0); txt('TAX GHOST', 0, 0.5, 12 * z, '#cfe0ff', 'center'); }); }
 }
 // The moment it takes somebody's coins: the floor goes dark and it looms over them.
 function ghostScare() {
@@ -480,9 +498,11 @@ function arrows() {
 // Over the blob whose turn it is: a little can and how many steps away it is. Gone while they walk (the steps card is up).
 function soupTag(p, w, size) {
   if (p.toSoup == null || p.toSoup > 90 || flying(p) || moving(p) || S.wheel || S.show || S.junction || (S.menu && !S.menu.look)) return;
-  const z = cam.z, [x, y] = P(w[0], w[1], w[2]), s = String(p.toSoup), W2 = (s.length > 1 ? 27 : 22) * z, ty = y - size * 1.22 - 12 * z;
-  quiet(() => { wobRect(x - W2, ty - 11 * z, W2 * 2, 22 * z, 98, 1); fillStroke(PAPER, 2.5 * z); drawSoup(x - W2 + 12 * z, ty + 1 * z, 13 * z, false); });
-  txt(s, x + 8 * z, ty + 0.5 * z, 16 * z, INK, 'center');
+  const z = cam.z, [x, y] = P(w[0], w[1], w[2]), s = String(p.toSoup), ty = y - size * 1.22 - 12 * z;
+  kept('to soup|' + s, x, ty, [-32, -15, 64, 30], (z) => {
+    const w2 = (s.length > 1 ? 27 : 22) * z; quiet(() => { wobRect(-w2, -11 * z, w2 * 2, 22 * z, 98, 1); fillStroke(PAPER, 2.5 * z); drawSoup(-w2 + 12 * z, 1 * z, 13 * z, false); });
+    txt(s, 8 * z, 0.5 * z, 16 * z, INK, 'center');
+  });
 }
 // A slot machine small enough for the board and the scoreboard. (x, y) is the floor under it.
 export function miniMachine(x, y, h, color) {
@@ -525,22 +545,23 @@ function token(p, w, isCur) {
   }
 }
 
-setView({ P, cam, poly, bulbs, chipStack });
+setView({ P, cam, poly, bulbs, chipStack, stood });
 
 // ---------------------------------------------------------------- the whole board
 export function drawBoard(dt) {
   stepAnim(dt); stepCamera(dt); stepGhost(dt); stepLife(dt);
   quiet(() => {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, VIEW.w + 20, VIEW.h + 6); ctx.clip();
-    held('floor', groundKey(), floorRect, floor); bankRunner(); roulette(); held('ground', groundKey(), floorRect, () => { roads(false); spaces(false); });
+    const key = groundKey();
+    held('floor', key, floorRect, () => { floor(); bankRunner(); rouletteSide(); }, S.b.light <= 2 ? 3 : 1); roulette(); held('ground', key, floorRect, () => { roads(false); spaces(false); });
     if (S.fun && S.fun.birthday) { const [cx, cy] = P(500, 300); drawCake(cx, cy + 4 * cam.z, 70 * cam.z); } // Hosto's birthday: a cake on the roulette table
     // everything that stands up is drawn back to front, so nothing ends up under a tile or a path
     const cur = S.players[S.cur], items = [], up = [], top = [];
     for (const p of B.PROPS) items.push({ y: p.y, fn: () => heldProp(p) });
-    for (const [x, y] of [[172, 266], [852, 266]]) items.push({ y: B.NODES.c0.y + 35, fn: () => sign(x, y, 'HIGH ROLLER ROW', '', '#2a0f22', '#ffe08a') }); // street signs at both ends of the Row. They stand nearer than the balcony, so they go on after its posts
+    for (const [x, y] of [[172, 266], [852, 266]]) items.push({ y: B.NODES.c0.y + 35, fn: () => stood('row sign' + x, 'row sign', [x, y], [-86, -56, 172, 62], () => sign(x, y, 'HIGH ROLLER ROW', '', '#2a0f22', '#ffe08a')) }); // street signs at both ends of the Row. They stand nearer than the balcony, so they go on after its posts
     if (S.b.gate) items.push({ y: B.NODES[B.GATE_AT[S.b.gate]].y + 1, fn: barricade });
     if (S.b.tax && gh.id) (gh.z > 10 ? up : items).push({ y: gh.y + 0.5, x: gh.x, fn: ghost });
-    for (const id of S.b.soups) { const n = B.NODES[id], fn = () => { const [x, y] = PN(id), z = cam.z; drawSoup(x, y - 44 * z, 34 * z); wobRect(x + 12 * z, y - 76 * z, 34 * z, 19 * z, 97, 1); fillStroke('#d9463b', 2.5 * z); txt(String(S.soupCost), x + 29 * z, y - 66 * z, 13 * z, '#fff', 'center'); }; (n.z > 0 ? up : items).push({ y: n.y - 1, x: n.x - 1, fn }); }
+    for (const id of S.b.soups) { const n = B.NODES[id], fn = () => { const [x, y] = PN(id), z = cam.z; drawSoup(x, y - 44 * z, 34 * z); kept(`price|${S.soupCost}`, x + 29 * z, y - 66.5 * z, [-22, -14, 44, 28], (z) => { wobRect(-17 * z, -9.5 * z, 34 * z, 19 * z, 97, 1); fillStroke('#d9463b', 2.5 * z); txt(String(S.soupCost), 0, 0.5 * z, 13 * z, '#fff', 'center'); }); }; (n.z > 0 ? up : items).push({ y: n.y - 1, x: n.x - 1, fn }); }
     // Space Zero's hole, while someone is down there. The Ninth Seat's gray blob, once it has had a turn
     if (S.odd && S.odd.zero) { const id = S.odd.zeroAt; items.push({ y: B.NODES[id].y - 2, fn: () => { const [x, y] = PN(id), z = cam.z; ctx.fillStyle = '#050307'; ctx.beginPath(); ctx.ellipse(x, y + 2 * z, 24 * z, 10 * z, 0, 0, 7); ctx.fill(); } }); }
     if (S.odd && S.odd.ninthSpace) { const id = S.odd.ninthSpace; items.push({ y: B.NODES[id].y + 0.5, fn: () => { const [x, y] = PN(id), z = cam.z; drawBlob(x + 14 * z, y + 5 * z, 34 * z, 'nobody', { alpha: 0.85 }); } }); }
@@ -551,7 +572,7 @@ export function drawBoard(dt) {
       if (flying(p) || (high && a.kind === 'jump' && a.k < 1)) top.push({ fn }); else if (high) up.push({ y: w[1], x: w[0], fn }); else items.push({ y: w[1], fn });
     }
     lifeItems(items);
-    items.push({ y: B.NODES.c0.y + 34, fn: () => { held('deck', groundKey(), floorRect, () => { roads(true); spaces(true); }); up.sort((a, b) => a.y - b.y || a.x - b.x); for (const it of up) it.fn(); } });
+    items.push({ y: B.NODES.c0.y + 34, fn: () => { held('deck', key, floorRect, () => { roads(true); spaces(true); }); up.sort((a, b) => a.y - b.y || a.x - b.x); for (const it of up) it.fn(); } });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.fn();
     mapMarks();

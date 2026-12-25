@@ -1,8 +1,8 @@
 // How production batch 4, second half, looks on the TV. Rules in batch8b.js.
 //   CATCH OF THE DAY: the studio water tank from the side. LIVE ON AIR: Hosto's show going out, and going wrong.
-import { TANK, FISH, AIR } from './batch8b.js?v=12242150';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12242150';
-import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12242150';
+import { TANK, FISH, AIR } from './batch8b.js?v=12250954';
+import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById, puppet } from './draw.js?v=12250954';
+import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, scene } from './show.js?v=12250954';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
@@ -12,8 +12,12 @@ const clock = (d, x = 68, y = 126) => { const s = Math.ceil(d.left / 1000); quie
 // ---------------------------------------------------------------- CATCH OF THE DAY
 const TK = { X0: 40, Y0: 250 }, FCOL = ['#9ad6ff', '#7dff8a', '#ffb05a', '#b08a6a', '#c9c9d6'];
 function fishTV(f, x, y) {
-  const K = FISH[f.k], r = K.r, wig = Math.sin(t * 8 + f.id) * 0.25;
+  const r = FISH[f.k].r, wig = Math.sin(t * 8 + f.id) * 0.25, wag = Math.round(wig * 12) / 12;
   ctx.save(); ctx.translate(x, y); ctx.scale(f.dir < 0 ? -1 : 1, 1); if (f.by != null) ctx.rotate(Math.sin(t * 22) * 0.4);
+  if (f.k === 4 || !puppet(`fish|${f.k}|${f.loose > 0}|${wag}`, r, -1.9, -1.3, 3.3, 2.6, (z) => fishArt(f, z, wag), { frames: 1, kin: 'fish' + f.k })) fishArt(f, r, wig);
+  ctx.restore();
+}
+function fishArt(f, r, wig) {
   if (f.k === 4) { // the prop shark: plywood grey, a seam, a wind-up key
     ctx.beginPath(); ctx.moveTo(-r * 1.3, 0); ctx.quadraticCurveTo(0, -r * 0.8, r * 1.5, 0); ctx.quadraticCurveTo(0, r * 0.7, -r * 1.3, 0); fillStroke('#aab4c0', 5);
     ctx.beginPath(); ctx.moveTo(-r * 0.1, -r * 0.36); ctx.lineTo(r * 0.1, -r * 1.05); ctx.lineTo(r * 0.5, -r * 0.3); ctx.closePath(); fillStroke('#aab4c0', 5);
@@ -24,7 +28,6 @@ function fishTV(f, x, y) {
     ctx.save(); ctx.translate(-r * 0.5, -r * 0.5); ctx.rotate(t * 5); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -16); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, -22, 9, 6, 0, 0, 7); fillStroke('#f0c22a', 3); ctx.restore();
   } else if (f.k === 3) { ctx.beginPath(); ctx.moveTo(-r, -r * 0.9); ctx.lineTo(-r * 0.2, -r * 0.9); ctx.lineTo(-r * 0.2, 0); ctx.lineTo(r, 0.1 * r); ctx.lineTo(r, r * 0.6); ctx.lineTo(-r, r * 0.6); ctx.closePath(); fillStroke('#8a5a3a', 4); }
   else { ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.6, 0, 0, 7); fillStroke(f.loose > 0 ? '#ffe08a' : FCOL[f.k], 4); ctx.save(); ctx.translate(-r * 0.85, 0); ctx.rotate(wig); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-r * 0.7, -r * 0.6); ctx.lineTo(-r * 0.7, r * 0.6); ctx.closePath(); fillStroke(f.loose > 0 ? '#ffe08a' : FCOL[f.k], 4); ctx.restore(); ctx.beginPath(); ctx.arc(r * 0.5, -r * 0.12, r * 0.2, 0, 7); fillStroke('#fffaf0', 2); ctx.beginPath(); ctx.arc(r * 0.55, -r * 0.12, r * 0.09, 0, 7); fillStroke(INK, 0); if (f.k === 2) { ctx.strokeStyle = 'rgba(42,22,12,.35)'; ctx.lineWidth = 2.5; for (const sx of [-0.2, 0.15]) { ctx.beginPath(); ctx.moveTo(r * sx, -r * 0.5); ctx.lineTo(r * sx, r * 0.5); ctx.stroke(); } } }
-  ctx.restore();
 }
 function drawFish(d, ps) {
   if (!d.pl) return;
@@ -39,6 +42,7 @@ function drawFish(d, ps) {
     shark() { m.sharkAt = t; slam('SHARK!', { size: 110, color: '#ff5a3a', y: 200, life: 1.6, sub: 'Worth 5. Eats slow catches.' }); },
   });
   full(() => { // a soundstage with a painted sky and a great glass tank in the middle of it
+    scene('fish stage', '', 0, 0, 1280, 720, () => {
     sky(0, 720, ['#2a2233', '#3a3050', '#2a2233']);
     for (let i = 0; i < 9; i++) { ctx.strokeStyle = '#17121f'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(i * 170 - 40, 0); ctx.lineTo(i * 170 + 60, 110); ctx.stroke(); }
     ctx.fillStyle = '#17121f'; ctx.fillRect(0, 100, 1280, 12);
@@ -46,14 +50,20 @@ function drawFish(d, ps) {
     // painted backdrop: sky and a cardboard sun
     ctx.fillStyle = '#7ec8e8'; ctx.fillRect(190, 140, 900, 112); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeRect(190, 140, 900, 112); ctx.beginPath(); ctx.arc(940, 200, 34, 0, 7); fillStroke('#ffd23a', 4);
     for (const [cx2, cy2] of [[330, 180], [560, 166], [760, 196]]) { ctx.fillStyle = '#fffaf0'; for (const [dx, r] of [[0, 20], [24, 15], [-24, 14]]) { ctx.beginPath(); ctx.ellipse(cx2 + dx + Math.sin(t * 0.3 + cx2) * 6, cy2, r * 1.4, r * 0.8, 0, 0, 7); ctx.fill(); } }
+    });
     // the tank
-    const x0 = TK.X0 + 165, g = ctx.createLinearGradient(0, TK.Y0, 0, TK.Y0 + D + 20); g.addColorStop(0, '#3fb8c8'); g.addColorStop(1, '#0f4a6a'); ctx.fillStyle = g; ctx.fillRect(x0, TK.Y0, W, D + 18);
+    const x0 = TK.X0 + 165;
+    scene('tank', '', TK.X0 + 165, TK.Y0, W, D + 18, () => {
+    const g = ctx.createLinearGradient(0, TK.Y0, 0, TK.Y0 + D + 20); g.addColorStop(0, '#3fb8c8'); g.addColorStop(1, '#0f4a6a'); ctx.fillStyle = g; ctx.fillRect(x0, TK.Y0, W, D + 18);
     for (let i = 0; i < 6; i++) { ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.moveTo(x0 + 60 + i * 150, TK.Y0); ctx.lineTo(x0 + 120 + i * 150, TK.Y0); ctx.lineTo(x0 + 30 + i * 150 + Math.sin(t * 0.7 + i) * 30, TK.Y0 + D + 18); ctx.lineTo(x0 - 50 + i * 150 + Math.sin(t * 0.7 + i) * 30, TK.Y0 + D + 18); ctx.closePath(); ctx.fill(); }
+    });
     if (d.shark) { ctx.fillStyle = `rgba(217,70,59,${0.08 + 0.05 * Math.sin(t * 5)})`; ctx.fillRect(x0, TK.Y0, W, D + 18); }
     // on the bottom: sand, a chest, card coral, a clapperboard somebody dropped
+    scene('tank floor', '', x0 - 60, TK.Y0 + D - 80, W + 120, 110, () => {
     ctx.fillStyle = '#d9c08a'; ctx.beginPath(); ctx.moveTo(x0, TK.Y0 + D + 18); for (let i = 0; i <= 12; i++) ctx.lineTo(x0 + (i * W) / 12, TK.Y0 + D - 4 + Math.sin(i * 1.7) * 6); ctx.lineTo(x0 + W, TK.Y0 + D + 18); ctx.closePath(); ctx.fill();
     for (const [cx2, c] of [[120, '#e86fa8'], [430, '#f07a2a'], [700, '#e86fa8']]) for (let k = -1; k <= 1; k++) { ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0 + cx2 + k * 14, TK.Y0 + D); ctx.lineTo(x0 + cx2 + k * 22 + Math.sin(t + k) * 3, TK.Y0 + D - 34 - (k === 0 ? 16 : 0)); ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.stroke(); ctx.lineCap = 'butt'; }
     wobRect(x0 + 560, TK.Y0 + D - 30, 54, 30, 4, 1); fillStroke('#8a5a3a', 4); ctx.fillStyle = '#ffd23a'; ctx.fillRect(x0 + 582, TK.Y0 + D - 20, 10, 10);
+    });
     for (let i = 0; i < 14; i++) { const k = (t * 0.12 + hash(i)) % 1; ctx.beginPath(); ctx.arc(x0 + hash(i, 2) * W + Math.sin(t * 2 + i) * 6, TK.Y0 + D - k * D, 2 + hash(i, 3) * 4, 0, 7); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke(); }
     // the glass and its frame
     ctx.strokeStyle = '#17121f'; ctx.lineWidth = 12; ctx.strokeRect(x0 - 6, TK.Y0 - 30, W + 12, D + 54); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(x0 + 20, TK.Y0, 26, D); ctx.fillRect(x0 + 60, TK.Y0, 8, D);

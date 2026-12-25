@@ -1,9 +1,9 @@
 // How the second batch of big minigames looks on the TV. The rules are in biggames2.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12242150';
-import { ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12242150';
-import { googly } from './fun_draw.js?v=12242150';
-import { strip as cards, actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow, vignette } from './show.js?v=12242150';
+import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12250954';
+import { still, ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12250954';
+import { googly } from './fun_draw.js?v=12250954';
+import { strip as cards, actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow, vignette } from './show.js?v=12250954';
 
 const { X0, Y0, W, H } = FIELD;
 const colorOf = (p) => charById(p.char).color;
@@ -23,7 +23,7 @@ function drawBrawl(d, ps) {
     frame('#f3e3c2', 650);
     clip(() => {
       // a checked tablecloth
-      ctx.fillStyle = 'rgba(217,70,59,.1)'; for (let y = 0; y < H; y += 40) for (let x = (y / 40) % 2 ? 40 : 0; x < W; x += 80) ctx.fillRect(X0 + x, Y0 + y, 40, 40);
+      still('tablecloth', '', X0, Y0, W, H, () => { ctx.fillStyle = 'rgba(217,70,59,.1)'; for (let y = 0; y < H; y += 40) for (let x = (y / 40) % 2 ? 40 : 0; x < W; x += 80) ctx.fillRect(X0 + x, Y0 + y, 40, 40); }, 1);
       ctx.strokeStyle = 'rgba(42,22,12,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X0 + W / 2, Y0); ctx.lineTo(X0 + W / 2, Y0 + H); ctx.stroke(); ctx.beginPath(); ctx.arc(X0 + W / 2, Y0 + H / 2, 70, 0, 7); ctx.stroke();
       // the table's corners are cut off: wooden wedges the meatball bounces off
       for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]]) { ctx.beginPath(); ctx.moveTo(X0 + cx, Y0 + cy); ctx.lineTo(X0 + cx + sx * BRAWL.CUT, Y0 + cy); ctx.lineTo(X0 + cx, Y0 + cy + sy * BRAWL.CUT); ctx.closePath(); fillStroke('#b5733c', 4); }
@@ -77,13 +77,14 @@ function drawCarpet(d, ps) {
       ctx.strokeStyle = 'rgba(255,224,138,.07)'; ctx.lineWidth = 2; ctx.beginPath();
       for (let x = 0; x <= W; x += 58) { ctx.moveTo(X0 + x, Y0); ctx.lineTo(X0 + x, Y0 + H); } for (let y = 0; y <= H; y += 58) { ctx.moveTo(X0, Y0 + y); ctx.lineTo(X0 + W, Y0 + y); } ctx.stroke();
       const list = ps.map((p) => [p, d.pl && d.pl[p.id]]).filter((x) => x[1]);
+      const trails = new Map(list.map(([, s]) => { const way = new Path2D(); let gap = true; for (const pt of s.trail) { if (!pt) { gap = true; continue; } if (gap) way.moveTo(X0 + pt[0], Y0 + pt[1]); else way.lineTo(X0 + pt[0], Y0 + pt[1]); gap = false; } if (!s.out && !gap) way.lineTo(X0 + s.x, Y0 + s.y); return [s, way]; }));
       for (let i = 0; i < 3; i++) glow(X0 + W / 2 + Math.sin(t * 0.3 + i * 2.1) * W * 0.36, Y0 + H / 2 + Math.cos(t * 0.37 + i * 1.7) * H * 0.3, 190, '#ffe08a', 0.07); // the chandeliers
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       // every carpet: a dark edge, the blob's own color, and a pale stripe down the middle
       for (const [w, pick] of [[15, () => INK], [10, (p) => colorOf(p)], [2.5, () => 'rgba(255,244,214,.55)']]) for (const [p, s] of list) {
         // a carpet left by a blob that is out still trips you: it stays bright, and its stripe turns into dashes
         const dead = s.out > 0.9 && !d.lobby; ctx.setLineDash(dead && w < 5 ? [12, 12] : []);
-        ctx.strokeStyle = dead && w < 5 ? '#fff4d6' : pick(p); ctx.lineWidth = dead && w < 5 ? 4 : w; ctx.beginPath(); let gap = true; for (const pt of s.trail) { if (!pt) { gap = true; continue; } if (gap) ctx.moveTo(X0 + pt[0], Y0 + pt[1]); else ctx.lineTo(X0 + pt[0], Y0 + pt[1]); gap = false; } if (!s.out && !gap) ctx.lineTo(X0 + s.x, Y0 + s.y); ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]);
+        ctx.strokeStyle = dead && w < 5 ? '#fff4d6' : pick(p); ctx.lineWidth = dead && w < 5 ? 4 : w; ctx.stroke(trails.get(s)); ctx.globalAlpha = 1; ctx.setLineDash([]);
       }
       ctx.lineCap = 'butt';
       // the edges wrap round (playtest 3): a dashed gold edge with little arrows says "keep going"

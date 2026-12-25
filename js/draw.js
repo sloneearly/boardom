@@ -52,10 +52,11 @@ export function setScale(s, x, y) { scale = s; offX = x; offY = y; }
 // At most one kept picture is redrawn a frame while there is an older one of the same key to show, so there is no hitch.
 export const LITE = { on: false };
 export const keeping = () => LITE.on && !window.__collect && ctx.canvas === cv;
-const kept = new Map(); let keptAt = -1;
+const kept = new Map(), KEPT_ROOM = 30e6; let keptAt = -1, keptPx = 0; // how many pixels are kept in all (4 bytes each)
 export function keep(id, key, x, y, w, h, draw, frames = 3) {
   const k = `${key}|${scale}|${x}|${y}|${w}|${h}`, f = boil() % frames; let e = kept.get(id);
-  if (!e) kept.set(id, (e = { pics: [] }));
+  if (!e) e = { pics: [] };
+  kept.delete(id); kept.set(id, e); e.at = t; // the ones used last are at the end
   if (e.key !== k) { e.key = k; for (const p of e.pics) if (p) p.ok = false; }
   let p = e.pics[f];
   if (!p || !p.ok) {
@@ -64,7 +65,10 @@ export function keep(id, key, x, y, w, h, draw, frames = 3) {
     keptAt = t;
     const pw = Math.ceil(w * scale) + 1, ph = Math.ceil(h * scale) + 1;
     if (!p) { const c = document.createElement('canvas'); p = e.pics[f] = { c, g: c.getContext('2d') }; }
-    if (p.c.width !== pw || p.c.height !== ph) { p.c.width = pw; p.c.height = ph; } else { p.g.setTransform(1, 0, 0, 1, 0, 0); p.g.clearRect(0, 0, pw, ph); }
+    if (p.c.width !== pw || p.c.height !== ph) {
+      keptPx += pw * ph - (p.px || 0); p.px = pw * ph; p.c.width = pw; p.c.height = ph;
+      for (const [k2, old] of kept) { if (keptPx < KEPT_ROOM || Math.abs(t - old.at) < 2) break; for (const q of old.pics) if (q) { keptPx -= q.px; q.c.width = q.c.height = 0; } kept.delete(k2); } // the last game's sets go first
+    } else { p.g.setTransform(1, 0, 0, 1, 0, 0); p.g.clearRect(0, 0, pw, ph); }
     p.g.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
     const old = useCtx(p.g); p.g.save(); try { draw(); } finally { p.g.restore(); useCtx(old); }
     p.ok = true;
@@ -85,32 +89,40 @@ export function still(id, key, x, y, w, h, draw, frames = 3) {
 //   look    everything the picture depends on but its size     s  the size
 //   l u w h the box it stays inside, counted in s, from the spot
 //   draw    draws it at a size it is given, with the spot at 0, 0
-// Sizes go up in steps of 6%, so a zooming camera does not ask for a new one every frame. Returns false if it was not drawn.
-const puppets = new Map(); let puppetPx = 0, puppetAt = -1, puppetNew = 0;
-const PUPPET_MAX = 260, PUPPET_ROOM = 12e6; // biggest size kept, and how many pixels are kept in all (4 bytes each)
-export function puppet(look, s, l, u, w, h, draw) {
+//   o.kin    the name of the character. When a new look has to wait for its turn, their last one is shown
+//   o.frames how many boil frames it has (3)
+//   o.hold   make no new size now if any picture of o.kin will do (the camera is moving)
+// Sizes go up in steps of 10%, so a zooming camera does not ask for a new one every frame. Returns false if it was not drawn.
+const puppets = new Map(); let puppetPx = 0, puppetAt = -1, puppetNew = 0, puppetLast = -1; const kinfolk = new Map();
+const PUPPET_STEP = Math.log(1.1), PUPPET_MAX = 260, PUPPET_ROOM = 12e6; // biggest size kept, and how many pixels are kept in all (4 bytes each)
+export function puppet(look, s, l, u, w, h, draw, o = {}) {
   if (!keeping()) return false;
   const m = ctx.getTransform(), px = s * Math.hypot(m.a, m.b); if (!(px > 3) || px > PUPPET_MAX) return false;
   if (puppetAt !== t) { puppetAt = t; puppetNew = 0; }
-  const step = Math.ceil(Math.log(px) / Math.log(1.06)), f = boil() % 3, key = `${look}|${scale}|${step}`;
+  const step = Math.ceil(Math.log(px) / PUPPET_STEP), f = boil() % (o.frames || 3), key = `${look}|${scale}|${step}`;
   let e = puppets.get(key), p = e && e[f];
-  if (!p && puppetNew >= 3) { // enough new ones for this frame: show the nearest there is
+  if (!p && (o.hold || puppetNew >= 1 || Math.abs(t - puppetLast) < 0.06)) { // one new one at a time: show the nearest there is
     for (const d of [0, 1, -1, 2, -2, 3, -3]) { const q = d ? puppets.get(`${look}|${scale}|${step + d}`) : e; p = q && q.find(Boolean); if (p) break; }
+    if (!p && o.kin) { p = kinfolk.get(o.kin); if (p && !p.c.width) p = null; }
   }
   if (!p) {
-    puppetNew++;
-    const size = Math.pow(1.06, step) / scale, k = scale * 1.2, c = document.createElement('canvas'); // a little finer than the screen, so placing it between pixels does not blur it
+    puppetNew++; puppetLast = t;
+    const size = Math.exp(step * PUPPET_STEP) / scale, k = scale * 1.2, c = document.createElement('canvas'); // a little finer than the screen, so placing it between pixels does not blur it
     c.width = Math.ceil(w * size * k) + 2; c.height = Math.ceil(h * size * k) + 2;
     p = { c, x: l * size - 1 / k, y: u * size - 1 / k, w: c.width / k, h: c.height / k, size };
     const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, -p.x * k, -p.y * k);
     const old = useCtx(g); boxSkip++; try { draw(size); } finally { boxSkip--; useCtx(old); }
     if (!e) e = [null, null, null]; e[f] = p; puppetPx += c.width * c.height;
   }
+  if (o.kin) kinfolk.set(o.kin, p);
   if (e) { puppets.delete(key); puppets.set(key, e); } // the ones used last are at the end
   for (const [k, old] of puppets) { if (puppetPx < PUPPET_ROOM || old === e) break; for (const q of old) if (q) { puppetPx -= q.c.width * q.c.height; q.c.width = q.c.height = 0; } puppets.delete(k); }
   const z = s / p.size; ctx.drawImage(p.c, p.x * z, p.y * z, p.w * z, p.h * z);
   return true;
 }
+
+// Draw something as it looks at one set moment, which only boils: for pictures that are kept while the clock runs on.
+export function posed(fn) { const now = t; t = 40 + (boil() % 3) / 7 + 0.01; try { return fn(); } finally { t = now; } }
 
 // ---------------------------------------------------------------- layout checker
 // When window.__collect is on, every piece of text and every character records its box,
@@ -249,17 +261,19 @@ function poseFront(x, top, s, win) {
 // (the name tags at the start of a round point there).
 export const ARENA = { on: false, at: {}, names: [] };
 function trackBlob(x, cy, s, ry, cid, o) { if (!o.noTrack && (!ARENA.at[cid] || ARENA.at[cid][2] < s)) { const m = ctx.getTransform(); ARENA.at[cid] = [m.a * x + m.c * cy + m.e, m.b * x + m.d * cy + m.f, s, ry * m.d]; } }
-// The blob from its feet up, as a kept picture (see puppet). Moods with a moving part are always drawn live.
-const LIVELY = new Set(['effort', 'scared', 'worry', 'dizzy', 'sleep']);
-const part = (v, n = 4) => Math.round(v * n) / n;
+// The drop that runs down a blob that works hard or worries, and the sparkles round a shiny one.
+function sweat(x, rx, cy, ry, s, seed, M) { if (M !== 'effort' && M !== 'scared' && M !== 'worry') return; const k = (t * 1.6 + seed * 0.37) % 1, dx = x + rx * 0.78, dy = cy - ry * 0.55 + k * ry * 0.7, r = s * 0.06 * (1 - k * 0.4); ctx.globalAlpha *= 1 - k * 0.7; ctx.beginPath(); ctx.moveTo(dx, dy - r * 2); ctx.quadraticCurveTo(dx + r * 1.3, dy + r * 0.4, dx, dy + r); ctx.quadraticCurveTo(dx - r * 1.3, dy + r * 0.4, dx, dy - r * 2); fillStroke('#8fd3ff', Math.max(1.5, s * 0.03)); ctx.globalAlpha /= 1 - k * 0.7; }
+function twinkle(x, rx, cy, ry, s, seed) { for (let i = 0; i < 3; i++) { const k = (t * 0.7 + i / 3) % 1, a = seed + i * 2.1 + t * 0.4; sparkle(x + Math.cos(a) * rx * 1.15, cy + Math.sin(a) * ry * 1.1, s * 0.09 * Math.sin(k * Math.PI)); } }
+// The blob from its feet up, as a kept picture (see puppet).
+export const part = (v, n = 4) => Math.round(v * n) / n;
 function keptBlob(x, y, s, cid, o, c, seed, frame, sq) {
   const hat = o.hat || HATS[cid] || c.hat, blink = hash(seed, Math.floor(t * 1.3)) > 0.93 && (t * 1.3) % 1 < 0.15;
-  const look = o.look ? [part(Math.max(-1, Math.min(1, o.look[0]))), part(Math.max(-1, Math.min(1, o.look[1])))] : null;
+  const fine = s > 90 ? 3 : 1, gaze = (v) => part(Math.max(-1, Math.min(1, v)), fine) * (fine > 1 ? 1 : 0.8), look = o.look ? [gaze(o.look[0]), gaze(o.look[1])] : null; // a small blob looks nine ways
   const sx = part(o.sx || 1, 20), sy = part(o.sy || 1, 20), turns = hat === 'antenna' ? Math.sin(t * 6) > 0 : hat === 'propeller' ? Math.floor(t * 12) % 4 : 0;
   const key = `blob|${seed}|${c.color}|${c.shape}|${c.eye}|${c.eyes}|${c.mouth}|${hat}|${turns}|${o.mood || ''}|${blink}|${look}|${sx}|${sy}|${frame}|${!!o.back}|${!!o.mask}|${ARENA.on && s < 100}`;
   const wide = 1.05 * Math.max(1, sx), tall = 1.2 * Math.max(1, sy) + 1.1;
   ctx.save(); ctx.translate(x, y); ctx.scale(1 / sq, sq);
-  const ok = puppet(key, s, -wide, -tall, 2 * wide, tall + 0.25, (z) => drawBlob(0, 0, z, cid, { as: c, hat, mood: o.mood, look, sx, sy, back: o.back, mask: o.mask, step: frame, shiny: false, noShadow: true, noPose: true, still: true }));
+  const ok = puppet(key, s, -wide, -tall, 2 * wide, tall + 0.25, (z) => drawBlob(0, 0, z, cid, { as: c, hat, mood: o.mood, look, sx, sy, back: o.back, mask: o.mask, step: frame, shiny: false, noShadow: true, noPose: true, still: true, raw: true }), { kin: `blob|${seed}|${c.color}|${hat}|${!!o.back}`, frames: frame < 0 ? 3 : 1 }); // the two steps of a walk are its boil
   ctx.restore(); return ok;
 }
 export function drawBlob(x, y, s, cid, o = {}) {
@@ -295,8 +309,10 @@ export function drawBlob(x, y, s, cid, o = {}) {
   const frame = o.step != null ? o.step : o.walk ? Math.floor(t * 7) % 2 : -1;
   if (o.walk) { hop = frame ? s * 0.1 : 0; ctx.translate(x, y); ctx.rotate(frame ? 0.17 : -0.17); ctx.translate(-x, -y); }
   if (o.rot) { ctx.translate(x, y); ctx.rotate(o.rot); ctx.translate(-x, -y); } // lean, from the feet
-  if (!o.still && !shiny && !FUNV.wind && !LIVELY.has(M) && keptBlob(x, y - hop, s, cid, o, c, seed, frame, sq)) {
-    if (ARENA.on) trackBlob(x, y - ry - hop, s, ry, cid, o);
+  if (!o.raw && !FUNV.wind && keptBlob(x, y - hop, s, cid, o, c, seed, frame, sq)) {
+    if (ARENA.on && !o.still) trackBlob(x, y - ry - hop, s, ry, cid, o);
+    if (!o.back && !o.still) sweat(x, rx, y - ry - hop, ry, s, seed, M);
+    if (shiny) twinkle(x, rx, y - ry - hop, ry, s, seed);
     if (pose) poseFront(x, y - 2 * ry - hop + s * 0.015 - s * (pose === 'win' ? 0 : 0.3), s, pose === 'win');
     ctx.restore(); boxSkip--; return;
   }
@@ -360,7 +376,7 @@ export function drawBlob(x, y, s, cid, o = {}) {
   const openMouth = (w, h) => { ctx.beginPath(); ctx.moveTo(x - w, my); ctx.quadraticCurveTo(x, my + s * 0.04, x + w, my); ctx.bezierCurveTo(x + w * 0.95, my + h * 1.15, x - w * 0.95, my + h * 1.15, x - w, my); ctx.closePath(); };
   if (M === 'sad' || M === 'worry') { ctx.beginPath(); ctx.arc(x, my + s * 0.16, s * 0.11, 1.2 * Math.PI, 1.8 * Math.PI); ctx.stroke(); }
   else if (M === 'shock') { wobPath(x, my + s * 0.09, s * 0.085, s * 0.11, seed + 40, 0.08, 10); fillStroke('#4a1020', ctx.lineWidth); }
-  else if (M === 'sleep') { const br = 0.75 + 0.25 * Math.sin(t * 1.6 + seed); wobPath(x + s * 0.02, my + s * 0.08, s * 0.05 * br, s * 0.06 * br, seed + 40, 0.08, 10); fillStroke('#4a1020', ctx.lineWidth); }
+  else if (M === 'sleep') { const br = o.still ? 0.85 : 0.75 + 0.25 * Math.sin(t * 1.6 + seed); wobPath(x + s * 0.02, my + s * 0.08, s * 0.05 * br, s * 0.06 * br, seed + 40, 0.08, 10); fillStroke('#4a1020', ctx.lineWidth); }
   else if (M === 'scared' || M === 'dizzy') { ctx.beginPath(); ctx.moveTo(x - mw * 1.1, my + s * 0.08); for (let i = 1; i <= 6; i++) ctx.lineTo(x - mw * 1.1 + (i / 6) * mw * 2.2, my + s * 0.08 + (i % 2 ? -1 : 1) * s * 0.035); ctx.stroke(); }
   else if (M === 'angry' || M === 'effort') { ctx.beginPath(); ctx.moveTo(x - mw * 1.05, my + s * 0.02); ctx.lineTo(x + mw * 1.05, my + s * 0.02); ctx.lineTo(x + mw * 0.95, my + mh * 0.75); ctx.lineTo(x - mw * 0.95, my + mh * 0.75); ctx.closePath(); fillStroke('#fff', ctx.lineWidth); ctx.lineWidth = Math.max(1, s * 0.025); for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x + i * mw * 0.55, my + s * 0.02); ctx.lineTo(x + i * mw * 0.55, my + mh * 0.75); ctx.stroke(); } ctx.lineWidth = Math.max(1.5, s * 0.045); }
   else if (M === 'smug') { ctx.beginPath(); ctx.moveTo(x - mw * 0.7, my + s * 0.07); ctx.quadraticCurveTo(x + mw * 0.2, my + s * 0.13, x + mw * 0.95, my - s * 0.01); ctx.stroke(); }
@@ -381,14 +397,14 @@ export function drawBlob(x, y, s, cid, o = {}) {
     openMouth(mw, mh); ctx.stroke();
   }
   ctx.lineCap = 'butt';
-  if (M === 'effort' || M === 'scared' || M === 'worry') { const k = (t * 1.6 + seed * 0.37) % 1, dx = x + rx * 0.78, dy = cy - ry * 0.55 + k * ry * 0.7, r = s * 0.06 * (1 - k * 0.4); ctx.globalAlpha *= 1 - k * 0.7; ctx.beginPath(); ctx.moveTo(dx, dy - r * 2); ctx.quadraticCurveTo(dx + r * 1.3, dy + r * 0.4, dx, dy + r); ctx.quadraticCurveTo(dx - r * 1.3, dy + r * 0.4, dx, dy - r * 2); fillStroke('#8fd3ff', Math.max(1.5, s * 0.03)); ctx.globalAlpha /= 1 - k * 0.7; }
+  if (!o.still) sweat(x, rx, cy, ry, s, seed, M);
   }
   const hy = cy - ry * (fn ? fn(-Math.PI / 2) : 1) + s * 0.015; // pear, bean and square bodies are lower at the top than a round one
   if (FUNV.wind) { ctx.save(); ctx.translate(x, hy); ctx.rotate(0.12 + Math.sin(t * 5 + seed) * 0.16); ctx.translate(-x, -hy); }
   drawHat(o.hat || HATS[cid] || c.hat, x, hy, s, seed);
   if (FUNV.wind) ctx.restore();
   if (pose) poseFront(x, hy - s * (pose === 'win' ? 0 : 0.3), s, pose === 'win');
-  if (shiny) for (let i = 0; i < 3; i++) { const k = (t * 0.7 + i / 3) % 1, a = seed + i * 2.1 + t * 0.4; sparkle(x + Math.cos(a) * rx * 1.15, cy + Math.sin(a) * ry * 1.1, s * 0.09 * Math.sin(k * Math.PI)); }
+  if (shiny) twinkle(x, rx, cy, ry, s, seed);
   ctx.restore();
   boxSkip--;
 }

@@ -1,9 +1,9 @@
 // How production batch 7's last game looks on the TV. Rules in batch11.js, the course in sets_level.js.
 //   SET BUILDERS: a sound stage from the side. Scaffold platforms over a pit of crash mats, a catwalk in the rafters, a flag at the far end.
-import { SETS } from './batch11.js?v=12242150';
-import { LEVEL, TRAPS, drawTrap } from './sets_level.js?v=12242150';
-import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12242150';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, marquee, tagAt, shake, clamp } from './show.js?v=12242150';
+import { SETS } from './batch11.js?v=12250954';
+import { LEVEL, TRAPS, drawTrap } from './sets_level.js?v=12250954';
+import { ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById, still } from './draw.js?v=12250954';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, marquee, tagAt, shake, clamp, scene, OX } from './show.js?v=12250954';
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color, ORD = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH'];
@@ -37,6 +37,7 @@ function drawSets(d, ps) {
     tally(e) { slam(e.all ? 'TOO EASY! NO FLAG POINTS' : e.n ? (e.n === 1 ? 'ONE MADE IT' : e.n + ' MADE IT') : 'NOBODY MADE IT', { size: e.all ? 50 : 70, color: e.all ? '#ff9a8a' : '#ffe08a', y: 290, life: 2.6 }); if (e.n && !e.all) spark('confetti', 475, 260, 50, { speed: 500, life: 1.4 }); },
   });
   full(() => { // the sound stage: a painted sky flat, lamps, the rafters, the pit
+    scene('sound stage', '', 0, 0, 1280, 720, () => {
     sky(0, 720, ['#20304a', '#2c4460', '#1a2436']);
     quiet(() => { wobRect(215, 214, 880, 300, 20, 3); fillStroke('#8ec9ea', 6); ctx.save(); ctx.beginPath(); ctx.rect(218, 217, 874, 294); ctx.clip();
       for (let i = 0; i < 5; i++) { const x = 250 + ((i * 230 + t * 9) % 1000), y = 262 + (i % 3) * 52; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(x, y, 54, 17, 0, 0, 7); ctx.ellipse(x + 30, y - 12, 30, 15, 0, 0, 7); ctx.ellipse(x - 30, y - 6, 26, 12, 0, 0, 7); ctx.fill(); }
@@ -44,18 +45,23 @@ function drawSets(d, ps) {
     for (let i = 0; i < 5; i++) { const x = 300 + i * 190; spot(x, 150, x + Math.sin(t * 0.5 + i) * 30, 540, 120, 26, 'rgba(255,244,200,', 0.1); }
     // the pit: crash mats, a long way down
     sky(560, 720, ['#141a28', '#0c0f18'], 165, 1115); for (let i = 0; i < 15; i++) { const x = 180 + i * 64, y = 646 + Math.sin(t * 1.4 + i * 1.9) * 3; quiet(() => { wobRect(x, y, 58, 40, 300 + i, 1.5); fillStroke(i % 2 ? '#4a8fd1' : '#3f7ab8', 4); }); }
+    });
     for (const s of m.splash) { const k = (t - s.at) / 0.5; if (k < 1) { ctx.strokeStyle = `rgba(255,255,255,${0.7 * (1 - k)})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(165 + s.x, 646, 20 + k * 60, 6 + k * 10, 0, 0, 7); ctx.stroke(); } } m.splash = m.splash.filter((s) => t - s.at < 0.5);
     // the director, on his crates, where he can see everything
     quiet(() => { wobRect(1150, 566, 104, 44, 81, 1.5); fillStroke('#c98a4a', 4); wobRect(1162, 610, 84, 40, 82, 1.5); fillStroke('#b07a3e', 4); }); txt('DIRECTOR', 1202, 594, 12, INK, 'center'); drawHosto(1202, 520, 44, build || d.phase === 'tally');
+    still('rafters', '', 0, 0, 1280, SETS.RAFT + 24, () => {
     ctx.fillStyle = '#17121f'; ctx.fillRect(0, 0, 1280, 132);
     // the rafters: a catwalk right across
     quiet(() => { ctx.strokeStyle = '#3a3050'; ctx.lineWidth = 5; for (let x = 190; x <= 1100; x += 70) { ctx.beginPath(); ctx.moveTo(x, 132); ctx.lineTo(x, SETS.RAFT); ctx.stroke(); } ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(180, SETS.RAFT - 26); ctx.lineTo(1110, SETS.RAFT - 26); ctx.stroke(); wobRect(180, SETS.RAFT, 930, 10, 40, 1); fillStroke('#6a5a48', 4); });
+    });
   });
   marquee('SET BUILDERS', '#c98a4a', d.lobby ? '' : `ROUND ${d.round + 1} OF ${d.rounds}`);
   // scaffold: poles down into the pit, then the planks
+  still('scaffold', d.traps.filter((tr) => tr.kind === 2 && tr.gone).map((tr) => `${tr.x},${tr.y}`).join(), -OX, 130, 1280, 540, () => {
   for (const [i, q] of LEVEL.PLATS.entries()) quiet(() => { ctx.strokeStyle = '#4a4458'; ctx.lineWidth = 6; for (const x of [q[0] + 14, q[2] - 14]) { ctx.beginPath(); ctx.moveTo(x, q[1] + 12); ctx.lineTo(x, 660); ctx.stroke(); } ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(q[0] + 14, q[1] + 16); ctx.lineTo(q[2] - 14, Math.min(660, q[1] + 70)); ctx.moveTo(q[2] - 14, q[1] + 16); ctx.lineTo(q[0] + 14, Math.min(660, q[1] + 70)); ctx.stroke(); });
   for (const [i, q] of LEVEL.PLATS.entries()) quiet(() => { const holes = d.traps.filter((tr) => tr.kind === 2 && tr.gone && tr.y === q[1] && tr.x > q[0] && tr.x < q[2]).sort((a, b) => a.x - b.x); let x0 = q[0];
     for (const h of [...holes, null]) { const x1 = h ? h.x - 30 : q[2]; if (x1 - x0 > 4) { wobRect(x0, q[1], x1 - x0, 14, 50 + i * 7 + x0, 1.2); fillStroke('#d9a05a', 4); ctx.strokeStyle = 'rgba(42,22,12,.3)'; ctx.lineWidth = 2; for (let x = x0 + 40; x < x1 - 6; x += 44) { ctx.beginPath(); ctx.moveTo(x, q[1] + 2); ctx.lineTo(x, q[1] + 12); ctx.stroke(); } } if (h) x0 = h.x + 30; } });
+  });
   // the start mark and the flag
   quiet(() => { wobRect(LEVEL.START - 34, 554, 68, 20, 70, 1); fillStroke('#17121f', 3); }); txt('START', LEVEL.START, 569, 12, '#fff4d6', 'center');
   quiet(() => { ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(LEVEL.FINISH + 14, 540); ctx.lineTo(LEVEL.FINISH + 14, 446); ctx.stroke(); ctx.beginPath(); ctx.moveTo(LEVEL.FINISH + 14, 448); for (let i = 1; i <= 6; i++) ctx.lineTo(LEVEL.FINISH + 14 - i * 8, 448 + Math.sin(t * 6 + i * 0.9) * 3 + (i === 6 ? 16 : 0)); ctx.lineTo(LEVEL.FINISH + 14, 480); ctx.closePath(); fillStroke('#e8553a', 4); });

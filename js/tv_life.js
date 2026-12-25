@@ -8,14 +8,14 @@
 // Rules that keep it a background: the crowd is smaller and duller than the players and never stands on a space, only one
 // chase or errand is on at a time, nothing makes a sound, and nothing new starts while the room is being asked something.
 // tv_board.js owns the camera and the sorting. It calls setView once, stepLife every frame, and lifeItems for what to draw.
-import * as B from './board.js?v=12242150';
-import { opts } from './game.js?v=12242150';
-import { drawStaff } from './cast.js?v=12242150';
-import { drawIntern, drawCarl } from './fun_draw.js?v=12242150';
-import { ctx, t, S, INK, PAPER, wobPath, wobRect, fillStroke, txt, font, drawBlob, drawZimblort } from './draw.js?v=12242150';
+import * as B from './board.js?v=12250954';
+import { opts } from './game.js?v=12250954';
+import { drawStaff } from './cast.js?v=12250954';
+import { drawIntern, drawCarl } from './fun_draw.js?v=12250954';
+import { ctx, t, S, INK, PAPER, wobPath, wobRect, fillStroke, txt, font, drawBlob, drawZimblort, puppet } from './draw.js?v=12250954';
 
-let P, cam, poly, bulbs, chipStack;
-export function setView(v) { ({ P, cam, poly, bulbs, chipStack } = v); }
+let P, cam, poly, bulbs, chipStack, stood;
+export function setView(v) { ({ P, cam, poly, bulbs, chipStack, stood } = v); }
 
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mixN = (a, b, k) => a + (b - a) * k;
@@ -122,13 +122,18 @@ function stepSign(dt) {
 }
 const TUBE = { WIN: ['#ffd84a', 'rgba(255,200,60,'], LOSE: ['#ff4a5a', 'rgba(255,60,80,'], BIG: ['#ff7ac0', 'rgba(255,95,168,'] };
 function drawSign(still) {
+  const step = Math.floor(t * 3) % 3;
+  if (sign.buzz > 0 || Math.abs(sign.shake) > 0.01) return signArt(still, step);
+  stood(`neon|${still ? 'LOSE' : sign.word}|${step}`, 'neon', [392, -129, 47], [-94, -36, 188, 72], () => signArt(still, step), 1);
+}
+function signArt(still, step) {
   const z = cam.z, [x, y] = P(392, -129, 47), w = 158 * z, h = 42 * z, calm = opts.calm;
   const word = still ? 'LOSE' : sign.buzz > 0 ? (calm ? sign.word : [sign.to, sign.word, sign.to, sign.word][Math.floor((0.7 - sign.buzz) / 0.175)] || sign.to) : sign.word;
   const lit = still || calm || sign.buzz <= 0 ? 1 : 0.55, bad = word === 'LOSE';
   ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 40) * 0.03 * sign.shake);
   wobRect(-w / 2, -h / 2, w, h, 392, 1.5); fillStroke('#200b1c', 4 * z);
   ctx.beginPath(); ctx.rect(-w / 2 + 9 * z, -h / 2 + 9 * z, w - 18 * z, h - 18 * z); ctx.strokeStyle = 'rgba(255,224,138,.18)'; ctx.lineWidth = 1.5 * z; ctx.stroke();
-  const n = 26, per = 2 * (w + h) - 40 * z, step = Math.floor(t * 3);
+  const n = 26, per = 2 * (w + h) - 40 * z;
   bulbs(n, (i) => { let d = (i / n) * per; const W2 = w - 10 * z, H2 = h - 10 * z; if (d < W2) return [-W2 / 2 + d, -H2 / 2]; d -= W2; if (d < H2) return [W2 / 2, -H2 / 2 + d]; d -= H2; if (d < W2) return [W2 / 2 - d, H2 / 2]; return [-W2 / 2, H2 / 2 - (d - W2)]; }, 2 * z, (i) => (bad ? true : (i + step) % 3 === 0), bad ? '#c03a48' : '#fff0c0', '#5a3a2a');
   const f = 25 * z; font(f); const gap = 10 * z, a = ctx.measureText(word).width, b = ctx.measureText('BIG').width, x0 = -(a + gap + b) / 2;
   for (const [s, sx] of [[word, x0], ['BIG', x0 + a + gap]]) { const [c, glow] = TUBE[s], k = s === 'BIG' ? 1 : lit; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; for (const [lw, al] of [[11, 0.13], [6, 0.24]]) { ctx.strokeStyle = glow + al * k + ')'; ctx.lineWidth = lw * z; ctx.strokeText(s, sx, 1 * z); } ctx.globalAlpha = k; txt(s, sx, 1 * z, f, c, 'left', 0); ctx.globalAlpha = 1; }
@@ -151,6 +156,7 @@ export function bankRunner() {
   poly([P(x - 25, y0), P(x + 25, y0), P(BSPACE.x + 23, y1), P(BSPACE.x - 23, y1)], '#2f7a34', 3 * z);
   poly([P(x - 19, y0), P(x + 19, y0), P(BSPACE.x + 17, y1), P(BSPACE.x - 17, y1)], '#5bb04a');
 }
+export const bankBusy = () => vault.bump > 0;
 export function drawBank(p) {
   const z = cam.z, [x, y] = P(p.x, p.y), n = S.b.bank || 0;
   const R = (dx, dy, w, h, fill, lw = 3, seed = 7) => { wobRect(x + dx * z, y + dy * z, w * z, h * z, p.x + seed, 0.8); fillStroke(fill, lw * z); };
@@ -210,12 +216,15 @@ function seat(s, i, x, y) {
   drawBlob(sx, sy + gone * 48 * z, SIZE * z, 'seat' + i, { as: LOOKS[s.look], hat: LOOKS[s.look].hat, shiny: false, noPose: true, ...o });
   ctx.restore();
 }
+const felt = (z) => {
+  ctx.strokeStyle = INK; ctx.lineWidth = 5 * z; for (const dx of [-34, 34]) { ctx.beginPath(); ctx.moveTo(dx * z, -12 * z); ctx.lineTo(dx * z, 6 * z); ctx.stroke(); }
+  for (const [dy, rx, ry, c, lw] of [[-8, 54, 17, '#8e4a24', 3.5], [-12, 54, 17, '#8e4a24', 3.5], [-12, 46, 12.5, '#2faa6a', 2.5]]) { ctx.beginPath(); ctx.ellipse(0, dy * z, rx * z, ry * z, 0, 0, 7); fillStroke(c, lw * z); }
+};
 export function drawTable(x, y) {
   const z = cam.z, T = game.t;
   seat(game.seats[0], 0, x, y); seat(game.seats[1], 1, x, y);
   drawZimblort(x, y - 22 * z, 46 * z);
-  ctx.strokeStyle = INK; ctx.lineWidth = 5 * z; for (const dx of [-34, 34]) { ctx.beginPath(); ctx.moveTo(x + dx * z, y - 12 * z); ctx.lineTo(x + dx * z, y + 6 * z); ctx.stroke(); }
-  for (const [dy, rx, ry, c, lw] of [[-8, 54, 17, '#8e4a24', 3.5], [-12, 54, 17, '#8e4a24', 3.5], [-12, 46, 12.5, '#2faa6a', 2.5]]) { ctx.beginPath(); ctx.ellipse(x, y + dy * z, rx * z, ry * z, 0, 0, 7); fillStroke(c, lw * z); }
+  ctx.save(); ctx.translate(x, y); if (!puppet('felt', 50 * z, -1.24, -0.68, 2.48, 0.9, (k) => felt(k / 50), { frames: 1 })) felt(z); ctx.restore();
   // his pile, and everybody else's while it lasts
   const slide = T > 4.6 && T < 5.2 ? smooth((T - 4.6) / 0.6) : 0;
   chipStack(x - 11 * z, y - 18 * z, Math.min(7, game.pot), ['#d9463b', '#fff4d6'], 7, 3.4);
