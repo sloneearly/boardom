@@ -1,9 +1,9 @@
 // How the big real-time minigames look on the TV. The rules are in biggames.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12250954';
-import { puppet, still, ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash, keeping, useCtx } from './draw.js?v=12250954';
-import { drawDuck } from './fun_draw.js?v=12250954';
-import { actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow } from './show.js?v=12250954';
+import { BUMP, PAINT, TRACK, FLOOD, shelves } from './biggames.js?v=12251415';
+import { puppet, still, ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash, keeping, useCtx } from './draw.js?v=12251415';
+import { drawDuck } from './fun_draw.js?v=12251415';
+import { actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow } from './show.js?v=12251415';
 
 const colorOf = (p) => charById(p.char).color;
 
@@ -81,14 +81,15 @@ function mark(k, x, y) {
   else if (k === 6) { ctx.rect(x - s + 1, y - s + 1, s * 2 - 2, s * 2 - 2); }
   else { ctx.moveTo(x - s, y - s + 1); ctx.lineTo(x, y + s - 1); ctx.lineTo(x + s, y - s + 1); }
 }
-// One tile with its mark, as a pattern to fill with (TV boxes)
-const tileOf = new Map();
-function tile(color, k, cell) {
-  const key = `${color}|${k}|${cell}`; if (tileOf.has(key)) return tileOf.get(key);
-  const z = 2, c = document.createElement('canvas'), n = cell * z; c.width = c.height = n;
-  const g = c.getContext('2d'), old = useCtx(g); g.scale(z, z); g.fillStyle = color; g.fillRect(0, 0, cell, cell);
-  g.strokeStyle = 'rgba(42,22,12,.3)'; g.lineWidth = 2; g.beginPath(); mark(k, cell / 2, cell / 2); g.stroke(); useCtx(old);
-  const p = g.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix([1 / z, 0, 0, 1 / z, 0, 0])); tileOf.set(key, p); return p;
+// A whole row of one player's tiles with their marks, to stamp as many of as are needed (TV boxes). Not a pattern fill:
+// on the Streamer those took the game to 8 frames a second.
+const rowOf = new Map();
+function tileRow(color, k, cell, cols, z) {
+  const key = `${color}|${k}|${cell}|${z}`; if (rowOf.has(key)) return rowOf.get(key);
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = (cols + 1) * cell * z; c.height = (cell + 1) * z;
+  const old = useCtx(g); g.scale(z, z); g.fillStyle = color; g.fillRect(0, 0, (cols + 1) * cell, cell + 1);
+  g.strokeStyle = 'rgba(42,22,12,.3)'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < cols; i++) mark(k, (i + 0.5) * cell, cell / 2); g.stroke(); useCtx(old);
+  rowOf.set(key, c); return c;
 }
 const seenSplat = new Set();
 function drawPaint(d, ps) {
@@ -97,10 +98,10 @@ function drawPaint(d, ps) {
     lift(X0 - 5, Y0 - 5, W + 10, H + 10);
     wobRect(X0 - 5, Y0 - 5, W + 10, H + 10, 610, 2); fillStroke('#efe2c2', 5);
     // every player's tiles also carry their own small mark, so color is never the only clue
-    const tiles = keeping() ? cols.map((c, k) => tile(c, k, CELL)) : cols;
+    const z = Math.max(1, Math.round(ctx.getTransform().a)), rows = keeping() ? cols.map((c, k) => tileRow(c, k, CELL, COLS, z)) : null;
     ctx.save(); ctx.translate(X0, Y0);
-    for (let i = 0, n = 1; i < g.length; i += n) { n = 1; if (g[i] < 0) continue; while ((i + n) % COLS && g[i + n] === g[i]) n++; ctx.fillStyle = tiles[g[i]]; ctx.fillRect((i % COLS) * CELL, Math.floor(i / COLS) * CELL, CELL * n + 0.5, CELL + 0.5); } // a run of one color is one box
-    if (tiles === cols) { ctx.strokeStyle = 'rgba(42,22,12,.3)'; ctx.lineWidth = 2; ps.forEach((p, k) => { ctx.beginPath(); for (let i = 0; i < g.length; i++) if (g[i] === k) mark(k, (i % COLS + 0.5) * CELL, (Math.floor(i / COLS) + 0.5) * CELL); ctx.stroke(); }); }
+    for (let i = 0, n = 1; i < g.length; i += n) { n = 1; if (g[i] < 0) continue; while ((i + n) % COLS && g[i + n] === g[i]) n++; const x = (i % COLS) * CELL, y = Math.floor(i / COLS) * CELL, w = CELL * n + 0.5, h = CELL + 0.5; if (rows) ctx.drawImage(rows[g[i]], 0, 0, w * z, h * z, x, y, w, h); else { ctx.fillStyle = cols[g[i]]; ctx.fillRect(x, y, w, h); } } // a run of one color is one box
+    if (!rows) { ctx.strokeStyle = 'rgba(42,22,12,.3)'; ctx.lineWidth = 2; ps.forEach((p, k) => { ctx.beginPath(); for (let i = 0; i < g.length; i++) if (g[i] === k) mark(k, (i % COLS + 0.5) * CELL, (Math.floor(i / COLS) + 0.5) * CELL); ctx.stroke(); }); }
     ctx.restore();
     ctx.strokeStyle = 'rgba(42,22,12,.1)'; ctx.lineWidth = 1; ctx.beginPath();
     for (let x = 1; x < COLS; x++) { ctx.moveTo(X0 + x * CELL, Y0); ctx.lineTo(X0 + x * CELL, Y0 + H); } for (let y = 1; y < ROWS; y++) { ctx.moveTo(X0, Y0 + y * CELL); ctx.lineTo(X0 + W, Y0 + y * CELL); }
@@ -247,13 +248,13 @@ function drawFlood(d, ps) {
   for (const [k, name, v] of [[0, 'STILL DRY', dry], [1, 'SHELVES UP', Math.round(lead / ROW)]]) { const x = X0 + (k ? W + 76 : -76); quiet(() => { wobRect(x - 62, Y0 + 230, 124, 88, 670 + k, 2); fillStroke(PAPER, 5); }); txt(name, x, Y0 + 250, 16, '#8e4a24', 'center'); txt(d.lobby ? '-' : String(v), x, Y0 + 288, 42, INK, 'center'); } // in the wings, so the arrows over the top edge stay in view
 }
 
-import { BIGDRAW2 } from './tv_big2.js?v=12250954';
-import { FPDRAW } from './tv_fp.js?v=12250954';
-import { FPDRAW2 } from './tv_fp2.js?v=12250954';
-import { FPDRAW3 } from './tv_fp3.js?v=12250954';
-import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12250954';
-import { BIGDRAW4 } from './tv_big4.js?v=12250954';
-import { BIGDRAW5, OWN_STAGE } from './tv_big5.js?v=12250954';
+import { BIGDRAW2 } from './tv_big2.js?v=12251415';
+import { FPDRAW } from './tv_fp.js?v=12251415';
+import { FPDRAW2 } from './tv_fp2.js?v=12251415';
+import { FPDRAW3 } from './tv_fp3.js?v=12251415';
+import { BIGDRAW3, MGDRAW3 } from './tv_big3.js?v=12251415';
+import { BIGDRAW4 } from './tv_big4.js?v=12251415';
+import { BIGDRAW5, OWN_STAGE } from './tv_big5.js?v=12251415';
 export { OWN_STAGE };
 export const SELF_FX = new Set([...OWN_STAGE, ...Object.keys(FPDRAW2), ...Object.keys(FPDRAW3)]); // these draw their own sparks and shouts
 export const BIGDRAW = { bumper: drawBumper, paint: drawPaint, derby: drawDerby, flood: drawFlood, ...BIGDRAW2, ...FPDRAW, ...FPDRAW2, ...FPDRAW3, ...BIGDRAW3, ...BIGDRAW4, ...BIGDRAW5 };

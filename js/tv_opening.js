@@ -13,15 +13,15 @@
 //
 // The set is built once (open_room.js, open_strip.js) and filmed with a moving camera (cine.js). Hosto has two hands
 // in every shot: his left holds the microphone until he puts it in his hat, his right does everything else.
-import { fastInk } from './ink.js?v=12250954';
-import { LITE, cv, ctx, W, H, t, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, quiet, font, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12250954';
-import { ease, seg, burst, shake, flash, drawDie, drawParticles } from './fx.js?v=12250954';
-import * as A from './audio.js?v=12250954';
-import { cam, setCam, nudge, P, begin, put, flush, blob, sprite, glove, mic, castShadow, lens, forget, LIGHT, add, sub, mul, dot, norm, len, mix, mix3, clamp, smooth } from './cine.js?v=12250954';
-import { roomLight, roomShell, roomProps, tvAt, tvPoint, TV, TV_N, TV_SCREEN, TV_TOP, TABLE, CARDS, SPOTS, EVERYONE, fly, zzz } from './open_room.js?v=12250954';
-import { showStatic, showBars, showNews, stage, hostoOn, ripple } from './open_tv.js?v=12250954';
-import { drawIntern } from './fun_draw.js?v=12250954';
-import { stripLight, stripSky, stripSet, junk, SOUP_AT, PORTAL, SPACES } from './open_strip.js?v=12250954';
+import { fastInk } from './ink.js?v=12251415';
+import { LITE, cv, ctx, W, H, t, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, quiet, font, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12251415';
+import { ease, seg, burst, shake, flash, drawDie, drawParticles } from './fx.js?v=12251415';
+import * as A from './audio.js?v=12251415';
+import { cam, setCam, nudge, P, begin, put, flush, blob, sprite, glove, mic, castShadow, lens, forget, LIGHT, add, sub, mul, dot, norm, len, mix, mix3, clamp, smooth } from './cine.js?v=12251415';
+import { roomLight, roomShell, roomProps, tvAt, tvPoint, TV, TV_N, TV_SCREEN, TV_TOP, TABLE, CARDS, SPOTS, EVERYONE, fly, zzz } from './open_room.js?v=12251415';
+import { showStatic, showBars, showNews, stage, hostoOn, ripple } from './open_tv.js?v=12251415';
+import { drawIntern } from './fun_draw.js?v=12251415';
+import { stripLight, stripSky, stripSet, junk, SOUP_AT, PORTAL, SPACES } from './open_strip.js?v=12251415';
 
 export const OPENING_CAST = EVERYONE;
 // When each part starts, in seconds. wg = extra time for the Wrong Grab (the TV takes the cat first).
