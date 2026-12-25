@@ -13,14 +13,15 @@
 //
 // The set is built once (open_room.js, open_strip.js) and filmed with a moving camera (cine.js). Hosto has two hands
 // in every shot: his left holds the microphone until he puts it in his hat, his right does everything else.
-import { LITE, ctx, W, H, t, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, quiet, font, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12242131';
-import { ease, seg, burst, shake, flash, drawDie, drawParticles } from './fx.js?v=12242131';
-import * as A from './audio.js?v=12242131';
-import { cam, setCam, nudge, P, begin, put, flush, blob, sprite, glove, mic, castShadow, lens, forget, LIGHT, add, sub, mul, dot, norm, len, mix, mix3, clamp, smooth } from './cine.js?v=12242131';
-import { roomLight, roomShell, roomProps, tvAt, tvPoint, TV, TV_N, TV_SCREEN, TV_TOP, TABLE, CARDS, SPOTS, EVERYONE, fly, zzz } from './open_room.js?v=12242131';
-import { showStatic, showBars, showNews, stage, hostoOn, ripple } from './open_tv.js?v=12242131';
-import { drawIntern } from './fun_draw.js?v=12242131';
-import { stripLight, stripSky, stripSet, junk, SOUP_AT, PORTAL, SPACES } from './open_strip.js?v=12242131';
+import { fastInk } from './ink.js?v=12242150';
+import { LITE, cv, ctx, W, H, t, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, quiet, font, drawHosto, drawSoup, drawZimblort } from './draw.js?v=12242150';
+import { ease, seg, burst, shake, flash, drawDie, drawParticles } from './fx.js?v=12242150';
+import * as A from './audio.js?v=12242150';
+import { cam, setCam, nudge, P, begin, put, flush, blob, sprite, glove, mic, castShadow, lens, forget, LIGHT, add, sub, mul, dot, norm, len, mix, mix3, clamp, smooth } from './cine.js?v=12242150';
+import { roomLight, roomShell, roomProps, tvAt, tvPoint, TV, TV_N, TV_SCREEN, TV_TOP, TABLE, CARDS, SPOTS, EVERYONE, fly, zzz } from './open_room.js?v=12242150';
+import { showStatic, showBars, showNews, stage, hostoOn, ripple } from './open_tv.js?v=12242150';
+import { drawIntern } from './fun_draw.js?v=12242150';
+import { stripLight, stripSky, stripSet, junk, SOUP_AT, PORTAL, SPACES } from './open_strip.js?v=12242150';
 
 export const OPENING_CAST = EVERYONE;
 // When each part starts, in seconds. wg = extra time for the Wrong Grab (the TV takes the cat first).
@@ -710,7 +711,7 @@ const SHOTS = [['on', shotOn], ['wide', shotWide], ['clock', shotClock], ['couch
 export function resetOpening() { forget(); }
 // A slow computer gets the opening without the cel shading and the grain (cine.js). The front turns this on by itself
 // when frames are taking too long; /tv/?lite=1 forces it for testing.
-export function setLite(on) { LIGHT.lite = LITE.on = !!on; }
+export function setLite(on) { LIGHT.lite = LITE.on = !!on; fastInk(cv.getContext('2d'), LITE.on); }
 export const isLite = () => LIGHT.lite;
 if (new URLSearchParams(location.search).get('lite') === '1') setLite(true);
 export function shotAt(env) { let name = SHOTS[0][0]; for (const [n] of SHOTS) if (env.a >= env.T[n]) name = n; return name; }

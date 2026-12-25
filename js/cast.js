@@ -2,8 +2,8 @@
 // Names, jobs and lines are in content.js (CAST), and Slone can rename or rewrite any of them in slone.js (CAST_NAMES, CAST_LINES).
 // Everybody here is drawn the same way as the blobs: ink outline, wobble, floating hands. (x, y) is the floor under them,
 // s is about how tall the body is. o.talking moves the mouth. o.mood: '' | 'glad' | 'cross'.
-import { drawIntern } from './fun_draw.js?v=12242131';
-import { ctx, t, INK, PAPER, wobPath, wobRect, fillStroke, hash, box, quiet } from './draw.js?v=12242131';
+import { drawIntern } from './fun_draw.js?v=12242150';
+import { ctx, t, INK, PAPER, wobPath, wobRect, fillStroke, hash, box, quiet } from './draw.js?v=12242150';
 
 const lw = (s) => Math.max(2, s * 0.042);
 const line = (pts, w, col = INK) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.lineCap = 'butt'; };
