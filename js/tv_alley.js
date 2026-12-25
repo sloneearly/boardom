@@ -1,22 +1,24 @@
 // BLOB ALLEY on the TV: a bowling alley after hours. The lane runs left to right, from above and a little behind.
 // The bowler stands at the foul line, the pins waddle about the deck, and a monitor over the lane shows the view
 // from behind the ball. A strike gets the full treatment.
-import { ALLEY } from './alley.js?v=12250856';
-import { bowlView } from './alley_view.js?v=12250856';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById } from './draw.js?v=12250856';
-import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crt, marquee, shake, clamp, lerp, ease } from './show.js?v=12250856';
+import { ALLEY } from './alley.js?v=12250954';
+import { bowlView } from './alley_view.js?v=12250954';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById, still } from './draw.js?v=12250954';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crt, marquee, shake, clamp, lerp, ease } from './show.js?v=12250954';
 
 const { X0, X1, CY, HW, DX0, DX1, BR, PR, FOUL } = ALLEY;
 const mems = new WeakMap();
 const memOf = (d) => { let m = mems.get(d); if (!m) { m = { strikeAt: -9, countAt: -9, throwAt: -9, gutterAt: -9 }; mems.set(d, m); } return m; };
 
 function hall(m) {
+  still('alley carpet', '', 0, 0, 1280, 720, () => {
   sky(0, 720, ['#1a1030', '#2a1b52', '#1a1030']);
   // carpet with the pattern every bowling alley has
   for (let i = 0; i < 60; i++) { const x = hash(i, 1) * 1280, y = 120 + hash(i, 2) * 600, c = ['#ff5aa8', '#7dff8a', '#ffe08a', '#9ad6ff'][i % 4]; ctx.strokeStyle = c; ctx.globalAlpha = 0.16; ctx.lineWidth = 4; ctx.beginPath(); if (i % 3 === 0) ctx.arc(x, y, 12, 0, 7); else if (i % 3 === 1) { ctx.moveTo(x - 12, y); ctx.lineTo(x, y - 12); ctx.lineTo(x + 12, y); } else { ctx.moveTo(x - 10, y - 8); ctx.quadraticCurveTo(x, y + 10, x + 12, y - 6); } ctx.stroke(); }
   ctx.globalAlpha = 1;
   // the wall at the back: a row of neon and the sign
   ctx.fillStyle = '#17121f'; ctx.fillRect(0, 0, 1280, 150);
+  }, 1);
   for (let i = 0; i < 20; i++) { const on = (i + Math.floor(t * 3)) % 5 === 0 || t - m.strikeAt < 2.5; ctx.fillStyle = ['#ff5aa8', '#7dff8a', '#ffe08a', '#9ad6ff'][i % 4]; ctx.globalAlpha = on ? 1 : 0.35; ctx.fillRect(20 + i * 64, 132, 44, 8); } ctx.globalAlpha = 1;
 }
 
@@ -24,6 +26,7 @@ function lane(d, m) {
   const y0 = CY - HW, y1 = CY + HW;
   quiet(() => {
     // the approach, the lane, the gutters, the pin deck and the machine behind it
+    still('lane', '', X0 - 120, y0 - 50, X1 - X0 + 150, HW * 2 + 100, () => {
     wobRect(X0 - 110, y0 - 34, 130, HW * 2 + 68, 3, 2); fillStroke('#c98a4a', 5);
     wobRect(X0, y0 - 24, X1 - X0, HW * 2 + 48, 4, 2); fillStroke('#2a2233', 5);
     wobRect(X0, y0, X1 - X0, HW * 2, 5, 1.5); fillStroke('#e0a860', 4);
@@ -32,6 +35,7 @@ function lane(d, m) {
     ctx.fillStyle = '#8a5a3a'; for (let i = -2; i <= 2; i++) { const x = 330 + Math.abs(i) * 14, y = CY + i * 30; ctx.beginPath(); ctx.moveTo(x + 12, y); ctx.lineTo(x - 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.closePath(); ctx.fill(); }
     for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.arc(FOUL + 40, CY + i * 24, 3, 0, 7); ctx.fill(); }
     ctx.fillStyle = INK; ctx.fillRect(FOUL - 3, y0, 5, HW * 2);
+    });
     // light sliding down the polish
     const g = ctx.createLinearGradient(X0, 0, X1, 0), k = (t * 0.25) % 1; g.addColorStop(Math.max(0, k - 0.1), 'rgba(255,255,255,0)'); g.addColorStop(k, 'rgba(255,255,255,.16)'); g.addColorStop(Math.min(1, k + 0.1), 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(X0 + 4, y0 + 4, X1 - X0 - 8, HW * 2 - 8);
     wobRect(X1 - 6, y0 - 44, 76, HW * 2 + 88, 6, 2); fillStroke('#3a2166', 5);

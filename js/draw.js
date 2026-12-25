@@ -52,10 +52,11 @@ export function setScale(s, x, y) { scale = s; offX = x; offY = y; }
 // At most one kept picture is redrawn a frame while there is an older one of the same key to show, so there is no hitch.
 export const LITE = { on: false };
 export const keeping = () => LITE.on && !window.__collect && ctx.canvas === cv;
-const kept = new Map(); let keptAt = -1;
+const kept = new Map(), KEPT_ROOM = 30e6; let keptAt = -1, keptPx = 0; // how many pixels are kept in all (4 bytes each)
 export function keep(id, key, x, y, w, h, draw, frames = 3) {
   const k = `${key}|${scale}|${x}|${y}|${w}|${h}`, f = boil() % frames; let e = kept.get(id);
-  if (!e) kept.set(id, (e = { pics: [] }));
+  if (!e) e = { pics: [] };
+  kept.delete(id); kept.set(id, e); e.at = t; // the ones used last are at the end
   if (e.key !== k) { e.key = k; for (const p of e.pics) if (p) p.ok = false; }
   let p = e.pics[f];
   if (!p || !p.ok) {
@@ -64,7 +65,10 @@ export function keep(id, key, x, y, w, h, draw, frames = 3) {
     keptAt = t;
     const pw = Math.ceil(w * scale) + 1, ph = Math.ceil(h * scale) + 1;
     if (!p) { const c = document.createElement('canvas'); p = e.pics[f] = { c, g: c.getContext('2d') }; }
-    if (p.c.width !== pw || p.c.height !== ph) { p.c.width = pw; p.c.height = ph; } else { p.g.setTransform(1, 0, 0, 1, 0, 0); p.g.clearRect(0, 0, pw, ph); }
+    if (p.c.width !== pw || p.c.height !== ph) {
+      keptPx += pw * ph - (p.px || 0); p.px = pw * ph; p.c.width = pw; p.c.height = ph;
+      for (const [k2, old] of kept) { if (keptPx < KEPT_ROOM || Math.abs(t - old.at) < 2) break; for (const q of old.pics) if (q) { keptPx -= q.px; q.c.width = q.c.height = 0; } kept.delete(k2); } // the last game's sets go first
+    } else { p.g.setTransform(1, 0, 0, 1, 0, 0); p.g.clearRect(0, 0, pw, ph); }
     p.g.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
     const old = useCtx(p.g); p.g.save(); try { draw(); } finally { p.g.restore(); useCtx(old); }
     p.ok = true;
@@ -269,7 +273,7 @@ function keptBlob(x, y, s, cid, o, c, seed, frame, sq) {
   const key = `blob|${seed}|${c.color}|${c.shape}|${c.eye}|${c.eyes}|${c.mouth}|${hat}|${turns}|${o.mood || ''}|${blink}|${look}|${sx}|${sy}|${frame}|${!!o.back}|${!!o.mask}|${ARENA.on && s < 100}`;
   const wide = 1.05 * Math.max(1, sx), tall = 1.2 * Math.max(1, sy) + 1.1;
   ctx.save(); ctx.translate(x, y); ctx.scale(1 / sq, sq);
-  const ok = puppet(key, s, -wide, -tall, 2 * wide, tall + 0.25, (z) => drawBlob(0, 0, z, cid, { as: c, hat, mood: o.mood, look, sx, sy, back: o.back, mask: o.mask, step: frame, shiny: false, noShadow: true, noPose: true, still: true }), { kin: `blob|${seed}|${c.color}|${hat}|${!!o.back}`, frames: frame < 0 ? 3 : 1 }); // the two steps of a walk are its boil
+  const ok = puppet(key, s, -wide, -tall, 2 * wide, tall + 0.25, (z) => drawBlob(0, 0, z, cid, { as: c, hat, mood: o.mood, look, sx, sy, back: o.back, mask: o.mask, step: frame, shiny: false, noShadow: true, noPose: true, still: true, raw: true }), { kin: `blob|${seed}|${c.color}|${hat}|${!!o.back}`, frames: frame < 0 ? 3 : 1 }); // the two steps of a walk are its boil
   ctx.restore(); return ok;
 }
 export function drawBlob(x, y, s, cid, o = {}) {
@@ -305,9 +309,9 @@ export function drawBlob(x, y, s, cid, o = {}) {
   const frame = o.step != null ? o.step : o.walk ? Math.floor(t * 7) % 2 : -1;
   if (o.walk) { hop = frame ? s * 0.1 : 0; ctx.translate(x, y); ctx.rotate(frame ? 0.17 : -0.17); ctx.translate(-x, -y); }
   if (o.rot) { ctx.translate(x, y); ctx.rotate(o.rot); ctx.translate(-x, -y); } // lean, from the feet
-  if (!o.still && !FUNV.wind && keptBlob(x, y - hop, s, cid, o, c, seed, frame, sq)) {
-    if (ARENA.on) trackBlob(x, y - ry - hop, s, ry, cid, o);
-    if (!o.back) sweat(x, rx, y - ry - hop, ry, s, seed, M);
+  if (!o.raw && !FUNV.wind && keptBlob(x, y - hop, s, cid, o, c, seed, frame, sq)) {
+    if (ARENA.on && !o.still) trackBlob(x, y - ry - hop, s, ry, cid, o);
+    if (!o.back && !o.still) sweat(x, rx, y - ry - hop, ry, s, seed, M);
     if (shiny) twinkle(x, rx, y - ry - hop, ry, s, seed);
     if (pose) poseFront(x, y - 2 * ry - hop + s * 0.015 - s * (pose === 'win' ? 0 : 0.3), s, pose === 'win');
     ctx.restore(); boxSkip--; return;

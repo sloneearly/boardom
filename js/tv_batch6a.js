@@ -1,9 +1,9 @@
 // How production batch 2, first half, looks on the TV. Rules in batch6a.js.
 //   PAPARAZZI: a premiere at night. RUNAWAY TRAM: the tour tram at full speed, from the side. HOSTO'S TURNTABLE: a record the size of a stage.
-import { PAPZ, TRAM, TURN } from './batch6a.js?v=12250856';
-import { AR } from './arena.js?v=12250856';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12250856';
-import { strip, tagAt, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, fan, spectators, marquee, shake, clamp, lerp, ease, colorOf } from './show.js?v=12250856';
+import { PAPZ, TRAM, TURN } from './batch6a.js?v=12250954';
+import { AR } from './arena.js?v=12250954';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById, still, puppet } from './draw.js?v=12250954';
+import { strip, tagAt, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, fan, spectators, marquee, shake, clamp, lerp, ease, colorOf, scene, OX } from './show.js?v=12250954';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
@@ -34,7 +34,7 @@ function drawPapz(d, ps) {
   full(() => { // a premiere: searchlights, the theatre, the carpet, the crowd behind the ropes
     sky(0, 720, ['#1a1030', '#3a2166', '#2a1b3a']);
     for (let i = 0; i < 3; i++) { const a = -1.57 + Math.sin(t * 0.5 + i * 2) * 0.5, x = 200 + i * 440; ctx.fillStyle = 'rgba(255,244,200,.08)'; ctx.beginPath(); ctx.moveTo(x, 150); ctx.lineTo(x + Math.cos(a - 0.09) * 900, 150 + Math.sin(a - 0.09) * 900); ctx.lineTo(x + Math.cos(a + 0.09) * 900, 150 + Math.sin(a + 0.09) * 900); ctx.closePath(); ctx.fill(); }
-    ctx.fillStyle = '#17121f'; ctx.fillRect(0, 60, 1280, 56); for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.arc(16 + i * 32, 112, 5, 0, 7); ctx.fillStyle = (i + Math.floor(t * 4)) % 3 ? '#8a6a3a' : '#ffe08a'; ctx.fill(); }
+    still('premiere bulbs' + Math.floor(t * 4) % 3, '', 0, 56, 1280, 66, () => { ctx.fillStyle = '#17121f'; ctx.fillRect(0, 60, 1280, 56); for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.arc(16 + i * 32, 112, 5, 0, 7); ctx.fillStyle = (i + Math.floor(t * 4)) % 3 ? '#8a6a3a' : '#ffe08a'; ctx.fill(); } }, 1);
     ctx.fillStyle = '#8f1f2e'; ctx.fillRect(0, 116, 1280, 604); ctx.fillStyle = '#b02a3a'; ctx.fillRect(165 + AR.X0 - 14, AR.Y0 - 10, AR.W + 28, AR.H + 20);
     ctx.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 12; i++) ctx.fillRect(165 + AR.X0 + i * 80, AR.Y0 - 10, 40, AR.H + 20);
   });
@@ -42,7 +42,7 @@ function drawPapz(d, ps) {
   quiet(() => {
     const lit = t - m.flash < 0.9 ? 'cheer' : '';
     m.fans.forEach((f, i) => { const top = i % 2 === 0, x = (top ? 70 : 110) + Math.floor(i / 2) * 120; if (top) fan(i, x, AR.Y0 - 14, 40, f.char, [Z.x, Z.y], lit); });
-    ctx.strokeStyle = '#f0c22a'; ctx.lineWidth = 5; for (const y of [AR.Y0 - 8, AR.Y1 + 10]) { ctx.beginPath(); for (let x = AR.X0 - 10; x <= AR.X1 + 10; x += 110) { ctx.moveTo(x, y - 8); ctx.quadraticCurveTo(x + 55, y + 10, x + 110, y - 8); } ctx.stroke(); for (let x = AR.X0 - 10; x <= AR.X1 + 20; x += 110) { ctx.beginPath(); ctx.arc(x, y - 10, 6, 0, 7); fillStroke('#f0c22a', 3); } }
+    for (const y of [AR.Y0 - 8, AR.Y1 + 10]) still('premiere rope' + y, '', AR.X0 - 30, y - 24, AR.X1 - AR.X0 + 160, 44, () => { ctx.strokeStyle = '#f0c22a'; ctx.lineWidth = 5; ctx.beginPath(); for (let x = AR.X0 - 10; x <= AR.X1 + 10; x += 110) { ctx.moveTo(x, y - 8); ctx.quadraticCurveTo(x + 55, y + 10, x + 110, y - 8); } ctx.stroke(); for (let x = AR.X0 - 10; x <= AR.X1 + 20; x += 110) { ctx.beginPath(); ctx.arc(x, y - 10, 6, 0, 7); fillStroke('#f0c22a', 3); } }, 1);
     for (let i = 0; i < 5; i++) if (hash(i, Math.floor(t * 3)) > 0.72) { const x = 60 + hash(i, Math.floor(t * 3) + 1) * 830; ctx.fillStyle = '#fff'; ctx.beginPath(); for (let q = 0; q < 8; q++) { const rr = q % 2 ? 3 : 11, a = q * Math.PI / 4; ctx.lineTo(x + Math.cos(a) * rr, AR.Y0 - 40 + Math.sin(a) * rr); } ctx.fill(); }
     // everybody on the carpet, back to front
     const list = [{ y: Z.y, draw: () => { ctx.fillStyle = 'rgba(20,8,30,.3)'; ctx.beginPath(); ctx.ellipse(Z.x, Z.y + 16, 22, 7, 0, 0, 7); ctx.fill(); glow(Z.x, Z.y - 20, 70, '#ffe08a', 0.35); drawZimblort(Z.x, Z.y + 16 - Math.abs(Math.sin(t * 6)) * 4, 76); ctx.save(); ctx.translate(Z.x, Z.y - 74 - Math.abs(Math.sin(t * 4)) * 6); ctx.beginPath(); for (let q = 0; q < 10; q++) { const rr = q % 2 ? 6 : 14, a = q * Math.PI / 5 - 1.57; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); fillStroke('#ffe08a', 3); ctx.restore(); } }];
@@ -129,9 +129,12 @@ function drawTram(d, ps) {
 }
 function car(x, y, w, rot, seed) { // one tram car: roof, striped awning, windows full of tourists
   ctx.save(); ctx.translate(x + w / 2, y + 50); ctx.rotate(rot); ctx.translate(-w / 2, -50);
+  const body = () => {
   wobRect(0, 0, w, 92, 500 + seed, 2); fillStroke('#f0c22a', 5); for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#d9463b' : '#fffaf0'; ctx.fillRect(4 + i * (w - 8) / 8, 3, (w - 8) / 8, 16); }
   ctx.fillStyle = INK; ctx.fillRect(-4, -6, w + 8, 8);
   for (let i = 0; i < 3; i++) { const wx = 14 + i * (w - 28) / 3; ctx.fillStyle = '#bfe6ff'; ctx.fillRect(wx, 26, (w - 28) / 3 - 10, 36); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(wx, 26, (w - 28) / 3 - 10, 36); const c = S && S.characters[(seed * 3 + i) % S.characters.length]; if (c) { ctx.save(); ctx.beginPath(); ctx.rect(wx, 26, (w - 28) / 3 - 10, 36); ctx.clip(); drawBlob(wx + 28, 72, 34, c.id, { mood: 'scared' }); ctx.restore(); } }
+  };
+  if (!puppet(`tram|${seed}|${w}`, 100, -0.12, -0.14, w / 100 + 0.24, 1.16, (k) => { ctx.scale(k / 100, k / 100); body(); })) body();
   for (const wx of [40, w - 40]) { ctx.beginPath(); ctx.arc(wx, 96, 17, 0, 7); fillStroke('#2a2233', 4); ctx.strokeStyle = '#8a8296'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(wx + Math.cos(t * 30) * 12, 96 + Math.sin(t * 30) * 12); ctx.lineTo(wx - Math.cos(t * 30) * 12, 96 - Math.sin(t * 30) * 12); ctx.stroke(); }
   ctx.restore();
 }
@@ -148,6 +151,7 @@ function drawTurn(d, ps) {
     flip() { slam('OTHER WAY!', { size: 76, color: '#ffe08a', y: 220, life: 1, shake: 0.2 }); },
     hole() { },
   });
+    scene('turntable', '', -OX, 0, 1280, 720, () => {
   full(() => { // a studio in the dark: lights from the rig, and a record as big as the stage
     sky(0, 720, ['#17121f', '#2a1b52', '#17121f']);
     for (let i = 0; i < 6; i++) { const x = 140 + i * 200; spot(x, 0, 640 + Math.sin(t * 0.7 + i) * 120, CY + 20, 150, 40, ['rgba(255,90,168,', 'rgba(125,255,138,', 'rgba(255,224,138,'][i % 3], 0.07); }
@@ -157,6 +161,8 @@ function drawTurn(d, ps) {
     ctx.beginPath(); ctx.ellipse(CX, CY + 14, R + 6, (R + 6) * KY, 0, 0, 7); fillStroke('#17121f', 5);
     ctx.beginPath(); ctx.ellipse(CX, CY, R, R * KY, 0, 0, 7); fillStroke('#2a2233', 5);
     ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; for (let r = 60; r < R; r += 18) { ctx.beginPath(); ctx.ellipse(CX, CY, r, r * KY, 0, 0, 7); ctx.stroke(); }
+  }); });
+  quiet(() => {
     ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.ellipse(CX, CY, R * 0.7, R * 0.7 * KY, 0, m.spin, m.spin + 0.5); ctx.stroke(); ctx.beginPath(); ctx.ellipse(CX, CY, R * 0.7, R * 0.7 * KY, 0, m.spin + Math.PI, m.spin + Math.PI + 0.5); ctx.stroke();
     // holes in the floor: a slice blinks, then it is gone
     for (const h of d.holes) { const a0 = h.k * Math.PI / 4, a1 = a0 + Math.PI / 4; ctx.beginPath(); ctx.moveTo(CX + Math.cos(a0) * 40, CY + Math.sin(a0) * 40 * KY); ctx.ellipse(CX, CY, R - 3, (R - 3) * KY, 0, a0, a1); ctx.ellipse(CX, CY, 40, 40 * KY, 0, a1, a0, true); ctx.closePath(); if (h.warn > 0) { if (Math.floor(t * 8) % 2) { ctx.fillStyle = 'rgba(255,90,58,.55)'; ctx.fill(); } } else fillStroke('#07040c', 4); }
@@ -175,7 +181,7 @@ function drawTurn(d, ps) {
     ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 6; ctx.lineCap = 'round'; const a0 = d.dir > 0 ? -2.2 : -0.9, a1 = d.dir > 0 ? -0.9 : -2.2; ctx.beginPath(); ctx.ellipse(CX, CY, R + 30, (R + 30) * KY, 0, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke(); const ae = a1, ex = CX + Math.cos(ae) * (R + 30), ey = CY + Math.sin(ae) * (R + 30) * KY; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - d.dir * 4 + 12, ey - 14); ctx.moveTo(ex, ey); ctx.lineTo(ex - d.dir * 16, ey + 10 * d.dir); ctx.stroke(); ctx.lineCap = 'butt';
   });
   // lives, down the right side
-  ps.forEach((p, i) => { const y = 160 + i * 50, lv = d.lives[p.id]; quiet(() => { wobRect(780, y, 160, 44, 60 + i, 1.5); fillStroke(lv > 0 ? PAPER : '#9a8f86', 3.5); drawBlob(802, y + 40, 32, p.char, { mood: lv > 0 ? '' : 'ko' }); for (let k = 0; k < 3; k++) { const hx = 880 + k * 20, hy = y + 32; ctx.beginPath(); ctx.moveTo(hx, hy + 6); ctx.bezierCurveTo(hx - 11, hy - 2, hx - 5, hy - 9, hx, hy - 3); ctx.bezierCurveTo(hx + 5, hy - 9, hx + 11, hy - 2, hx, hy + 6); ctx.closePath(); fillStroke(k < lv ? '#e8324a' : 'rgba(20,8,30,.35)', 2); } }); txtFit(p.name, 822, y + 13, 112, 13, INK); });
+  ps.forEach((p, i) => { const y = 160 + i * 50, lv = d.lives[p.id]; quiet(() => still('turn' + p.id, `${p.char}|${lv}`, 772, y - 8, 176, 60, () => { wobRect(780, y, 160, 44, 60 + i, 1.5); fillStroke(lv > 0 ? PAPER : '#9a8f86', 3.5); drawBlob(802, y + 40, 32, p.char, { mood: lv > 0 ? '' : 'ko' }); for (let k = 0; k < 3; k++) { const hx = 880 + k * 20, hy = y + 32; ctx.beginPath(); ctx.moveTo(hx, hy + 6); ctx.bezierCurveTo(hx - 11, hy - 2, hx - 5, hy - 9, hx, hy - 3); ctx.bezierCurveTo(hx + 5, hy - 9, hx + 11, hy - 2, hx, hy + 6); ctx.closePath(); fillStroke(k < lv ? '#e8324a' : 'rgba(20,8,30,.35)', 2); } })); txtFit(p.name, 822, y + 13, 112, 13, INK); });
   quiet(() => { wobRect(20, 250, 150, 62, 70, 1.5); fillStroke(PAPER, 4); ctx.beginPath(); ctx.arc(44, 268, 9, 0, 7); fillStroke('#e8553a', 3); ctx.beginPath(); ctx.arc(44, 294, 9, 0, 7); fillStroke('#4a6fd1', 3); }); txt('RED: JUMP', 60, 269, 14, INK); txt('BLUE: DUCK', 60, 295, 14, INK);
   drawFx(); marquee("HOSTO'S TURNTABLE", '#cdb8ee');
   if (!d.lobby) { const s = Math.ceil(d.left / 1000); txt(String(Math.max(0, s)), 475, 126, 22, s <= 10 ? '#ff9a8a' : '#fff4d6', 'center', 5); } else txt('WARM UP', 475, 126, 18, '#ffe08a', 'center', 5);

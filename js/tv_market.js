@@ -1,10 +1,10 @@
 // BLACK MARKET on the TV: an alley behind the studio at night. Every trader stands at a crate. Over each head is the
 // number they are offering, and under each one nine lamps: how many of one kind they hold. Nobody's goods are shown
 // until the bell. Cards fly, face down, between the two who trade.
-import { MARKET } from './market.js?v=12250856';
-import { GOODS, goodIcon } from './market_art.js?v=12250856';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawZimblort, quiet, charById } from './draw.js?v=12250856';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease } from './show.js?v=12250856';
+import { MARKET } from './market.js?v=12250954';
+import { GOODS, goodIcon } from './market_art.js?v=12250954';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawZimblort, quiet, charById, still } from './draw.js?v=12250954';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease } from './show.js?v=12250954';
 
 const BX = 475, BY = 392;
 const mems = new WeakMap();
@@ -14,15 +14,16 @@ const memOf = (d) => { let m = mems.get(d); if (!m) { m = { fly: [], bellAt: -9,
 const seat = (i, n) => { const a = Math.PI * (0.5 + (i + 0.5) / n * 2), rx = 350 * (Math.sin(a) > 0 ? 1.15 : 0.85), ry = 120; return [BX + Math.cos(a) * rx, BY + 46 + Math.sin(a) * ry]; };
 
 function alley() {
+  const flick = hash(Math.floor(t * 9), 3) > 0.85, lamp = (x) => Math.sin(t * 0.7 + x) > -0.6, home = Math.floor(t * 0.4) % 5 === 0; // one letter of the sign will not stay lit
+  still('alley' + flick, `${lamp(150)}|${lamp(740)}|${home}`, 0, 0, 1280, 720, () => {
   sky(0, 720, ['#1a1030', '#2a1b52', '#3a2a4a']);
   // brick, a fire escape, a door with a slot, puddles
   ctx.fillStyle = '#4a2f4a'; ctx.fillRect(0, 60, 1280, 300);
   ctx.fillStyle = 'rgba(20,8,30,.3)'; for (let r = 0; r < 10; r++) for (let c = 0; c < 22; c++) ctx.fillRect(c * 62 + (r % 2) * 31, 70 + r * 30, 56, 3);
   ctx.fillStyle = '#17121f'; ctx.fillRect(0, 0, 1280, 62);
-  for (const [x, on] of [[150, 1], [420, 0], [740, 1]]) { ctx.fillStyle = on ? (Math.sin(t * 0.7 + x) > -0.6 ? '#ffe08a' : '#3a2a4a') : '#2a1b3a'; ctx.fillRect(x, 96, 54, 70); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeRect(x, 96, 54, 70); ctx.beginPath(); ctx.moveTo(x + 27, 96); ctx.lineTo(x + 27, 166); ctx.stroke(); }
-  ctx.fillStyle = '#3b2a1a'; ctx.fillRect(600, 190, 90, 170); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeRect(600, 190, 90, 170); ctx.fillStyle = Math.floor(t * 0.4) % 5 === 0 ? '#ffe08a' : '#17121f'; ctx.fillRect(622, 226, 46, 12);
+  for (const [x, on] of [[150, 1], [420, 0], [740, 1]]) { ctx.fillStyle = on ? (lamp(x) ? '#ffe08a' : '#3a2a4a') : '#2a1b3a'; ctx.fillRect(x, 96, 54, 70); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeRect(x, 96, 54, 70); ctx.beginPath(); ctx.moveTo(x + 27, 96); ctx.lineTo(x + 27, 166); ctx.stroke(); }
+  ctx.fillStyle = '#3b2a1a'; ctx.fillRect(600, 190, 90, 170); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeRect(600, 190, 90, 170); ctx.fillStyle = home ? '#ffe08a' : '#17121f'; ctx.fillRect(622, 226, 46, 12);
   // the sign: neon, and one letter that will not stay lit
-  const flick = hash(Math.floor(t * 9), 3) > 0.85;
   ctx.font = '46px VCR, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const [s, y, c] of [['BLACK', 118, '#ff5aa8'], ['MARKET', 170, '#7dff8a']]) { ctx.shadowColor = c; ctx.shadowBlur = 24; ctx.fillStyle = c; [...s].forEach((ch, i) => { ctx.globalAlpha = flick && i === 2 ? 0.25 : 1; ctx.fillText(ch, 1010 + (i - (s.length - 1) / 2) * 34, y); }); }
   ctx.shadowBlur = 0; ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
@@ -30,6 +31,7 @@ function alley() {
   ctx.fillStyle = INK; ctx.fillRect(0, 356, 1280, 6);
   for (const [x, y, w] of [[240, 640, 120], [930, 600, 90], [640, 690, 150]]) { ctx.fillStyle = 'rgba(255,90,168,.12)'; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.16, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(125,255,138,.1)'; ctx.beginPath(); ctx.ellipse(x + 20, y + 3, w * 0.6, w * 0.1, 0, 0, 7); ctx.fill(); }
   glow(640, 430, 380, '#ffe08a', 0.2);
+  }, 1);
 }
 
 function cardBack(x, y, s, rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); wobRect(-s * 0.36, -s * 0.5, s * 0.72, s, 44, 1); fillStroke('#8a5bd1', 3); ctx.strokeStyle = '#cdb8ee'; ctx.lineWidth = 2; ctx.strokeRect(-s * 0.24, -s * 0.38, s * 0.48, s * 0.76); ctx.restore(); }
@@ -69,7 +71,7 @@ export function drawMarket(d, ps) {
       actor('mk' + p.id, x, y - 30 - (won ? Math.abs(Math.sin(t * 8)) * 18 : 0), 78, p.char, { still: true, lean: 0, mood: res ? (won ? 'cheer' : res.add < 0 ? 'ko' : res.add > 0 ? 'happy' : 'sad') : off ? 'effort' : s.best >= 7 ? 'smug' : '', look: [clamp((BX - x) / 200, -1, 1), 0.2] });
       crate(x - 46, y - 34, 92, 40, '#c98a4a', ps.indexOf(p));
       // nine lamps: how close this trader is
-      for (let i = 0; i < MARKET.SET; i++) { ctx.beginPath(); ctx.arc(x - 40 + i * 10, y + 16, 5, 0, 7); fillStroke(i < s.best ? (s.best >= 8 ? (Math.floor(t * 6) % 2 ? '#ff5a3a' : '#ffe08a') : '#ffe08a') : '#3a2a4a', 2); }
+      const hot = s.best >= 8 && Math.floor(t * 6) % 2; still('lamps' + p.id + hot, s.best, x - 50, y + 6, 100, 20, () => { for (let i = 0; i < MARKET.SET; i++) { ctx.beginPath(); ctx.arc(x - 40 + i * 10, y + 16, 5, 0, 7); fillStroke(i < s.best ? (hot ? '#ff5a3a' : '#ffe08a') : '#3a2a4a', 2); } }, 1);
     });
     txtFit(p.name, x, y - 13, 86, 14, '#fff4d6', 'center', 4);
     if (off && d.phase === 'trade') { // the shout: a number

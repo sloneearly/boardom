@@ -1,9 +1,9 @@
 // How the second batch of big minigames looks on the TV. The rules are in biggames2.js.
 // Each draw function gets d (the game's live data) and ps (the players in it), in stage coordinates (950 wide).
-import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12250856';
-import { still, ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12250856';
-import { googly } from './fun_draw.js?v=12250856';
-import { strip as cards, actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow, vignette } from './show.js?v=12250856';
+import { FIELD, BRAWL, CARPET, PUTT, HEIST } from './biggames2.js?v=12250954';
+import { still, ctx, t, S, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, quiet, hash } from './draw.js?v=12250954';
+import { googly } from './fun_draw.js?v=12250954';
+import { strip as cards, actor, react, spark, pop, pow, ring, diff, rose, chg, bonk, steam, lift, shake, glow, vignette } from './show.js?v=12250954';
 
 const { X0, Y0, W, H } = FIELD;
 const colorOf = (p) => charById(p.char).color;
@@ -77,13 +77,14 @@ function drawCarpet(d, ps) {
       ctx.strokeStyle = 'rgba(255,224,138,.07)'; ctx.lineWidth = 2; ctx.beginPath();
       for (let x = 0; x <= W; x += 58) { ctx.moveTo(X0 + x, Y0); ctx.lineTo(X0 + x, Y0 + H); } for (let y = 0; y <= H; y += 58) { ctx.moveTo(X0, Y0 + y); ctx.lineTo(X0 + W, Y0 + y); } ctx.stroke();
       const list = ps.map((p) => [p, d.pl && d.pl[p.id]]).filter((x) => x[1]);
+      const trails = new Map(list.map(([, s]) => { const way = new Path2D(); let gap = true; for (const pt of s.trail) { if (!pt) { gap = true; continue; } if (gap) way.moveTo(X0 + pt[0], Y0 + pt[1]); else way.lineTo(X0 + pt[0], Y0 + pt[1]); gap = false; } if (!s.out && !gap) way.lineTo(X0 + s.x, Y0 + s.y); return [s, way]; }));
       for (let i = 0; i < 3; i++) glow(X0 + W / 2 + Math.sin(t * 0.3 + i * 2.1) * W * 0.36, Y0 + H / 2 + Math.cos(t * 0.37 + i * 1.7) * H * 0.3, 190, '#ffe08a', 0.07); // the chandeliers
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       // every carpet: a dark edge, the blob's own color, and a pale stripe down the middle
       for (const [w, pick] of [[15, () => INK], [10, (p) => colorOf(p)], [2.5, () => 'rgba(255,244,214,.55)']]) for (const [p, s] of list) {
         // a carpet left by a blob that is out still trips you: it stays bright, and its stripe turns into dashes
         const dead = s.out > 0.9 && !d.lobby; ctx.setLineDash(dead && w < 5 ? [12, 12] : []);
-        ctx.strokeStyle = dead && w < 5 ? '#fff4d6' : pick(p); ctx.lineWidth = dead && w < 5 ? 4 : w; ctx.beginPath(); let gap = true; for (const pt of s.trail) { if (!pt) { gap = true; continue; } if (gap) ctx.moveTo(X0 + pt[0], Y0 + pt[1]); else ctx.lineTo(X0 + pt[0], Y0 + pt[1]); gap = false; } if (!s.out && !gap) ctx.lineTo(X0 + s.x, Y0 + s.y); ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]);
+        ctx.strokeStyle = dead && w < 5 ? '#fff4d6' : pick(p); ctx.lineWidth = dead && w < 5 ? 4 : w; ctx.stroke(trails.get(s)); ctx.globalAlpha = 1; ctx.setLineDash([]);
       }
       ctx.lineCap = 'butt';
       // the edges wrap round (playtest 3): a dashed gold edge with little arrows says "keep going"

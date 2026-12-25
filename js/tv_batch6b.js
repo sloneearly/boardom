@@ -1,9 +1,9 @@
 // How production batch 2, second half, looks on the TV. Rules in batch6b.js.
 //   PIE FIGHT: the canteen, and a floor that fills up with cream. SOUP STORM: the lot going under. DEMOLITION DERBY: a dirt bowl at night.
-import { PIES, STORM, DEMO } from './batch6b.js?v=12250856';
-import { AR } from './arena.js?v=12250856';
-import { puppet, still, ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById } from './draw.js?v=12250856';
-import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease } from './show.js?v=12250856';
+import { PIES, STORM, DEMO } from './batch6b.js?v=12250954';
+import { AR } from './arena.js?v=12250954';
+import { puppet, still, ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, quiet, charById, LITE } from './draw.js?v=12250954';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crate, marquee, shake, clamp, lerp, ease, scene, OX } from './show.js?v=12250954';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
@@ -76,17 +76,19 @@ function drawStorm(d, ps) {
   });
   full(() => { // soup, everywhere
     sky(0, 720, ['#e8782a', '#f0902a', '#d9661e']);
-    for (let i = 0; i < 40; i++) { const x = hash(i, 1) * 1280, y = hash(i, 2) * 720, k = (t * (0.3 + hash(i, 3) * 0.5) + hash(i, 4)) % 1; ctx.beginPath(); ctx.arc(x, y, 4 + k * 16, 0, 7); ctx.strokeStyle = `rgba(255,236,190,${0.7 * (1 - k)})`; ctx.lineWidth = 3; ctx.stroke(); }
+    for (let i = 0; i < (LITE.on ? 14 : 40); i++) { const x = hash(i, 1) * 1280, y = hash(i, 2) * 720, k = (t * (0.3 + hash(i, 3) * 0.5) + hash(i, 4)) % 1; ctx.beginPath(); ctx.arc(x, y, 4 + k * 16, 0, 7); ctx.strokeStyle = `rgba(255,236,190,${0.7 * (1 - k)})`; ctx.lineWidth = 3; ctx.stroke(); }
     for (let i = 0; i < 8; i++) { const x = hash(i, 7) * 1280, y = 100 + hash(i, 8) * 560; ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.ellipse(x + Math.sin(t + i) * 30, y - ((t * 30 + i * 40) % 120), 30, 12, 0, 0, 7); ctx.fill(); }
   });
   quiet(() => {
     // the dry ground: what is left of the lot
-    const edge = () => { ctx.beginPath(); for (let i = 0; i <= 40; i++) { const a = (i / 40) * 6.283, w = 1 + Math.sin(a * 7 + t * 2) * 0.02 + Math.sin(a * 3 - t * 1.3) * 0.02; const x = Sf.x + Math.cos(a) * Sf.r * w, y = Sf.y + Math.sin(a) * Sf.r * KY * w; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); };
-    edge(); ctx.fillStyle = '#8d8496'; ctx.fill(); ctx.save(); edge(); ctx.clip();
+    const edge = new Path2D(); for (let i = 0; i <= 40; i++) { const a = (i / 40) * 6.283, w = 1 + Math.sin(a * 7 + t * 2) * 0.02 + Math.sin(a * 3 - t * 1.3) * 0.02; const x = Sf.x + Math.cos(a) * Sf.r * w, y = Sf.y + Math.sin(a) * Sf.r * KY * w; i ? edge.lineTo(x, y) : edge.moveTo(x, y); } edge.closePath();
+    ctx.fillStyle = '#8d8496'; ctx.fill(edge); ctx.save(); ctx.clip(edge);
+    still('dry lot', '', -200, 100, 1400, 620, () => {
     ctx.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 14; i++) ctx.fillRect(-200 + i * 110, 100, 50, 600);
     ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 5; ctx.setLineDash([30, 26]); ctx.beginPath(); ctx.moveTo(-200, AR.CY); ctx.lineTo(1200, AR.CY); ctx.stroke(); ctx.setLineDash([]);
     for (const [x, y, w, h, c] of [[150, 230, 90, 60, '#c98a4a'], [760, 470, 110, 60, '#8a5bd1'], [640, 220, 70, 70, '#3f8f66'], [250, 480, 80, 50, '#d9463b']]) { wobRect(x, y, w, h, x, 2); fillStroke(c, 4); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x + 8, y + 8, w - 16, 8); }
-    ctx.restore(); edge(); ctx.strokeStyle = '#ffd08a'; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+    });
+    ctx.restore(); ctx.strokeStyle = '#ffd08a'; ctx.lineWidth = 9; ctx.stroke(edge); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(edge);
     for (const c of d.crates) { crate(c.x - 18, c.y - 16 + Math.sin(t * 3 + c.x) * 2, 36, 32, '#c98a4a', Math.round(c.x)); ctx.font = '20px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe08a'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeText('?', c.x, c.y + 8); ctx.fillText('?', c.x, c.y + 8); }
     for (const pe of d.peels) { ctx.save(); ctx.translate(pe.x, pe.y); for (let k = 0; k < 3; k++) { ctx.rotate(2.09); ctx.beginPath(); ctx.ellipse(8, 0, 10, 4, 0, 0, 7); fillStroke('#f0c22a', 2.5); } ctx.restore(); }
     const list = ps.slice().sort((a, b) => d.pl[a.id].y - d.pl[b.id].y);
@@ -117,6 +119,7 @@ function drawDemo(d, ps) {
     oil(e) { pop('OIL!', e.x, e.y - 30, { size: 18, color: '#cdb8ee' }); },
     win() { spark('confetti', 475, 240, 50, { speed: 500, life: 1.2 }); },
   });
+    scene('demo bowl', '', -OX, 0, 1280, 720, () => {
   full(() => { // night at the speedway: stands all round, floodlights, a bowl of dirt
     sky(0, 720, ['#141024', '#241a44', '#141024']);
     const CR = ['#e8553a', '#f0c22a', '#4a6fd1', '#e86fa8', '#8a5bd1', '#3fb0a8', '#fff4d6', '#5bb04a'];
@@ -129,12 +132,15 @@ function drawDemo(d, ps) {
     ctx.beginPath(); ctx.ellipse(CX, CY, RX, RY, 0, 0, 7); fillStroke('#a8743e', 5);
     ctx.save(); ctx.beginPath(); ctx.ellipse(CX, CY, RX - 3, RY - 3, 0, 0, 7); ctx.clip();
     for (let i = 0; i < 26; i++) { ctx.fillStyle = i % 2 ? 'rgba(90,58,34,.22)' : 'rgba(214,170,110,.2)'; ctx.beginPath(); ctx.ellipse(CX + (hash(i, 1) - 0.5) * RX * 1.8, CY + (hash(i, 2) - 0.5) * RY * 1.8, 30 + hash(i, 3) * 50, 10 + hash(i, 4) * 16, hash(i, 5) * 3, 0, 7); ctx.fill(); }
+    ctx.restore(); }); });
+  quiet(() => {
+    ctx.save(); ctx.beginPath(); ctx.ellipse(CX, CY, RX - 3, RY - 3, 0, 0, 7); ctx.clip();
     // skid marks: every car leaves two lines where it has been
-    for (const p of ps) { const s = d.pl[p.id]; if (s.out) continue; const last = m.at[p.id]; if (!last || Math.hypot(last[0] - s.x, last[1] - s.y) > 14) { m.at[p.id] = [s.x, s.y]; m.skids.push([s.x, s.y, s.h]); if (m.skids.length > 420) m.skids.splice(0, 60); } }
-    ctx.fillStyle = 'rgba(60,36,20,.3)'; for (const [x, y, h] of m.skids) for (const o of [-9, 9]) { ctx.beginPath(); ctx.arc(x - Math.sin(h) * o, y + Math.cos(h) * o, 3.5, 0, 7); ctx.fill(); }
+    for (const p of ps) { const s = d.pl[p.id]; if (s.out) continue; const last = m.at[p.id]; if (!last || Math.hypot(last[0] - s.x, last[1] - s.y) > 14) { m.at[p.id] = [s.x, s.y]; m.skids.push([s.x, s.y, s.h]); if (m.skids.length > (LITE.on ? 180 : 420)) m.skids.splice(0, 60); } }
+    ctx.fillStyle = 'rgba(60,36,20,.3)'; ctx.beginPath(); for (const [x, y, h] of m.skids) for (const o of [-9, 9]) { const sx = x - Math.sin(h) * o, sy = y + Math.cos(h) * o; ctx.moveTo(sx + 3.5, sy); ctx.arc(sx, sy, 3.5, 0, 7); } ctx.fill();
     for (const ol of d.oil) { wobPath(ol.x, ol.y, 26, 15, Math.round(ol.x), 0.14, 12); ctx.fillStyle = 'rgba(20,14,34,.85)'; ctx.fill(); ctx.fillStyle = 'rgba(160,120,255,.35)'; ctx.beginPath(); ctx.ellipse(ol.x - 6, ol.y - 3, 9, 4, 0.3, 0, 7); ctx.fill(); }
     // the ring of fire
-    if (d.k < 1) { ctx.beginPath(); ctx.ellipse(CX, CY, RX, RY, 0, 0, 7); ctx.ellipse(CX, CY, RX * d.k, RY * d.k, 0, 0, 7, true); ctx.fillStyle = 'rgba(255,90,30,.3)'; ctx.fill('evenodd'); for (let i = 0; i < 44; i++) { const a = (i / 44) * 6.283, x = CX + Math.cos(a) * RX * d.k, y = CY + Math.sin(a) * RY * d.k, h = 16 + Math.sin(t * 9 + i * 1.7) * 7; ctx.beginPath(); ctx.moveTo(x - 9, y + 4); ctx.quadraticCurveTo(x - 4, y - h * 0.5, x, y - h); ctx.quadraticCurveTo(x + 5, y - h * 0.4, x + 9, y + 4); ctx.closePath(); fillStroke(i % 2 ? '#ff8a3a' : '#ffd23f', 2); } }
+    if (d.k < 1) { const flames = LITE.on ? 28 : 44; ctx.beginPath(); ctx.ellipse(CX, CY, RX, RY, 0, 0, 7); ctx.ellipse(CX, CY, RX * d.k, RY * d.k, 0, 0, 7, true); ctx.fillStyle = 'rgba(255,90,30,.3)'; ctx.fill('evenodd'); for (let i = 0; i < flames; i++) { const a = (i / flames) * 6.283, x = CX + Math.cos(a) * RX * d.k, y = CY + Math.sin(a) * RY * d.k, h = 16 + Math.sin(t * 9 + i * 1.7) * 7; ctx.beginPath(); ctx.moveTo(x - 9, y + 4); ctx.quadraticCurveTo(x - 4, y - h * 0.5, x, y - h); ctx.quadraticCurveTo(x + 5, y - h * 0.4, x + 9, y + 4); ctx.closePath(); fillStroke(i % 2 ? '#ff8a3a' : '#ffd23f', 2); } }
     ctx.restore();
     const list = ps.slice().sort((a, b) => d.pl[a.id].y - d.pl[b.id].y);
     for (const p of list) {

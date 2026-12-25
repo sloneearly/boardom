@@ -1,9 +1,9 @@
 // How the fourth batch of big minigames looks on the TV. The rules are in biggames4.js.
-import { FIELD } from './biggames2.js?v=12250856';
-import { CHARTS, COPS, TANKS, TANK_MAZES, EXTRAS, BALLOON } from './biggames4.js?v=12250856';
-import { colorOf, frame, clip, strip, streaks } from './tv_big2.js?v=12250856';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, wobText, drawBlob, quiet } from './draw.js?v=12250856';
-import { actor, react, spark, pop, pow, ring, slam, diff, rose, chg, born, bonk, shake as jolt, glow, vignette } from './show.js?v=12250856';
+import { FIELD } from './biggames2.js?v=12250954';
+import { CHARTS, COPS, TANKS, TANK_MAZES, EXTRAS, BALLOON } from './biggames4.js?v=12250954';
+import { colorOf, frame, clip, strip, streaks } from './tv_big2.js?v=12250954';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, wobText, drawBlob, quiet, still } from './draw.js?v=12250954';
+import { actor, react, spark, pop, pow, ring, slam, diff, rose, chg, born, bonk, shake as jolt, glow, vignette } from './show.js?v=12250954';
 
 const { X0, Y0, W, H } = FIELD;
 const TEAM = ['#d9463b', '#4a6fd1'];
@@ -106,11 +106,13 @@ function drawTanks(d, ps) {
   quiet(() => {
     frame('#d9c896', 720);
     clip(() => {
+      still('tank crates', d.maze || 0, X0, Y0, W, H, () => {
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
         if (maze[r][c] !== '#') continue; const x = X0 + OX + c * CELL, y = Y0 + OY + r * CELL;
         wobRect(x + 2, y + 2, CELL - 4, CELL - 4, 721 + r * COLS + c, 1); fillStroke('#b8834a', 4);
         ctx.strokeStyle = 'rgba(42,22,12,.45)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 8, y + 8); ctx.lineTo(x + CELL - 8, y + CELL - 8); ctx.moveTo(x + CELL - 8, y + 8); ctx.lineTo(x + 8, y + CELL - 8); ctx.stroke();
       }
+      });
       for (const b of d.shells || []) { ctx.beginPath(); ctx.arc(X0 + b.x, Y0 + b.y, 5.5, 0, 7); fillStroke(b.n ? '#d9463b' : '#2a160c', 2); }
       for (const [p, s] of byY(ps, d)) {
         const x = X0 + s.x, y = Y0 + s.y, col = colorOf(p);

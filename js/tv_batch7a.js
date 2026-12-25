@@ -1,10 +1,10 @@
 // How production batch 3, first half, looks on the TV. Rules in batch7a.js.
 //   DEADLY QUIZ SHOW: a game show over a pit. MECHA ZIMBLORT: a slot machine on legs. MOON LANDING: a film set, wires and all.
-import { QUIZ, MECHA, MOON } from './batch7a.js?v=12250856';
-import { AR } from './arena.js?v=12250856';
-import { GOODS, goodIcon } from './market_art.js?v=12250856';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById } from './draw.js?v=12250856';
-import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, shake, clamp, lerp, ease } from './show.js?v=12250856';
+import { QUIZ, MECHA, MOON } from './batch7a.js?v=12250954';
+import { AR } from './arena.js?v=12250954';
+import { GOODS, goodIcon } from './market_art.js?v=12250954';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, drawZimblort, quiet, charById, still } from './draw.js?v=12250954';
+import { strip, full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, shake, clamp, lerp, ease, scene } from './show.js?v=12250954';
 
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
@@ -75,9 +75,11 @@ function drawMecha(d, ps) {
     lost() { slam('THE HOUSE WINS', { size: 90, color: '#ff9a8a', y: 380, life: 3, sub: 'Scores halved' }); },
   });
   full(() => { // the casino floor at night
+    scene('casino floor', '', 0, 0, 1280, 720, () => {
     sky(0, 720, ['#1a0f2e', '#3a1f5a', '#2a1440']);
     for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) { const x = 80 + i * 150 + (j % 2) * 75, y = FY0 + 20 + j * 100; ctx.beginPath(); ctx.moveTo(x, y - 30); ctx.lineTo(x + 40, y); ctx.lineTo(x, y + 30); ctx.lineTo(x - 40, y); ctx.closePath(); ctx.fillStyle = 'rgba(255,90,168,.08)'; ctx.fill(); }
     for (const [x, c] of [[60, 'rgba(255,90,168,'], [1220, 'rgba(125,255,138,']]) spot(x, 0, 640, 300, 300, 80, c, 0.07);
+    }, 1);
   });
   quiet(() => {
     const dead = m.dead > 0, dk = dead ? clamp((t - m.dead) / 2) : 0, by = (hurt ? 4 : 0) + Math.abs(walk) * 6 + dk * 60, sh = hurt ? (Math.random() - 0.5) * 8 : 0;
@@ -129,6 +131,7 @@ function drawMoon(d, ps) {
     bonk(e) { pow(e.x, e.y - 20, 50, '#fff4d6'); },
   });
   full(() => { // a sound stage dressed as the moon: black drapes, stars on strings, an Earth on a stick, the rig up top
+    scene('moon set', '', 0, 0, 1280, 720, () => {
     sky(0, 720, ['#07060f', '#11101f', '#1a1830']);
     for (let i = 0; i < 46; i++) { const x = hash(i, 1) * 1280, y = 120 + hash(i, 2) * 360; ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, 96); ctx.lineTo(x, y); ctx.stroke(); ctx.fillStyle = '#fff4d6'; ctx.beginPath(); for (let q = 0; q < 8; q++) { const rr = q % 2 ? 2 : 5 + hash(i, 3) * 3, a = q * Math.PI / 4 + Math.sin(t + i) * 0.3; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.fill(); }
     ctx.strokeStyle = '#8a5a3a'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(1120, 560); ctx.lineTo(1120, 300); ctx.stroke(); ctx.beginPath(); ctx.arc(1120, 250, 60, 0, 7); ctx.fillStyle = '#4a8fd1'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke(); ctx.fillStyle = '#5bb04a'; for (const [dx, dy, r] of [[-20, -14, 22], [22, 12, 18], [-8, 28, 12]]) { ctx.beginPath(); ctx.arc(1120 + dx, 250 + dy, r, 0, 7); ctx.fill(); }
@@ -137,12 +140,13 @@ function drawMoon(d, ps) {
     // the moon, which is plaster
     ctx.fillStyle = '#9a98a8'; ctx.beginPath(); ctx.moveTo(0, GROUND + 4); for (let x = 0; x <= 1280; x += 40) ctx.lineTo(x, GROUND + 4 + Math.sin(x / 90) * 5); ctx.lineTo(1280, 720); ctx.lineTo(0, 720); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, GROUND + 4); for (let x = 0; x <= 1280; x += 40) ctx.lineTo(x, GROUND + 4 + Math.sin(x / 90) * 5); ctx.stroke();
     for (let i = 0; i < 9; i++) { const x = 60 + i * 150, y = GROUND + 40 + (i % 3) * 36; ctx.beginPath(); ctx.ellipse(x, y, 34, 10, 0, 0, 7); ctx.fillStyle = '#7e7c8e'; ctx.fill(); ctx.strokeStyle = 'rgba(42,22,12,.4)'; ctx.lineWidth = 3; ctx.stroke(); }
+    });
   });
   quiet(() => {
     // Hosto directs. The clapperboard says which take
     drawHosto(40, 520, 50, t - m.take < 1.4); wobRect(8, 396, 92, 58, 12, 2); fillStroke('#17121f', 4); for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#17121f' : PAPER; ctx.fillRect(12 + i * 21, 400, 21, 10); }
     ctx.font = '18px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff4d6'; ctx.fillText(d.lobby ? 'TEST' : 'TAKE ' + d.take, 54, 438);
-    for (const pd of d.pads) { const lit = pd.by ? '#5bb04a' : ['', '#8a8296', '#4a8fd1', '#f0c22a', '', '#e8553a'][pd.val] || '#8a8296'; wobRect(pd.x - pd.w / 2, GROUND - 6, pd.w, 14, Math.round(pd.w), 1.5); fillStroke(lit, 4); for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(pd.x + sx * (pd.w / 2 - 6), GROUND - 8, 4, 0, 7); fillStroke(Math.floor(t * 4) % 2 ? '#ffe08a' : '#8a6a3a', 2); } ctx.font = '16px VCR, monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.fillStyle = '#fff4d6'; ctx.strokeText('x' + pd.val, pd.x, GROUND + 28); ctx.fillText('x' + pd.val, pd.x, GROUND + 28); }
+    for (const pd of d.pads) still(`pad${pd.x}|${Math.floor(t * 4) % 2}`, `${pd.by}|${pd.val}`, pd.x - pd.w / 2 - 12, GROUND - 26, pd.w + 24, 72, () => { const lit = pd.by ? '#5bb04a' : ['', '#8a8296', '#4a8fd1', '#f0c22a', '', '#e8553a'][pd.val] || '#8a8296'; wobRect(pd.x - pd.w / 2, GROUND - 6, pd.w, 14, Math.round(pd.w), 1.5); fillStroke(lit, 4); for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(pd.x + sx * (pd.w / 2 - 6), GROUND - 8, 4, 0, 7); fillStroke(Math.floor(t * 4) % 2 ? '#ffe08a' : '#8a6a3a', 2); } ctx.font = '16px VCR, monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.fillStyle = '#fff4d6'; ctx.strokeText('x' + pd.val, pd.x, GROUND + 28); ctx.fillText('x' + pd.val, pd.x, GROUND + 28); });
     for (const L of d.lights) { ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.vy * 0.004); wobRect(-16, -14, 32, 28, 3, 1); fillStroke('#2a2233', 4); ctx.fillStyle = '#fff3a8'; ctx.fillRect(-12, 12, 24, 5); ctx.restore(); }
     for (const p of ps) {
       const s = d.pl[p.id], c = charById(p.char).color, crash = s.st === 'crash', x = s.x, y = s.y, rot = crash ? s.a + (0.5 + s.sw - s.a) * s.up : s.st === 'tip' ? 1.5 : s.a;

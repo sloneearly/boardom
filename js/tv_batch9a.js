@@ -1,9 +1,9 @@
 // How production batch 5, first part, looks on the TV. Rules in batch9a.js.
 //   THE HIT: a premiere, a red carpet, forty of the same blob and a scope. STUDIO TOUR SHOOTOUT: the tram and the haunted set.
-import { HIT, TOUR } from './batch9a.js?v=12250856';
-import { tourTarget, TOUR_R } from './tour_art.js?v=12250856';
-import { puppet, still, part, ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250856';
-import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12250856';
+import { HIT, TOUR } from './batch9a.js?v=12250954';
+import { tourTarget, TOUR_R } from './tour_art.js?v=12250954';
+import { puppet, still, part, ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250954';
+import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12250954';
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color;
@@ -81,13 +81,15 @@ function drawTour(d, ps) {
     trainDown(e) { const p = ps.find((q) => q.id === e.pid); slam('GHOST TRAIN DOWN', { size: 76, color: '#7dff8a', y: 230, life: 2, sub: p ? 'Last shot: ' + p.name : '' }); spark('confetti', 475, 280, 60, { speed: 520, life: 1.5 }); shake(0.8); },
     end() { },
   });
+  // a thing on the ground at x, 470, kept as one picture while it slides by. The box is from its foot
+  const layer = (id, x, l, u, w, h, draw) => { ctx.save(); ctx.translate(x, 470); if (!puppet(id, 100, l / 100, u / 100, w / 100, h / 100, (k) => { ctx.scale(k / 100, k / 100); ctx.translate(0, -470); draw(0); }, { frames: 1 })) { ctx.translate(0, -470); draw(0); } ctx.restore(); };
   full(() => { // inside the haunted set: purple dark, a moon on a wire, cobweb corners
     sky(0, 720, ['#120a24', '#2a1a4a', '#1c1238']);
     // a house on the hill with somebody home, dead trees, gravestones, lanterns: each layer slides at its own speed
     { const hx = (((300 - sc * 0.15) % 1900) + 1900) % 1900 - 300; ctx.fillStyle = '#1a1036'; ctx.fillRect(hx, 250, 260, 220); ctx.beginPath(); ctx.moveTo(hx - 20, 250); ctx.lineTo(hx + 130, 150); ctx.lineTo(hx + 280, 250); ctx.closePath(); ctx.fill(); ctx.fillRect(hx + 180, 130, 50, 130); ctx.beginPath(); ctx.moveTo(hx + 170, 130); ctx.lineTo(hx + 205, 80); ctx.lineTo(hx + 240, 130); ctx.closePath(); ctx.fill();
       for (let i = 0; i < 6; i++) { const on = hash(i, Math.floor(t * 0.8)) > 0.35; ctx.fillStyle = on ? 'rgba(255,214,90,.85)' : 'rgba(255,214,90,.12)'; ctx.fillRect(hx + 30 + (i % 3) * 78, 290 + Math.floor(i / 3) * 80, 34, 46); } }
-    for (let i = 0; i < 7; i++) { const x = (((i * 290 - sc * 0.3) % 2000) + 2000) % 2000 - 300; ctx.strokeStyle = '#1a1036'; ctx.lineCap = 'round'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(x, 470); ctx.lineTo(x + 10, 330); ctx.stroke(); ctx.lineWidth = 7; for (const [dx, dy] of [[-50, -70], [46, -90], [-24, -120], [60, -40]]) { ctx.beginPath(); ctx.moveTo(x + 8, 380 + dy * 0.3); ctx.lineTo(x + 8 + dx, 380 + dy); ctx.stroke(); } ctx.lineCap = 'butt'; }
-    for (let i = 0; i < 12; i++) { const x = (((i * 140 - sc * 0.55) % 1700) + 1700) % 1700 - 200, h = 50 + hash(i) * 70; ctx.beginPath(); ctx.moveTo(x - 30, 470); ctx.lineTo(x - 30, 470 - h); ctx.arc(x, 470 - h, 30, Math.PI, 0); ctx.lineTo(x + 30, 470); ctx.closePath(); ctx.fillStyle = '#3a2c66'; ctx.fill(); ctx.strokeStyle = '#5a4a8a'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#5a4a8a'; ctx.font = '16px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillText('RIP', x, 470 - h + 6); }
+    for (let i = 0; i < 7; i++) { const x = (((i * 290 - sc * 0.3) % 2000) + 2000) % 2000 - 300; layer('tree', x, -70, -220, 150, 230, (x) => { ctx.strokeStyle = '#1a1036'; ctx.lineCap = 'round'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(x, 470); ctx.lineTo(x + 10, 330); ctx.stroke(); ctx.lineWidth = 7; for (const [dx, dy] of [[-50, -70], [46, -90], [-24, -120], [60, -40]]) { ctx.beginPath(); ctx.moveTo(x + 8, 380 + dy * 0.3); ctx.lineTo(x + 8 + dx, 380 + dy); ctx.stroke(); } ctx.lineCap = 'butt'; }); }
+    for (let i = 0; i < 12; i++) { const x = (((i * 140 - sc * 0.55) % 1700) + 1700) % 1700 - 200, h = 50 + hash(i) * 70; layer('grave' + i, x, -34, -160, 68, 164, (x) => { ctx.beginPath(); ctx.moveTo(x - 30, 470); ctx.lineTo(x - 30, 470 - h); ctx.arc(x, 470 - h, 30, Math.PI, 0); ctx.lineTo(x + 30, 470); ctx.closePath(); ctx.fillStyle = '#3a2c66'; ctx.fill(); ctx.strokeStyle = '#5a4a8a'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#5a4a8a'; ctx.font = '16px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillText('RIP', x, 470 - h + 6); }); }
     for (let i = 0; i < 5; i++) { const x = (((i * 330 - sc * 1.1) % 1700) + 1700) % 1700 - 200; ctx.fillStyle = '#17102a'; ctx.fillRect(x - 4, 380, 8, 100); glow(x, 372, 90, 'rgba(255,190,90,.9)', 0.35 + 0.1 * Math.sin(t * 7 + i)); ctx.beginPath(); ctx.arc(x, 372, 11, 0, 7); ctx.fillStyle = '#ffd98a'; ctx.fill(); ctx.strokeStyle = '#17102a'; ctx.lineWidth = 3; ctx.stroke(); }
     for (let i = 0; i < 8; i++) { ctx.fillStyle = 'rgba(200,190,255,.07)'; ctx.beginPath(); ctx.ellipse((((i * 210 + t * 22) % 1700) + 1700) % 1700 - 200, 450 + (i % 3) * 14, 190, 26, 0, 0, 7); ctx.fill(); }
     ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(1050, 0); ctx.lineTo(1050, 150); ctx.stroke(); ctx.beginPath(); ctx.arc(1050, 190, 40, 0, 7); ctx.fillStyle = '#fff4d6'; ctx.fill(); glow(1050, 190, 160, 'rgba(255,244,200,.9)', 0.25);

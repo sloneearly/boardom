@@ -1,10 +1,10 @@
 // THE FIX IS IN on the TV: race day at Hosto Downs, as a TV broadcast. The course from above, a grandstand that
 // bounces, a running-order tower, a jockey camera on an old TV set, and a ticker of commentary. Then the stewards
 // open every envelope, one at a time, and stamp it. (Slone: "really go over-the-top".)
-import { TRACK } from './track.js?v=12250856';
-import { FIX } from './fix.js?v=12250856';
-import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250856';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crt, marquee, shake, clamp, lerp, ease } from './show.js?v=12250856';
+import { TRACK } from './track.js?v=12250954';
+import { FIX } from './fix.js?v=12250954';
+import { ctx, t, S, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250954';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, vignette, crt, marquee, shake, clamp, lerp, ease, scene, OX } from './show.js?v=12250954';
 
 const COATS = ['#8a5a3a', '#5a3a22', '#c9a35a', '#3b2a1a', '#a8703a', '#d9c7a0', '#6a4a3a', '#2a2233'];
 const ORD = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH'];
@@ -16,14 +16,13 @@ const road = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo
 
 function course(d, m) {
   // turf, mown in stripes, as far as the screen goes
+  const up = t - m.cheer < 2.2 ? 1 : d.final ? 0.6 : 0.25;
+  scene('downs', '', -OX, 0, 1280, 720, () => {
   full(() => {
     for (let i = 0; i < 16; i++) { ctx.fillStyle = i % 2 ? '#4f9e46' : '#58aa4e'; ctx.fillRect(i * 80, 0, 80, 720); }
     // the grandstand along the top: a roof, and three rows of heads that never keep still
-    const up = t - m.cheer < 2.2 ? 1 : d.final ? 0.6 : 0.25;
     ctx.fillStyle = '#2a1b52'; ctx.fillRect(0, 0, 1280, 22); ctx.fillStyle = '#d9463b'; for (let i = 0; i < 32; i++) { ctx.beginPath(); ctx.moveTo(i * 40, 22); ctx.lineTo(i * 40 + 20, 40); ctx.lineTo(i * 40 + 40, 22); ctx.closePath(); ctx.fillStyle = i % 2 ? '#d9463b' : '#fffaf0'; ctx.fill(); }
     ctx.fillStyle = '#6a4a3a'; ctx.fillRect(0, 40, 1280, 82); ctx.fillStyle = INK; ctx.fillRect(0, 120, 1280, 5);
-    const CR = ['#e8553a', '#f0c22a', '#4a6fd1', '#e86fa8', '#8a5bd1', '#3fb0a8', '#fff4d6', '#5bb04a'];
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 46; i++) { const x = 14 + i * 28 + (r % 2) * 14, y = 62 + r * 22 - Math.abs(Math.sin(t * (5 + hash(i, r) * 4) + i * 1.7 + r)) * 9 * up * (0.4 + hash(i, r + 5)); ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fillStyle = CR[Math.floor(hash(i, r + 9) * CR.length)]; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke(); if (up > 0.5 && hash(i, r + 2) > 0.7) { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x - 10, y - 18); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x + 10, y - 18); ctx.stroke(); } }
   });
   quiet(() => {
     ctx.lineJoin = 'round';
@@ -47,6 +46,12 @@ function course(d, m) {
   });
   // the tote board
   quiet(() => { wobRect(350, 286, 250, 124, 12, 2); fillStroke('#17121f', 5); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(380, 410); ctx.lineTo(380, 430); ctx.moveTo(570, 410); ctx.lineTo(570, 430); ctx.stroke(); });
+  });
+  // three rows of heads that never keep still
+  full(() => scene('downs crowd', up, 0, 34, 1280, 87, () => {
+    const CR = ['#e8553a', '#f0c22a', '#4a6fd1', '#e86fa8', '#8a5bd1', '#3fb0a8', '#fff4d6', '#5bb04a'];
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 46; i++) { const x = 14 + i * 28 + (r % 2) * 14, y = 62 + r * 22 - Math.abs(Math.sin(t * (5 + hash(i, r) * 4) + i * 1.7 + r)) * 9 * up * (0.4 + hash(i, r + 5)); ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fillStyle = CR[Math.floor(hash(i, r + 9) * CR.length)]; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke(); if (up > 0.5 && hash(i, r + 2) > 0.7) { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x - 10, y - 18); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x + 10, y - 18); ctx.stroke(); } }
+  }));
   if (d.phase !== 'race' && d.phase !== 'photo' && !d.lobby) return; // an overlay is up: the board's words would sit under its words
   txt('HOSTO DOWNS', 475, 304, 16, '#ffe08a', 'center');
   const lead = d.order && d.pl[d.order[0]], lap = lead ? clamp(Math.floor(lead.prog / N) + 1, 1, d.laps) : 1;

@@ -1,10 +1,10 @@
 // How production batch 4, first half, looks on the TV. Rules in batch8a.js.
 //   SAFECRACKER: the vault, a door for each player. MAKEUP DEPARTMENT: a row of mirrors and the photo.
 //   CLIMB THE BILLBOARD: the whole billboard at dusk.
-import { SAFE, CLIMB } from './batch8a.js?v=12250856';
-import { drawFace } from './face_art.js?v=12250856';
-import { puppet, ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12250856';
-import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease as EZ } from './show.js?v=12250856';
+import { SAFE, CLIMB } from './batch8a.js?v=12250954';
+import { drawFace } from './face_art.js?v=12250954';
+import { puppet, ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById, still } from './draw.js?v=12250954';
+import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp, ease as EZ, scene } from './show.js?v=12250954';
 const ease = (k) => EZ.outCubic(k);
 
 const mems = new WeakMap();
@@ -23,6 +23,10 @@ export function drawVote(d) {
 }
 
 // ---------------------------------------------------------------- SAFECRACKER
+function dial(R) { // the ticks and the pointer, which turn
+  for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; ctx.strokeStyle = i % 5 ? '#9a94a8' : '#fff4d6'; ctx.lineWidth = i % 5 ? 2 : 3.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * 0.95, Math.sin(a) * R * 0.95); ctx.lineTo(Math.cos(a) * R * 0.78, Math.sin(a) * R * 0.78); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.5, 0, 7); fillStroke('#c2ccd4', 4); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -R * 0.46); ctx.stroke();
+}
 function safeDoor(x, y, w, s, p, d, m) {
   const h = w * 0.92, k = s.open ? ease(clamp((d.now - s.openAt) / 600)) : 0, jam = d.now - s.jamAt < 1300 && !s.open;
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(x - w / 2 + 8, y - h / 2 + 10, w, h);
@@ -39,9 +43,7 @@ function safeDoor(x, y, w, s, p, d, m) {
   if (k < 0.5) {
     const cx2 = dw * 0.5, R = w * 0.25, sh = d.now - (m.tick[p.id] || -999) < 90 ? (Math.random() - 0.5) * 3 : 0;
     ctx.beginPath(); ctx.arc(cx2 + sh, 0, R, 0, 7); fillStroke('#1c1a22', 5);
-    ctx.save(); ctx.translate(cx2 + sh, 0); ctx.rotate((-(s.a || 0) / SAFE.N) * Math.PI * 2);
-    for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; ctx.strokeStyle = i % 5 ? '#9a94a8' : '#fff4d6'; ctx.lineWidth = i % 5 ? 2 : 3.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * 0.95, Math.sin(a) * R * 0.95); ctx.lineTo(Math.cos(a) * R * 0.78, Math.sin(a) * R * 0.78); ctx.stroke(); }
-    ctx.beginPath(); ctx.arc(0, 0, R * 0.5, 0, 7); fillStroke('#c2ccd4', 4); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -R * 0.46); ctx.stroke();
+    ctx.save(); ctx.translate(cx2 + sh, 0); ctx.rotate((-(s.a || 0) / SAFE.N) * Math.PI * 2); if (!puppet('safe dial', R, -1.1, -1.1, 2.2, 2.2, dial, { frames: 1 })) dial(R);
     ctx.restore();
     ctx.beginPath(); ctx.moveTo(cx2, -R + 6); ctx.lineTo(cx2 - 8, -R - 10); ctx.lineTo(cx2 + 8, -R - 10); ctx.closePath(); fillStroke('#fff4d6', 3);
     // three bolts down the right edge. Each slides back as its number is found
@@ -64,9 +66,11 @@ function drawSafe(d, ps) {
   });
   for (const p of ps) { const s = d.pl[p.id]; if (Math.floor(s.a) !== m.last[p.id]) { m.last[p.id] = Math.floor(s.a); m.tick[p.id] = d.now; } }
   full(() => { // the vault: steel plates, a round door at the back, a red laser or two, a guard who is not guarding
+    scene('vault', '', 0, 0, 1280, 720, () => {
     sky(0, 720, ['#1d2530', '#2b3644', '#1a2029']);
     for (let c = 0; c < 9; c++) for (let r = 0; r < 5; r++) { ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 3; ctx.strokeRect(c * 160 - 20, r * 150 - 10, 160, 150); for (const [dx, dy] of [[12, 12], [148, 12], [12, 138], [148, 138]]) { ctx.beginPath(); ctx.arc(c * 160 - 20 + dx, r * 150 - 10 + dy, 4, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fill(); } }
     ctx.fillStyle = '#141a22'; ctx.fillRect(0, 590, 1280, 130); ctx.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 16; i++) ctx.fillRect(i * 84, 590, 42, 130);
+    }, 1);
     for (let i = 0; i < 3; i++) { const y = 130 + i * 190 + Math.sin(t * 0.7 + i * 2) * 40; ctx.strokeStyle = `rgba(255,60,60,${0.18 + 0.1 * Math.sin(t * 9 + i)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1280, y + (i % 2 ? 60 : -60)); ctx.stroke(); }
     spot(640, -40, 640 + Math.sin(t * 0.5) * 300, 400, 300, 180, 'rgba(255,244,200,', 0.1);
     vignette(0.55);
@@ -164,16 +168,19 @@ function drawClimb(d, ps) {
     wobble() { },
   });
   full(() => { // dusk over the lot, the city behind, the billboard on its legs, searchlights
+    scene('dusk', '', 0, 0, 1280, 720, () => {
     sky(0, 720, ['#2a1a5a', '#8a3f8a', '#f08a5a', '#ffd9a0']);
     glow(1050, 520, 320, 'rgba(255,220,140,.9)', 0.5);
     for (let i = 0; i < 26; i++) { const x = i * 52 - 10, h = 60 + hash(i, 3) * 150; ctx.fillStyle = '#3a2166'; ctx.fillRect(x, 640 - h, 50, h + 80); for (let w2 = 0; w2 < 3; w2++) for (let q = 0; q < Math.floor(h / 26); q++) if (hash(i, w2, q) > 0.55) { ctx.fillStyle = 'rgba(255,224,138,.7)'; ctx.fillRect(x + 8 + w2 * 13, 640 - h + 10 + q * 24, 7, 10); } }
     ctx.fillStyle = '#1c1230'; ctx.fillRect(0, 640, 1280, 80);
+    }, 1);
     for (const sx of [0.1, 0.9]) spot(1280 * sx, 720, 640 + Math.sin(t * 0.6 + sx * 9) * 260, 160, 120, 60, 'rgba(255,244,200,', 0.12);
     // legs and frame
     const x0 = BB.X0 + 165, x1 = BB.X1 + 165; ctx.strokeStyle = '#1c1230'; ctx.lineWidth = 16; for (const x of [x0 + 90, x1 - 90]) { ctx.beginPath(); ctx.moveTo(x, BB.Y1); ctx.lineTo(x, 660); ctx.stroke(); } ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x0 + 90, 580); ctx.lineTo(x1 - 90, 650); ctx.moveTo(x1 - 90, 580); ctx.lineTo(x0 + 90, 650); ctx.stroke();
   });
   quiet(() => {
     const bw = BB.X1 - BB.X0, bh = BB.Y1 - BB.Y0;
+    still('billboard', d.k % 3, BB.X0 - 20, BB.Y0 - 20, bw + 40, bh + 40, () => {
     wobRect(BB.X0 - 12, BB.Y0 - 12, bw + 24, bh + 24, 5, 2); fillStroke('#3a2a2a', 6);
     wobRect(BB.X0, BB.Y0, bw, bh, 6, 1); fillStroke('#f3e6c8', 4);
     // the poster art: a bowl of soup and a slogan, different each billboard
@@ -183,16 +190,23 @@ function drawClimb(d, ps) {
     ctx.font = '120px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = ['#d9463b', '#2a6fb0', '#6a3fb0'][art]; ctx.fillText(['GOLDEN', 'TAX', 'BOARDOM'][art], 475, 290); ctx.fillText(['SOUP', 'GHOST', 'LIVE!'][art], 475, 420);
     ctx.font = '34px VCR, monospace'; ctx.fillStyle = INK; ctx.fillText(['NOW WITH MORE SOUP', '& SONS. WE FIND IT', 'TONIGHT. EVERY NIGHT'][art], 475, 480);
     ctx.globalAlpha = 1;
+    ctx.restore(); });
+    ctx.save(); ctx.beginPath(); ctx.rect(BB.X0 + 2, BB.Y0 + 2, bw - 4, bh - 4); ctx.clip();
     for (const sp of m.splat) { ctx.fillStyle = sp.hue; ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.moveTo(X(sp.c) - 22, BB.Y0); ctx.lineTo(X(sp.c) + 22, BB.Y0); ctx.lineTo(X(sp.c) + 14 + hash(sp.c) * 10, BB.Y1); ctx.lineTo(X(sp.c) - 14 - hash(sp.c, 2) * 10, BB.Y1); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
     ctx.restore();
     // the ledge along the bottom and the lamps along the top
+    still('billboard lamps', '', BB.X0 - 40, BB.Y0 - 100, bw + 100, bh + 120, () => {
     ctx.fillStyle = '#6a7480'; ctx.fillRect(BB.X0 - 20, BB.Y1 - 14, bw + 40, 14); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(BB.X0 - 20, BB.Y1 - 14, bw + 40, 14);
     for (let i = 0; i < 6; i++) { const x = BB.X0 + 60 + i * ((bw - 120) / 5); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, BB.Y0 - 12); ctx.lineTo(x, BB.Y0 - 34); ctx.lineTo(x + 14, BB.Y0 - 34); ctx.stroke(); glow(x + 14, BB.Y0 - 26, 60, 'rgba(255,240,180,.9)', 0.5); ctx.beginPath(); ctx.arc(x + 14, BB.Y0 - 30, 7, 0, 7); fillStroke('#ffe08a', 3); }
+    }, 1);
     // holds
-    for (const h of H) { if (h.r < 0.3) continue; const s2 = d.st[h.id] || 0, x = X(h.c) + (s2 === 1 ? Math.sin(t * 40 + h.id) * 3 : 0), y = Y(h.r); if (s2 === 3) continue;
+    const calm = (h) => h.r >= 0.3 && h.kind !== 2 && !d.st[h.id]; // most of them just sit there
+    const hold = (h, x, y) => { ctx.beginPath(); ctx.ellipse(x, y, 10, 7.5, hash(h.id, 3) * 6, 0, 7); fillStroke(HOLD_COL[Math.floor(hash(h.id, 7) * HOLD_COL.length)], 3); if (h.kind === 1) { ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fillStyle = INK; ctx.fill(); } };
+    { const sat = H.filter(calm); still('holds', `${d.k}|${sat.map((h) => h.id)}`, BB.X0 - 20, BB.Y0 - 20, bw + 40, bh + 40, () => { for (const h of sat) hold(h, X(h.c), Y(h.r)); }, 1); }
+    for (const h of H) { if (h.r < 0.3 || calm(h)) continue; const s2 = d.st[h.id] || 0, x = X(h.c) + (s2 === 1 ? Math.sin(t * 40 + h.id) * 3 : 0), y = Y(h.r); if (s2 === 3) continue;
       if (s2 === 2) { ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.strokeStyle = 'rgba(42,22,12,.25)'; ctx.lineWidth = 2; ctx.stroke(); continue; }
       if (h.kind === 2) { ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.8); ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, r2 = k % 2 ? 8 : 17; ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); } ctx.closePath(); fillStroke(h.taken ? '#8a8296' : '#ffd23a', 3.5); ctx.restore(); if (!h.taken) glow(x, y, 40, 'rgba(255,220,90,.9)', 0.4 + 0.2 * Math.sin(t * 5)); }
-      else { ctx.beginPath(); ctx.ellipse(x, y, 10, 7.5, hash(h.id, 3) * 6, 0, 7); fillStroke(HOLD_COL[Math.floor(hash(h.id, 7) * HOLD_COL.length)], 3); if (h.kind === 1) { ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fillStyle = INK; ctx.fill(); } } }
+      else hold(h, x, y); }
     // the strip Hosto pastes over, and Hosto on his cradle doing it
     if (d.poster) { const q = d.poster, y0 = Y(q.rows[1] + 0.5), y1 = Y(q.rows[0] - 0.5), k = q.on ? 1 : clamp(1 - (q.at - d.now) / 2), xr = BB.X0 + bw * k;
       if (k > 0) { ctx.fillStyle = '#fffaf0'; ctx.fillRect(BB.X0, y0, xr - BB.X0, y1 - y0); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(BB.X0, y0, xr - BB.X0, y1 - y0); ctx.save(); ctx.beginPath(); ctx.rect(BB.X0, y0, xr - BB.X0, y1 - y0); ctx.clip(); ctx.font = '30px VCR, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#8a5bd1'; ctx.fillText('NEW!  ZIMBLORT INSURANCE  NEW!', 475, (y0 + y1) / 2 + 10); ctx.restore(); }

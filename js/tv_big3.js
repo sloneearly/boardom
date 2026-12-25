@@ -1,8 +1,8 @@
 // How the third batch of big minigames looks on the TV. The rules are in biggames3.js.
-import { LAVA, lavaAt, PYRO, PYRO_SPIRAL, cartSpot } from './biggames3.js?v=12250856';
-import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, drawHosto, quiet, hash } from './draw.js?v=12250856';
-import { gnow, SPEED } from './game.js?v=12250856';
-import { actor, react, spark, pop, pow, ring, diff, rose, chg, born, steam, lift, shake, glow } from './show.js?v=12250856';
+import { LAVA, lavaAt, PYRO, PYRO_SPIRAL, cartSpot } from './biggames3.js?v=12250954';
+import { ctx, t, INK, PAPER, wobRect, fillStroke, panel, txt, txtFit, wobText, charById, drawBlob, drawHosto, quiet, hash, still, puppet } from './draw.js?v=12250954';
+import { gnow, SPEED } from './game.js?v=12250954';
+import { actor, react, spark, pop, pow, ring, diff, rose, chg, born, steam, lift, shake, glow } from './show.js?v=12250954';
 
 // What a grid cell was a frame ago, so the TV can throw splinters when one goes. was[key] is reset when the game is.
 const cells = { key: '', was: [], at: 0 };
@@ -43,8 +43,8 @@ function drawLava(d, ps) {
         if (v === -1 || v == null) continue;
         const [cx, cy] = lavaAt(i), going = v > 0, jx = going ? (hash(i, Math.floor(t * 30)) - 0.5) * 4 : 0;
         ctx.globalAlpha = under.some((s) => Math.abs(s.x - cx) < TW * 0.85 && Math.abs(s.y - cy) < TH * 0.9) ? 0.22 : 1;
-        ctx.fillStyle = going && Math.floor(t * 12) % 2 ? '#ff8a70' : FLOOR[L]; ctx.fillRect(cx - TW / 2 + 2 + jx, cy - TH / 2 + 2, TW - 4, TH - 4);
-        ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(cx - TW / 2 + 2 + jx, cy - TH / 2 + 2, TW - 4, TH - 4);
+        const slab = (k) => { const h = k * TH / TW; ctx.fillStyle = hot ? '#ff8a70' : FLOOR[L]; ctx.fillRect(-k / 2 + 2, -h / 2 + 2, k - 4, h - 4); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(-k / 2 + 2, -h / 2 + 2, k - 4, h - 4); };
+        const hot = going && Math.floor(t * 12) % 2; ctx.translate(cx + jx, cy); if (!puppet(`lava|${L}|${hot}`, TW, -0.52, -0.52 * TH / TW, 1.04, 1.04 * TH / TW, slab, { frames: 1 })) slab(TW); ctx.translate(-cx - jx, -cy);
       }
       ctx.globalAlpha = 1;
       for (const [p, s] of pl.filter((x) => !x[1].out && x[1].L === L).sort((a, b) => a[1].y - b[1].y)) {
@@ -73,14 +73,19 @@ function drawPyro(d, ps) {
     lift(X0 - 30, Y0 - 30, W + 60, H + 60);
     wobRect(X0 - 30, Y0 - 30, W + 60, H + 60, 640, 2); fillStroke('#8e6a4a', 5); // the cart track round the outside
     const gw = cellWas('pyro' + (d.round || 0) + (d.lobby ? 'l' : ''), g.length);
-    ctx.fillStyle = '#efe2c2'; ctx.fillRect(X0, Y0, W, H);
     for (let i = 0; i < g.length; i++) {
       const c = i % COLS, r = Math.floor(i / COLS), x = X0 + c * CELL, y = Y0 + r * CELL, g0 = gw[i]; gw[i] = g[i];
       if (g0 === 2 && g[i] === 0) spark('other', x + CELL / 2, y + CELL / 2, 7, { color: '#c9965a', speed: 260, size: 10 }); // a crate goes up
       if (g0 != null && g0 !== 3 && g[i] === 3) { spark('dust', x + CELL / 2, y + CELL / 2, 4, { size: 9 }); if (i % 3 === 0) shake(0.05); } // a wall comes down
-      if (g[i] === 1 || g[i] === 3) { ctx.fillStyle = g[i] === 1 ? '#8e9aa8' : '#3a2166'; ctx.fillRect(x, y, CELL, CELL); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(x + 1, y + 1, CELL - 2, CELL - 2); }
-      else if (g[i] === 2) { ctx.fillStyle = '#c9965a'; ctx.fillRect(x + 3, y + 3, CELL - 6, CELL - 6); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(x + 3, y + 3, CELL - 6, CELL - 6); ctx.beginPath(); ctx.moveTo(x + 3, y + 3); ctx.lineTo(x + CELL - 3, y + CELL - 3); ctx.moveTo(x + CELL - 3, y + 3); ctx.lineTo(x + 3, y + CELL - 3); ctx.stroke(); }
     }
+    still('pyro grid', g.join(''), X0, Y0, W, H, () => {
+      ctx.fillStyle = '#efe2c2'; ctx.fillRect(X0, Y0, W, H);
+      for (let i = 0; i < g.length; i++) {
+        const x = X0 + (i % COLS) * CELL, y = Y0 + Math.floor(i / COLS) * CELL;
+        if (g[i] === 1 || g[i] === 3) { ctx.fillStyle = g[i] === 1 ? '#8e9aa8' : '#3a2166'; ctx.fillRect(x, y, CELL, CELL); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(x + 1, y + 1, CELL - 2, CELL - 2); }
+        else if (g[i] === 2) { ctx.fillStyle = '#c9965a'; ctx.fillRect(x + 3, y + 3, CELL - 6, CELL - 6); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(x + 3, y + 3, CELL - 6, CELL - 6); ctx.beginPath(); ctx.moveTo(x + 3, y + 3); ctx.lineTo(x + CELL - 3, y + CELL - 3); ctx.moveTo(x + CELL - 3, y + 3); ctx.lineTo(x + 3, y + CELL - 3); ctx.stroke(); }
+      }
+    }, 1);
     // the next cells to close flash, so nobody is crushed without warning
     if (d.closing && !d.lobby) for (let k = 0; k < 4; k++) { const i = PYRO_SPIRAL[(d.closed || 0) + k]; if (i == null || g[i] === 3) continue; ctx.fillStyle = `rgba(217,70,59,${(0.55 - k * 0.1) * (0.6 + 0.4 * Math.sin(t * 14))})`; ctx.fillRect(X0 + (i % COLS) * CELL, Y0 + Math.floor(i / COLS) * CELL, CELL, CELL); }
     for (const x of d.pw || []) { // pick-ups: one more firework (red), a bigger blast (yellow star), faster (blue arrows)

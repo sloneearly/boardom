@@ -1,9 +1,9 @@
 // RALLY on the TV: a tennis court taped out on the asphalt of the Backlot at golden hour.
 // The court runs left to right and the camera stands a little to one side, so the net has a face.
 // Hosto is in the umpire's chair. Everyone not playing is in the stands, and they all watch the ball.
-import { COURT, SHOTS } from './rally.js?v=12250856';
-import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel } from './draw.js?v=12250856';
-import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, spectators, fan, cone, cstand, crate, marquee, shake, clamp, lerp, colorOf } from './show.js?v=12250856';
+import { COURT, SHOTS } from './rally.js?v=12250954';
+import { ctx, t, S, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, panel, still, puppet } from './draw.js?v=12250954';
+import { full, events, actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, sky, glow, spot, spectators, fan, cone, cstand, crate, marquee, shake, clamp, lerp, colorOf, scene, OX } from './show.js?v=12250954';
 
 const { LX, LY, SVC, NET } = COURT;
 const CX = 475, GY = 424, KX = 1.3, KY = 0.84, SKEW = 0.3;
@@ -23,6 +23,7 @@ const wline = (xa, ya, xb, yb, w, seed) => line(px(xa, ya), py(ya), px(xb, yb), 
 
 function backlot() {
   // the sky at golden hour, the sun low behind the stages
+    scene('backlot', '', 0, 0, 1280, 720, () => {
   sky(0, 250, ['#4a2f7a', '#b9507c', '#ffa868', '#ffe3a6']);
   glow(980, 226, 260, '#fff3c0', 0.75); ctx.beginPath(); ctx.arc(980, 226, 46, 0, 7); ctx.fillStyle = '#fff6d0'; ctx.fill();
   for (let i = 0; i < 5; i++) { const x = ((i * 290 + t * 6) % 1500) - 110, y = 46 + (i * 37) % 80; ctx.fillStyle = 'rgba(255,214,170,.5)'; for (const [dx, dy, r] of [[0, 0, 26], [28, 4, 20], [-26, 6, 18], [8, -12, 20]]) { ctx.beginPath(); ctx.ellipse(x + dx, y + dy, r * 1.5, r * 0.6, 0, 0, 7); ctx.fill(); } }
@@ -45,11 +46,13 @@ function backlot() {
   sky(250, 720, ['#8d7a92', '#6c6182', '#514869']);
   ctx.fillStyle = 'rgba(255,226,170,.12)'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(60 + i * 150, 250); ctx.lineTo(150 + i * 150, 250); ctx.lineTo(-180 + i * 150, 720); ctx.lineTo(-330 + i * 150, 720); ctx.closePath(); ctx.fill(); }
   ctx.strokeStyle = 'rgba(42,22,12,.16)'; ctx.lineWidth = 3; for (let i = 0; i < 7; i++) { const x = 90 + i * 190, y = 560 + (i % 3) * 44; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 24, y + 10); ctx.lineTo(x + 40, y + 4); ctx.stroke(); } // cracks
+    });
 }
 
 function stands(d, ps, m, look) {
   // a wall of flats, a banner on a rope, a scaffold of planks, and the crowd. In stage coordinates.
   const X0 = 214, X1 = 786, mid = px(0, -d.LYc - 16) - 4;
+    scene('stands', '', X0 - 24, 70, X1 - X0 + 48, 250, () => {
   wobRect(X0 - 8, 148, X1 - X0 + 16, 122, 31, 2); fillStroke('#7a4a2a', 5);
   ctx.fillStyle = 'rgba(42,22,12,.16)'; for (let i = 1; i < 5; i++) ctx.fillRect(X0 - 8 + i * 117, 150, 3, 118);
   for (const x of [X0 - 14, X1 + 14]) { ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, 306); ctx.lineTo(x, 100); ctx.stroke(); }
@@ -62,6 +65,7 @@ function stands(d, ps, m, look) {
     ctx.font = '24px VCR, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#d9463b'; ctx.fillText('THE HOSTO OPEN', 590, 122 + sway * 0.5); ctx.textBaseline = 'alphabetic'; }
   // two rows of seats
   for (const [y, c] of [[250, '#a8703a'], [280, '#c08a4a']]) { wobRect(X0, y, X1 - X0, 12, y, 1.5); fillStroke(c, 4); }
+    });
   if (!m.fans) m.fans = spectators(ps, 12);
   const cheer = t - m.callAt < 1.7 && (m.callWhy === 'winner' || m.callWhy === 'ace' || m.callWhy === 'match'), gasp = t - m.callAt < 1.1 && !cheer, tense = (d.rally || 0) >= 10 && d.phase === 'live';
   const seats = [];
@@ -70,7 +74,7 @@ function stands(d, ps, m, look) {
   seats.forEach(([x, y, s], i) => { const f = m.fans[i % Math.max(1, m.fans.length)]; if (f) fan(i, x, y, s, f.char, look, cheer ? ((i + Math.max(0, m.callSide)) % 4 === 0 && m.callWhy !== 'match' ? 'sad' : 'cheer') : gasp || tense ? 'shock' : ''); });
   // the boards along the front
   const ads = ['GOLDEN SOUP', 'ZIMBLORT INSURANCE', 'TAX GHOST & SONS'];
-  for (let i = 0; i < 3; i++) { const w = (X1 - X0 + 16) / 3, x = X0 - 8 + i * w; wobRect(x, 282, w - 4, 26, 40 + i, 1.5); fillStroke(['#2a1b52', '#fffaf0', '#3f8f66'][i], 4); txtFit(ads[i], x + w / 2 - 2, 296, w - 20, 14, i === 1 ? INK : '#fff4d6', 'center'); }
+  still('ads', '', X0 - 14, 274, X1 - X0 + 30, 42, () => { for (let i = 0; i < 3; i++) { const w = (X1 - X0 + 16) / 3, x = X0 - 8 + i * w; wobRect(x, 282, w - 4, 26, 40 + i, 1.5); fillStroke(['#2a1b52', '#fffaf0', '#3f8f66'][i], 4); txtFit(ads[i], x + w / 2 - 2, 296, w - 20, 14, i === 1 ? INK : '#fff4d6', 'center'); } });
 }
 
 function chair(d, m, look) {
@@ -96,6 +100,7 @@ function court(d) {
   const W2 = d.LYc, dbl = d.dbl;
   // paint, rolled on by hand: the edge is not straight and the coats do not match
   const poly = (x0, y0, x1, y1, grow) => { ctx.beginPath(); ctx.moveTo(px(x0, y0) - grow, py(y0) - grow * 0.6); ctx.lineTo(px(x1, y0) + grow, py(y0) - grow * 0.6); ctx.lineTo(px(x1, y1) + grow * 1.2, py(y1) + grow * 0.7); ctx.lineTo(px(x0, y1) - grow * 1.2, py(y1) + grow * 0.7); ctx.closePath(); };
+    still('court', `${W2}|${dbl}`, -OX, 240, 1280, 480, () => {
   poly(-LX, -W2, LX, W2, 26); ctx.fillStyle = 'rgba(30,14,40,.22)'; ctx.fill();
   poly(-LX, -W2, LX, W2, 20); fillStroke('#3d8a62', 0);
   ctx.save(); poly(-LX, -W2, LX, W2, 20); ctx.clip();
@@ -107,6 +112,7 @@ function court(d) {
   if (dbl) { wline(-LX, -LY, LX, -LY, 4, 5); wline(-LX, LY, LX, LY, 5, 6); }
   wline(-SVC, -LY, -SVC, LY, 5, 7); wline(SVC, -LY, SVC, LY, 5, 8); wline(-SVC, 0, SVC, 0, 4.5, 9);
   for (const sx of [-1, 1]) wline(sx * LX, 0, sx * (LX - 12), 0, 4, 10 + sx);
+    });
   // the service box the next serve has to land in
   if ((d.phase === 'ready' || d.phase === 'toss') && d.server && d.pl[d.server]) {
     const side = d.pl[d.server].side, dir = side ? -1 : 1, by = -(d.half || 1), a = 0.2 + 0.12 * Math.sin(t * 6);
@@ -120,7 +126,7 @@ function net(d, m) {
   ctx.fillStyle = 'rgba(30,14,40,.25)'; ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx1, by1); ctx.lineTo(bx1 - 26, by1 + 4); ctx.lineTo(bx0 - 22, by0 + 3); ctx.closePath(); ctx.fill(); // its shadow
   ctx.save(); ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx1, by1); ctx.lineTo(bx1 + sh, by1 - h1); ctx.lineTo(bx0 + sh, by0 - h0); ctx.closePath(); ctx.fillStyle = 'rgba(255,250,240,.2)'; ctx.fill(); ctx.clip();
   ctx.strokeStyle = 'rgba(255,250,240,.85)'; ctx.lineWidth = 1.6;
-  for (let i = 0; i <= 26; i++) { const k = i / 26, x = lerp(bx0, bx1, k), y = lerp(by0, by1, k), h = lerp(h0, h1, k); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + sh * 1, y - h); ctx.stroke(); }
+  ctx.beginPath(); for (let i = 0; i <= 26; i++) { const k = i / 26, x = lerp(bx0, bx1, k), y = lerp(by0, by1, k), h = lerp(h0, h1, k); ctx.moveTo(x, y); ctx.lineTo(x + sh * 1, y - h); } ctx.stroke();
   for (const q of [0.33, 0.66]) { ctx.beginPath(); ctx.moveTo(bx0 + sh * q, by0 - h0 * q); ctx.lineTo(bx1 + sh * q, by1 - h1 * q); ctx.stroke(); }
   ctx.restore();
   // the top is a rope with a strip of gaffer tape folded over it, and somebody's socks
@@ -136,11 +142,14 @@ function racket(x, y, s, face, swing, shot, team) {
   const k = swing > 0 ? 1 - swing / 0.36 : 1, a = swing > 0 ? lerp(-2.5, 1.5, Math.min(1, k * 1.25)) : -0.9 + Math.sin(t * 3 + x) * 0.06;
   ctx.save(); ctx.translate(x + face * s * 0.36, y - s * 0.5); ctx.scale(face, 1); ctx.rotate(a);
   if (swing > 0.08 && swing < 0.3) { ctx.strokeStyle = SHOTS[shot].col; ctx.globalAlpha = 0.5; ctx.lineWidth = s * 0.3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, s * 0.62, -1.9, -0.3); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt'; }
+  if (!puppet('racket|' + team, s, -0.35, -1.1, 0.7, 1.25, (z) => racketArt(z, team), { frames: 1 })) racketArt(s, team);
+  ctx.restore();
+}
+function racketArt(s, team) { // the handle at 0, 0, the head straight up
   ctx.strokeStyle = INK; ctx.lineWidth = s * 0.13; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -s * 0.42); ctx.stroke();
   ctx.strokeStyle = '#f0c22a'; ctx.lineWidth = s * 0.07; ctx.beginPath(); ctx.moveTo(0, -s * 0.02); ctx.lineTo(0, -s * 0.2); ctx.stroke(); ctx.lineCap = 'butt';
   ctx.beginPath(); ctx.ellipse(0, -s * 0.66, s * 0.22, s * 0.28, 0, 0, 7); ctx.fillStyle = 'rgba(255,250,240,.55)'; ctx.fill(); ctx.lineWidth = s * 0.075; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = s * 0.04; ctx.strokeStyle = team; ctx.stroke();
   ctx.strokeStyle = 'rgba(42,22,12,.5)'; ctx.lineWidth = 1.2; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * s * 0.09, -s * 0.9); ctx.lineTo(i * s * 0.09, -s * 0.42); ctx.moveTo(-s * 0.2, -s * 0.66 + i * s * 0.1); ctx.lineTo(s * 0.2, -s * 0.66 + i * s * 0.1); ctx.stroke(); }
-  ctx.restore();
 }
 
 function player(d, p, m, look) {

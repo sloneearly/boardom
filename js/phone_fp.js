@@ -3,11 +3,11 @@
 //   mapScreen  the room from above with a thumb stick, for the one player who gets to see everything.
 // Each phone moves its own body and tells the TV where it is. The TV is the referee.
 // A laptop can play too: WASD moves, the arrow keys (or Q and E) turn, SPACE is the red button, F the blue one.
-import { place, planPic, wallColumn } from './places.js?v=12250856';
-import * as OPS from './ops.js?v=12250856';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12250856';
-import { CHARACTERS } from './content.js?v=12250856';
-import { drawOverlay } from './fp_overlay.js?v=12250856';
+import { place, planPic, wallColumn } from './places.js?v=12250954';
+import * as OPS from './ops.js?v=12250954';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12250954';
+import { CHARACTERS } from './content.js?v=12250954';
+import { drawOverlay } from './fp_overlay.js?v=12250954';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 export const TEAM_COL = ['#d9463b', '#4a6fd1'];

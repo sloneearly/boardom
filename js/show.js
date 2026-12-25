@@ -9,14 +9,17 @@
 //   spot / vignette / glow / sky           light
 //   crt(...)            a picture inside an old TV set, with scan lines
 //   slam / drawSlam     a word that hits the screen
-import { LITE, puppet, still, ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel, onDark } from './draw.js?v=12250856';
-import { shake, ease, opts as FXO } from './fx.js?v=12250856';
+import { LITE, puppet, still, ctx, t, W, H, INK, PAPER, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, charById, quiet, S, panel, onDark, posed, keeping } from './draw.js?v=12250954';
+import { shake, ease, opts as FXO } from './fx.js?v=12250954';
 
 export const OX = 165;
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, k) => a + (b - a) * k;
 export const colorOf = (p) => charById(p.char).color;
 export const full = (fn) => quiet(() => { ctx.save(); ctx.translate(-OX, 0); try { fn(); } finally { ctx.restore(); } });
+// A backdrop and what stands still in front of it. On a TV box it is painted three times, kept, and stamped (see still in
+// draw.js), so whatever sways or bobs in it takes one of three poses instead of gliding.
+export function scene(id, key, x, y, w, h, draw, frames = 3) { if (!keeping()) return draw(); still(id, key, x, y, w, h, () => posed(draw), frames); }
 export const calm = () => !!FXO.calm;
 export { shake, ease };
 
@@ -210,7 +213,7 @@ export function strip(ps, val, y = 606, hi = null, dim = null) {
     const x = x0 + i * bw, off = !!(dim && dim(p)), v = String(val(p)), num = Number(v);
     if (v !== '' && !Number.isNaN(num) && diff('strip' + p.id, num) > 0) { cardAt[p.id] = t; spark('star', x + bw - 22, y + 32, 4, { speed: 160, size: 6 }); }
     const age = t - (cardAt[p.id] == null || t < cardAt[p.id] ? -9 : cardAt[p.id]), sc = age < 0.4 ? 1 + 0.5 * Math.exp(-age * 9) * Math.abs(Math.cos(age * 18)) : 1;
-    quiet(() => { wobRect(x + 3, y, bw - 6, h, 40 + i, 1.5); fillStroke(p.id === hi ? '#ffe08a' : off ? '#d8cdb8' : PAPER, 4); if (off) ctx.globalAlpha = 0.5; drawBlob(x + 28, y + h - 5, 36, p.char, { mood: off ? 'sad' : '', noShadow: true }); ctx.globalAlpha = 1; });
+    quiet(() => still('card' + p.id, `${p.char}|${p.id === hi}|${off}`, x - 2, y - 6, bw + 4, h + 12, () => { wobRect(x + 3, y, bw - 6, h, 40 + i, 1.5); fillStroke(p.id === hi ? '#ffe08a' : off ? '#d8cdb8' : PAPER, 4); if (off) ctx.globalAlpha = 0.5; drawBlob(x + 28, y + h - 5, 36, p.char, { mood: off ? 'sad' : '', noShadow: true }); ctx.globalAlpha = 1; }));
     txtFit(p.name, x + 51, y + 15, bw - 60, 15, off ? '#8a7a68' : INK); txt(v, x + bw - 12, y + 34, (v.length > 4 ? 17 : 22) * sc, off ? '#8a7a68' : v === 'BLUE' ? '#4a6fd1' : '#d9463b', 'right');
   });
 }
@@ -231,7 +234,7 @@ export function tagAt(s, x, y, size = 14, fill = PAPER, col = INK) { quiet(() =>
 export function marquee(name, color, sub) {
   ctx.font = '22px VCR, monospace'; const w = Math.max(260, ctx.measureText(name).width + 70);
   const sign = () => { wobRect(475 - w / 2, 64, w, 38, 970, 2); fillStroke('#2a1b52', 5); for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(475 - w / 2 + 14 + i * ((w - 28) / 8), 64, 4, 0, 7); ctx.fillStyle = (i + Math.floor(t * 3)) % 3 ? '#8a6a3a' : '#ffe08a'; ctx.fill(); } };
-  quiet(() => still('marquee', `${name}|${Math.floor(t * 3) % 3}`, 465 - w / 2, 54, w + 20, 58, sign, 1));
+  quiet(() => still('marquee' + Math.floor(t * 3) % 3, name, 465 - w / 2, 54, w + 20, 58, sign, 1));
   txt(name, 475, 85, 22, onDark(color), 'center');
   if (sub) txt(sub, 475, 116, 16, '#fff4d6', 'center', 4);
 }
