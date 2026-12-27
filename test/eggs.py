@@ -125,6 +125,10 @@ async def main():
         declined = 0
         for _ in range(6000): # stops at the end screen. A slow machine needs far more than 1200
             if await st(tv, "s.phase === 'end'"): break
+            for q in ('SKIP THIS', 'SKIP THE INTRO', 'GOT IT'): # the lessons (howto.js): nobody is here to read them
+                if await ph.locator(f'button:text-is("{q}"):enabled').count():
+                    try: await ph.click(f'button:text-is("{q}")', timeout=800)
+                    except Exception: pass
             if await ph.locator('text=No thanks').count():
                 soup = await ph.locator('h2:text-is("GOLDEN SOUP!"), h1:text-is("GOLDEN SOUP!")').count() > 0 # the shop and the cannon say No thanks too
                 await ph.wait_for_timeout(380) # a fresh question ignores taps for a third of a second

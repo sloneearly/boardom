@@ -2,10 +2,10 @@
 //   PAPARAZZI          one photographer, six frames of film, and Zimblort on the red carpet. Everyone else photobombs
 //   RUNAWAY TRAM       on the roof of the studio tour tram. Jump the signs, duck the beams, shove. Cars break off
 //   HOSTO'S TURNTABLE  two bars sweep a round stage: jump the red one, duck the blue one. Then the floor goes
-import { sleep, sfx, say, shuffle } from './game.js?v=12251415';
-import { tell, quip, labelsOf } from './biggames.js?v=12251415';
-import { emitter, wrapPi, plural } from './kit.js?v=12251415';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12251415';
+import { sleep, sfx, say, shuffle, did } from './game.js?v=12270115';
+import { tell, quip, labelsOf } from './biggames.js?v=12270115';
+import { emitter, wrapPi, plural } from './kit.js?v=12270115';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12270115';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 
@@ -40,6 +40,7 @@ const papz = {
         if (F.charge > 0) { F.charge += dt; if (F.charge >= CHARGE) { // FLASH
           const who = ps.filter((p) => p !== cam && inFrame(P[p.id])), zim = inFrame(Z), clean = zim && !who.length, add = clean ? 3 : zim ? 1 : 0;
           F.charge = 0; F.cool = 1.1; d.film--; d.flashAt = now;
+          if (o.lobby) { for (const p of who) did(p, 'IN THE PICTURE'); if (zim) did(cam, 'GOT ZIMBLORT'); }
           if (!o.lobby) { pts[cam.id] += add; for (const p of who) pts[p.id] += zim ? 2 : 1; }
           const shot = { cam: cam.id, zim, who: who.map((p) => p.id), clean, fx: F.x, fy: F.y, zx: Z.x - F.x, zy: Z.y - F.y, at: who.map((p) => [P[p.id].x - F.x, P[p.id].y - F.y]) }; d.photos.push(shot); if (d.photos.length > 24) d.photos.shift();
           emit('flash', { clean, zim, n: who.length, x: F.x, y: F.y }); sfx('smash'); sfx(clean ? 'clap' : who.length ? 'laugh' : 'aww');

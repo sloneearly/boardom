@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12251415';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12270115';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -63,9 +63,9 @@ export const HOW = {
   cater: 'COOK YOUR TICKET AND TAKE IT TO CARL', dogs: 'SHOOT THEM OUT OF THE SKY', band: 'TAP WHEN THE NOTE HITS THE LINE',
   safe: 'HOLD THE DIAL STILL WHERE IT STIFFENS', makeup: 'REBUILD THE FACE FROM MEMORY', climb: 'TAP A HOLD YOU CAN REACH',
   chairs: 'OUTRUN A WRECKING BALL FOR THREE LAPS', getaway: 'ONE DRIVES WHILE THE OTHER BRIBES THE COPS', sets: 'BUILD A TRAP, THEN RUN THROUGH EVERYBODY ELSE\'S',
-  rat: 'PICK UP CHIPS AND WATCH WHO IS BEHIND YOU', dolly: 'STAND NEXT TO THE DOLLY TO MOVE IT OR JAM IT', monster: 'SHOOT IT IN THE BACK, OR STOMP THEM FLAT', fingers: 'STEAL WALLETS, REPORT THIEVES', quiet: 'FREEZE WHEN YOUR CAMERA IS LIVE',
+  rat: 'PICK UP CHIPS AND WATCH WHO IS BEHIND YOU', dolly: 'STAND NEXT TO THE DOLLY TO MOVE IT OR JAM IT', monster: 'SHOOT IT IN THE BACK, OR STOMP THEM FLAT', fingers: 'STEAL WALLETS, CATCH THIEVES', quiet: 'FREEZE WHEN YOUR CAMERA IS LIVE',
   shop: 'GET ALL THREE THINGS TO THE TILL', room: 'GET THE GLASSES THERE IN ONE PIECE', crew: 'GET THE PROP TO THE SET',
-  hit: 'TOUCH THE GOLD MARKS AND ACT NORMAL', tour: 'SHOOT EVERYTHING EXCEPT THE STAFF',
+  hit: 'WAVE ON THE GOLD STARS, OR FIND WHO DID', tour: 'SHOOT EVERYTHING EXCEPT THE STAFF',
   crash: 'WRECK AS MUCH OF THE SET AS YOU CAN', fish: 'STOP REELING WHEN THE LINE GOES RED', air: 'SHOUT YOUR ORDER, DO WHAT YOU HEAR',
   quiz: 'STAND ON WHAT YOU REMEMBER', mecha: 'STOP A REEL ON YOUR SYMBOL', moon: 'TOUCH DOWN GENTLY ON A PAD', market: 'COLLECT NINE OF A KIND, RING THE BELL', fix: 'DO WHAT YOUR SECRET ORDER SAYS', swords: 'HIT THE LINE THEY LEFT OPEN',
 };
@@ -111,12 +111,12 @@ export const CONTROLS = {
   rat: [['stick', 'MOVE', 'walk over chips to pick them up'], ['drag', 'LOOK', ''], ['btn2', 'REPORT', 'next to a body. The room votes'], ['btn', 'TAG', 'Rats only, and only when nobody can see']],
   dolly: [['stick', 'MOVE', ''], ['drag', 'LOOK', ''], ['btn', 'FIRE', 'three hits splats them'], ['btn2', 'THE DOLLY', 'stand next to it: pushers push, the other team blocks']],
   monster: [['stick', 'MOVE', ''], ['drag', 'LOOK', 'army only'], ['btn', 'FIRE', 'army: only counts from behind it'], ['btn2', 'STOMP', 'monster: flattens everyone close']],
-  fingers: [['stick', 'MOVE', ''], ['drag', 'LOOK', ''], ['btn', 'LIFT', 'next to a guest or a rival. Takes a second'], ['btn2', 'SECURITY', 'look at a thief and press it']],
+  fingers: [['stick', 'MOVE', ''], ['drag', 'LOOK', ''], ['btn', 'STEAL', 'next to a guest or a rival. Takes a second'], ['btn2', 'CATCH', 'look at somebody with a red "!" on them']],
   quiet: [['stick', 'MOVE', 'extras: only when your camera is not live'], ['drag', 'LOOK', ''], ['btn', 'DIRECTOR', 'four camera buttons. Cut to where they are moving']],
   shop: [['stick', 'MOVE', ''], ['drag', 'LOOK', ''], ['btn', 'GRAB', 'takes what is in front of you. Three fit'], ['btn2', 'RAM', 'run into a slower cart and it spills']],
   room: [['stick', 'MOVE', 'slowly. Starts and stops slide the glasses'], ['drag', 'LOOK', 'turn gently too'], ['btn2', 'ARROW', 'points at the room, then the kitchen']],
   crew: [['stick', 'MOVE', ''], ['drag', 'LOOK', 'the back end swings when you turn'], ['btn', 'GRAB', 'at the truck, or where a prop was dropped']],
-  hit: [['stick', 'WALK', 'slowly, like an extra'], ['btn', 'WAVE', 'on a gold mark to score. Extras nearby wave too'], ['btn2', 'HITMAN', 'drag the scope, then FIRE. A few shots only']],
+  hit: [['stick', 'WALK', 'slowly, like an extra'], ['btn', 'WAVE', 'on a gold star to score. Extras nearby wave too'], ['drag', 'HITMAN', 'drag the scope, then FIRE. A few shots only']],
   tour: [['btn', 'TAP', 'a target to shoot it'], ['btn2', 'RELOAD', 'after six shots'], ['btn', 'FORK', 'shoot the sign for the way you want']],
   crash: [['btn', 'TAP', 'stops the power needle'], ['drag', 'STEER', 'drag left and right in the air'], ['btn2', 'TUCK', 'hold it to dive onto something']],
   fish: [['drag', 'CAST', 'drag in the water and let go'], ['btn', 'REEL', 'hold it. Let go when the line is red'], ['btn2', 'CUT', 'cast across a rival who has a fish on']],
@@ -171,8 +171,8 @@ export const LAST_NIGHT = ['{win} won last time with {n}. I kept the can.', '{wi
 export const LAST_THEFT = ['{a} stole a soup off {b} that night.', '{b}, {a} still has a soup of yours.'];
 // Things that open up after the first round, one a round, when somebody at the table is new here
 export const SYSTEMS = {
-  bets: { title: 'BETS ARE OPEN', sub: 'ON YOUR PHONE, EVERY ROUND', say: 'You can bet on the minigame now.' },
-  deals: { title: 'THE BACK ROOM IS OPEN', sub: 'THE DEALS BUTTON ON YOUR PHONE', say: 'Bribes, hit jobs and side bets. I saw nothing.' },
+  bets: { title: 'BETS ARE OPEN', sub: 'ON YOUR PHONE, EVERY ROUND', say: 'Guess who wins the next minigame and double your coins.' },
+  deals: { title: 'THE BACK ROOM IS OPEN', sub: 'THE DEALS BUTTON ON YOUR PHONE', say: 'Slip somebody a bribe, or pay them to pick a fight. I saw nothing.' },
 };
 // Doubles: a pair's turn begins ({name} is both of them), and a blob that got none of the steps
 export const PAIR_LINES = ['{name}, talk it over.', '{name}, decide who does the walking.', 'One of you has to be sensible, {name}.', '{name}, two dice and one wallet.'];

@@ -1,15 +1,16 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12251415';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12251415';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12251415';
-import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12251415';
-import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift, marquee } from './show.js?v=12251415';
-import { planPic, wallColumn } from './places.js?v=12251415';
-import * as OPS from './ops.js?v=12251415';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12251415';
-import { crashBox, drawCrashCam, under } from './tv_crash.js?v=12251415';
-import { pairResults, drawPairResults } from './tv_pairs.js?v=12251415';
+import { gnow, SPEED } from './game.js?v=12270115';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12270115';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12270115';
+import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12270115';
+import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift, marquee } from './show.js?v=12270115';
+import { planPic, wallColumn } from './places.js?v=12270115';
+import * as OPS from './ops.js?v=12270115';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12270115';
+import { crashBox, drawCrashCam, under } from './tv_crash.js?v=12270115';
+import { pairResults, drawPairResults } from './tv_pairs.js?v=12270115';
+import { cardsOf, colorOf } from './howto.js?v=12270115';
 
 const FEET = 570, NAMEY = 596; // where a row of blobs stands, and the names under it
 const ROW = { quickdraw: FEET, janken: FEET, stools: FEET, copy: FEET, colors: FEET, favorite: FEET, greed: FEET, math: 510, waiting: 510, orderup: 510 };
@@ -58,6 +59,7 @@ export function drawCountdown() {
     ctx.translate(W / 2, 318); ctx.rotate(t * (c === 0 ? 1.8 : 0.45)); ctx.globalAlpha = c === 0 ? 0.5 : 0.26;
     for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-36, -280 * b); ctx.lineTo(36, -280 * b); ctx.closePath(); ctx.fillStyle = i % 2 ? '#ffe08a' : '#fff'; ctx.fill(); }
     ctx.restore();
+    { const cs = cardsOf(S.mg); cs.forEach((q, i) => txtFit(q.who ? `${q.who}: ${q.goal}` : q.goal, W / 2, cs.length > 1 ? 88 + i * 40 : 104, 1120, cs.length > 1 ? 30 : 44, cs.length > 1 ? (i ? '#cfe0ff' : '#ffd0c4') : '#ffe08a', 'center', 9)); } // what counts, one more time
     wobText(c === 0 ? 'GO!' : String(c), W / 2, 330, 230 * b, c === 0 ? '#5bb04a' : '#fff4d6', 18, c);
   });
 }
@@ -79,7 +81,7 @@ export function drawMg() {
   const cx = (i) => colX(i, n);
   const K = (p) => m.id + ':' + p.id, who = (p, x, y, s, o) => actor(K(p), x, y, s, p.char, o); // a blob that leans, lands and can hold a face
 
-  if (m.practice && !m.lobby) { panel(700, 80, 190, 30, '#f0b429', 13); txt('PRACTICE ROUND', 795, 96, 15, INK, 'center'); }
+  if (m.practice && !m.lobby && !m.teach) { panel(700, 80, 190, 30, '#f0b429', 13); txt('PRACTICE ROUND', 795, 96, 15, INK, 'center'); }
   // the games where the cast stands in a row: each blob gets its own pool of light on the floor
   if (ROW[m.id]) quiet(() => ps.forEach((p, i) => { const x = cx(i), y = ROW[m.id], g = ctx.createLinearGradient(0, 44, 0, y); g.addColorStop(0, 'rgba(255,250,220,.13)'); g.addColorStop(1, 'rgba(255,250,220,.03)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 8, 44); ctx.lineTo(x + 8, 44); ctx.lineTo(x + 62, y); ctx.lineTo(x - 62, y); ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(255,250,220,.4)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 52, 13, 0, 0, 7); ctx.fill(); }));
   if (m.id === 'swat') {
@@ -586,7 +588,7 @@ function killCam(d, ps) {
   if (hit) wobText('SPLAT!', x0 + w / 2, y0 + 70, 46, '#ffe08a', 8, 5);
 }
 // The warm-up before a big game: the game running for practice on the left, the controls and who is ready on the right.
-export function drawReadyUp(HOW, CONTROLS, RULES) {
+export function drawReadyUp(CONTROLS, RULES) {
   const m = S.mg, ps = parts(), n = ps.length, fx = 36, fy = 96, fw = 730, k = fw / 950, fh = Math.round(570 * k);
   drawSet(setOf(m.id), 0.55);
   wobText(m.name, fx + fw / 2, 52, 46, m.color, 8, 4, 700);
@@ -601,7 +603,10 @@ export function drawReadyUp(HOW, CONTROLS, RULES) {
   // the tag hangs under the frame: higher up it covered the bottom row of the game's own score strip (AI playtest 1 video)
   panel(fx + fw / 2 - 110, fy + fh - 6, 220, 34, '#f0b429', 701); txt('WARM UP', fx + fw / 2, fy + fh + 12, 18, INK, 'center');
   panel(fx + 20, fy + fh + 31, fw - 40, 50, PAPER, 702);
-  txtFit(HOW[m.id] || m.desc[0], fx + fw / 2, fy + fh + 57, fw - 90, 26, INK, 'center');
+  { // how to win, up for the whole warm-up. A game with two sides has a line for each
+    const cs = cardsOf(m); if (cs.length === 1) txtFit('TO WIN: ' + cs[0].goal, fx + fw / 2, fy + fh + 57, fw - 70, 26, INK, 'center');
+    else cs.forEach((c, i) => txtFit(`${c.who}: ${c.goal}`, fx + fw / 2, fy + fh + 45 + i * 23, fw - 70, 19, i ? '#2f4f9a' : '#a8281c', 'center'));
+  }
   const one = m.solo && playerById(m.solo); // one against everyone: say who
   if (m.duel || m.teams || one) { panel(fx + fw - 214, fy - 18, 222, 36, m.duel ? '#d9463b' : m.teams ? '#4a6fd1' : '#8a5bd1', 705); txtFit(m.duel ? `WINNER TAKES ${m.duel.pot}` : m.teams ? 'RED vs BLUE' : one.name + ' vs ALL', fx + fw - 103, fy + 1, 200, 18, '#fff', 'center'); }
   // controls: a row for each stick and button in the big games, a picture of the phone for the rest
@@ -619,7 +624,7 @@ export function drawReadyUp(HOW, CONTROLS, RULES) {
     quiet(() => {
       if (pic === 'stick') { ctx.beginPath(); ctx.arc(ix, y, 19, 0, 7); fillStroke('#e9d9b4', 3.5); ctx.beginPath(); ctx.arc(ix + Math.cos(t * 3) * 7, y + Math.sin(t * 3) * 7, 9, 0, 7); fillStroke('#ffe08a', 3); }
       else if (pic === 'drag') { ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ix - 17, y); ctx.lineTo(ix + 17, y); ctx.moveTo(ix - 17, y); ctx.lineTo(ix - 9, y - 8); ctx.moveTo(ix - 17, y); ctx.lineTo(ix - 9, y + 8); ctx.moveTo(ix + 17, y); ctx.lineTo(ix + 9, y - 8); ctx.moveTo(ix + 17, y); ctx.lineTo(ix + 9, y + 8); ctx.stroke(); ctx.lineCap = 'butt'; }
-      else { ctx.beginPath(); ctx.arc(ix, y + 3, 18, 0, 7); fillStroke(pic === 'btn2' ? '#2f4f9a' : '#8f2b22', 3); ctx.beginPath(); ctx.arc(ix, y + (Math.sin(t * 5 + i) > 0.6 ? 2 : -1), 18, 0, 7); fillStroke(pic === 'btn2' ? '#4a6fd1' : '#e8553a', 3.5); }
+      else { ctx.beginPath(); ctx.arc(ix, y + 3, 18, 0, 7); fillStroke(INK, 3); ctx.beginPath(); ctx.arc(ix, y + (Math.sin(t * 5 + i) > 0.6 ? 2 : -1), 18, 0, 7); fillStroke(colorOf(m.id, what) !== '#e8553a' ? colorOf(m.id, what) : pic === 'btn2' ? '#4a6fd1' : '#e8553a', 3.5); } // the color it has on the phone
     });
     txt(what, rx + 82, how ? y - 9 : y + 1, 24, INK);
     if (how) txtFit(how, rx + 82, y + 16, rw - 100, 17, '#8e4a24');
@@ -636,9 +641,10 @@ export function drawReadyUp(HOW, CONTROLS, RULES) {
     const shout = heckles.find((h) => h.pid === p.id); // a shout shows in the shouter's own row, so it covers nothing
     drawBlob(x + 24, y + rh2 * 0.3, Math.min(34, rh2 * 0.62), p.char, { hop: p.ready || !!shout });
     if (rh2 <= 44 && shout) txtFit(`"${shout.text}"`, x + 48, y, w - 56, 16, '#d9463b'); // a short row: the shout stands in for the name a moment
-    else txtFit(p.name, x + 48, y - (rh2 > 44 ? 7 : 0), w - 56, 16, INK);
+    else txtFit(p.name, x + 48, y - (rh2 > 44 ? 7 : 0), rh2 <= 44 && cols === 1 ? w - 260 : w - 56, 16, INK);
     if (rh2 > 44 && shout) txtFit(`"${shout.text}"`, x + 48, y + 13, w - 56, 15, '#d9463b');
-    else if (rh2 > 44) txt(p.ready ? 'READY' : 'warming up...', x + 48, y + 13, 15, p.ready ? '#2a8a3e' : '#6a3a1a');
+    else if (rh2 > 44) { const d2 = m.did && m.did[p.id], on = m.active && m.active[p.id] === 1; txtFit(p.ready ? 'READY' : d2 || (on ? 'trying it out' : 'LOOK AT YOUR PHONE'), x + 48, y + 13, w - 56, 15, p.ready || d2 ? '#2a8a3e' : on ? '#6a3a1a' : '#c23a2a'); } // who has done the thing, who has moved, who has not
+    else if (!p.ready && cols === 1 && !shout) { const d2 = m.did && m.did[p.id], on = m.active && m.active[p.id] === 1; txtFit(d2 || (on ? 'trying it out' : 'LOOK AT YOUR PHONE'), x + w - 12, y, 190, 14, d2 ? '#2a8a3e' : on ? '#6a3a1a' : '#c23a2a', 'right'); }
     else if (p.ready) quiet(() => { ctx.strokeStyle = '#2faa4a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + w - 26, y); ctx.lineTo(x + w - 20, y + 6); ctx.lineTo(x + w - 10, y - 8); ctx.stroke(); ctx.lineCap = 'butt'; });
   });
   const h = m.house, beat = h && Math.floor(t / 4) % 2; // the number to beat, taking turns with the reminder

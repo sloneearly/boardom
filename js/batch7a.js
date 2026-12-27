@@ -2,11 +2,11 @@
 //   DEADLY QUIZ SHOW      watch a clip, then stand on A, B, C or D. The wrong tiles drop. You can shove
 //   MECHA ZIMBLORT        everyone against a walking slot machine. Stop a reel on your own secret symbol
 //   MOON LANDING, TAKE 3  land soft on a small pad. Only your phone knows how fast you are coming down
-import { sleep, sfx, say, shuffle } from './game.js?v=12251415';
-import { tell, quip, labelsOf } from './biggames.js?v=12251415';
-import { emitter, plural } from './kit.js?v=12251415';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12251415';
-import { GOODS } from './market_art.js?v=12251415';
+import { sleep, sfx, say, shuffle, did } from './game.js?v=12270115';
+import { tell, quip, labelsOf } from './biggames.js?v=12270115';
+import { emitter, plural } from './kit.js?v=12270115';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12270115';
+import { GOODS } from './market_art.js?v=12270115';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const rnd = (n) => Math.floor(Math.random() * n);
@@ -65,7 +65,7 @@ const quiz = {
       // the buzzer: three tiles go
       d.phase = 'drop'; d.right = qq.right; d.drop = { at: now }; emit('buzz', { right: qq.right }); sfx('bell'); sfx('thud');
       let rightN = 0;
-      for (const p of ps) { const s = P[p.id], on = onTile(s); if (on === qq.right) { rightN++; if (!o.lobby) pts[p.id] += triple ? 6 : 2; emit('right', { x: s.x, y: s.y }); tell(p, { msg: `RIGHT! +${triple ? 6 : 2}`, buzz: [40, 40, 80], flash: '#5bb04a' }); } else { s.fall = 0.01; emit('fall', { x: s.x, y: s.y }); tell(p, { off: 1, msg: on < 0 ? 'You were not on a tile.' : `WRONG. It was ${'ABCD'[qq.right]}.`, buzz: 200, flash: '#d9463b' }); } }
+      for (const p of ps) { const s = P[p.id], on = onTile(s); if (on === qq.right) { rightN++; did(p, 'GOT IT RIGHT'); if (!o.lobby) pts[p.id] += triple ? 6 : 2; emit('right', { x: s.x, y: s.y }); tell(p, { msg: `RIGHT! +${triple ? 6 : 2}`, buzz: [40, 40, 80], flash: '#5bb04a' }); } else { s.fall = 0.01; emit('fall', { x: s.x, y: s.y }); tell(p, { off: 1, msg: on < 0 ? 'You were not on a tile.' : `WRONG. It was ${'ABCD'[qq.right]}.`, buzz: 200, flash: '#d9463b' }); } }
       sfx(rightN ? 'clap' : 'aww'); if (!o.lobby) quip(rightN ? `It was ${'ABCD'[qq.right]}, and ${plural(rightN, 'blob')} knew it.` : `It was ${'ABCD'[qq.right]}. You all just swam.`);
       await play(o, 3200, (dt) => { now += dt * 1000; d.now = now; for (const p of ps) { const s = P[p.id]; if (s.fall > 0) s.fall += dt; } return false; });
       ps.forEach((p, i) => { const s = P[p.id]; if (s.fall > 0) { s.fall = 0; s.x = AR.X0 + 80 + (i + 0.5) * ((AR.W - 160) / n); s.y = TY + TH / 2; s.vx = s.vy = 0; } });
@@ -119,7 +119,7 @@ const mecha = {
       }
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (P[ps[i].id].flat <= 0 && P[ps[j].id].flat <= 0) apart(P[ps[i].id], P[ps[j].id], R);
       for (const q of d.shots) { q.t += dt / 0.45; q.x = q.x0 + (RX[q.k] - q.x0) * q.t; q.y = q.y0 + (MECHA.RY - q.y0) * q.t - Math.sin(q.t * Math.PI) * 60;
-        if (q.t >= 1) { const r = d.reels[q.k], by = ps.find((p) => p.id === q.by); if (r.stop <= 0) { r.sym = SYM[Math.floor(r.pos) % SYM.length]; r.stop = 3.2; r.by = q.by; const mine = by && P[by.id].sym === r.sym; hit(mine ? 12 : 3, by); emit('reel', { k: q.k, mine, sym: r.sym }); sfx(mine ? 'coin' : 'tick'); if (by) tell(by, { msg: mine ? 'YOUR SYMBOL! Big hit.' : `It stopped on ${GOODS[r.sym]}. Not yours.`, buzz: mine ? [30, 30, 60] : 20 });
+        if (q.t >= 1) { const r = d.reels[q.k], by = ps.find((p) => p.id === q.by); if (r.stop <= 0) { r.sym = SYM[Math.floor(r.pos) % SYM.length]; r.stop = 3.2; r.by = q.by; const mine = by && P[by.id].sym === r.sym; hit(mine ? 12 : 3, by); emit('reel', { k: q.k, mine, sym: r.sym }); did(by, mine ? 'HIT THEIR SYMBOL' : 'STOPPED A REEL'); sfx(mine ? 'coin' : 'tick'); if (by) tell(by, { msg: mine ? 'YOUR SYMBOL! Big hit.' : `It stopped on ${GOODS[r.sym]}. Not yours.`, buzz: mine ? [30, 30, 60] : 20 });
             if (d.reels.every((z) => z.stop > 0 && z.sym === r.sym)) { hit(40, by); emit('jackpot'); sfx('fanfare'); for (let c = 0; c < 10; c++) d.coins.push({ x: AR.X0 + 60 + Math.random() * (AR.W - 120), y: FY0 + 30 + Math.random() * (AR.Y1 - FY0 - 60) }); quip('JACKPOT!'); for (const z of d.reels) z.stop = 1.2; } } } }
       d.shots = d.shots.filter((q) => q.t < 1);
       if (d.hp <= 0 && !o.lobby) { d.won = true; return true; }
@@ -188,7 +188,7 @@ const moon = {
           if (s.y >= GROUND - 28) { // touch down
             const pd = d.pads.find((q) => Math.abs(q.x - s.x) < q.w / 2), soft = s.vy < 46 && Math.abs(s.a) < 0.3 && Math.abs(s.vx) < 44;
             s.y = GROUND - 28;
-            if (pd && soft && !pd.by) { pd.by = p.id; s.st = 'down'; s.thrust = false; s.a = 0; s.vx = s.vy = 0; const add = pd.val + (s.vy < 22 ? 1 : 0); s.score = add; if (!o.lobby) pts[p.id] += add; emit('land', { x: s.x, y: s.y, val: add, pid: p.id }); sfx('fanfare'); tell(p, { msg: `LANDED! +${add}`, buzz: [40, 40, 100], flash: '#5bb04a' }); }
+            if (pd && soft && !pd.by) { pd.by = p.id; s.st = 'down'; s.thrust = false; s.a = 0; s.vx = s.vy = 0; const add = pd.val + (s.vy < 22 ? 1 : 0); s.score = add; if (!o.lobby) pts[p.id] += add; emit('land', { x: s.x, y: s.y, val: add, pid: p.id }); did(p, 'LANDED IT'); sfx('fanfare'); tell(p, { msg: `LANDED! +${add}`, buzz: [40, 40, 100], flash: '#5bb04a' }); }
             else if (pd && soft && pd.by) { const other = ps.find((q) => q.id === pd.by), z = P[other.id]; z.st = 'tip'; z.roll = pd.x + (Math.sign(z.x - s.x) || 1) * (pd.w / 2 + 34); if (!o.lobby) pts[other.id] -= z.score; pd.by = null; s.vy = -70; s.y -= 6; emit('tip', { x: z.x, y: z.y, pid: other.id }); sfx('crash'); tell(other, { msg: `${p.name} landed on you. You tipped over.`, buzz: 200, flash: '#d9463b' }); tell(p, { msg: 'You knocked them over. Land again.' }); }
             else { const vx = s.vx, vy = s.vy, a = s.a; wreck(s); emit('crash', { x: s.x, y: GROUND - 28, pid: p.id }); sfx('crash'); tell(p, { off: 1, msg: !pd ? 'Missed the pad.' : vy >= 46 ? 'Too fast.' : Math.abs(a) >= 0.3 ? 'Not straight.' : Math.abs(vx) >= 44 ? 'Sliding sideways.' : 'Too rough.', buzz: 200, flash: '#d9463b' }); }
           }

@@ -1,12 +1,12 @@
 // Production batch 4, second half (tv_batch8b.js draws these, phone_apps2.js is what the phones show).
 //   CATCH OF THE DAY   fishing in the studio tank. Cast, reel, ease off when the line goes red. Lines can cut lines
 //   LIVE ON AIR        every phone is a control desk. Your order is for a control on somebody else's. Say it out loud
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12251415';
-import { tell, quip, labelsOf } from './biggames.js?v=12251415';
-import { emitter, plural, clamp } from './kit.js?v=12251415';
-import { play } from './arena.js?v=12251415';
-import { touchFor } from './batch8a.js?v=12251415';
-import { CHARACTERS } from './content.js?v=12251415';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED, did } from './game.js?v=12270115';
+import { tell, quip, labelsOf } from './biggames.js?v=12270115';
+import { emitter, plural, clamp } from './kit.js?v=12270115';
+import { play } from './arena.js?v=12270115';
+import { touchFor } from './batch8a.js?v=12270115';
+import { CHARACTERS } from './content.js?v=12270115';
 const colOf = (p) => (CHARACTERS.find((c) => c.id === p.char) || { color: '#999' }).color;
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 
@@ -31,7 +31,7 @@ const fish = {
       if (m.act === 'cast' && s.st === 'idle') cast(p, clamp(Number(m.dx) || 0, -RANGE, RANGE), clamp(Number(m.dy) || 100, 30, D - 10)); else if (m.act === 'reel') s.reel = !!m.on; });
     const cast = (p, dx, dy) => { const s = P[p.id]; s.hook = { x: s.bx, y: 0, tx: clamp(s.bx + dx, 8, W - 8), ty: dy }; s.st = 'sink'; s.tension = 0; emit('cast', { pid: p.id }); sfx('swish'); };
     const lose = (p, why) => { const s = P[p.id], f = F.find((q) => q.id === s.fish); if (f) { f.by = null; if (why === 'cut') { f.loose = 5; } } s.st = 'idle'; s.hook = null; s.fish = null; s.tension = 0; s.snapAt = d.now; };
-    const land = (p) => { const s = P[p.id], f = F.find((q) => q.id === s.fish); if (!f) { s.st = 'idle'; s.hook = null; return; } const K = FISH[f.k], v = K.pts + (f.wasLoose ? 1 : 0); if (!o.lobby) pts[p.id] += v; caught[p.id]++; emit('catch', { pid: p.id, k: f.k, v }); sfx(f.k === 3 ? 'aww' : 'coin'); if (f.k === 4) { sfx('fanfare'); if (!o.lobby) quip(`${p.name} landed the shark!`); }
+    const land = (p) => { const s = P[p.id], f = F.find((q) => q.id === s.fish); if (!f) { s.st = 'idle'; s.hook = null; return; } const K = FISH[f.k], v = K.pts + (f.wasLoose ? 1 : 0); if (!o.lobby) pts[p.id] += v; caught[p.id]++; emit('catch', { pid: p.id, k: f.k, v }); did(p, 'CAUGHT ONE'); sfx(f.k === 3 ? 'aww' : 'coin'); if (f.k === 4) { sfx('fanfare'); if (!o.lobby) quip(`${p.name} landed the shark!`); }
       tell(p, { msg: f.k === 3 ? 'An old boot. Nothing.' : `${K.name}! +${v}`, buzz: [40, 40, 80], glow: '#7dff8a' }); F.splice(F.indexOf(f), 1); if (f.k < 4) spawn(rand(10) === 0 ? 3 : rand(3)); s.st = 'idle'; s.hook = null; s.fish = null; s.tension = 0; };
     let now = 0, sendT = 0, shark = null;
     await play(o, DUR, (dt, el) => {
@@ -97,7 +97,7 @@ const air = {
       const v = c.type === 'tog' ? 1 - c.v : c.type === 'btn' ? 1 : c.type === 'dial' ? pick([1, 2, 3].filter((q) => q !== c.v)) : pick([1, 2, 3, 4, 5].filter((q) => q !== c.v)), ms = (o.lobby ? 20000 : AIR.TIME[seg]) + (n >= 6 ? 1500 : 0);
       s.ord = { c, v, text: orderText(c, v), at: now, ms, botAt: null }; const owner = ps.find((q) => q.id === c.owner); if (owner && owner.bot) s.ord.botAt = now + 1800 + Math.random() * 3200;
       tell(p, { ord: { text: s.ord.text, ms: ms * SPEED } }); emit('call', { pid: p.id }); };
-    const finish = (p, doer) => { const s = P[p.id], c = s.ord.c; if (!o.lobby) { pts[p.id] += 2; if (doer !== p) pts[doer.id] += 1; d.ratings = Math.min(100, d.ratings + AIR.UP); } done[p.id]++; emit('done', { from: p.id, to: doer.id, cat: c.cat, name: c.name }); sfx('coin');
+    const finish = (p, doer) => { const s = P[p.id], c = s.ord.c; if (!o.lobby) { pts[p.id] += 2; if (doer !== p) pts[doer.id] += 1; d.ratings = Math.min(100, d.ratings + AIR.UP); } done[p.id]++; emit('done', { from: p.id, to: doer.id, cat: c.cat, name: c.name }); did(p, 'CALLED ONE OUT'); if (doer !== p) did(doer, 'HEARD ONE'); sfx('coin');
       tell(p, { ord: null, ok: 1, msg: doer === p ? 'Done. +2' : `${doer.name} did it. +2`, buzz: 30 }); if (doer !== p) tell(doer, { ok: 1, msg: `That was for ${p.name}. +1`, buzz: 20 }); s.ord = null; s.wait = 0.9 + Math.random() * 1.2; };
     const setCtl = (doer, c, v) => { c.v = c.type === 'btn' ? 0 : v; c.pressAt = now; emit('set', { cat: c.cat, pid: doer.id }); for (const p of ps) { const q = P[p.id].ord; if (q && q.c === c && (c.type === 'btn' || q.v === v)) finish(p, doer); } };
     onInput((p, m) => { if (!P[p.id] || m.type !== 'g') return; if (m.rdy && o.ready) o.ready(p); if (m.act === 'set' && d.phase === 'air') { const c = C.filter((q) => q.owner === p.id)[m.i | 0]; if (c) setCtl(p, c, c.type === 'tog' ? (m.v ? 1 : 0) : c.type === 'btn' ? 1 : clamp(m.v | 0, 1, c.type === 'dial' ? 3 : 5)); } });

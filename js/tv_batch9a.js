@@ -1,9 +1,9 @@
 // How production batch 5, first part, looks on the TV. Rules in batch9a.js.
 //   THE HIT: a premiere, a red carpet, forty of the same blob and a scope. STUDIO TOUR SHOOTOUT: the tram and the haunted set.
-import { HIT, TOUR } from './batch9a.js?v=12251415';
-import { tourTarget, TOUR_R } from './tour_art.js?v=12251415';
-import { puppet, still, part, ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12251415';
-import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12251415';
+import { HIT, TOUR } from './batch9a.js?v=12270115';
+import { tourTarget, TOUR_R } from './tour_art.js?v=12270115';
+import { puppet, still, part, ctx, t, INK, PAPER, hash, wobRect, fillStroke, txt, txtFit, wobText, drawBlob, drawHosto, quiet, charById } from './draw.js?v=12270115';
+import { strip, full, events, actor, react, spark, pop, pow, drawFx, slam, drawSlam, sky, glow, spot, vignette, marquee, tagAt, shake, clamp, lerp } from './show.js?v=12270115';
 const mems = new WeakMap();
 const memOf = (d, init) => { let m = mems.get(d); if (!m) { m = init(); mems.set(d, m); } return m; };
 const col = (p) => charById(p.char).color;
@@ -62,7 +62,7 @@ function drawHit(d, ps) {
   if (t - m.flashAt < 0.3) full(() => { ctx.fillStyle = `rgba(255,255,255,${0.7 * (1 - (t - m.flashAt) / 0.3)})`; ctx.fillRect(0, 0, 1280, 720); });
   drawFx(); marquee('THE HIT', '#ff9a8a');
   if (!d.lobby) clock(d, 60, 76); else tagAt('WARM UP', 66, 76, 15);
-  txt(`MARKS TOUCHED ${d.touched}`, 150, 126, 15, '#ffe08a', 'center', 4);
+  txt(`STARS DONE: ${d.touched}`, 150, 126, 15, '#ffe08a', 'center', 4);
   txt('HIDERS: YOUR PHONE SHOWS WHICH ONE IS YOU', 475, 596, 13, '#fff4d6', 'center', 3);
   strip(ps, (p) => d.pts[p.id] || 0, 612, d.it);
   drawSlam();

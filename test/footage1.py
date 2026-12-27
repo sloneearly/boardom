@@ -42,6 +42,7 @@ async def main(p, k):
     await k.admin(cmd='lobby'); await tv.wait_for_timeout(400); await k.admin(cmd='start', turns=5)
     async def round_of(gid): await k.admin(cmd='nextmg', id=gid); await tv.evaluate("window.__jump({ kind: 'mg', turn: 2 })"); return await k.until(f"s.mg && s.mg.id === '{gid}'", 10)
     await k.until("s.phase === 'board'", 40); await round_of('mash')
+    k.check('new game: there is a lesson', await k.until('s.mg && s.mg.teach', 12)); await k.lesson(vip, two)
     k.check('new game: there is a warm-up', await k.until("s.phase === 'mg_intro' && s.mg.lobby", 12))
     await k.tap(vip, 'READY'); await k.tap(two, 'READY')
     k.check('it runs', await k.until("s.phase === 'mg'", 40)); k.check('it ends', await k.until("s.phase === 'mg_results'", 60))

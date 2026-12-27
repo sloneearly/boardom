@@ -2,10 +2,10 @@
 //   PIE FIGHT          three pies each. A hit puts you out of the round. CATCH one at the right moment and it is yours
 //   SOUP STORM         a battle royale on the lot. Silly weapons in crates, and the soup closes in
 //   DEMOLITION DERBY   your car always drives. Hit them in the side or the back. The ring of fire closes
-import { sleep, sfx, say, shuffle } from './game.js?v=12251415';
-import { tell, quip, labelsOf } from './biggames.js?v=12251415';
-import { emitter, wrapPi, plural } from './kit.js?v=12251415';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12251415';
+import { sleep, sfx, say, shuffle, did } from './game.js?v=12270115';
+import { tell, quip, labelsOf } from './biggames.js?v=12270115';
+import { emitter, wrapPi, plural } from './kit.js?v=12270115';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12270115';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 
@@ -58,7 +58,7 @@ const pies = {
         for (const q of d.pies) { // pies fly, and land on somebody
           q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
           for (const p of live) { const s = P[p.id]; if (p.id === q.by || s.out || q.life <= 0 || dist(q, s) > R + 12 || s.safe > 0) continue;
-            if (s.catchT > 0) { q.life = -99; s.ammo = Math.min(3, s.ammo + 1); emit('catch', { x: s.x, y: s.y, pid: p.id }); sfx('coin'); tell(p, { msg: 'CAUGHT IT!', buzz: [30, 30, 30], flash: '#5bb04a' }); if (!o.lobby) pts[p.id] += 1; }
+            if (s.catchT > 0) { q.life = -99; s.ammo = Math.min(3, s.ammo + 1); emit('catch', { x: s.x, y: s.y, pid: p.id }); did(p, 'CAUGHT A PIE'); sfx('coin'); tell(p, { msg: 'CAUGHT IT!', buzz: [30, 30, 30], flash: '#5bb04a' }); if (!o.lobby) pts[p.id] += 1; }
             else { q.life = -99; emit('splat', { x: s.x, y: s.y, pid: p.id, by: q.by }); sfx('smash'); if (o.lobby) { s.safe = 1.5; tell(p, { buzz: 80, msg: 'Splat. In the real game you are out.' }); } else { s.out = 1; alive--; const by = ps.find((z) => z.id === q.by); if (by && !q.spare) { pts[by.id] += 2; hits[by.id]++; tell(by, { msg: `Got ${p.name}! +2`, buzz: 30 }); } tell(p, { buzz: 200, flash: '#fffaf0', msg: 'CREAMED. Your button lobs spare pies in.', lab: ['LOB A PIE', 'LOB A PIE'] }); } } }
         }
         d.pies = d.pies.filter((q) => { if (q.life > 0 && q.x > AR.X0 - 40 && q.x < AR.X1 + 40 && q.y > AR.Y0 - 40 && q.y < AR.Y1 + 40) return true; if (q.life < -50) return false; emit('floor', { x: clamp(q.x, AR.X0, AR.X1), y: clamp(q.y, AR.Y0, AR.Y1) }); return false; });
@@ -114,7 +114,7 @@ const storm = {
           if (w !== 'slap') { s.uses--; if (s.uses <= 0) { s.w = 'slap'; tell(p, { lab: ['SLAP'], msg: 'Empty. Back to slapping.' }); } else tell(p, { msg: `${STORM.WEAPONS[w].name}: ${s.uses} left` }); }
           tell(p, { cd: s.cd });
         }
-        for (let i = d.crates.length - 1; i >= 0; i--) if (dist(d.crates[i], s) < 34) { const c = d.crates.splice(i, 1)[0]; s.w = c.w; s.uses = STORM.WEAPONS[c.w].uses; emit('open', { x: c.x, y: c.y, w: c.w }); sfx('coin'); tell(p, { lab: [STORM.WEAPONS[c.w].name], msg: 'You got the ' + STORM.WEAPONS[c.w].name + '!', buzz: 30 }); }
+        for (let i = d.crates.length - 1; i >= 0; i--) if (dist(d.crates[i], s) < 34) { const c = d.crates.splice(i, 1)[0]; s.w = c.w; s.uses = STORM.WEAPONS[c.w].uses; emit('open', { x: c.x, y: c.y, w: c.w }); did(p, 'GOT A WEAPON'); sfx('coin'); tell(p, { lab: [STORM.WEAPONS[c.w].name], msg: 'You got the ' + STORM.WEAPONS[c.w].name + '!', buzz: 30 }); }
         for (let i = d.peels.length - 1; i >= 0; i--) if (d.peels[i].by !== p.id && dist(d.peels[i], s) < 26 && s.slide <= 0) { const pe = d.peels.splice(i, 1)[0]; s.slide = 1.1; const l = Math.hypot(s.vx, s.vy) || 1; s.vx = s.vx / l * 430; s.vy = s.vy / l * 430; hurt(p, s, 10, ps.find((q) => q.id === pe.by), 0, 0); emit('slip', { x: s.x, y: s.y }); sfx('whoosh'); tell(p, { msg: 'BANANA!' }); }
         if (Math.hypot(s.x - S.x, (s.y - S.y) / 0.6) > S.r) { hurt(p, s, 18 * dt, null, 0, 0); s.inSoup = true; } else s.inSoup = false;
       }

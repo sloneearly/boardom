@@ -2,10 +2,10 @@
 //   CATERING CHAOS        fetch, chop and serve what your tickets ask for. The tickets are on your phone only
 //   DOGFIGHT OVER THE LOT paper biplanes. They never stop flying. Shoot rivals and the blimp. No tilt (Slone's note)
 //   HOUSE BAND            a rhythm game on three lanes. The notes are on your phone and are judged there
-import { sleep, sfx, say, shuffle, setView, onInput, SPEED } from './game.js?v=12251415';
-import { tell, quip, labelsOf } from './biggames.js?v=12251415';
-import { emitter, wrapPi, plural } from './kit.js?v=12251415';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12251415';
+import { sleep, sfx, say, shuffle, setView, onInput, SPEED, did } from './game.js?v=12270115';
+import { tell, quip, labelsOf } from './biggames.js?v=12270115';
+import { emitter, wrapPi, plural } from './kit.js?v=12270115';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12270115';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const rnd = (n) => Math.floor(Math.random() * n);
@@ -27,7 +27,7 @@ const cater = {
     let now = 0, stockT = 4, ratT = 12;
     const missing = (s) => { const have = s.tray.slice(); return s.ticket.filter((k) => { const i = have.indexOf(k); if (i >= 0) { have.splice(i, 1); return false; } return true; }); };
     const act = (p, s) => { // the one button
-      if (Math.hypot(s.x - PASS[0], s.y - PASS[1]) < 96) { if (!missing(s).length) { const val = (s.ticket.length === 2 ? 2 : 4) * (d.rush ? 2 : 1); if (!o.lobby) pts[p.id] += val; served[p.id]++; s.tray = []; s.ticket = ticket(served[p.id] >= 2 || now > 45000 ? 3 : 2); emit('serve', { pid: p.id, val }); sfx('coin'); sfx('bell'); tell(p, { msg: `Served! +${val}. New ticket.`, buzz: [40, 40, 80], flash: '#5bb04a' }); } else tell(p, { msg: 'Carl wants everything on the ticket, chopped.' }); return cast2(p); }
+      if (Math.hypot(s.x - PASS[0], s.y - PASS[1]) < 96) { if (!missing(s).length) { const val = (s.ticket.length === 2 ? 2 : 4) * (d.rush ? 2 : 1); if (!o.lobby) pts[p.id] += val; served[p.id]++; s.tray = []; s.ticket = ticket(served[p.id] >= 2 || now > 45000 ? 3 : 2); emit('serve', { pid: p.id, val }); did(p, 'SERVED A PLATE'); sfx('coin'); sfx('bell'); tell(p, { msg: `Served! +${val}. New ticket.`, buzz: [40, 40, 80], flash: '#5bb04a' }); } else tell(p, { msg: 'Carl wants everything on the ticket, chopped.' }); return cast2(p); }
       const bi = BOARDS.findIndex(([bx, by]) => Math.hypot(s.x - bx, s.y - by) < 74), b = bi >= 0 ? d.boards[bi] : null;
       if (bi >= 0) {
         if (b && b.done && s.tray.length < 3) { s.tray.push(b.k); d.boards[bi] = null; emit('take', { i: bi, pid: p.id, thief: b.by !== p.id }); sfx('pick'); if (b.by !== p.id) { const v = ps.find((q) => q.id === b.by); if (v) tell(v, { msg: `${p.name} took your ${FOOD[b.k]}!`, buzz: 80 }); } }

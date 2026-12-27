@@ -1,15 +1,15 @@
 // Draws THE BACKLOT (a casino floor) on the TV: a tilted 2.5D view of the map in board.js.
 // Ground positions are (x, y), height is z. A soft camera follows whoever is moving.
-import * as B from './board.js?v=12251415';
-import { ITEMS } from './content.js?v=12251415';
-import { gnow, SPEED, opts } from './game.js?v=12251415';
-import { play } from './audio.js?v=12251415';
-import { drawStaff } from './cast.js?v=12251415';
-import { burst } from './fx.js?v=12251415';
-import { drawCake, drawFamous } from './fun_draw.js?v=12251415';
-import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut, bankBusy } from './tv_life.js?v=12251415';
-import { FAMOUS_NAME } from './content.js?v=12251415';
-import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil, keep, keeping, still, posed, puppet } from './draw.js?v=12251415';
+import * as B from './board.js?v=12270115';
+import { ITEMS } from './content.js?v=12270115';
+import { gnow, SPEED, opts } from './game.js?v=12270115';
+import { play } from './audio.js?v=12270115';
+import { drawStaff } from './cast.js?v=12270115';
+import { burst } from './fx.js?v=12270115';
+import { drawCake, drawFamous } from './fun_draw.js?v=12270115';
+import { setView, stepLife, lifeItems, lifeOff, drawBank, bankRunner, drawTable, carlAt, patIsOut, bankBusy } from './tv_life.js?v=12270115';
+import { FAMOUS_NAME } from './content.js?v=12270115';
+import { ctx, t, S, INK, CREAM, PAPER, wobPath, wobRect, fillStroke, txt, txtFit, wobText, panel, font, drawBlob, drawSoup, drawZimblort, quiet, hash, boil, keep, keeping, still, posed, puppet } from './draw.js?v=12270115';
 
 const VIEW = { x: 462, y: 322, w: 905, h: 590 }; // where the board sits on the TV
 const KY = 0.68, KZ = 0.84;                       // how much the ground is squashed, how tall height looks
@@ -445,15 +445,22 @@ const ICONS = {
 };
 // What each space does, in two rows under the board. Shown while the host has nothing to say.
 const LEGEND = ['B', 'R', 'G', 'Q', 'U', 'I', 'P', 'V', 'L', 'W', 'K', 'C', 'M', 'Z', 'T', 'D', 'X'].map((ty) => [ty, B.SHORT[ty]]);
+// One space as a chip, on its own: the key under the board (s = 1) and the sign when somebody lands on it.
+export function spaceChip(ty, x, y, s = 1) {
+  if (!B.TYPES[ty]) { drawGhostChip(ty, x, y, s); return; }
+  const T = B.TYPES[ty], pale = ['S', 'X', 'G', 'U'].includes(ty);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.beginPath(); ctx.ellipse(0, 0, 16, 12, 0, 0, 7); fillStroke(T.color, 3);
+  if (ICONS[ty]) { ctx.save(); ctx.translate(0, -1); ctx.scale(0.8, 0.8); ctx.lineJoin = 'round'; ICONS[ty](); ctx.restore(); }
+  else if (T.icon) txt(T.icon, 0, 1, T.icon.length > 1 ? 10 : 15, pale ? INK : '#fff', 'center', pale ? 0 : 3);
+  ctx.restore();
+}
+const drawGhostChip = (ty, x, y, s) => (ty === 'tax' ? drawGhost(x, y + 16 * s, 34 * s, {}) : drawZimblort(x, y + 16 * s, 32 * s));
 export function drawLegend(x0, y0, w) {
   const cols = 6, cw = w / cols;
   LEGEND.forEach(([ty, label], i) => {
-    const x = x0 + (i % cols) * cw + 20, y = y0 + 16 + Math.floor(i / cols) * 34, T = B.TYPES[ty], pale = ['S', 'X', 'G', 'U'].includes(ty);
-    quiet(() => {
-      ctx.beginPath(); ctx.ellipse(x, y, 16, 12, 0, 0, 7); fillStroke(T.color, 3);
-      if (ICONS[ty]) { ctx.save(); ctx.translate(x, y - 1); ctx.scale(0.8, 0.8); ctx.lineJoin = 'round'; ICONS[ty](); ctx.restore(); }
-      else if (T.icon) txt(T.icon, x, y + 1, T.icon.length > 1 ? 10 : 15, pale ? INK : '#fff', 'center', pale ? 0 : 3);
-    });
+    const x = x0 + (i % cols) * cw + 20, y = y0 + 16 + Math.floor(i / cols) * 34;
+    quiet(() => spaceChip(ty, x, y));
     txtFit(label, x + 25, y + 1, cw - 48, 16, '#e9dcff', 'left', 3);
   });
 }

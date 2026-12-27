@@ -3,12 +3,12 @@
 //   SAFECRACKER          turn a dial, feel for three numbers, jam a rival
 //   MAKEUP DEPARTMENT    put a face back together from memory
 //   CLIMB THE BILLBOARD  pick your next hold. The ones you leave crumble
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, ask, SPEED } from './game.js?v=12251415';
-import { tell, quip, labelsOf } from './biggames.js?v=12251415';
-import { emitter, plural, clamp } from './kit.js?v=12251415';
-import { play } from './arena.js?v=12251415';
-import { FACES, homeOf, matchFace } from './face_art.js?v=12251415';
-import { CHARACTERS } from './content.js?v=12251415';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, ask, SPEED, did } from './game.js?v=12270115';
+import { tell, quip, labelsOf } from './biggames.js?v=12270115';
+import { emitter, plural, clamp } from './kit.js?v=12270115';
+import { play } from './arena.js?v=12270115';
+import { FACES, homeOf, matchFace } from './face_art.js?v=12270115';
+import { CHARACTERS } from './content.js?v=12270115';
 const colOf = (p) => (CHARACTERS.find((c) => c.id === p.char) || { color: '#999' }).color;
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -136,7 +136,7 @@ const climb = {
       if (h.r > 0.5 && h.kind !== 2) { d.st[h.id] = 2; h.back = now + 5; emit('crumble', { id: h.id }); }
       s.from = s.at; s.at = id; s.moveAt = now; s.cd = 0.28; sfx('hop'); dirty = true;
       if (to.kind === 1 && !d.st[id]) { d.st[id] = 1; to.goAt = now + 1.6; emit('wobble', { id }); tell(p, { msg: 'LOOSE! Move on.', buzz: 30 }); }
-      if (to.kind === 2) { to.taken = true; s.done = ++placed; tops[p.id]++; const v = PTS[placed - 1] || 1; if (!o.lobby) pts[p.id] += v; emit('top', { pid: p.id, place: placed }); sfx('fanfare'); tell(p, { msg: o.lobby ? 'TOP! Go again.' : `TOP! +${v}`, buzz: [60, 40, 120], glow: '#ffe08a' }); if (!o.lobby) quip(placed === 1 ? `${p.name} is up!` : `${p.name} makes it.`); } };
+      if (to.kind === 2) { to.taken = true; s.done = ++placed; tops[p.id]++; const v = PTS[placed - 1] || 1; if (!o.lobby) pts[p.id] += v; emit('top', { pid: p.id, place: placed }); did(p, 'REACHED THE TOP'); sfx('fanfare'); tell(p, { msg: o.lobby ? 'TOP! Go again.' : `TOP! +${v}`, buzz: [60, 40, 120], glow: '#ffe08a' }); if (!o.lobby) quip(placed === 1 ? `${p.name} is up!` : `${p.name} makes it.`); } };
     onInput((p, m) => { if (!P[p.id] || m.type !== 'g') return; if (m.rdy && o.ready) o.ready(p); if (m.act === 'grab') grab(p, m.id | 0); });
     const boards = o.lobby ? 1 : 3;
     for (let k = 0; k < boards; k++) {

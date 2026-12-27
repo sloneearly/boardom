@@ -309,3 +309,19 @@ body.hurry #timer { height: 12px; }
 /* the seventh heckle (a rare surprise) makes one more row: the award line under it goes on short phones */
 @media (max-height: 700px) { #main:has(.heckles button:nth-child(7)) .award p.small { display: none; } }
 .cuts + .cutbar + p:empty { min-height: 20px; }
+
+/* how to play: the goal, the steps and GOT IT (phone.js, teach and lesson) */
+.goalcard { background: #fffaf0; border: 4px solid #2a160c; border-radius: 16px 20px 14px 18px; box-shadow: 0 6px 0 #2a160c; padding: 10px 14px 14px; text-align: center; color: #2a160c; }
+.goalcard small { display: inline-block; background: #d9463b; color: #fff; font-size: 16px; padding: 3px 12px; border-radius: 8px; margin-bottom: 8px; }
+.goalcard b { display: block; font-weight: normal; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
+.steps { display: flex; flex-direction: column; gap: 9px; }
+.step { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; background: rgba(20,8,30,.35); border-radius: 12px; padding: 7px 10px; color: #fff4d6; font-size: 17px; line-height: 1.2; }
+.step .steppic { width: 46px; height: 46px; justify-self: center; }
+.step .keycap { justify-self: stretch; text-align: center; color: #fff; font-size: 16px; padding: 10px 3px; border: 3px solid #2a160c; border-radius: 10px; box-shadow: 0 4px 0 #2a160c; text-shadow: 1px 1px 0 #2a160c, -1px -1px 0 #2a160c, 1px -1px 0 #2a160c, -1px 1px 0 #2a160c; }
+.step.big b { display: block; font-weight: normal; font-size: 21px; } .step.big small { display: block; font-size: 15px; color: #e6d2a8; margin-top: 2px; } .step.big .steppic { width: 58px; height: 58px; }
+.step.now { background: #ffe08a; color: #2a160c; } .step.now small { color: #8e4a24; }
+.btn.gotit { font-size: 28px; color: #fff; text-shadow: 2px 2px 0 #2a160c, -2px -2px 0 #2a160c, 2px -2px 0 #2a160c, -2px 2px 0 #2a160c; }
+#hold { flex-direction: column; align-items: center; }
+#hold .holdgoal { font-size: 19px; line-height: 1.2; color: #ffe08a; padding: 0 18px 8px; text-shadow: 2px 2px 0 #2a160c; }
+@media (max-height: 700px) { .goalcard b { font-size: 22px; } .step { font-size: 15px; padding: 5px 8px; } .step .steppic { width: 38px; height: 38px; } .btn.gotit { font-size: 24px; padding: 11px 8px; } .steps { gap: 7px; } }
+p.soupline { font-size: 19px; color: #ffe08a; }

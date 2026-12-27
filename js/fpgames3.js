@@ -4,12 +4,12 @@
 //   MONSTER MOVIE   one player in the rubber suit sees the city from above and stomps. The army is at street level and has to get behind it
 //   LIGHT FINGERS   a gala. Everyone lifts wallets. Anyone can call security on anyone
 //   QUIET ON SET    one director cutting between four cameras. Everyone else sneaks to the script. Move in the live shot and you are fired
-import { tick, sleep, sfx, say, setView, onInput, cast, ask, SPEED, pick, shuffle, rand } from './game.js?v=12251415';
-import * as OPS from './ops.js?v=12251415';
-import { sliced, quip, labelsOf } from './biggames.js?v=12251415';
-import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12251415';
-import { emitter, plural, clamp } from './kit.js?v=12251415';
-import { voteNum } from './batch8a.js?v=12251415';
+import { tick, sleep, sfx, say, setView, onInput, cast, ask, SPEED, pick, shuffle, rand, did } from './game.js?v=12270115';
+import * as OPS from './ops.js?v=12270115';
+import { sliced, quip, labelsOf } from './biggames.js?v=12270115';
+import { fpPlayers, fpInput, botWalk, fpRow, fpView, farCell } from './fpgames.js?v=12270115';
+import { emitter, plural, clamp } from './kit.js?v=12270115';
+import { voteNum } from './batch8a.js?v=12270115';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };
@@ -91,7 +91,7 @@ const monster = {
       const dd = dist(s, G), ang = Math.abs(OPS.wrap(Math.atan2(G.y - s.y, G.x - s.x) - s.a)); if (dd > 8 || ang > Math.atan2(0.7, dd) + 0.04 || !OPS.los(s.x, s.y, G.x, G.y)) return;
       const behind = Math.cos(OPS.wrap(Math.atan2(s.y - G.y, s.x - G.x) - G.a)) < -0.5; // the shooter is behind where the monster faces
       if (!behind) { emit('clang', { x: G.x, y: G.y }); sfx('thunk'); tell(p, { bz: 20 }); if (G.ai) G.ai.alert = p; return; }
-      const i = d.spots.findIndex((q) => q > 0); if (i < 0) return; d.spots[i]--; d.hits[p.id]++; emit('weak', { x: G.x, y: G.y, i }); sfx('hit'); tell(p, { bz: 40, fl: '#7dff8a' }); tell(it, { bz: [60, 30, 60], fl: '#d9463b' });
+      const i = d.spots.findIndex((q) => q > 0); if (i < 0) return; d.spots[i]--; did(p, 'HIT IT FROM BEHIND'); d.hits[p.id]++; emit('weak', { x: G.x, y: G.y, i }); sfx('hit'); tell(p, { bz: 40, fl: '#7dff8a' }); tell(it, { bz: [60, 30, 60], fl: '#d9463b' });
       if (d.spots[i] <= 0) { d.broken++; emit('broke', { i }); sfx('crash'); note(`${p.name} broke the ${MONSTER.SPOTS[i].toLowerCase()}`); if (real) quip(d.broken >= 3 ? 'The suit is coming apart!' : `${p.name} gets the ${MONSTER.SPOTS[i].toLowerCase()}. ${plural(3 - d.broken, 'weak spot')} left.`); if (d.broken >= 3) { if (o.lobby) { d.spots = [HITS, HITS, HITS]; d.broken = 0; } else over = true; } } };
     fpInput(ps, P, o, (p, m, s) => { if (p === it) { if (m.b2 > (s.b2 || 0)) { s.b2 = m.b2; stomp(); } } else if (m.b1) fire(p); });
     ps.forEach((p) => setView(p, p === it
@@ -104,7 +104,7 @@ const monster = {
         if (d.broken >= 2 && !o.lobby) { heat += h; if (d.breath <= 0 && heat > 7) { d.breath = 2.4; heat = 0; emit('breath'); note('The monster stops for breath'); } }
         if (d.breath > 0) d.breath -= h; G.hold = d.breath > 0;
         if (d.stomp && now >= d.stomp.at) { const q = d.stomp; d.stomp = null; emit('stomp', { x: q.x, y: q.y }); sfx('boom');
-          for (const p of army) { const s = P[p.id]; if (s.dead || s.inv > 0 || Math.hypot(s.x - q.x, s.y - q.y) > MONSTER.STOMP_R) continue; s.dead = BACK; d.flats++; d.flat[p.id]++; note(`${p.name} is flat`); tell(p, { bz: [120, 60, 200] }); } }
+          for (const p of army) { const s = P[p.id]; if (s.dead || s.inv > 0 || Math.hypot(s.x - q.x, s.y - q.y) > MONSTER.STOMP_R) continue; s.dead = BACK; d.flats++; d.flat[p.id]++; did(it, 'FLATTENED ONE'); note(`${p.name} is flat`); tell(p, { bz: [120, 60, 200] }); } }
         for (const p of army) { const s = P[p.id]; if (s.inv > 0) s.inv -= h * 1000;
           if (s.dead > 0) { s.dead -= h * 1000; if (s.dead <= 0) { const sp = OPS.SPAWNS.slice(1).sort((a, b) => Math.hypot(b[0] - G.x, b[1] - G.y) - Math.hypot(a[0] - G.x, a[1] - G.y))[rand(3)]; Object.assign(s, { dead: 0, x: sp[0], y: sp[1], a: sp[2], sp: s.sp + 1, inv: 1500 }); if (s.ai) s.ai.goal = null; } continue; }
           const ai = s.ai; if (!ai) continue; // a soldier bot circles to the back of the monster, then fires
@@ -133,7 +133,7 @@ const monster = {
 export const FINGERS = { DUR: 100000, LIFT: 1100, TELL: 2600, CUFF: 3000, GUESTS: 11, LOOK: 14 };
 const fingers = {
   id: 'fingers', name: 'LIGHT FINGERS', tag: 'SNEAK', color: '#8a5bd1', min: 2, duel: true, big: true, ring: true,
-  desc: ['A casino gala. Stand next to a guest or a rival and press LIFT to take a wallet. It takes a second.', 'See somebody lifting? Look at them and press SECURITY. Right: they drop half and you get it. Wrong: it costs you two.'],
+  desc: ['A casino gala. Walk up to a guest or a rival and press STEAL to take a wallet. It takes a second.', 'A thief gets a red "!" over their hat. Look at them and press CATCH: you get half of what they have. Guess wrong and it costs you two.'],
   async run(d, ps, o) {
     OPS.useMap('props');
     const n = ps.length, dur = o.lobby ? o.dur : FINGERS.DUR, emit = emitter(d), real = !o.lobby && !o.practice, pts = d.pts = zero(ps), calls = zero(ps);
@@ -143,18 +143,27 @@ const fingers = {
     const guests = d.guests = Array.from({ length: FINGERS.GUESTS }, (_, i) => { const [x, y] = cells(); return { id: i, x, y, a: 0, goal: cells(), wait: Math.random() * 4, wallet: true, gone: false }; });
     const guards = d.guards = [];
     Object.assign(d, { map: 'props', lobby: !!o.lobby, feed: [], left: dur, duration: dur, now: 0, dim: false, caught: [] });
-    let now = 0, lastCast = -999, thinT = 14;
+    let now = 0, lastCast = -999, thinT = 14, theftT = 1;
     const note = noteOn(d, () => now);
-    const bust = (v, by, how) => { const s = P[v.id]; if (s.cuff > 0) return; const had = Math.ceil(pts[v.id] / 2), cut = by ? had : 0; if (!o.lobby) { pts[v.id] -= had; if (by) pts[by.id] += cut; } s.lift = null; s.cuff = FINGERS.CUFF / 1000; s.hold = true; s.carry = 0; d.caught.push({ pid: v.id, at: now }); emit('bust', { x: s.x, y: s.y, pid: v.id, by: by ? by.id : null, had }); sfx('whistle'); note(by ? `${by.name} caught ${v.name} lifting` : `A guard caught ${v.name}`); tell(v, { bz: [120, 60, 200], fl: '#d9463b' }); if (by) tell(by, { bz: [40, 40, 100], fl: '#7dff8a' }); if (real) quip(by ? `${by.name} calls it. ${v.name} drops ${plural(had, 'wallet')}.` : `Security has ${v.name}.`); };
+    const bust = (v, by, how) => { const s = P[v.id]; if (s.cuff > 0) return; const had = Math.ceil(pts[v.id] / 2), cut = by ? had : 0; if (!o.lobby) { pts[v.id] -= had; if (by) pts[by.id] += cut; } s.lift = null; s.cuff = FINGERS.CUFF / 1000; s.hold = true; s.carry = 0; s.glow = 0; d.caught.push({ pid: v.id, at: now }); emit('bust', { x: s.x, y: s.y, pid: v.id, by: by ? by.id : null, had }); sfx('whistle'); did(by, 'CAUGHT A THIEF'); note(by ? `${by.name} caught ${v.name} stealing` : `A guard caught ${v.name}`); tell(v, { bz: [120, 60, 200], fl: '#d9463b' }); if (by) tell(by, { bz: [40, 40, 100], fl: '#7dff8a' }); if (real) quip(by ? `${by.name} calls it. ${v.name} drops ${plural(had, 'wallet')}.` : `Security has ${v.name}.`); };
     const lift = (p) => { const s = P[p.id]; if (s.cuff > 0 || s.lift) return; const g = guests.filter((q) => !q.gone && q.wallet && dist(q, s) < 1.15).sort((a, b) => dist(a, s) - dist(b, s))[0], r = ps.filter((q) => q !== p && P[q.id].cuff <= 0 && pts[q.id] > 0 && dist(P[q.id], s) < 1.1).sort((a, b) => pts[b.id] - pts[a.id])[0];
       if (!g && !r) { tell(p, { bz: 30 }); return; } s.lift = { at: now, g: r ? null : g, r: r || null }; s.carry = 1; s.liftedAt = now; };
     const security = (p) => { const s = P[p.id]; if (s.cuff > 0) return; calls[p.id]++; sfx('draw');
       const tg = ps.filter((q) => q !== p && P[q.id].cuff <= 0 && dist(P[q.id], s) < 8 && Math.abs(OPS.wrap(Math.atan2(P[q.id].y - s.y, P[q.id].x - s.x) - s.a)) < 0.35 && OPS.los(s.x, s.y, P[q.id].x, P[q.id].y)).sort((a, b) => dist(P[a.id], s) - dist(P[b.id], s))[0];
       if (tg && now - P[tg.id].liftedAt < FINGERS.TELL) { bust(tg, p); return; }
+      if (o.lobby && guests.some((g) => !g.gone && now < (g.tellTill || 0) && dist(g, s) < 8 && Math.abs(OPS.wrap(Math.atan2(g.y - s.y, g.x - s.x) - s.a)) < 0.35 && OPS.los(s.x, s.y, g.x, g.y))) { did(p, 'CAUGHT A THIEF'); sfx('whistle'); tell(p, { bz: [40, 40, 100], fl: '#7dff8a' }); return; }
       if (!o.lobby) pts[p.id] = Math.max(0, pts[p.id] - 2); s.cuff = 1.5; s.hold = true; emit('wrong', { x: s.x, y: s.y, pid: p.id }); sfx('bad'); note(`${p.name} cried wolf`); tell(p, { bz: [80, 40, 80], fl: '#d9463b' }); };
+    // What the phone says while nothing is going on: press this, or an arrow to the nearest full pocket.
+    const nudge = (p, s) => {
+      const inView = (q) => dist(q, s) < 8 && Math.abs(OPS.wrap(Math.atan2(q.y - s.y, q.x - s.x) - s.a)) < 0.35 && OPS.los(s.x, s.y, q.x, q.y);
+      if (ps.some((q) => q !== p && P[q.id].cuff <= 0 && (P[q.id].lift || P[q.id].glow > 0) && inView(P[q.id])) || (o.lobby && guests.some((g) => !g.gone && now < (g.tellTill || 0) && inView(g)))) return { msg: 'THIEF! PRESS CATCH' };
+      const full = guests.filter((q) => !q.gone && q.wallet).sort((a, b) => dist(a, s) - dist(b, s))[0];
+      if ((full && dist(full, s) < 1.15) || ps.some((q) => q !== p && P[q.id].cuff <= 0 && pts[q.id] > 0 && dist(P[q.id], s) < 1.1)) return { msg: 'PRESS STEAL' };
+      return { msg: '', ...(full ? { cmp: [Math.round(full.x * 10) / 10, Math.round(full.y * 10) / 10, 'WALLET'] } : {}) };
+    };
     fpInput(ps, P, o, (p, m, s) => { if (m.b1) lift(p); if (m.b2 > (s.b2 || 0)) { s.b2 = m.b2; security(p); } });
-    ps.forEach((p) => setView(p, fpView(ps, p, P, { map: 'props', mode: 'hunt', btn: 'LIFT', btn2: 'SECURITY', score: 'WALLETS', k0: 0, duration: dur * SPEED, ready: !!o.lobby })));
-    sfx('opsstart'); if (real) say('Every guest at this gala came to rob the others.');
+    ps.forEach((p) => setView(p, fpView(ps, p, P, { map: 'props', mode: 'hunt', btn: 'STEAL', btn2: 'CATCH', tell: true, score: 'WALLETS', k0: 0, duration: dur * SPEED, ready: !!o.lobby })));
+    sfx('opsstart'); if (real) say('Rob anybody you like, and watch for the red mark on a thief.');
     await tick(dur, (dt, el) => {
       sliced(dt, (h) => { now = el; d.now = el; d.left = dur - el;
         if (real && !d.dim && d.left < 20000) { d.dim = true; emit('dim'); sfx('zap'); say('They\'re dimming the lights. You have twenty seconds.'); }
@@ -162,16 +171,17 @@ const fingers = {
         thinT -= h; if (thinT <= 0 && real) { thinT = 13; const g = pick(guests.filter((q) => !q.gone)); if (g && guests.filter((q) => !q.gone).length > 5) g.gone = true; }
         for (const g of guests) { if (g.gone) continue; if (g.wait > 0) { g.wait -= h; continue; } if (botWalk(g, g.goal, h, 0.45)) { g.goal = cells(); g.wait = 1 + Math.random() * 4; if (!g.wallet && Math.random() < 0.3) g.wallet = true; } }
         for (const g of guards) { if (botWalk(g, g.goal, h, 0.6)) g.goal = cells(); for (const p of ps) { const s = P[p.id]; if (s.lift && dist(s, g) < 2.6 && Math.abs(OPS.wrap(Math.atan2(s.y - g.y, s.x - g.x) - g.a)) < 0.8 && OPS.los(g.x, g.y, s.x, s.y)) bust(p, null); } }
-        for (const p of ps) { const s = P[p.id];
+        if (o.lobby) { theftT -= h; if (theftT <= 0) { theftT = 2.2; const g = pick(guests.filter((q) => !q.gone)); if (g) g.tellTill = now + 4500; } } // in the warm-up the guests steal too, so there is always a thief to catch
+        for (const p of ps) { const s = P[p.id]; if (s.glow > 0) s.glow -= h;
           if (s.cuff > 0) { s.cuff -= h; if (s.cuff <= 0) s.hold = false; continue; }
-          if (s.lift) { const q = s.lift, tgt = q.r ? P[q.r.id] : q.g; if (dist(tgt, s) > 1.5 || (q.g && q.g.gone)) { s.lift = null; s.carry = 0; } else if (now - q.at >= FINGERS.LIFT) { const v = q.r ? Math.min(3, pts[q.r.id]) : 1; if (!o.lobby) { pts[p.id] += v; if (q.r) pts[q.r.id] -= v; } else pts[p.id] += 0; if (q.g) q.g.wallet = false; s.lift = null; s.carry = 0; s.liftedAt = now; emit('lift', { x: s.x, y: s.y, v }); sfx('pick'); tell(p, { bz: 30, sn: 'ok' }); if (q.r) tell(q.r, { bz: [60, 40, 60], fl: '#d9463b' }); } }
+          if (s.lift) { const q = s.lift, tgt = q.r ? P[q.r.id] : q.g; if (dist(tgt, s) > 1.5 || (q.g && q.g.gone)) { s.lift = null; s.carry = 0; } else if (now - q.at >= FINGERS.LIFT) { const v = q.r ? Math.min(3, pts[q.r.id]) : 1; if (!o.lobby) { pts[p.id] += v; if (q.r) pts[q.r.id] -= v; } else pts[p.id] += 0; if (q.g) q.g.wallet = false; s.lift = null; s.carry = 0; s.liftedAt = now; s.glow = FINGERS.TELL / 1000; did(p, 'STOLE A WALLET'); emit('lift', { x: s.x, y: s.y, v }); sfx('pick'); tell(p, { bz: 30, sn: 'ok' }); if (q.r) tell(q.r, { bz: [60, 40, 60], fl: '#d9463b' }); } }
           const ai = s.ai; if (!ai) continue; ai.t -= h; // a bot drifts between guests, lifts now and then, and calls security when it sees a lift
           if (!ai.goal || ai.t <= 0) { const g = pick(guests.filter((q) => !q.gone && q.wallet)); ai.goal = g ? g : null; ai.t = 6 + Math.random() * 6; }
           if (ai.goal && !s.lift) { if (dist(ai.goal, s) > 0.9) botWalk(s, [ai.goal.x, ai.goal.y], h, 0.8); else if (Math.random() < h * 0.9) lift(p); }
           const seen = ps.find((q) => q !== p && P[q.id].lift && dist(P[q.id], s) < 5 && OPS.los(s.x, s.y, P[q.id].x, P[q.id].y)); if (seen && Math.random() < h * 0.06) { s.a = Math.atan2(P[seen.id].y - s.y, P[seen.id].x - s.x); security(p); } }
       });
-      if (el - lastCast >= 130) { lastCast = el; const rows = ps.map((p) => fpRow(P[p.id], now)), l = Math.round((dur - el) * SPEED), tm = guests.filter((q) => !q.gone).map((q) => [Math.round(q.x * 100), Math.round(q.y * 100), FINGERS.LOOK]).concat(guards.map((q) => [Math.round(q.x * 100), Math.round(q.y * 100), 7]));
-        for (const p of ps) { if (p.bot) continue; const s = P[p.id]; cast(p, { p: rows, k: pts[p.id], l, t: tm, fz: s.cuff > 0 ? 1 : 0, msg: s.cuff > 0 ? 'IN CUFFS' : s.lift ? 'LIFTING... STAY CLOSE' : '' }); } }
+      if (el - lastCast >= 130) { lastCast = el; const rows = ps.map((p) => fpRow(P[p.id], now)), l = Math.round((dur - el) * SPEED), tm = guests.filter((q) => !q.gone).map((q) => [Math.round(q.x * 100), Math.round(q.y * 100), FINGERS.LOOK, now < (q.tellTill || 0) ? 1 : 0]).concat(guards.map((q) => [Math.round(q.x * 100), Math.round(q.y * 100), 7]));
+        for (const p of ps) { if (p.bot) continue; const s = P[p.id]; cast(p, { p: rows, k: pts[p.id], l, t: tm, fz: s.cuff > 0 ? 1 : 0, ...(s.cuff > 0 ? { msg: 'IN CUFFS' } : s.lift ? { msg: 'STEALING... STAY CLOSE' } : nudge(p, s)) }); } }
       return o.lobby && o.done();
     });
     d.left = 0; onInput(null);
@@ -195,7 +205,7 @@ const quiet = {
     let now = 0, base = 0, lastCast = -999, it = first, extras = [], WARN = 1500, got = false;
     const note = noteOn(d, () => now);
     const cut = (z) => { if (z === d.live || d.warm === z || z < 0 || z > 3) return; d.warm = z; d.warmAt = now + WARN; emit('warm', { z }); sfx('tick'); };
-    const fire = (p) => { const s = P[p.id]; fired[p.id]++; if (!o.lobby) pts[it.id] += 1; Object.assign(s, { x: QUIET.DOOR[0], y: QUIET.DOOR[1] - 1 + Math.random() * 2, a: 0, sp: s.sp + 1, inv: 2200 }); if (s.ai) s.ai.goal = null; emit('fired', { pid: p.id }); sfx('bad'); note(`${p.name} is fired`); tell(p, { bz: [120, 60, 200], fl: '#d9463b' }); tell(it, { ok: 1, bz: 40 }); if (real) quip(`You're fired, ${p.name}. Come back in and try again.`); };
+    const fire = (p) => { const s = P[p.id]; fired[p.id]++; if (!o.lobby) pts[it.id] += 1; Object.assign(s, { x: QUIET.DOOR[0], y: QUIET.DOOR[1] - 1 + Math.random() * 2, a: 0, sp: s.sp + 1, inv: 2200 }); if (s.ai) s.ai.goal = null; emit('fired', { pid: p.id }); did(it, 'CAUGHT ONE'); sfx('bad'); note(`${p.name} is fired`); tell(p, { bz: [120, 60, 200], fl: '#d9463b' }); tell(it, { ok: 1, bz: 40 }); if (real) quip(`You're fired, ${p.name}. Come back in and try again.`); };
     onInput((p, m) => { if (m.rdy && o.ready) o.ready(p); const s = P[p.id]; if (!s) return;
       if (p === it) { if (m.type === 'g' && m.act === 'cam') cut(m.z | 0); return; }
       if (m.type === 'ops' && m.sp === s.sp && Number.isFinite(m.x) && Number.isFinite(m.y) && !OPS.solid(m.x, m.y)) { const dx = m.x - s.x, dy = m.y - s.y; s.mv = Math.hypot(dx, dy) > 0.012 ? now : s.mv; s.x = m.x; s.y = m.y; s.a = Number(m.a) || 0; } });
@@ -215,7 +225,7 @@ const quiet = {
             if (ai) { const danger = z === d.live || z === d.warm, brave = ai.br == null ? (ai.br = 0.02 + Math.random() * 0.1) : ai.br; if (!danger || Math.random() < h * brave) { if (botWalk(s, QUIET.DESK, h, 0.9)) {} s.mv = now; } }
             const moving = now - s.mv < 260; if (moving) noise[z] += 1;
             if (moving && z === d.live && s.inv <= 0 && !got) fire(p);
-            if (!got && Math.hypot(s.x - QUIET.DESK[0], s.y - QUIET.DESK[1]) < 1.0) { got = true; d.winner = p.id; if (!o.lobby) pts[p.id] += 8; emit('script', { pid: p.id }); sfx('fanfare'); note(`${p.name} has the script`); tell(p, { bz: [40, 40, 120], fl: '#7dff8a' }); if (real) quip(`${p.name} has the script!`); if (o.lobby) { got = false; Object.assign(s, { x: QUIET.DOOR[0], y: QUIET.DOOR[1], sp: s.sp + 1 }); } } }
+            if (!got && Math.hypot(s.x - QUIET.DESK[0], s.y - QUIET.DESK[1]) < 1.0) { got = true; d.winner = p.id; if (!o.lobby) pts[p.id] += 8; emit('script', { pid: p.id }); did(p, 'GOT THE SCRIPT'); sfx('fanfare'); note(`${p.name} has the script`); tell(p, { bz: [40, 40, 120], fl: '#7dff8a' }); if (real) quip(`${p.name} has the script!`); if (o.lobby) { got = false; Object.assign(s, { x: QUIET.DOOR[0], y: QUIET.DOOR[1], sp: s.sp + 1 }); } } }
           for (let i = 0; i < 4; i++) d.noise[i] += (noise[i] - d.noise[i]) * Math.min(1, h * 6);
           if (it.bot) { botCut -= h; if (botCut <= 0) { botCut = 1.6 + Math.random() * 2.4; const loud = d.noise.map((v, i) => [v + Math.random() * 0.4, i]).sort((a, b) => b[0] - a[0])[0][1]; cut(loud === d.live ? rand(4) : loud); } } });
         if (el - lastCast >= 130 || el < lastCast) { lastCast = el; const rows = ps.map((p) => fpRow(P[p.id], now)), l = Math.round((dur - el) * SPEED);
@@ -280,7 +290,7 @@ const rat = {
         sliced(dt, (h) => { now = t0 + el; d.now = now; d.left = Math.max(0, clock - (now - base)); d.duration = clock;
           chipT -= h; if (chipT <= 0 && d.chips.length < 9) { chipT = 1.3; d.chips.push(spot()); }
           for (const p of alive()) { const s = P[p.id];
-            for (let i = d.chips.length - 1; i >= 0; i--) if (Math.hypot(d.chips[i].x - s.x, d.chips[i].y - s.y) < 0.65) { d.chips.splice(i, 1); s.got++; if (!isRat(p)) d.bank++; sfx('coin'); tell(p, { bz: 15 }); if (o.lobby) d.bank = d.bank % (target || 20); }
+            for (let i = d.chips.length - 1; i >= 0; i--) if (Math.hypot(d.chips[i].x - s.x, d.chips[i].y - s.y) < 0.65) { d.chips.splice(i, 1); s.got++; if (!isRat(p)) d.bank++; did(p, 'BANKED A CHIP'); sfx('coin'); tell(p, { bz: 15 }); if (o.lobby) d.bank = d.bank % (target || 20); }
             const ai = s.ai; if (!ai) continue; ai.t -= h;
             if (isRat(p) && now - s.tagAt >= RAT.TAG_CD) { const v = alive().filter((q) => q !== p && !isRat(q)).sort((a, b) => dist(P[a.id], s) - dist(P[b.id], s))[0]; if (v) { botWalk(s, [P[v.id].x, P[v.id].y], h, 1.02); if (dist(P[v.id], s) < 1.1 && Math.random() < h * 2) tag(p); continue; } }
             const body = d.bodies.find((q) => !q.found && Math.hypot(q.x - s.x, q.y - s.y) < 2.5 && OPS.los(s.x, s.y, q.x, q.y)); if (body && !isRat(p)) { if (Math.hypot(body.x - s.x, body.y - s.y) > 1.2) botWalk(s, [body.x, body.y], h, 1); else report(p); continue; }

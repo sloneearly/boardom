@@ -5,16 +5,17 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12251415';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12251415';
-import * as B from './board.js?v=12251415';
-import { MINIGAMES } from './minigames.js?v=12251415';
-import { blocked } from './words.js?v=12251415';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12251415';
-import * as FUN from './fun.js?v=12251415';
-import { HOSTO, CAST_LINES } from './slone.js?v=12251415';
-import * as MEM from './memory.js?v=12251415';
-import * as PAIR from './pairs.js?v=12251415';
+import * as C from './content.js?v=12270115';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12270115';
+import * as B from './board.js?v=12270115';
+import { MINIGAMES } from './minigames.js?v=12270115';
+import { blocked } from './words.js?v=12270115';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12270115';
+import * as FUN from './fun.js?v=12270115';
+import { HOSTO, CAST_LINES } from './slone.js?v=12270115';
+import * as MEM from './memory.js?v=12270115';
+import * as PAIR from './pairs.js?v=12270115';
+import { TEACH, LESSON, SPACES, MEETS, TRICKY, TRICKY_AFTER, cardFor } from './howto.js?v=12270115';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -52,7 +53,7 @@ const newId = () => Math.random().toString(36).slice(2, 10) + Math.random().toSt
 // pals: 'bot>player' pairs: a bribed bot will not pick a fight with whoever paid it.
 // log: what went on in the Back Room, read out at the end of the show.
 const freshDeals = () => ({ offers: [], jobs: [], side: [], tips: [], snitched: {}, pals: [], log: [] });
-const freshBoard = () => ({ soups: [], tax: null, gate: null, pairs: null, light: B.LIGHT_START, traps: {}, bank: 0, plan: {}, order: [], bets: {}, seen: [], deals: freshDeals(), sold: 0, slots: {}, gateTill: 0, robbed: {}, lead: null, sys: { bets: true, deals: true }, badge: null, twist: null, hist: [], hide: false });
+const freshBoard = () => ({ soups: [], tax: null, gate: null, pairs: null, light: B.LIGHT_START, traps: {}, bank: 0, plan: {}, order: [], bets: {}, seen: [], deals: freshDeals(), sold: 0, slots: {}, gateTill: 0, robbed: {}, moved: {}, log: [], met: {}, lesson: false, lead: null, sys: { bets: true, deals: true }, badge: null, twist: null, hist: [], hide: false });
 const G = {
   code: '', pin: '', vipId: null, net: 'opening',
   phase: 'lobby', // lobby | free | resume | intro | roll | board | mg_intro | mg | mg_results | awards | end
@@ -67,7 +68,7 @@ const G = {
   turn: 0, maxTurns: 10, cur: -1,
   step: null,           // where the game loop is: {kind:'intro'|'roll'|'turn'|'mg'|'awards'|'end', turn, i}
   b: freshBoard(),      // everything about the board that changes during a game
-  dice: null, junction: null, wheel: null, show: null,
+  dice: null, junction: null, wheel: null, show: null, sign: null, lesson: null,
   frenzy: false, bag: [], forcedMg: null,
   sayText: '', sayId: 0, sayAt: 0, sayWho: 'hosto',
   mg: null, mgInput: null, awards: [],
@@ -93,7 +94,8 @@ export const gnow = () => (clockAt != null ? clockAt : (G.paused ? pausedAt : Da
 // Pass exact = true for timing that must not stretch (animations, minigame clocks).
 let sayNeed = 0;
 export const CUT_MS = 4800;
-const LOBBY_MS = 45000; // the longest a warm-up lasts if somebody never taps READY
+const RUSH_MS = 15000; // what is left on that clock once nearly everybody is ready
+const LOBBY_MS = 60000; // the longest a warm-up lasts if somebody never taps READY
 
 // Room settings. The host changes them on the admin page or with keys on the TV. Saved on the TV.
 //   hide: keep the room code off the TV.   calm: no screen shake or flashes, on the TV and on phones.
@@ -103,10 +105,11 @@ const LOBBY_MS = 45000; // the longest a warm-up lasts if somebody never taps RE
 //   warm: 'new' (a game everyone here has played gets a short card) or 'all' (a warm-up every time).
 //   turn: seconds a player has for their turn menu before the dice roll by themselves. 0 is no limit.
 //   pairs: DOUBLES. Two blobs to a team, one wallet, one turn (pairs.js).
+//   pace: 'easy' gives everything on the board a third more time (fourth playtest: too fast to follow). 'quick' is the old speed.
 //   off: minigames that never get picked.
 const OPTS_KEY = 'boardom_opts';
 //   vol: how loud the TV is, 0 to 10 each: all, music, fx (effects and crowd), voice. Applied by audio.js.
-export const opts = { hide: false, calm: false, slow: false, lock: false, warm: 'new', turn: 45, pairs: false, talk: 'mod', off: [], vol: { all: 8, music: 7, fx: 8, voice: 8 } };
+export const opts = { hide: false, calm: false, slow: false, lock: false, warm: 'new', turn: 45, pairs: false, pace: 'easy', talk: 'mod', off: [], vol: { all: 8, music: 7, fx: 8, voice: 8 } };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch (e) {}
 if (!Array.isArray(opts.off)) opts.off = [];
 if (!opts.vol || typeof opts.vol !== 'object') opts.vol = { all: 8, music: 7, fx: 8, voice: 8 };
@@ -116,6 +119,7 @@ export const TURN_SECS = [20, 30, 45, 60, 90, 0];
 export function setOpt(k, v) {
   if (k === 'hide' || k === 'calm' || k === 'slow' || k === 'lock' || k === 'pairs') opts[k] = !!v;
   else if (k === 'warm' && ['new', 'all'].includes(v)) opts.warm = v;
+  else if (k === 'pace' && ['easy', 'quick'].includes(v)) opts.pace = v;
   else if (k === 'turn' && TURN_SECS.includes(Number(v))) opts.turn = Number(v);
   else if (k === 'talk' && ['open', 'mod', 'strict', 'off'].includes(v)) opts.talk = v;
   else if (k === 'off' && Array.isArray(v)) opts.off = v.filter((id) => MINIGAMES.some((m) => m.id === id)).slice(0, MINIGAMES.length - 3);
@@ -128,11 +132,16 @@ export function setOpt(k, v) {
 }
 // Anything typed by a player goes through here before it can show on the TV.
 export const safeText = (s, fallback) => (blocked(s, opts.talk === 'off' ? 'mod' : opts.talk) ? fallback : s);
-export function sleep(ms, exact) {
+// How much longer things on the board take than they used to. Minigames keep their own time.
+const pace = () => (opts.pace === 'quick' ? 1 : 1.35);
+const onBoard = () => G.phase === 'board' || G.phase === 'intro' || G.phase === 'roll';
+// free: this wait is not part of the practice round that is running, so ending that round does not end it.
+export function sleep(ms, exact, free) {
   const gen = G.gen;
+  if (!exact && onBoard()) ms *= pace();
   let end = gnow() + ms * SPEED;
   if (!exact && G.phase !== 'mg' && sayNeed > end) end = sayNeed;
-  const step = Math.min(40, Math.max(8, (ms * SPEED) / 3)), sc = scope;
+  const step = Math.min(40, Math.max(8, (ms * SPEED) / 3)), sc = free ? 0 : scope;
   return new Promise((res, rej) => {
     const iv = setInterval(() => {
       if (G.gen !== gen) { clearInterval(iv); rej(ABORT); } else if (sc && sc === cutScope) { clearInterval(iv); rej(WARM); } else if (gnow() >= end) { clearInterval(iv); res(); }
@@ -218,12 +227,13 @@ function me(p) {
 
 // What the TV renderer reads every frame.
 export function state() {
+  const demo = G.mg && G.mg.demo;
   return {
     phase: G.phase, code: G.code, pin: G.pin, net: G.net, local: LOCAL,
-    players: G.players.map(publicPlayer), turn: G.turn, maxTurns: G.maxTurns,
-    cur: G.cur, dice: G.dice, junction: G.junction, wheel: G.wheel, show: G.show, menu: G.menu, scene: G.scene, focus: G.focus, stage: G.stage, b: G.b,
+    players: (demo ? [...G.players, ...demo.crew] : G.players).map(publicPlayer), turn: G.turn, maxTurns: G.maxTurns,
+    cur: G.cur, dice: G.dice, junction: G.junction, wheel: G.wheel, show: G.show, menu: G.menu, scene: G.scene, sign: G.sign, lesson: G.lesson, focus: G.focus, stage: G.stage, b: G.b,
     say: G.sayText, sayId: G.sayId, sayAt: G.sayAt, sayWho: G.sayWho, frenzy: G.frenzy,
-    mg: G.mg, awards: G.awards, tapes: G.tapes || [], characters: C.CHARACTERS, soupCost: soupPrice(1, G.players[G.cur] || G.players.find((p) => soupPrice(1, p) < SOUP_COST)), paused: G.paused, resumeLeft: G.resumeLeft,
+    mg: demo ? { ...G.mg, pids: demo.pids, teams: demo.teams, solo: demo.solo, people: G.mg.pids } : G.mg, awards: G.awards, tapes: G.tapes || [], characters: C.CHARACTERS, soupCost: soupPrice(1, G.players[G.cur] || G.players.find((p) => soupPrice(1, p) < SOUP_COST)), paused: G.paused, resumeLeft: G.resumeLeft,
     maxPlayers: MAX_PLAYERS, opts, mode: G.mode, watching: watchers.size, freeSel: G.freeSel, arcade: !!arcade, odd: oddPublic(), voidAt: G.voidAt || 0, fun: funPublic(),
   };
 }
@@ -236,7 +246,7 @@ export function say(text, who) {
   text = one1(text);
   if (G.odd && G.odd.last && text && (who || 'hosto') === 'hosto') text = fading(text);
   G.sayText = text; G.sayWho = who || 'hosto'; G.sayId++; G.sayAt = gnow();
-  sayNeed = text ? gnow() + Math.min(6500, 650 + text.length * 62) * SPEED : 0;
+  sayNeed = text ? gnow() + Math.min(6500, 650 + text.length * 62) * (onBoard() ? pace() : 1) * SPEED : 0;
   touch();
 }
 // Tells the TV to show something off: a banner, the dice, the curtain. No effect on the rules.
@@ -271,8 +281,10 @@ function statusOf(p, v) {
   if (!cur) return null;
   if (mateOf(p) === cur) return v.screen === 'big' ? null : { big: 'YOUR TURN', line: `${cur.name} is walking.`, mine: true };
   if (cur === p) return v.screen === 'big' ? null : { big: 'YOUR TURN', line: 'Watch your blob on the TV.', mine: true }; // a big screen on your own turn says it already
-  const st = G.step, next = st && st.kind === 'turn' ? G.b.order[st.i + 1] : null;
-  return { big: 'NOT YOUR TURN', line: `${sideName(cur)} ${pairOf(cur) ? 'are' : 'is'} up.${ours(p, next) ? ' You are next.' : ''}` };
+  // how long until it is their go, or proof that they already had it
+  const st = G.step, at = st && st.kind === 'turn' ? G.b.order.slice(st.i + 1).findIndex((id) => ours(p, id)) : -1, had = (G.b.moved || {})[p.id];
+  const mine = at === 0 ? ' You are next.' : at > 0 ? ` You go in ${at + 1} turns.` : had ? ` You rolled ${had.roll} this round.` : '';
+  return { big: 'NOT YOUR TURN', line: `${sideName(cur)} ${pairOf(cur) ? 'are' : 'is'} up.${mine}` };
 }
 // Re-sends every waiting phone, so its status line follows the turn.
 function refreshWaiting() { for (const p of G.players) if (p.view && (p.view.screen === 'wait' || p.view.screen === 'big')) sendView(p); }
@@ -281,9 +293,20 @@ export function cast(p, d) { if (p.conn) p.conn.send({ type: 'mg', d }); }
 export function waitView(msg) { return { screen: 'wait', msg: msg || vary(C.WAIT_LINES), hk: G.phase !== 'lobby' ? C.HECKLES : null }; }
 const bigView = (text, sub) => ({ screen: 'big', text, sub: sub || '', hk: C.HECKLES });
 // Big words over whatever the phone shows, which stays put but cannot be tapped. ms: how long it stays up.
-const holdUp = (p, text, ms, me) => { if (p.conn) p.conn.send({ type: 'hold', text, ms: ms || 2500, me: !!me }); };
+const holdUp = (p, text, ms, me, sub) => { if (p.conn) p.conn.send({ type: 'hold', text, ms: ms || 2500, me: !!me, sub: sub || '' }); };
 // Minigames that read raw taps register a handler here. Pass null to stop.
 export function onInput(fn) { G.mgInput = fn; }
+// ---- the warm-up keeps an eye on who has got it. The TV's ready list says so for each player.
+// did: a game calls this when somebody does the thing it is about ("STOLE ONE!"). It means nothing outside a warm-up.
+export function did(p, text) { const m = G.mg; if (!p || p.bot || !m || !m.lobby || (m.did[p.id] && m.did[p.id] === text)) return; m.did[p.id] = text; sfx('pick'); touch(); }
+// Has this phone been used at all? A message that only says "still here" does not count.
+function noticed(p, m) {
+  const w = G.mg, a = w.active; if (a[p.id] === 1) return; const was = a[p.id] || (a[p.id] = { x: m.x, y: m.y, a: m.a, h: m.h });
+  const far = (k, by) => Number.isFinite(m[k]) && Number.isFinite(was[k]) && Math.abs(m[k] - was[k]) > by;
+  const used = ['tap', 'pad', 'score', 'stick', 'input'].includes(m.type) ? !m.rdy : m.type === 'ops' ? far('x', 0.5) || far('y', 0.5) || far('a', 0.4) || m.sh > 0 || m.b1 || m.b2 > 0
+    : m.type === 'joy' ? Math.hypot(m.x || 0, m.y || 0) > 0.3 || m.a > 0 : m.type === 'kart' ? far('h', 0.15) || m.b : m.type === 'g' ? (m.act === 'aim' ? far('x', 25) || far('y', 25) : !!m.act) || Math.hypot(m.x || 0, m.y || 0) > 0.3 || m.n > 0 : false;
+  if (used) { a[p.id] = 1; touch(); }
+}
 
 function addCoins(p, n, why) {
   const before = p.coins;
@@ -562,7 +585,7 @@ function handlePhone(p, m) {
   if (m.type === 'givevip') { if (isVip(p)) passVip(m.to); return; }
   if (m.type === 'vol') { if (isVip(p) && ['all', 'music', 'fx', 'voice'].includes(m.k)) setOpt('vol', { [m.k]: Number(m.v) }); return; }
   // The VIP has seen enough: skips the title or the card, or ends the warm-up for everybody. Works from the pause screen too.
-  if (m.type === 'startnow') { if (isVip(p) && G.mg && (G.phase === 'mg_cut' || G.phase === 'mg_intro')) { if (G.paused) setPaused(false); G.mg.skip = true; sfx('pick'); } return; }
+  if (m.type === 'startnow') { if (isVip(p) && G.lesson) { if (G.paused) setPaused(false); G.lesson.skip = true; sfx('pick'); return; } if (isVip(p) && G.mg && (G.phase === 'mg_cut' || G.phase === 'mg_intro')) { if (G.paused) setPaused(false); G.mg.skip = true; sfx('pick'); } return; }
   if (m.type === 'quitmg') { if (isVip(p) && arcade && arcade.from === 'lobby') { if (G.paused) setPaused(false); stopArcade(); say('Stopped. Pick another one.'); sfx('back'); } return; }
   if (m.type === 'endshow') { if (isVip(p) && inGame() && !arcade) { if (G.paused) setPaused(false); if (m.how === 'lobby') backToLobby(); else if (G.step.kind !== 'end' && G.step.kind !== 'awards' && G.step.kind !== 'silly') { interrupt(); say('The VIP calls it. Straight to the results!'); G.step = { kind: 'awards' }; runLoop(); } } return; }
   if (m.type === 'menu') { if (isVip(p) && lobbyish() && !arcade) { if (G.phase === 'free') { G.phase = 'lobby'; refreshLobbyViews(); } H.onEvent({ kind: 'menu' }); } return; }
@@ -575,6 +598,7 @@ function handlePhone(p, m) {
   if (m.type === 'look') { const q = G.menu; if (q && q.pair && q.pair.includes(p.id) && q.total == null) { if (m.on) { q.look = true; q.looker = p.id; q.ahead = B.reach(p.pos, 12, G.b.gate); } else if (q.looker === p.id) { q.look = false; q.looker = null; } touch(); return; } if (q && q.pid === p.id && q.look !== !!m.on) { q.look = !!m.on; touch(); } return; } // the map page is open on their phone: the TV pulls back
   if (m.type === 'sync') { if (G.show && G.show.pid === p.id && G.show.stop == null && G.show.val == null) { G.show.t0 = gnow(); touch(); } return; } // the phone's needle just started: the TV's starts with it
   if (m.type === 'deal') { try { handleDeal(p, m); } catch (e) { console.error('deal failed', e); } return; }
+  if (G.mg && G.mg.lobby && !lobbyish()) noticed(p, m);
   if (m.type === 'input') { if (p.pending && m.token === p.pending.token) p.pending.fin(m.value); return; }
   if (m.type === 'tap' || m.type === 'score' || m.type === 'stick' || m.type === 'pad' || m.type === 'ops' || m.type === 'joy' || m.type === 'kart' || m.type === 'g') { if (G.mgInput) G.mgInput(p, m); return; }
   if (m.type === 'award') { if (G.phase !== 'end' && G.phase !== 'silly') { p.award = safeText(clean(m.text, 24).toUpperCase(), ''); sendView(p); toast(p, p.award ? `Award saved: ${p.award}` : 'Award cleared.', true); } return; }
@@ -705,7 +729,7 @@ function startGame(turns) {
   G.fun = rollShowFun(); G.bloops = []; G.ad = null; G.cameo = null; G.silly = null; G.vote = null; G.photo = null;
   for (const p of G.players) { p.autograph = false; p.soop = 0; p.golddie = !G.odd.last && FUN.hit('golddie'); if (p.golddie) FUN.markSeen('golddie'); }
   // Somebody new at the table: the first round is dice, coins, soup and one minigame. The rest opens one round at a time.
-  if (STAGED && MEM.newcomers(G.players).length) G.b.sys = { bets: false, deals: false };
+  if (STAGED && MEM.newcomers(G.players).length) { G.b.sys = { bets: false, deals: false }; G.b.lesson = !opts.pairs && !(G.odd && G.odd.last); }
   G.step = { kind: 'intro' };
   G.phase = 'intro';
   for (const p of G.players) setView(p, bigView('SHOWTIME', 'Eyes on the TV'));
@@ -728,6 +752,21 @@ async function lastNight() {
   say(fmt(vary(C.LAST_NIGHT), { win: n.win, n: n.soups })); await sleep(1800);
   const t = (n.thefts || []).find((x) => here.includes(x.a) && here.includes(x.b)); if (t) { say(fmt(vary(C.LAST_THEFT), { a: t.a, b: t.b })); await sleep(1800); }
 }
+// Somebody new is playing, so the first minute is about how to win. One picture at a time on the TV and the same picture on
+// every phone. Each stays up while the next arrives, so at the end the whole loop is there: roll, minigame, coins, soup.
+async function boardLesson() {
+  const o = { cost: SOUP_COST, first: SOUP_OPENER }, L = G.lesson = { k: -1, at: 0, skip: false, cards: LESSON.map((c) => ({ pic: c.pic, big: c.big, small: fmt(c.small, o) })) };
+  say(C.INTRO_LINES[0]); await sleep(1500);
+  for (let i = 0; i < LESSON.length && !L.skip; i++) {
+    L.k = i; L.at = gnow(); sfx(i ? 'pick' : 'soup');
+    for (const p of G.players) setView(p, { screen: 'lesson', cards: L.cards.slice(0, i + 1), skip: isVip(p) ? 'SKIP THIS' : '' });
+    say(fmt(LESSON[i].say, o));
+    const end = Math.max(sayNeed + 700 * SPEED, gnow() + 4200 * SPEED); while (gnow() < end && !L.skip) await sleep(60, true);
+  }
+  G.lesson = null; say('');
+  if (G.players.length > 1) { const f = G.players[0]; fx('banner', { text: `${f.name} GOES FIRST`, sub: 'THEN DOWN THE LIST', char: f.char, bg: charOf(f) ? charOf(f).color : '#4a6fd1', hold: 1.8 }); for (const p of G.players) setView(p, bigView(p === f ? 'YOU GO FIRST' : `YOU GO ${ORDER[G.players.indexOf(p)]}`, 'Every round')); await sleep(2600, true); }
+}
+const ORDER = ['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH', 'SEVENTH', 'EIGHTH'];
 let crashKey = '', crashCount = 0;
 async function runLoop() {
   const gen = G.gen;
@@ -739,9 +778,10 @@ async function runLoop() {
       G.cur = -1; clearFloor();
       if (st.kind === 'intro') {
         G.phase = 'intro';
-        fx('curtain', { close: false }); fx('banner', { text: 'BOARDOM', sub: G.odd && G.odd.last ? 'THE LAST SHOW' : `${G.maxTurns} TURNS`, bg: G.odd && G.odd.last ? '#3a3440' : '#8a5bd1', hold: 1.6, sfx: 'round' });
+        fx('curtain', { close: false }); fx('banner', { text: 'BOARDOM', sub: G.odd && G.odd.last ? 'THE LAST SHOW' : `${G.maxTurns} ROUNDS`, bg: G.odd && G.odd.last ? '#3a3440' : '#8a5bd1', hold: 1.6, sfx: 'round' });
         await sleep(2400, true);
-        for (const line of C.INTRO_LINES) { say(fmt(line, { cost: SOUP_COST, first: SOUP_OPENER, bonus: bonusCount() })); await sleep(1800); }
+        if (G.b.lesson) await boardLesson();
+        else for (const line of C.INTRO_LINES) { say(fmt(line, { cost: SOUP_COST, first: SOUP_OPENER, bonus: bonusCount() })); await sleep(1800); }
         await lastNight();
         if (HOSTO.intro && HOSTO.intro.length) { say(vary(HOSTO.intro)); await sleep(1800); }
       } else if (st.kind === 'roll') {
@@ -782,14 +822,18 @@ async function runLoop() {
     setTimeout(() => {
       if (G.gen !== gen) return;
       interrupt();
-      if (crashCount >= 2) G.step = nextStep(G.step); // the same step broke twice, so skip it
+      if (crashCount >= 2) { // the same step broke twice, so skip it. If that was somebody's turn, the show owns up and pays for it
+        const p = G.step.kind === 'turn' && byId(G.b.order[G.step.i]);
+        if (p) { addCoins(p, 10); tookTurn(p, null, 'broke'); say(`${p.name}'s turn broke backstage. Have 10 coins, ${p.name}.`); }
+        G.step = nextStep(G.step);
+      }
       runLoop();
     }, 2500);
   }
 }
 
 // Takes everything off the board that belongs to one turn: the die, a fork, an overlay, the turn menu, the camera.
-function clearFloor() { G.dice = null; G.junction = null; G.wheel = null; G.show = null; G.menu = null; G.scene = null; G.focus = null; G.stage = null; }
+function clearFloor() { G.sign = null; G.lesson = null; G.dice = null; G.junction = null; G.wheel = null; G.show = null; G.menu = null; G.scene = null; G.focus = null; G.stage = null; }
 // Stops whatever the loop is doing. Call runLoop() afterwards to carry on from G.step.
 function interrupt() {
   G.gen++; G.mgInput = null; G.mg = null; clearFloor(); G.cur = -1;
@@ -803,7 +847,7 @@ function interrupt() {
 
 async function frenzyIntro() {
   G.frenzy = true; G.phase = 'board'; sfx('frenzy');
-  fx('banner', { text: G.maxTurns <= 5 ? 'LAST TURN' : 'LAST 3 TURNS', sub: 'EVERY SPACE PAYS DOUBLE', hold: 2 });
+  fx('banner', { text: G.maxTurns <= 5 ? 'LAST ROUND' : 'LAST 3 ROUNDS', sub: 'EVERY SPACE PAYS DOUBLE', hold: 2 });
   { const lead = sides().slice().sort((a, b) => placeOf(a) - placeOf(b))[0]; say(lead && lead.soups ? `${sideName(lead)} ${pairOf(lead) ? 'lead' : 'leads'} with ${lead.soups} Golden Soup${lead.soups === 1 ? '' : 's'}. Everybody else, this is your window.` : 'There isn\'t a Golden Soup on the board yet, so this is wide open.'); }
   await sleep(2800);
   if (G.players.length > 1) {
@@ -843,15 +887,16 @@ async function rollPhase(turn) {
   await openSystems(turn);
   G.b.plan = {}; G.b.bets = {}; newFile();
   if (G.b.gate && turn > (G.b.gateTill || 0)) { G.b.gate = null; } // the Director's two rounds are up
-  const line = sides(), n = line.length, off = (turn - 1) % n; // a different player moves first each turn. In doubles, a different pair
-  G.b.order = line.map((_, i) => line[(i + off) % n].id);
+  // The same order every round, top to bottom on the scoreboard. It used to start one player later each round, so whoever
+  // opened a round closed the next one and sat through everybody else twice. That felt like losing a turn (fourth playtest).
+  G.b.order = sides().map((p) => p.id); G.b.moved = {};
   expireJobs(turn);
   if (G.players.length > 1 && turn > 1) { const worst = Math.max(...G.players.map(placeOf)); for (const p of G.players) p.stats.lastTurns = placeOf(p) === worst && worst > 1 ? (p.stats.lastTurns || 0) + 1 : 0; }
   if (turn === Math.ceil(G.maxTurns / 2) + 1) G.b.half = Object.fromEntries(G.players.map((p) => [p.id, placeOf(p)]));
   if (G.players.length > 1 && turn > 1) { const worst = Math.max(...G.players.map(placeOf)); for (const p of G.players) if (placeOf(p) === worst && worst > 1) p.stats.lastTotal = (p.stats.lastTotal || 0) + 1; }
   await funRound(turn);
   say('');
-  fx('banner', { text: turn === G.maxTurns ? 'FINAL TURN' : `TURN ${turn}`, sub: turn === G.maxTurns ? '' : `of ${G.maxTurns}`, bg: '#4a6fd1', sfx: 'round', shake: 0.15 });
+  fx('banner', { text: turn === G.maxTurns ? 'FINAL ROUND' : `ROUND ${turn}`, sub: turn === G.maxTurns ? '' : `of ${G.maxTurns}`, bg: '#4a6fd1', sfx: 'round', shake: 0.15 });
   await sleep(2000, true);
   await funAfterBanner(turn);
 }
@@ -871,6 +916,7 @@ function turnView(p, plan, first) {
     screen: 'turn', exact: true, keep: true, n, slow, gold: !!p.golddie, vibrate: first, limit: !!opts.turn, warn: TURN_WARN,
     soup: toSoup(p.pos) < 99 ? { d: toSoup(p.pos), cost, short: Math.max(0, cost - p.coins) } : null,
     items: p.items.map((id) => ({ id, name: C.ITEMS[id].name, short: C.ITEMS[id].short, use: !!C.ITEMS[id].use, target: !!C.ITEMS[id].target })), used: plan.item ? C.ITEMS[plan.item].name : '',
+    opens: { bets: !G.b.sys.bets && G.players.length > 2 ? 2 : 0, deals: !G.b.sys.deals && G.players.length > 1 ? (G.players.length > 2 ? 3 : 2) : 0 }, // what is still greyed out, and when it is not
     others, ahead: ahead.map((a) => [...new Set(a)]), map: { at: p.pos, twist: G.b.twist, gate: G.b.gate, soups: G.b.soups, tax: G.b.tax, others: G.players.filter((q) => q !== p).map((q) => [q.pos, (charOf(q) || {}).color || '#888']) },
     bet: G.players.length < 3 || !G.b.sys.bets ? null : bet ? { done: bet.stake ? `${bet.stake} on ${bet.on === p.id ? 'yourself' : (byId(bet.on) || {}).name || '?'}` : 'no bet' } : p.coins >= BET_STAKES[0] ? betForm(p) : { done: 'no coins' },
   };
@@ -894,7 +940,7 @@ async function menuFor(p, plan, m) {
       itemBusy = go.catch(() => {}); await go;
       if (!m.pair) m.ahead = B.reach(p.pos, plan.item === 'slow' ? 3 : plan.item === 'double' ? 12 : 6, G.b.gate);
     } else if (v && v.bet) placeBet(p, v.bet);
-    else return plan.item === 'slow' ? [Math.max(1, Math.min(3, Number(v && v.num) || 2))] : null;
+    else { if (v === 'auto' && !p.bot && !m.pair) plan.auto = p.connected ? 'clock' : 'asleep'; return plan.item === 'slow' ? [Math.max(1, Math.min(3, Number(v && v.num) || 2))] : null; }
   }
 }
 // The ten-second warning. Stops by itself when the menu closes.
@@ -912,6 +958,10 @@ async function rollFor(p) {
   else {
     const secs = opts.turn, m = G.menu = { pid: p.id, end: secs ? gnow() + secs * 1000 * SPEED : 0, secs, look: false, ahead: B.reach(p.pos, 6, G.b.gate) };
     watchClock(m, p.name); vals = await menuFor(p, plan, m); G.menu = null;
+  }
+  if (plan.auto) { // the dice went without them. Say so, on the TV and on their phone
+    const gone = plan.auto === 'asleep'; sfx('timer'); fx('banner', { text: gone ? `${p.name} IS AWAY` : 'TIME IS UP', sub: gone ? 'THE DICE ROLL FOR THEM' : `THE DICE ROLL FOR ${p.name}`, hold: 1.4, bg: '#8f2b22', char: p.char });
+    toast(p, gone ? 'Your phone was asleep, so the dice rolled for you.' : 'Your time ran out, so the dice rolled for you.'); await sleep(1900, true);
   }
   if (!vals) vals = Array.from({ length: plan.item === 'double' ? 2 : 1 }, () => 1 + rand(6));
   plan.vals = vals; plan.roll = vals.reduce((a, b) => a + b, 0);
@@ -993,6 +1043,13 @@ function turnLine(p) {
   else if (Math.random() < 0.25) line = own(HOSTO.turn, vary(C.TURN_LINES));
   return fmt(line, o);
 }
+// Every turn that was played, so nobody has to wonder whether one was skipped. The TV ticks people off in the line at the
+// top, a waiting phone says what its owner rolled, and the admin page lists the last forty.
+// how: '' they rolled, 'clock' their time ran out, 'asleep' their phone was gone, 'broke' the turn crashed.
+function tookTurn(p, plan, how) {
+  how = how || (plan && plan.auto) || ''; G.b.moved[p.id] = { roll: (plan && plan.roll) || 0, how };
+  G.b.log = [...(G.b.log || []), { t: G.turn, name: p.name, roll: (plan && plan.roll) || 0, how }].slice(-40); touch();
+}
 async function playerTurn(p) {
   G.phase = 'board'; foughtThisTurn = false; sawGrumbo = false;
   G.stage = 'start'; // the camera closes in while they decide, follows them while they walk, and pulls back when it is over
@@ -1005,7 +1062,7 @@ async function playerTurn(p) {
   G.dice = plan.roll; G.lastRoll = plan.roll; G.stage = 'go'; touch();
   await move(p, plan.roll);
   await zamblort(p);
-  plan.done = true; G.dice = null; G.stage = 'over';
+  plan.done = true; G.dice = null; G.stage = 'over'; tookTurn(p, plan);
   if (leadCheck()) await sleep(p.bot ? 900 : 1500);
   if (!p.pending) setView(p, waitView('Your turn is over.'));
   await sleep(p.bot ? 650 : 1200);
@@ -1031,7 +1088,7 @@ async function pairTurn(a) {
     G.dice = steps; G.lastRoll = steps; G.stage = 'go'; touch();
     await move(p, steps); await zamblort(p); G.dice = null; await sleep(p.bot ? 350 : 700, true);
   }
-  for (const q of plans) q.done = true; G.dice = null; G.stage = 'over';
+  for (const q of plans) q.done = true; G.dice = null; G.stage = 'over'; two.forEach((p, i) => tookTurn(p, plans[i]));
   if (leadCheck()) await sleep(people.length ? 1500 : 900);
   for (const p of two) if (!p.pending) setView(p, waitView('Your turn is over.'));
   await sleep(people.length ? 1200 : 650);
@@ -1134,7 +1191,7 @@ async function move(p, steps) {
     p.pos = e.to; p.stats.walked++; left--; G.dice = left;
     sfx(e.jump || e.slide ? 'whoosh' : 'step');
     if (!p.pending) setView(p, left ? bigView(String(left), left === 1 ? 'STEP LEFT' : 'STEPS LEFT') : waitView('Landed.'));
-    await sleep(e.jump ? 760 : e.slide ? 520 : 370, true);
+    await sleep((e.jump ? 760 : e.slide ? 520 : 370) * (p.bot ? 1 : Math.min(1.2, pace())), true);
     if (e.jump) await squash(p);
     if (await passing(p, left)) return; // something ended the move early
   }
@@ -1226,6 +1283,7 @@ async function shop(p) {
   if (p.items.length >= MAX_ITEMS || p.coins < 4) return;
   const stock = shuffle(Object.keys(C.ITEMS)).slice(0, 3), afford = stock.filter((it) => C.ITEMS[it].price <= p.coins), wants = afford.length && p.coins >= 26 ? pick(afford) : null;
   if (p.bot && !wants) return; // a bot that would only look does not hold up the line
+  await meet('shop', 'P');
   const c = G.scene = { kind: 'offer', who: 'carl', pid: p.id, t0: gnow(), title: 'SNACKS AND ITEMS', cards: stock.map((it) => ({ pic: it, label: C.ITEMS[it].name, sub: C.ITEMS[it].short, price: C.ITEMS[it].price, off: C.ITEMS[it].price > p.coins })), pick: null };
   say(vary(C.CARL.open), 'carl');
   const options = stock.map((it) => ({ id: it, label: `${C.ITEMS[it].name.toUpperCase()}  ${C.ITEMS[it].price}`, sub: C.ITEMS[it].short }));
@@ -1257,12 +1315,28 @@ async function lightSwitch(p) {
   G.b.light = B.LIGHT_START;
 }
 
+// What this space is and what it does, on a card over the blob that landed on it. Everybody can read it from the couch, so
+// it is up for a good while the first time in a show, and a moment after that.
+function signUp(type, title, line, ms) { G.sign = { type, title, line, t0: gnow(), ms: ms * SPEED }; touch(); return sleep(ms, true); }
+async function sign(p, t) {
+  if (t === '-') return; const met = G.b.met || (G.b.met = {}), first = !met[t], mult = G.frenzy ? 2 : 1; met[t] = 1;
+  const name = `${(B.TYPES[t] || {}).name || ''}${['B', 'R', 'G'].includes(t) ? ' space' : ''}`.toUpperCase();
+  const line = t === 'B' ? `+${3 * mult} coins.` : t === 'R' ? `-${3 * mult} coins.` : t === 'G' ? `+${8 * mult} coins.` : SPACES[t] || '';
+  await signUp(t, name, line, (first && !['B', 'R'].includes(t) ? 2600 : p.bot ? 900 : 1300) * pace());
+  G.sign = null;
+}
+// Something met on the way past, the first time in a show: the shop, the ghost, a slot machine, a fight.
+async function meet(kind, type) {
+  const met = G.b.met || (G.b.met = {}); if (met[kind] || (type && met[type])) return; met[kind] = 1;
+  sfx('event'); await signUp(type || kind, MEETS[kind][0], MEETS[kind][1], 2600 * pace()); G.sign = null;
+}
 async function landOn(p) {
   await famousCheck(p);
   if (zeroHere(p)) return spaceZero(p);
   const t = B.typeAt(p.pos, G.b.twist);
-  fx('land', { pid: p.id, type: t, label: (B.TYPES[t] || {}).name || '' }); sfx('land');
-  await sleep(p.bot ? 550 : 900, true);
+  fx('land', { pid: p.id, type: t, label: '' }); sfx('land');
+  await sleep(p.bot ? 250 : 350, true);
+  await sign(p, t);
   const mult = G.frenzy ? 2 : 1;
   if (t !== 'R') p.stats.redRun = 0;
   const gain = async (n, line, plain) => {
@@ -1335,7 +1409,7 @@ async function grumbo(p, id, landed) {
   if (p.coins < cost) { if (landed) { castLine('slot', 'broke', { name: p.name, need: cost - p.coins }); await sleep(p.bot ? 1200 : 1900); } return; }
   const wants = p.coins >= cost + soupPrice(1, p) || (p.stats.cans && Math.random() < 0.5);
   if (p.bot && !wants) return; // a bot that would say no does not get a scene
-  sawGrumbo = true;
+  sawGrumbo = true; await meet('slot', 'M');
   const c = G.scene = { kind: 'slot', pid: p.id, t0: gnow(), stage: 'ask', at: 0, cost, owner: owner ? owner.id : null }; sfx('event');
   castLine('slot', owner ? 'taken' : 'open', { name: p.name, cost, owner: owner && owner.name });
   const v = await ask(p, { screen: 'choice', prompt: owner ? `${owner.name}'S SLOT MACHINE` : 'BUY A SLOT MACHINE?', sub: `1 soup at the end. Rivals pay you ${SLOT_FEED}.`,
@@ -1456,6 +1530,7 @@ async function meetRivals(p, id) {
   if (job) { sfx('event'); say(`${p.name} stops next to ${job.name}. This one is business.`); await sleep(2000); foughtThisTurn = true; return fight(p, job); }
   if (foughtThisTurn || G.turn < 2 || (G.b.walkFights || {})[G.turn] >= WALK_FIGHTS) return;
   foughtThisTurn = true; // one question a turn, fight or not
+  await meet('fight', 'V');
   const options = here.map((o) => ({ id: o.id, label: 'DUEL ' + o.name, char: o.char, hat: o.hat, sub: `${coins(Math.min(10, p.coins, o.coins))} each` })); options.push({ id: 'no', label: 'Keep walking' });
   const v = await ask(p, { screen: 'choice', prompt: 'Pick a fight?', options, vibrate: true }, 10000, 'no', () => { const t = here.find((o) => !G.b.deals.pals.includes(p.id + '>' + o.id)); return { delay: 400 + rand(400), value: t && Math.random() < (t.bot ? 0.06 : 0.14) ? t.id : 'no' }; });
   const rival = here.find((o) => o.id === v);
@@ -1475,6 +1550,7 @@ function ghostSpot() {
 async function ghostTouch(ps) {
   for (const p of ps) {
     if (p.coins <= 0) continue;
+    await meet('tax');
     const i = p.items.indexOf('laundry');
     if (i >= 0) {
       const washed = Math.min(p.dirty || 0, p.coins); p.items.splice(i, 1); p.dirty = 0; pop(p, 'LAUNDRY!', '#9ad0ff'); sfx('pick'); sendView(p);
@@ -1793,6 +1869,7 @@ const stealable = (p) => oneEach(foes(p).filter((q) => q.soups > 0 && G.b.robbed
 async function zimPass(p) {
   if (p.coins < STEAL_PRICE || !stealable(p).length) return;
   if (p.bot && Math.random() > 0.45) return;
+  await meet('zim');
   const c = G.scene = { kind: 'offer', who: 'zim', pid: p.id, t0: gnow(), title: 'SOMEBODY ELSE HAS SOUP', cards: [{ pic: 'steal', label: 'STEAL A SOUP', sub: '', price: STEAL_PRICE }], pick: null }; sfx('event');
   say(fmt(vary(C.STEAL.open), { name: p.name, n: STEAL_PRICE }), 'zim');
   const v = await ask(p, { screen: 'choice', prompt: `${C.ZIM_NAME} leans over:`, options: [{ id: 'yes', label: `STEAL A SOUP (${STEAL_PRICE})`, sub: '' }, { id: 'no', label: 'Keep walking', sub: `You have ${coins(p.coins)}` }], vibrate: true }, 16000, 'no', () => ({ delay: 900, value: 'yes' }));
@@ -1886,7 +1963,10 @@ function nextMinigame(n) {
   const all = MINIGAMES.filter(fits);
   if (!all.length) return MINIGAMES[0];
   // Nothing comes back, tonight or next week, until every game that fits this many players has been on (memory.js).
-  const left = MEM.unplayed(all.map((m) => m.id)), ok = all.filter((m) => left.includes(m.id));
+  const left = MEM.unplayed(all.map((m) => m.id)); let ok = all.filter((m) => left.includes(m.id));
+  // A game with a trick to it waits until everybody in the room has a few minigames behind them (fourth playtest: the newest
+  // games confused people who had only just picked up a phone). If that would leave nothing, it does not wait.
+  if (MEM.leastPlayed(G.players) < TRICKY_AFTER) { const plain = ok.filter((m) => !TRICKY.includes(m.id)); if (plain.length > 3) ok = plain; }
   // The first minigame of a show is always a big one.
   const bigs = ok.filter((m) => sizeOf(m) === 'big');
   if (bigs.length && !G.b.seen.some((id) => all.some((m) => m.id === id && sizeOf(m) === 'big')) && (G.turn <= 1 || G.turn >= Math.ceil(G.maxTurns / 2))) return took(pick(bigs));
@@ -1917,6 +1997,48 @@ function makeTeams(ps) { if (G.b.pairs && ps.length === G.players.length && G.b.
 
 // A wait the VIP can cut short from their phone (the title of a minigame, a card everybody has read).
 async function skippable(ms) { const m = G.mg, end = gnow() + ms * SPEED; while (gnow() < end && !(m && m.skip)) await sleep(60, true); if (m) m.skip = false; }
+// ---------------------------------------------------------------- how to play
+// The lesson, the first time a game comes up for somebody in the room. The goal first, alone and big. Then the show's crew
+// plays the game on the TV while the steps come up beside it, one at a time. Every phone has its own player's card the
+// whole time, with GOT IT under it. It ends when every person has tapped that, or a few seconds after the last step.
+const readMs = (s) => 1700 + s.length * 55;
+async function teach(mg, ps) {
+  const m = G.mg, people = ps.filter((p) => !p.bot); if (!people.length) return;
+  const c = TEACH[mg.id], cards = c && c.roles ? [c.roles.solo, c.roles.all] : [cardFor(mg)], list = cards.flatMap((x, k) => x.steps.map((st) => [k, st]));
+  const T = m.teach = { at: gnow(), cards, shown: 0, step: -1, stepAt: 0, got: [] }, all = () => m.skip || people.every((p) => T.got.includes(p.id) || !p.connected);
+  G.phase = 'mg_intro'; m.practice = true; m.skip = false; say('');
+  warmReady = (p) => { if (!T.got.includes(p.id) && ps.includes(p)) { T.got.push(p.id); sfx('pick'); touch(); } };
+  for (const p of ps) { const q = m.cards[p.id]; setView(p, { screen: 'teach', name: mg.name, who: q.who, goal: q.goal, steps: q.steps, id: mg.id, team: m.teams ? (m.teams[0].includes(p.id) ? 'RED TEAM' : 'BLUE TEAM') : '', skip: isVip(p) ? 'SKIP THIS' : '' }); }
+  const wait = async (ms) => { const end = gnow() + ms * SPEED; while (gnow() < end && !all()) await sleep(60, true, true); return all(); };
+  sfx('event'); let demo = null;
+  try {
+    if (!await wait(cards.length > 1 ? 4600 : 3200)) {
+      T.shown = 1; demo = crewDemo(mg);
+      for (let i = 0; i < list.length; i++) { T.step = i; T.stepAt = gnow(); sfx('pick'); touch(); if (await wait(readMs(list[i][1][1]))) break; }
+      await wait(6000);
+    }
+  } finally { warmReady = null; if (demo) await demo.stop(); }
+  if (G.mg !== m) return;
+  m.teach = null; m.demo = null; m.data = {}; m.skip = false; G.mgInput = null; for (const p of ps) p.ready = false; touch();
+}
+// Four of the show's crew play the game's own warm-up on the TV. If a game cannot be shown (nothing to practice, or it
+// breaks), the cast waits on the set and the steps still come up.
+function crewDemo(mg) {
+  const m = G.mg, n = mg.sizes ? mg.sizes.find((k) => k >= 4) || mg.sizes[0] : Math.max(mg.min || 1, Math.min(4, mg.max || MAX_PLAYERS)), off = { stop: async () => {} };
+  if (!mg.big && mg.practice === false) return off;
+  const chars = shuffle(C.CHARACTERS).filter((c) => !G.players.some((q) => q.char === c.id)).slice(0, n); if (chars.length < n) return off;
+  const names = C.BOT_NAMES.filter((x) => !G.players.some((q) => q.name === x));
+  const crew = chars.map((c, i) => ({ ...makePlayer(names[i] || 'CREW ' + (i + 1), { bot: true, char: c.id, hat: c.hat || 'none' }), id: 'crew' + i })), ids = crew.map((p) => p.id);
+  const shape = typeof mg.format === 'function' ? mg.format(n) : mg.format, teams = shape === 'teams' ? [ids.filter((_, i) => i % 2 === 0), ids.filter((_, i) => i % 2)] : null, solo = shape === 'solo' ? ids[0] : null;
+  const crews = mg.id === 'getaway' ? [ids.slice(0, 2), ids.slice(2, 4)] : null; let over = false, my = 0;
+  m.data = {}; m.demo = { crew, pids: ids, teams, solo };
+  const run = (async () => {
+    if (mg.big) return mg.run(m.data, crew, { practice: true, lobby: true, teams: teams || crews, solo, ready() {}, done: () => over || G.mg !== m, dur: 60000 });
+    my = scope = ++scopeSeq; // a small game's practice round, again and again. stop() cuts it off wherever it is
+    while (!over) { m.data = {}; G.mgInput = null; await mg.run(m.data, crew, { practice: true, warm: true, teams, solo }); if (!over) await sleep(700, true); }
+  })().catch((e) => { if (e !== WARM && e !== ABORT) { console.error('the crew could not show ' + mg.id, e); m.demo = null; m.data = {}; } });
+  return { stop: async () => { over = true; if (my) { cutScope = my; } await run; if (my) scope = 0; } };
+}
 // Runs one minigame: curtain, cutscene, warm-up, countdown, the game, FINISH, winners, payout.
 // o.ps limits who plays (duels), o.duel = { pot }.
 async function runMinigame(o = {}) {
@@ -1934,6 +2056,9 @@ async function runMinigame(o = {}) {
   const shape = typeof mg.format === 'function' ? mg.format(ps.length) : mg.format; // a game can be teams at one size and not at another
   const teams = shape === 'teams' ? makeTeams(ps) : null;
   const solo = shape === 'solo' ? pickSolo(ps, o.solo) : null; // one against everyone: this is the one
+  // Getaway's crews of two are picked here, so whoever practices driving is the one who drives.
+  const crews = mg.id === 'getaway' ? (G.b.pairs && ps.length === G.players.length ? G.b.pairs.map((x) => x.ids.slice()) : (() => { const q = shuffle(ps).map((p) => p.id); return Array.from({ length: q.length / 2 }, (_, i) => q.slice(i * 2, i * 2 + 2)); })()) : null;
+  const lead = solo ? [solo] : crews ? crews.map((t) => t[0]) : null, sides2 = teams || crews;
   // A duel cuts into somebody's turn. Anyone in the middle of the round's bet question gets it back afterwards.
   const stash = o.duel ? G.players.filter((p) => p.pending && p.pending.soft).map((p) => [p, p.pending, p.view]) : [];
   if (!o.duel && !o.arcade) { closeBets(); for (const of of G.b.deals.offers.slice()) endOffer(of, false); }
@@ -1942,14 +2067,14 @@ async function runMinigame(o = {}) {
   fx('banner', { text: o.duel ? 'DUEL!' : 'MINIGAME!', full: true, bg: o.duel ? '#d9463b' : '#8a5bd1', sfx: 'mgstart', hold: 1.0 }); // whole screen, like FINISH!: the game is about to take it over
   await sleep(1500, true);
   fx('curtain', { close: true }); await sleep(800, true);
-  G.mg = { id: mg.id, name: mg.name, tag: mg.tag, color: mg.color, desc: mg.desc, pids: ps.map((p) => p.id), teams, solo, free: !!o.arcade && !o.pay, data: {}, results: null, countdown: null, practice: false, known, skip: false, house: o.duel ? null : MEM.record(mg.id), duel: o.duel || null, bets: {}, betWinners: null, betLosers: null, betBack: null, cutAt: gnow(), resultsAt: null, finished: false, fun: mgFun(mg, o), firstOut: null, replay: null };
+  G.mg = { id: mg.id, name: mg.name, tag: mg.tag, color: mg.color, desc: mg.desc, pids: ps.map((p) => p.id), teams, solo, free: !!o.arcade && !o.pay, data: {}, results: null, countdown: null, practice: false, known, skip: false, house: o.duel ? null : MEM.record(mg.id), duel: o.duel || null, bets: {}, betWinners: null, betLosers: null, betBack: null, cutAt: gnow(), resultsAt: null, finished: false, fun: mgFun(mg, o), firstOut: null, replay: null, lead, cards: Object.fromEntries(ps.map((p) => [p.id, cardFor(mg, p.id, lead)])), active: {}, did: {}, teach: null, demo: null };
   G.phase = 'mg_cut';
   for (const p of G.players) setView(p, { ...(ps.includes(p) ? bigView(mg.tag || mg.name, 'Watch the TV') : waitView(o.duel ? 'Bet on it while they warm up.' : 'You are in the audience.')), skip: isVip(p) && !o.duel ? 'SKIP THE INTRO' : '' });
   fx('curtain', { close: false });
   await skippable(o.duel ? 1500 : firstTime ? CUT_MS : 2300); // the full cutscene plays once a game. After that, just the title and the cast
   const countdown = async () => {
     G.phase = 'mg'; say('');
-    for (let c = 3; c >= 1; c--) { G.mg.countdown = c; sfx('n' + c); fx('count'); for (const p of ps) holdUp(p, String(c)); await sleep(800, true); }
+    for (let c = 3; c >= 1; c--) { G.mg.countdown = c; sfx('n' + c); fx('count'); for (const p of ps) holdUp(p, String(c), 2500, false, G.mg.cards[p.id].goal); await sleep(800, true); }
     G.mg.countdown = 0; sfx('go'); fx('go'); for (const p of ps) holdUp(p, 'GO!', 500); await sleep(600, true);
     G.mg.countdown = null;
   };
@@ -1961,14 +2086,15 @@ async function runMinigame(o = {}) {
   };
   if (known) {
     G.phase = 'mg_intro';
-    for (const p of ps) { p.ready = true; setView(p, { ...bigView(mg.tag || mg.name, C.HOW[mg.id] || mg.desc[0]), skip: isVip(p) ? 'GO NOW' : '' }); }
+    for (const p of ps) { p.ready = true; setView(p, { ...bigView(mg.name, G.mg.cards[p.id].goal), skip: isVip(p) ? 'GO NOW' : '' }); }
     await skippable(3200);
   } else
   // Every game starts with a warm-up: everyone plays it with nothing at stake, the TV lists the controls,
   // and each player taps READY when they have the hang of it. It ends when everyone is ready.
-  // One slow player cannot hold the room: once more than half the people are ready (one of two in a duel) the clock drops to
-  // 10 seconds, and a game seen before gets a shorter warm-up. During a duel the audience bets on it.
+  // One slow player cannot hold the room: once three in four of the people are ready (one of two in a duel) the clock drops to
+  // 15 seconds, and a game seen before gets a shorter warm-up. During a duel the audience bets on it.
   {
+    if (firstTime && !MEM.allKnow(ps, mg.id)) await teach(mg, ps);
     const lobbyMs = firstTime ? LOBBY_MS : 20000, lob = G.mg.lobby = { t0: gnow(), dur: lobbyMs, skip: false }, gen = G.gen;
     G.phase = 'mg_intro'; G.mg.practice = true;
     if (G.mg.fun.practice) hostoPractices(G.mg);
@@ -1978,16 +2104,16 @@ async function runMinigame(o = {}) {
       rdy.add(p.id); p.ready = true; sfx('pick'); touch();
       if (p.conn) p.conn.send({ type: 'warm', warm: 2 });
       if (ps.every((q) => rdy.has(q.id))) stop = true;
-      else if (!rushed && people.length > 1 && people.filter((q) => rdy.has(q.id)).length * 2 >= people.length + (people.length > 2 ? 1 : 0) && lob.dur - (gnow() - lob.t0) / SPEED > 10000) { rushed = true; lob.t0 = gnow(); lob.dur = 10000; }
+      else if (!rushed && people.length > 1 && people.filter((q) => rdy.has(q.id)).length >= Math.max(1, Math.floor(people.length * 0.75)) && lob.dur - (gnow() - lob.t0) / SPEED > RUSH_MS) { rushed = true; lob.t0 = gnow(); lob.dur = RUSH_MS; }
     };
     const done = () => stop || lob.skip || G.mg.skip || (gnow() - lob.t0) / SPEED >= lob.dur;
     warmReady = ready;
     for (const p of ps) if (p.bot) sleep(1100 + rand(1500), true).then(() => ready(p)).catch(() => {}); // bots never keep the room waiting
     if (o.duel) for (const p of G.players) if (!ps.includes(p)) offerBet(p, ps);
-    if (mg.big) await mg.run(G.mg.data, ps, { practice: true, lobby: true, teams, solo, ready, done, dur: lobbyMs });
+    if (mg.big) await mg.run(G.mg.data, ps, { practice: true, lobby: true, teams: sides2, solo, ready, done, dur: lobbyMs });
     else if (mg.practice === false) {
       // nothing to practice in a pure luck or writing game: the phone shows the one-line rule and a READY button
-      for (const p of ps) setView(p, { screen: 'ready', name: mg.name, how: C.HOW[mg.id] || mg.desc[0], team: teams ? (teams[0].includes(p.id) ? 'RED TEAM' : 'BLUE TEAM') : solo ? (solo === p.id ? 'YOU vs EVERYONE' : 'EVERYONE vs ' + byId(solo).name) : '' });
+      for (const p of ps) setView(p, { screen: 'ready', name: mg.name, how: G.mg.cards[p.id].goal, team: teams ? (teams[0].includes(p.id) ? 'RED TEAM' : 'BLUE TEAM') : solo ? (solo === p.id ? 'YOU vs EVERYONE' : 'EVERYONE vs ' + byId(solo).name) : '' });
       while (!done()) await sleep(80, true);
     } else {
       // the practice round repeats until everyone is ready, and is cut off the moment they are
@@ -1995,7 +2121,7 @@ async function runMinigame(o = {}) {
       try {
         while (!done()) {
           G.mg.data = {}; G.mgInput = null;
-          await mg.run(G.mg.data, ps, { practice: true, warm: true, teams, solo });
+          await mg.run(G.mg.data, ps, { practice: true, warm: true, teams: sides2, solo });
           if (!done()) { for (const p of ps) setView(p, bigView('AGAIN', 'Still practice')); await sleep(1300, true); }
         }
       } catch (e) { if (e !== WARM) throw e; } finally { clearInterval(watch); scope = 0; }
@@ -2013,7 +2139,7 @@ async function runMinigame(o = {}) {
   await countdown();
   const watchOut = setInterval(() => { const m = G.mg; if (!m || m.firstOut || m.finished || m.practice) return; const id = outOf(m.data, m.pids); if (id) { m.firstOut = { pid: id, at: gnow() }; touch(); } }, 120);
   let res;
-  try { res = await mg.run(G.mg.data, ps, { practice: false, teams, solo }); } finally { clearInterval(watchOut); }
+  try { res = await mg.run(G.mg.data, ps, { practice: false, teams: sides2, solo }); } finally { clearInterval(watchOut); }
   // Work out the payout. Games return either coin deltas directly, or scores to rank.
   let deltas = res.deltas || payByRank(res.scores, res.higher !== false);
   if (o.duel) {
@@ -2424,7 +2550,7 @@ function adminState() {
     players: G.players.map((p) => ({ id: p.id, name: p.name, char: p.char, coins: p.coins, soups: p.soups, pos: p.pos, items: p.items, dirty: Math.min(p.dirty || 0, p.coins), bot: p.bot, connected: p.connected, via: p.via || '', vip: isVip(p), waiting: !!p.pending && !p.pending.soft })),
     minigames: MINIGAMES.map((m) => ({ id: m.id, name: m.name, tag: m.tag, size: sizeOf(m), min: m.min || 1, max: m.max || MAX_PLAYERS, format: (typeof m.format === 'function' ? m.format(4) : m.format) || 'ffa', duel: !!m.duel, how: C.HOW[m.id] || m.desc[0] })), forcedMg: G.forcedMg, arcade: !!arcade,
     rate: MEM.ratings(), known: Object.keys(MEM.peek().known).length, recs: Object.keys(MEM.peek().recs).length, spaces: B.ORDER.map((id) => ({ id, label: B.label(id) })), items: Object.entries(C.ITEMS).map(([id, it]) => ({ id, name: it.name })),
-    soups: G.b.soups, cur: cur ? cur.id : null, mg: G.mg ? G.mg.name : null, undo: Math.max(0, G.history.length - 1), say: G.sayText, opts,
+    moves: G.b.log || [], soups: G.b.soups, cur: cur ? cur.id : null, mg: G.mg ? G.mg.name : null, undo: Math.max(0, G.history.length - 1), say: G.sayText, opts,
   };
 }
 if (LOCAL) window.__admin = (m) => { adminCmd(m); touch(); }; // test hook, debug mode only

@@ -39,16 +39,16 @@ Nothing to install. Phones do not need to be on the same Wi-Fi as the TV.
 
 ## How a game goes
 
-The board is **The Backlot**, the casino floor of Hosto Mosto's game show. Most Golden Soup after the last turn wins. Coins break ties.
+The board is **The Backlot**, the casino floor of Hosto Mosto's game show. Most Golden Soup after the last round wins. Coins break ties.
 
 Before the game everyone picks a blob and then **dresses it**: any hat or accessory in the game goes on any blob.
 
-Each turn:
+Each round:
 
-1. Players take turns. The TV closes in on your blob and your phone opens the **turn menu**: the die, your items, a map that says what each roll lands on, the Back Room, and a bet. You have 45 seconds, with a warning at 10. When they run out the dice roll by themselves. The VIP sets the time in the lobby (20, 30, 45, 60 or 90 seconds, or no limit). **Tap the die** and it bounces around your screen, lands, and you walk. At a fork the TV puts the name of each road and the steps to the nearest soup on its arrow.
-2. Everyone plays a **minigame**. Every minigame and every duel opens with a **warm-up**: the TV shows the controls and the rules, big games run for practice with nothing at stake, and it starts for real when everyone has tapped READY (or after 45 seconds the first time, 20 after that). A game that everybody in the room has played on this TV before gets a short card instead, and the VIP can skip any of it. After each minigame every phone can say MORE LIKE THIS or LESS LIKE THIS. The count is on the admin page, with duels listed apart.
+1. Players take turns, in the same order every round (top to bottom on the scoreboard). The line at the top of the TV ticks off who has been. The TV closes in on your blob and your phone opens the **turn menu**: the die, your items, a map that says what each roll lands on, the Back Room, and a bet. You have 45 seconds, with a warning at 10. When they run out the dice roll by themselves, and the TV and your phone say so. The VIP sets the time in the lobby (20, 30, 45, 60 or 90 seconds, or no limit). **Tap the die** and it bounces around your screen, lands, and you walk. At a fork the TV puts the name of each road and the steps to the nearest soup on its arrow.
+2. Everyone plays a **minigame**. The first time somebody in the room meets a game there is a **lesson**: how to win, on its own, then the show's crew plays the game on the TV while up to three steps come up beside it. Your phone has your own card (in a game of one against everybody, only your side) and a GOT IT button. Then every minigame and every duel has a **warm-up**: the game runs for practice with nothing at stake, the TV lists who has tried it and who has done the thing it is about, and it starts for real when everyone has tapped READY (or after 60 seconds the first time, 20 after that). A game that everybody in the room has played on this TV before gets a short card instead, and the VIP can skip any of it. After each minigame every phone can say MORE LIKE THIS or LESS LIKE THIS. The count is on the admin page, with duels listed apart.
 
-While the host is quiet, a **legend** under the board says what every kind of space does.
+Landing on a space puts up a card with its name and what it does. While the host is quiet, a **legend** under the board says what every kind of space does.
 
 The **VIP** (the first person in) can pause the game from their phone at any time. So can Space on the TV and the admin page. The VIP's pause screen is also the way out: quit a free play minigame, end the show, or go back to the lobby. **VIP MENU** on the VIP's phone hands VIP to anyone, sets the TV's four volumes (all, music, effects, voices), adds and removes bots (tap a bot's name to take it out) and sends the TV back to the main menu.
 
@@ -56,7 +56,7 @@ The **VIP** (the first person in) can pause the game from their phone at any tim
 
 While you wait, **MY MAP** and **MY ITEMS** on your phone let you plan your next turn.
 
-If somebody at the table has never played on this TV, the first round is only dice, soup and one minigame. Bets open in round two and the Back Room in round three.
+If somebody at the table has never played on this TV, the show opens with a short lesson (most soup wins, soup costs coins, roll to get there, minigames pay), and the first round is only dice, soup and one minigame. Fourteen minigames with a trick to them wait until everybody in the room has played five. Bets open in round two and the Back Room in round three.
 
 ### Doubles (prototype)
 

@@ -3,25 +3,26 @@
 //   tv_board.js  the Backlot board
 //   tv_mg.js     the minigames
 //   this file    lobby, sidebar, host bubble, overlays, sound, and the frame loop
-import * as Game from './game.js?v=12251415';
-import { HOST_NAME, ITEMS, HOW, CONTROLS, RULES, CAST } from './content.js?v=12251415';
-import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, still, posed, puppet, LITE, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE, ARENA } from './draw.js?v=12251415';
-import { drawStaff, isStaff } from './cast.js?v=12251415';
-import { pairs, pairWith, mates, sides, sideName, duo, drawPairRow, drawPairStrip, drawPairMarks, setPairIcons, lobbyTag, pairMenu } from './tv_pairs.js?v=12251415';
-import { drawScene, drawTurnCard, drawFocus, setIcons } from './tv_scene.js?v=12251415';
-import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken, nodeScreen, camNow, miniMachine } from './tv_board.js?v=12251415';
-import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12251415';
-import * as A from './audio.js?v=12251415';
-import * as FX from './fx.js?v=12251415';
-import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12251415';
-import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12251415';
-import { SKETCHES } from './slone.js?v=12251415';
-import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12251415';
-import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12251415';
-import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12251415';
-import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12251415';
-import { star } from './fun_draw.js?v=12251415';
-import { clearFx } from './show.js?v=12251415';
+import * as Game from './game.js?v=12270115';
+import { HOST_NAME, ITEMS, CONTROLS, RULES, CAST } from './content.js?v=12270115';
+import { drawTeach, drawLesson, drawSign, drawGoalChip } from './tv_teach.js?v=12270115';
+import { W, H, cv, ctx, INK, CREAM, PAPER, t, S, scale, offX, offY, setFrame, setScale, still, posed, puppet, LITE, BOXES, box, quiet, heckles, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtWrap, wobText, playerById, charById, drawBlob, drawHosto, drawSoup, drawZimblort, POSE, ARENA } from './draw.js?v=12270115';
+import { drawStaff, isStaff } from './cast.js?v=12270115';
+import { pairs, pairWith, mates, sides, sideName, duo, drawPairRow, drawPairStrip, drawPairMarks, setPairIcons, lobbyTag, pairMenu } from './tv_pairs.js?v=12270115';
+import { drawScene, drawTurnCard, drawFocus, setIcons } from './tv_scene.js?v=12270115';
+import { drawBoard, drawLegend, drawWheel, drawShow, tokenScreen, hopToken, squashToken, cannonFx, ghostFx, drawGhost, sinkToken, nodeScreen, camNow, miniMachine } from './tv_board.js?v=12270115';
+import { mgPanel, drawMg, drawCountdown, drawResults, drawReadyUp } from './tv_mg.js?v=12270115';
+import * as A from './audio.js?v=12270115';
+import * as FX from './fx.js?v=12270115';
+import { OX, drawSet, drawCut, drawHow, drawCast, setOf, tuneOf } from './scenes.js?v=12270115';
+import { CREDIT_ROWS, CREDIT_LINE } from './credits.js?v=12270115';
+import { SKETCHES } from './slone.js?v=12270115';
+import { logo, initFront, frontOn, frontKind, frontInput, frontPoint, drawFront, frontMusic, toMenu } from './tv_front.js?v=12270115';
+import { drawLastEnd, drawVoid, drawEgg } from './tv_odd.js?v=12270115';
+import { drawFree, freePoint, freeCastXY } from './tv_free.js?v=12270115';
+import { recordMg, hasClip, drawReplay, drawReel, stepReel, reelOn, reelSkip, reelReset, drawAd, drawWeather, splash, drawAudience, audienceReact, drawCameo, drawBoothCorner, drawPracticeHosto, drawSilly, drawSpeaker } from './tv_fun.js?v=12270115';
+import { star } from './fun_draw.js?v=12270115';
+import { clearFx } from './show.js?v=12270115';
 
 // /tv/?watch=CODE: this screen only watches another TV. The watch page lives with the phone page (playtest 3).
 { const w = new URLSearchParams(location.search).get('watch'); if (w) location.replace('../' + location.search); }
@@ -276,9 +277,9 @@ function paintBG() {
 
 // ---------------------------------------------------------------- top bar, sidebar, host bubble
 function drawTopBar() {
-  still('top bar', `${S.turn}|${S.maxTurns}|${!!S.frenzy}`, 10, 4, 510, 60, () => {
-  panel(20, 12, 200, 40, CREAM, 4);
-  txt(`TURN ${Math.max(1, Math.min(S.turn, S.maxTurns))} / ${S.maxTurns}`, 120, 33, 22, INK, 'center');
+  still('top bar', `${S.turn}|${S.maxTurns}|${!!S.frenzy}`, 10, 4, 510, 84, () => {
+  panel(20, 12, 200, 64, CREAM, 4); drawGoalChip(28, 60);
+  txt(`ROUND ${Math.max(1, Math.min(S.turn, S.maxTurns))} / ${S.maxTurns}`, 120, 33, 22, INK, 'center');
   if (S.frenzy) { panel(236, 12, 264, 40, '#d9463b', 5); txt('SPACES PAY DOUBLE', 368, 33, 18, '#fff', 'center'); }
   });
   // steps left: a card over the head of whoever is walking
@@ -293,8 +294,9 @@ function queueCurtain(x) { ctx.fillStyle = '#a81f2c'; for (const d of [-1, 1]) {
 // Who is still to move this round, in order, and the minigame at the end of the line.
 function drawQueue() {
   const o = S.b.order || [], cur = S.players[S.cur]; if (S.phase !== 'board' || !cur || S.junction || S.b.hide || o.length < 2 || S.wheel || S.show) return;
-  const mine = pairWith(cur.id), at = o.findIndex((id) => id === cur.id || (mine && mine.ids.includes(id))); if (at < 0) return; const next = o.slice(at + 1).map(playerById).filter(Boolean), step = pairs() ? 46 : 34, w = next.length * step + 74, x0 = 908 - w;
-  quiet(() => { still('queue', w, x0 - 6, 4, w + 12, 54, () => { wobRect(x0, 10, w, 42, 12, 1.5); fillStroke('rgba(34,16,40,.86)', 3); queueCurtain(x0 + next.length * step + 40); }); next.forEach((p, i) => { const q = pairWith(p.id); if (q) duo(x0 + 24 + i * step, 45, 21, ...mates(q), { noShadow: true }); else drawBlob(x0 + 24 + i * step, 45, 25, p.char, { noShadow: true }); }); });
+  // Everybody, in the order they move, every round: a tick for whoever has been, a ring round whoever is up. Nobody has to ask.
+  const mine = pairWith(cur.id), at = o.findIndex((id) => id === cur.id || (mine && mine.ids.includes(id))); if (at < 0) return; const next = o.map(playerById).filter(Boolean), step = pairs() ? 50 : 40, w = next.length * step + 74, x0 = 908 - w;
+  quiet(() => { still('queue', w, x0 - 6, 4, w + 12, 54, () => { wobRect(x0, 10, w, 42, 12, 1.5); fillStroke('rgba(34,16,40,.86)', 3); queueCurtain(x0 + next.length * step + 40); }); next.forEach((p, i) => { const q = pairWith(p.id), k = o.indexOf(p.id), x = x0 + 24 + i * step; if (k === at) { wobRect(x - 19, 13, 38, 36, 14, 1); fillStroke('#ffe08a', 3); } ctx.globalAlpha = k < at ? 0.45 : 1; if (q) duo(x0 + 24 + i * step, 45, 21, ...mates(q), { noShadow: true }); else drawBlob(x0 + 24 + i * step, 45, 25, p.char, { noShadow: true }); ctx.globalAlpha = 1; if (k < at) for (const [lw, c] of [[8, INK], [4.5, '#7dff8a']]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 9, 33); ctx.lineTo(x - 2, 41); ctx.lineTo(x + 11, 23); ctx.stroke(); ctx.lineCap = 'butt'; } }); });
 }
 const SB = { x: 935, w: 330 };
 // Rows on the scoreboard: a player under Space Zero is not listed, and the Ninth Seat can add a row for one turn.
@@ -392,7 +394,7 @@ function drawFull(dt) {
   // warm-up, starts with a clean sky.
   if (S.phase === 'mg_cut' || (S.phase === 'mg' && m.countdown != null)) clearFx();
   if (S.phase === 'mg_cut') drawCut((Game.gnow() - m.cutAt) / Game.SPEED / 1000);
-  else if (S.phase === 'mg_intro') { if (m.lobby) drawReadyUp(HOW, CONTROLS, RULES); else drawHow(HOW); }
+  else if (S.phase === 'mg_intro') { if (m.teach) drawTeach(); else if (m.lobby) drawReadyUp(CONTROLS, RULES); else drawHow(); }
   else if (S.phase === 'mg' && m.countdown != null) { drawSet(setOf(m.id)); drawCast(); drawCountdown(); }
   else if (S.phase === 'mg') { drawSet(setOf(m.id), 0.2); ctx.save(); ctx.translate(OX, 0); ARENA.on = true; ARENA.at = {}; ARENA.names = []; try { drawMg(); } finally { ARENA.on = false; } ctx.restore(); whoIsWho(m, dt); }
   else if (S.phase === 'mg_replay') { if (!drawReplay()) { drawSet(setOf(m.id), 0.2); ctx.save(); ctx.translate(OX, 0); drawMg(); ctx.restore(); } }
@@ -707,6 +709,8 @@ function drawRoom(dt) {
     if (S.show) drawShow();
     if (S.scene) drawScene(!!(S.scene && talkingNow(S.scene.who || S.scene.kind)));
     if (!overlay && !S.scene) { drawTopBar(); drawQueue(); }
+    if (S.sign) drawSign(tokenScreen);
+    if (S.lesson) drawLesson();
     if (S.menu && !S.menu.pair) drawTurnCard(ITEM_ICONS); else if (pairMenu() && !S.menu.look && !FX.bannerOn()) drawPairMarks(nodeScreen, tokenScreen);
     if (S.phase === 'end') FX.drawParticles(); // confetti falls behind the scores
     if (S.phase !== 'end') drawSidebar();

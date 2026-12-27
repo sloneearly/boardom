@@ -3,11 +3,11 @@
 //   mapScreen  the room from above with a thumb stick, for the one player who gets to see everything.
 // Each phone moves its own body and tells the TV where it is. The TV is the referee.
 // A laptop can play too: WASD moves, the arrow keys (or Q and E) turn, SPACE is the red button, F the blue one.
-import { place, planPic, wallColumn } from './places.js?v=12251415';
-import * as OPS from './ops.js?v=12251415';
-import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12251415';
-import { CHARACTERS } from './content.js?v=12251415';
-import { drawOverlay } from './fp_overlay.js?v=12251415';
+import { place, planPic, wallColumn } from './places.js?v=12270115';
+import * as OPS from './ops.js?v=12270115';
+import { drawBlob, useCtx, setFrame, setHats } from './draw.js?v=12270115';
+import { CHARACTERS } from './content.js?v=12270115';
+import { drawOverlay } from './fp_overlay.js?v=12270115';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 export const TEAM_COL = ['#d9463b', '#4a6fd1'];
@@ -222,11 +222,11 @@ export function fpScreen(v, env) {
     oth.forEach((o, i) => { if (i !== ME && o.seen && !o.dead) see(o.x, o.y, { img: o.look ? propOf(o.look) : spr[i], hk: o.look ? PROP_H[o.look] : 1, pl: o, i }); });
     if (horror && glimpse >= 0 && oth[glimpse] && Math.random() < 0.7) see(oth[glimpse].tx, oth[glimpse].ty, { img: ghostSheet(), hk: 1.1 }); // the ghost lets you see it, for a moment
     things.forEach((th) => { if (!th.gone) see(th.x, th.y, { img: propOf(th.k), hk: PROP_H[th.k] || 0.6 }); });
-    for (const a of dyn) see(a[0] / 100, a[1] / 100, { img: propOf(a[2]), hk: PROP_H[a[2]] || 0.6, shine: true });
+    for (const a of dyn) see(a[0] / 100, a[1] / 100, { img: propOf(a[2]), hk: PROP_H[a[2]] || 0.6, shine: !v.tell, thief: v.tell && a[3] });
     vis.sort((a, b) => b[0] - a[0]);
     for (const [depth, lat, o] of vis) {
       const sx = cw / 2 + lat / depth * (cw / 2) / pk, full = VH / depth * 0.74 * zm, sh = full * o.hk, sw = sh * 140 / 170, x0 = sx - sw / 2, y0 = mid + VH / depth * 0.475 * zm - sh, pl = o.pl;
-      const wig = pl && pl.glow ? Math.sin(now / 40) * sw * 0.08 : 0;
+      const wig = pl && pl.glow && !v.tell ? Math.sin(now / 40) * sw * 0.08 : 0;
       let shown = false;
       g.globalAlpha = pl && pl.inv ? 0.45 + 0.3 * Math.sin(now / 60) : 1;
       for (let c = Math.max(0, Math.floor(x0 / COLW)); c < Math.min(NC, Math.ceil((x0 + sw) / COLW)); c++) {
@@ -237,7 +237,10 @@ export function fpScreen(v, env) {
       g.globalAlpha = 1;
       const cc = Math.floor(sx / COLW);
       if (!shown || cc < 0 || cc >= NC || depth >= zb[cc]) continue;
-      if (o.shine || (pl && pl.glow)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 3; for (let q = 0; q < 4; q++) { const an = now / 300 + q * 1.57, rr = sw * 0.75; g.beginPath(); g.moveTo(sx + Math.cos(an) * rr, y0 + sh / 2 + Math.sin(an) * rr); g.lineTo(sx + Math.cos(an) * rr * 1.25, y0 + sh / 2 + Math.sin(an) * rr * 1.25); g.stroke(); } }
+      if (o.thief || (v.tell && pl && (pl.carry || pl.glow))) { // LIGHT FINGERS: this one is stealing, or just did. The one thing that gives a masked thief away
+        const s2 = Math.max(26, sh * 0.3), ty = Math.max(s2 * 0.7, y0 - s2 * 0.55) + Math.sin(now / 90) * 3; g.fillStyle = '#e8322a'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(sx, ty, s2 * 0.6, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = Math.round(s2) + 'px VCR, monospace'; g.textAlign = 'center'; g.fillText('!', sx + 1, ty + s2 * 0.36);
+      }
+      if (o.shine || (pl && pl.glow && !v.tell)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 3; for (let q = 0; q < 4; q++) { const an = now / 300 + q * 1.57, rr = sw * 0.75; g.beginPath(); g.moveTo(sx + Math.cos(an) * rr, y0 + sh / 2 + Math.sin(an) * rr); g.lineTo(sx + Math.cos(an) * rr * 1.25, y0 + sh / 2 + Math.sin(an) * rr * 1.25); g.stroke(); } }
       if (!pl || pl.look) continue;
       if (pl.fire > 0) { g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(sx, y0 + sh * 0.55, sh * 0.16 * pl.fire, 0, 7); g.fill(); }
       if (pl.carry) { const s2 = Math.max(16, sh * 0.34); g.drawImage(propOf(team ? 10 + (1 - team[o.i]) : 10), sx - s2 * 0.41, y0 - s2 - 16, s2 * 0.82, s2); }
@@ -274,7 +277,7 @@ export function fpScreen(v, env) {
       g.strokeStyle = onTarget ? '#ff5a4a' : CREAM; g.lineWidth = onTarget ? 4 : 2.5; g.beginPath(); g.arc(cw / 2, VH / 2, onTarget ? 13 : 9, 0, 7); g.moveTo(cw / 2 - 18, VH / 2); g.lineTo(cw / 2 - 6, VH / 2); g.moveTo(cw / 2 + 6, VH / 2); g.lineTo(cw / 2 + 18, VH / 2); g.stroke();
       if (now < jamUntil) text('JAMMED', cw / 2, VH / 2 + 44, 18, '#ff9a8a');
     }
-    if (st.carry && !st.dead) { const s2 = VH * 0.3; g.drawImage(propOf(team ? 10 + (1 - team[ME]) : 10), cw / 2 - s2 * 0.41, VH - s2 * 0.8 + (moving ? Math.abs(Math.sin(walk * 0.5)) * 6 : 0), s2 * 0.82, s2); }
+    if (st.carry && !st.dead && !v.tell) { const s2 = VH * 0.3; g.drawImage(propOf(team ? 10 + (1 - team[ME]) : 10), cw / 2 - s2 * 0.41, VH - s2 * 0.8 + (moving ? Math.abs(Math.sin(walk * 0.5)) * 6 : 0), s2 * 0.82, s2); }
     if (prop && st.look && !st.dead) { // a hider sees which prop they are, small, in the corner
       const s2 = Math.min(120, VH * 0.3); g.fillStyle = 'rgba(20,8,30,.55)'; g.fillRect(cw - s2 - 14, VH - s2 - 34, s2 + 8, s2 + 28);
       g.drawImage(propOf(st.look), cw - s2 - 10 + s2 * 0.09, VH - s2 - 30, s2 * 0.82, s2);
@@ -308,7 +311,7 @@ export function fpScreen(v, env) {
       text(meter + ' m', cw / 2, cy, 40, hot ? '#ff7a5a' : meter < 14 ? '#ffe08a' : '#a9c0ff', 'center', 7);
       if (hot && now - lastBuzz > 500) { lastBuzz = now; buzz(30); }
     }
-    if (msg) text(msg, cw / 2, black ? VH * 0.5 : meter != null && !st.dead ? Math.max(VH * 0.34, (rb ? 146 : 76) + (cmp ? 74 : 0) + 38) : VH * 0.34, black ? 24 : 20, '#ffe08a', 'center', 5);
+    if (msg) text(msg, cw / 2, v.tell ? VH * 0.9 : black ? VH * 0.5 : meter != null && !st.dead ? Math.max(VH * 0.34, (rb ? 146 : 76) + (cmp ? 74 : 0) + 38) : VH * 0.34, black ? 24 : 20, '#ffe08a', 'center', 5);
     if (scareT > 0) {
       const a = 1.6 - scareT; scareT -= dt;
       g.fillStyle = '#05020a'; g.fillRect(0, 0, cw, VH);

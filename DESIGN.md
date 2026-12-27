@@ -26,7 +26,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 
 ## Milestones
 
-**In** means merged and live. It does not mean people have played it. Real people so far: Slone alone with bots, Andrea alone with bots (3.9), and three people in free play (3.10). Nobody has played a whole board game with a group, and nobody has played 3.14 at all.
+**In** means merged and live. It does not mean people have played it. Real people so far: Slone alone with bots, Andrea alone with bots (3.9), three people in free play (3.10), and four people with the board and the newest minigames (3.18, reported on 26 December).
 
 | # | What | Status |
 | --- | --- | --- |
@@ -50,6 +50,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.15 | A de-slop and polish round over every live minigame, the board and the ending: Moon Landing's crash fixed, a look of its own for each first-person place (`js/places.js`), a bigger cast in the row games, one set of score cards, host lines rewritten. See below | **In** (PR #34). Bots and scripted phones only |
 | 3.16 | Life on the board: a crowd that plays the slots and wanders, three people losing to Zimblort, a Bank you can recognize, a WIN BIG sign that slips to LOSE BIG, the Intern on errands, and PAT chasing thieves. Pictures only, no rule changed. See below | **In** (PR #35). Bots only, nobody has watched it on a real TV |
 | 3.17 | The crash cam in Inebriated Steering: the TV replays a crash from the driver's seat. See below | **In** (PR #36). Bots and one scripted phone only |
+| 3.18 | Teaching the game, from Slone's fourth playtest (four people, a whole show): a lesson before every new minigame, a lesson for the board, a card on every space, the same turn order every round, a slower board, and Light Fingers fixed. See below | Waiting on Slone. Bots and scripted phones only |
 
 ## What milestone 1 built
 
@@ -544,6 +545,8 @@ Every new minigame gets checked against these before it ships:
 9. **Say what counts.** Laps, rounds and points are shown where the action is (a gate on the road, LAP 2 OF 5 on the phone and over the car).
 10. **Horror means sound and timing, not just a dark color.** Heartbeat, flicker, a glimpse, then the scare. Respect calm mode.
 11. **Every game can be quit by the VIP** from the pause screen.
+12. **Say how you win first, then how you play.** One goal, at most three steps, and only the player's own side (`js/howto.js`).
+13. **If a button only works at certain moments, the phone has to show the moment** (Light Fingers).
 
 ## The presentation pass on the older games (milestone 3.11)
 
@@ -742,6 +745,32 @@ Slone said yes to a short driver's-eye clip on the TV at each crash in Inebriate
 - **Instant replays** after a game leave the crash cam out, and Blob Ops' kill cam too. The kill cam used to show as a box of static there.
 
 No crash, life, score or control changed. The timings are first guesses. `test/crashcam.py` checks it with a scripted phone and bots.
+
+## Teaching the game (milestone 3.18)
+
+Slone's fourth playtest, reported on 26 December 2026: four people, himself included. Everybody enjoyed it, liked the look and laughed, most of all at blobs getting splatted. But it went too fast, and most of the time people did not know what the goal was, what was happening on the board or how to play the minigame. One player did not know they were after the soup until about halfway. Somebody thought their turn was skipped. The newest minigames confused people most.
+
+| Note | What was wrong | What changed |
+| --- | --- | --- |
+| Warm-ups did not teach | The goal, the controls, a live game and a ready list all came up in the same second, and the goal was the smallest thing on the screen. In a game of one against everybody, both sides' rules were mixed in one list | **A lesson first** (`teach` in `js/game.js`, words in `js/howto.js`). How to win, alone and big. Then the show's crew plays the game on the TV while up to three steps come up one at a time. Each phone has its own player's card and GOT IT. Only for a game somebody in the room has not played. The VIP can skip it |
+| " | A row that only said "warming up..." | The ready list says LOOK AT YOUR PHONE, trying it out, or what they managed ("STOLE A WALLET"). `did()` in `js/game.js` |
+| " | READY from just over half the room cut the clock to 10 s | It takes three in four, and leaves 15 s. The longest first warm-up is 60 s (was 45) |
+| " | The TV drew every main button red and every second one blue. The phones do not | The TV uses the phone's colors |
+| The goal | One line in the speech bubble at the start of the show | A lesson for the board when somebody is new (four pictures, on the TV and on phones), MOST SOUP WINS under the round for the whole show, and how far the soup is on every waiting phone. In minigames the goal stays up through the warm-up and under the 3, 2, 1, on both screens |
+| What is going on on the board | A small tag with a space's name, then a joke | A card for every landing: the chip, its name, what it does. Longer the first time in a show. The shop, the Tax Ghost, slot machines, Zimblort's thefts and walk-past fights get one the first time somebody meets them |
+| What options they had | Greyed-out buttons on the turn menu gave no reason, or the wrong one ("needs 3 players" with four people) | They say when they open |
+| Too fast | | **Easy pace** on the board: waits and host lines last 35% longer. QUICK on the admin page is the old speed |
+| A skipped turn | No way to skip one was found for a connected phone, except the same turn crashing twice. But the order moved up one place every round, so whoever opened a round closed the next one: with four people, six other turns in between instead of three | **The same order every round.** The line at the top shows everybody and ticks off who has been. When the clock or a sleeping phone plays a turn, the TV and the phone say so. A waiting phone counts down to your turn. The admin page lists every turn. A turn that crashes twice pays 10 coins and says what happened |
+| "Turn" meant two things | TURN 2 / 5 and YOUR TURN | The big ones are called rounds |
+| The newest games | | Fourteen games with a trick to them (`TRICKY`) wait until everybody in the room has played five minigames |
+
+**Light Fingers was broken.** SECURITY only works on somebody who has just stolen, and the phone was meant to show that. It never did: the mark was skipped for anybody in disguise, and there everybody is in disguise. Thieves have a red "!" over them now, the buttons are STEAL and CATCH, an arrow points at the nearest wallet, and in the warm-up the guests steal too so there is always somebody to catch. **The Hit** says what to do on both kinds of phone. **Getaway** picks its crews before the warm-up, so whoever practices driving drives.
+
+A TV that remembers people from before this counts them as new once, so they get the lessons. Records and the list of played games stay.
+
+**Watch for this at the next playtest:** Does anybody still ask "what do I do?" after the lesson? Do people tap GOT IT without reading? Is the lesson too long by the third new game? Is easy pace slow for people who know the board? Does going first every round win more often?
+
+`test/teach.py` and `test/turns.py` check it. Nobody has played it yet.
 
 ## Running on a TV box (Christmas Eve 2026)
 

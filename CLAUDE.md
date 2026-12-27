@@ -48,6 +48,8 @@ Serve the repo with `python3 -m http.server 8080`, then run what your change tou
 | `python3 test/robust.py` | TV refresh, dropped phones, kicks, undo |
 | `python3 test/footage1.py` to `footage5.py`, `doubles.py` | Turns, soup, slots, ending, doubles |
 | `python3 test/life.py` | The background of the board: crowd, table, Bank, sign, Intern, heist |
+| `python3 test/teach.py` | The lessons: a card for every minigame, the board lesson, landing cards. `GAMES=all` plays every lesson (about 40 minutes) |
+| `python3 test/turns.py` | Everybody moves once a round, in order, also when phones reload or drop |
 | `python3 test/crashcam.py` | The crash replays in Inebriated Steering |
 | `python3 test/remote.py` | The VIP phone as the TV remote, and the plain start on a TV box |
 | `python3 test/front.py`, `fun.py`, `eggs.py`, `music.py` | Opening and menu, surprises, hidden things, audio files |
@@ -60,6 +62,7 @@ Handy: `/debug/` shows the TV, admin and phones in one window. `/tv/?local=1&fre
 
 - The TV is the referee. Phones send input. Only games that judge timing or movement on the phone (first person, House Band, Safecracker) send results back.
 - A minigame is a rules object in `MINIGAMES` (contract at the top of `js/minigames.js`) plus a TV drawing. A missing import in the drawing freezes the TV, and `botgame.py` can miss it, so look at the game on the TV page too.
+- Every minigame needs a card in `js/howto.js` (goal, up to three steps, a card for each side if it is one against everybody). Before one starts, the show's crew plays its `lobby` mode on the TV with nobody's phone attached, so `run` must work with bots only.
 - In doubles, partners share one wallet object. Use `sides()` for places and `foes(p)` for picking a victim.
 - Test on the `?local=1` channel, but the real routes are WebRTC and the relay. The relay is slower and cannot carry video.
 - `js/odd.js` holds secrets. Do not mention them in the README, pull requests or player-facing text.
