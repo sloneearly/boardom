@@ -4,9 +4,9 @@
 //   PROPS DEPARTMENT    one seeker, everyone else is a prop
 //   CATCH THE INTERN    one runner who sees the whole maze, hunters who only get a distance meter
 // As in Blob Ops, each phone moves its own body and reports where it is. The TV is the referee and runs the bots.
-import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED, pick, shuffle } from './game.js?v=12251415';
-import * as OPS from './ops.js?v=12251415';
-import { sliced } from './biggames.js?v=12251415';
+import { tick, sleep, sfx, say, setView, waitView, onInput, cast, SPEED, pick, shuffle, did } from './game.js?v=12271139';
+import * as OPS from './ops.js?v=12271139';
+import { sliced } from './biggames.js?v=12271139';
 
 const labelsOf = (ps, fn) => Object.fromEntries(ps.map((p) => [p.id, fn(p)]));
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
@@ -115,7 +115,7 @@ const ctf = {
         if (S.by) {
           const c = P[S.by], who = ps.find((p) => p.id === S.by); S.x = c.x; S.y = c.y;
           if (Math.hypot(c.x - HOME[1 - k][0], c.y - HOME[1 - k][1]) < 1.25) {
-            d.score[1 - k]++; sendHome(k); sfx('fanfare'); note(`${who.name} scored for ${k ? 'RED' : 'BLUE'}`); tell(who, { fl: '#ffe08a', bz: [60, 40, 120] });
+            d.score[1 - k]++; sendHome(k); did(who, 'BROUGHT IT HOME'); sfx('fanfare'); note(`${who.name} scored for ${k ? 'RED' : 'BLUE'}`); tell(who, { fl: '#ffe08a', bz: [60, 40, 120] });
             if (real) quip(`${who.name} brings it home. ${k ? 'Red' : 'Blue'} scores.`);
             if (d.sudden) over = true;
           }

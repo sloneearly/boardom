@@ -62,10 +62,10 @@ async def steering(b):
     AIM = """(() => { const c = document.querySelector('.steercv'); const p = window.__probe && window.__probe(); if (!c || !p || p.kind !== 'steer') return null;
       const o = p.ahead[0]; const want = o ? o.x : p.x; const r = c.getBoundingClientRect(); const fx = Math.max(0.02, Math.min(0.98, 0.5 + (want - p.x) * 1.2));
       c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 3, clientX: r.left + r.width * fx, clientY: r.top + r.height * 0.6 })); return p.lives; })()"""
-    READY = "(() => { const wb = document.getElementById('warm'); if (wb && wb.style.display !== 'none' && wb.className !== 'set') wb.querySelector('button').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); })()"
+    READY = "(() => { const g = [...document.querySelectorAll('#main button')].find((b) => b.textContent === 'GOT IT'); if (g) g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); const wb = document.getElementById('warm'); if (wb && wb.style.display !== 'none' && wb.className !== 'set') wb.querySelector('button').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); })()"
     live = lambda: tv.evaluate(f"(() => {{ const s = window.__state(); return s.mg && s.mg.data && s.mg.data.lives ? s.mg.data.lives['{pid}'] : null; }})()")
     t0 = time.time(); shot = False; hk = 0; tvl = None
-    while time.time() - t0 < 90:
+    while time.time() - t0 < 130:
         for ph in phones: await ph.evaluate(READY)
         if await live() is not None:
             if not shot: await asyncio.sleep(0.8); await A.screenshot(path=f'{OUT}/steer-wheel.png'); shot = True

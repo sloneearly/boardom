@@ -113,7 +113,7 @@ async def main():
         await stop()
         # Musical Stools: one SIT button, before and after the music stops
         await play('stools')
-        ok = await until(lambda: st("s.mg && s.mg.data && s.mg.data.state === 'music' && !s.mg.lobby"), 60)
+        ok = await until(lambda: st("s.mg && s.mg.data && s.mg.data.state === 'music' && !s.mg.lobby && !s.mg.teach"), 130)
         l1 = await vip.evaluate("(document.querySelector('#main button.big') || {}).textContent")
         ok2 = await until(lambda: st("s.mg && s.mg.data && s.mg.data.state === 'stop'"), 20)
         l2 = await vip.evaluate("(document.querySelector('#main button.big') || {}).textContent")

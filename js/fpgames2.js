@@ -3,12 +3,12 @@
 //   ROOM SERVICE     carry a tray of glasses to the room on the ticket. Be rough and they slide off
 //   STAGE CREW       carry something long from the truck to the set. The back end swings where you cannot see it
 // Each phone moves its own body and reports where it is. The TV is the referee and runs the bots.
-import { tick, sleep, sfx, say, setView, onInput, cast, SPEED, pick, shuffle, rand } from './game.js?v=12251415';
-import * as OPS from './ops.js?v=12251415';
-import { sliced, quip, labelsOf } from './biggames.js?v=12251415';
-import { fpPlayers, fpInput, botWalk, fpRow, fpView } from './fpgames.js?v=12251415';
-import { emitter, plural, clamp } from './kit.js?v=12251415';
-import { voteNum } from './batch8a.js?v=12251415';
+import { tick, sleep, sfx, say, setView, onInput, cast, SPEED, pick, shuffle, rand, did } from './game.js?v=12271139';
+import * as OPS from './ops.js?v=12271139';
+import { sliced, quip, labelsOf } from './biggames.js?v=12271139';
+import { fpPlayers, fpInput, botWalk, fpRow, fpView } from './fpgames.js?v=12271139';
+import { emitter, plural, clamp } from './kit.js?v=12271139';
+import { voteNum } from './batch8a.js?v=12271139';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };
@@ -35,7 +35,7 @@ const shop = {
     const has = (s) => d.want.every((k) => s.cart.includes(k));
     const grab = (p, only) => { const s = P[p.id]; if (s.done || now - s.grabAt < 250) return; s.grabAt = now;
       const it = only && !only.held ? only : d.items.filter((q) => !q.held && dist(q, s) < 1.3).sort((a, b) => dist(a, s) - dist(b, s))[0];
-      if (it && s.cart.length < 3) { it.held = p.id; s.cart.push(it.k); sfx('pick'); emit('grab', { pid: p.id }); tell(p, { ov: { items: s.cart }, bz: 20, sn: 'ok' }); }
+      if (it && s.cart.length < 3) { it.held = p.id; s.cart.push(it.k); did(p, 'GRABBED ONE'); sfx('pick'); emit('grab', { pid: p.id }); tell(p, { ov: { items: s.cart }, bz: 20, sn: 'ok' }); }
       else if (it) tell(p, { bz: 50 });
       else if (s.cart.length) { const k = s.cart.pop(), q = d.items.find((z) => z.held === p.id && z.k === k); if (q) { const [x, y] = openNear(s.x + Math.cos(s.a) * 0.7, s.y + Math.sin(s.a) * 0.7, 0.3); q.held = null; q.x = x; q.y = y; } tell(p, { ov: { items: s.cart } }); } };
     const spill = (v, by) => { const s = P[v.id]; if (!s.cart.length || now - s.bumpAt < 2600) return; s.bumpAt = now; for (const q of d.items.filter((z) => z.held === v.id)) { const [x, y] = openNear(s.x, s.y, 1.3); q.held = null; q.x = x; q.y = y; } s.cart = []; emit('spill', { x: s.x, y: s.y, pid: v.id, by: by.id }); sfx('crash'); note(`${by.name} rammed ${v.name}`); tell(v, { ov: { items: [] }, bz: [80, 40, 120], fl: '#d9463b' }); tell(by, { bz: 40 }); if (!o.lobby) quip(`${by.name} rams ${v.name}. Clean up in aisle three.`); };
@@ -53,7 +53,7 @@ const shop = {
       await tick(dur, (dt, el) => {
         now = base + el; d.now = now; d.left = dur - el;
         for (const p of ps) { const s = P[p.id]; track(s, now); if (s.done) continue;
-          if (has(s) && Math.hypot(s.x - TILL[0], s.y - TILL[1]) < 1.4) { s.done = ++placed; d.placed = placed; served[p.id]++; const v = gold ? 8 : SHOP.PTS[placed - 1] || 1; if (!o.lobby) pts[p.id] += v; d.items = d.items.filter((q) => q.held !== p.id); s.cart = []; emit('till', { pid: p.id, v, place: placed }); sfx('coins'); note(`${p.name} is through the till`); tell(p, { ov: { items: [] }, bz: [40, 40, 120], fl: '#7dff8a' }); if (!o.lobby) quip(placed === 1 ? `${p.name} is first to the till!` : `${p.name} checks out.`); if (o.lobby) { s.done = 0; placed = 0; for (const q of d.want) { const [x, y] = spots[rand(spots.length)]; d.items.push({ id: uid++, k: q, x, y, held: null }); } } continue; }
+          if (has(s) && Math.hypot(s.x - TILL[0], s.y - TILL[1]) < 1.4) { s.done = ++placed; d.placed = placed; served[p.id]++; did(p, 'MADE IT TO THE TILL'); const v = gold ? 8 : SHOP.PTS[placed - 1] || 1; if (!o.lobby) pts[p.id] += v; d.items = d.items.filter((q) => q.held !== p.id); s.cart = []; emit('till', { pid: p.id, v, place: placed }); sfx('coins'); note(`${p.name} is through the till`); tell(p, { ov: { items: [] }, bz: [40, 40, 120], fl: '#7dff8a' }); if (!o.lobby) quip(placed === 1 ? `${p.name} is first to the till!` : `${p.name} checks out.`); if (o.lobby) { s.done = 0; placed = 0; for (const q of d.want) { const [x, y] = spots[rand(spots.length)]; d.items.push({ id: uid++, k: q, x, y, held: null }); } } continue; }
           const ai = s.ai; if (!ai) continue; ai.t -= dt;
           const need = d.want.filter((q) => !s.cart.includes(q)), tg = need.length ? d.items.filter((q) => !q.held && need.includes(q.k)).sort((a, b) => dist(a, s) - dist(b, s))[0] : null, goal = !need.length ? TILL : tg ? [tg.x, tg.y] : null;
           if (goal) sliced(dt, (q) => botWalk(s, goal, q, 0.95)); if (tg && dist(tg, s) < 1.0 && ai.t <= 0) { ai.t = 0.6; grab(p, tg); } }
@@ -97,7 +97,7 @@ const room = {
       for (const p of ps) { const s = P[p.id], g = goal(s); s.slosh = Math.max(0, s.slosh - dt * 0.6);
         if (Math.hypot(s.x - g[0], s.y - g[1]) < 1.15) {
           if (!s.full) { s.full = true; s.glasses = GLASSES; s.pent = d.pent; s.to = rand(ROOMS.length); s.slosh = 0; sfx('pick'); tell(p, { ov: { n: s.glasses, slosh: 0 }, bz: 20, sn: 'ok' }); }
-          else { const v = s.glasses * (s.pent ? 2 : 1); if (!o.lobby) pts[p.id] += v; trips[p.id]++; emit('serve', { pid: p.id, v, x: g[0], y: g[1] }); sfx('coins'); note(`${p.name} delivers ${plural(s.glasses, 'glass').replace('glasss', 'glasses')}`); tell(p, { ov: { n: 0, slosh: 0 }, bz: [40, 40, 100], fl: '#7dff8a' }); s.full = false; s.glasses = 0; } }
+          else { const v = s.glasses * (s.pent ? 2 : 1); if (!o.lobby) pts[p.id] += v; trips[p.id]++; did(p, 'DELIVERED A TRAY'); emit('serve', { pid: p.id, v, x: g[0], y: g[1] }); sfx('coins'); note(`${p.name} delivers ${plural(s.glasses, 'glass').replace('glasss', 'glasses')}`); tell(p, { ov: { n: 0, slosh: 0 }, bz: [40, 40, 100], fl: '#7dff8a' }); s.full = false; s.glasses = 0; } }
         const ai = s.ai; if (ai) { sliced(dt, (q) => botWalk(s, g, q, s.full ? 0.7 : 1.05)); if (s.full && Math.random() < dt * 0.1 * (1.3 - (ai.sk || (ai.sk = 0.4 + Math.random() * 0.6)))) drop(p); } }
       // shoulders in the corridor
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = P[ps[i].id], b = P[ps[j].id]; if (dist(a, b) > 0.6 || now - a.bumpAt < 1600 || now - b.bumpAt < 1600) continue; a.bumpAt = b.bumpAt = now; emit('bump', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }); sfx('thud'); for (const [s, p] of [[a, ps[i]], [b, ps[j]]]) if (s.full) { s.slosh += 0.6; tell(p, { bz: 50 }); if (s.slosh >= 1) drop(p); } }
@@ -153,7 +153,7 @@ const crew = {
             let hitWall = false; for (const f of [0.55, 0.8, 1]) if (OPS.solid(s.x + (tx / l) * d.len * f, s.y + (ty / l) * d.len * f)) hitWall = true;
             if (hitWall && !ai && s.flat <= 0 && now - (s.snagAt || -9999) > 2200) { s.snagAt = now; s.flat = 0.6; s.hold = true; s.tail = [s.x - Math.cos(s.a) * d.len * 0.4, s.y - Math.sin(s.a) * d.len * 0.4]; emit('drop', { x: s.x + (tx / l) * d.len, y: s.y + (ty / l) * d.len, why: 'wall' }); sfx('wood'); tell(p, { bz: [50, 30, 50] }); continue; } // the back end caught on something: a moment to free it
             for (const q of ps) { if (q === p) continue; const r = P[q.id]; for (const f of [0.6, 1]) if (Math.hypot(s.x + (tx / l) * d.len * f - r.x, s.y + (ty / l) * d.len * f - r.y) < 0.5 && Math.hypot(s.vx || 0, s.vy || 0) + (s.da || 0) * 6 > 0.8) flatten(q, p); }
-            if (Math.hypot(s.x - d.set[0], s.y - d.set[1]) < 1.3) { s.has = false; s.tail = null; s.done = ++placed; done[p.id]++; const v = CREW.PTS[placed - 1] || 1; if (!o.lobby) pts[p.id] += v; emit('deliver', { pid: p.id, v, place: placed }); sfx('fanfare'); note(`${p.name} delivers`); tell(p, { ov: { on: false }, k: done[p.id], bz: [40, 40, 120], fl: '#7dff8a' }); if (!o.lobby) quip(placed === 1 ? `${p.name} is first on set!` : `${p.name} delivers.`); if (o.lobby) s.done = 0; } }
+            if (Math.hypot(s.x - d.set[0], s.y - d.set[1]) < 1.3) { s.has = false; s.tail = null; s.done = ++placed; done[p.id]++; did(p, 'DELIVERED ONE'); const v = CREW.PTS[placed - 1] || 1; if (!o.lobby) pts[p.id] += v; emit('deliver', { pid: p.id, v, place: placed }); sfx('fanfare'); note(`${p.name} delivers`); tell(p, { ov: { on: false }, k: done[p.id], bz: [40, 40, 120], fl: '#7dff8a' }); if (!o.lobby) quip(placed === 1 ? `${p.name} is first on set!` : `${p.name} delivers.`); if (o.lobby) s.done = 0; } }
           track(s, now);
           if (ai && s.flat <= 0) { ai.t -= dt; const lo = d.loose.slice().sort((a, b) => dist(a, s) - dist(b, s))[0], goal = s.has ? d.set : lo && dist(lo, s) < 5 ? [lo.x, lo.y] : TRUCK; sliced(dt, (q) => botWalk(s, goal, q, s.has ? 0.8 : 1)); if (!s.has && ai.t <= 0 && Math.hypot(s.x - goal[0], s.y - goal[1]) < 1.1) { ai.t = 0.8; grab(p); } } }
         if (d.piano) { // the piano goes toward the set while two or more are on it

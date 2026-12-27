@@ -1,10 +1,10 @@
 // Production batch 5, first part (tv_batch9a.js draws these; phone: HUDS.hitmap in phone_big5.js, scope and gallery in phone_apps3.js).
 //   THE HIT                 one hitman with a scope against a red carpet of look-alikes. Three of them are your friends
 //   STUDIO TOUR SHOOTOUT    everyone on one tram through a haunted set, shooting what pops up
-import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED } from './game.js?v=12251415';
-import { tell, quip, labelsOf } from './biggames.js?v=12251415';
-import { emitter, plural, clamp } from './kit.js?v=12251415';
-import { AR, padsFor, play, toward } from './arena.js?v=12251415';
+import { sleep, sfx, say, shuffle, pick, rand, setView, onInput, SPEED, did } from './game.js?v=12271139';
+import { tell, quip, labelsOf } from './biggames.js?v=12271139';
+import { emitter, plural, clamp } from './kit.js?v=12271139';
+import { AR, padsFor, play, toward } from './arena.js?v=12271139';
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 
 // ---------------------------------------------------------------- THE HIT
@@ -14,7 +14,7 @@ const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 export const HIT = { N: 40, SPEED: 58, DUR: 80000, MARK_R: 30, SHOT_R: 20, X0: 70, X1: 880, Y0: 250, Y1: 560 };
 const hit = {
   id: 'hit', name: 'THE HIT', tag: '1 VS ALL', color: '#d9463b', min: 3, format: 'solo', big: true,
-  desc: ['A red carpet of look-alikes. Most are extras. A few are players, and only their own phone shows which.', 'Hiders: stand on a gold mark and WAVE to score. The hitman has a scope on their phone and a few shots.'],
+  desc: ['A red carpet of look-alikes. Most are extras. A few are players, and only their own phone shows which.', 'Hiders: stand on a gold star and WAVE to score. The hitman has a scope on their phone and a few shots.'],
   async run(d, ps, o) {
     const { X0, X1, Y0, Y1 } = HIT, emit = emitter(d), pts = d.pts = zero(ps), it = ps.find((p) => p.id === o.solo) || ps[0], hiders = ps.filter((p) => p !== it), P = d.pl = {};
     const dur = o.lobby ? o.dur || 40000 : HIT.DUR, shots0 = 3 + Math.floor((hiders.length - 1) / 2), rp = () => [X0 + 30 + Math.random() * (X1 - X0 - 60), Y0 + 20 + Math.random() * (Y1 - Y0 - 40)];
@@ -29,11 +29,11 @@ const hit = {
     let now = 0, sendT = 0, thinT = 9;
     const wave = (b) => { b.wave = 1; for (const q of B) if (!q.gone && q !== b && q.pid == null && Math.hypot(q.x - b.x, q.y - b.y) < 130 && Math.random() < 0.7) q.wave = 0.9 + Math.random() * 0.4; };
     const hiderWave = (p) => { const s = P[p.id], b = s.b; if (s.out || b.wave > 0.2) return; wave(b); const mi = d.marks.findIndex((m, i) => !s.marks[i] && Math.hypot(m.x - b.x, m.y - b.y) < HIT.MARK_R);
-      if (mi >= 0) { s.marks[mi] = true; d.touched++; if (!o.lobby) pts[p.id] += 3; emit('mark', { i: mi }); sfx('coin'); tell(p, { h: { got: s.marks }, msg: s.marks.every(Boolean) ? 'All three! Now stay alive.' : 'Mark touched. +3', buzz: [30, 30, 60] }); if (it.bot && P[it.id].ai && Math.random() < 0.6) P[it.id].ai.sus = b; if (o.lobby && s.marks.every(Boolean)) s.marks = [false, false, false]; } };
+      if (mi >= 0) { s.marks[mi] = true; d.touched++; if (!o.lobby) pts[p.id] += 3; emit('mark', { i: mi }); did(p, 'WAVED ON A STAR'); sfx('coin'); tell(p, { h: { got: s.marks }, msg: s.marks.every(Boolean) ? 'All three! Now stay alive.' : 'Star done. +3', buzz: [30, 30, 60] }); if (it.bot && P[it.id].ai && Math.random() < 0.6) P[it.id].ai.sus = b; if (o.lobby && s.marks.every(Boolean)) s.marks = [false, false, false]; } };
     const fire = () => { if (d.shots <= 0 || d.done || now < d.blind) return; d.shots--; const sc = d.scope, b = B.filter((q) => !q.gone).sort((a, c) => Math.hypot(a.x - sc.x, a.y - sc.y - 0) - Math.hypot(c.x - sc.x, c.y - sc.y))[0], ok = b && Math.hypot(b.x - sc.x, b.y - sc.y) < HIT.SHOT_R;
       sfx('shoot'); if (!ok) { emit('shot', { x: sc.x, y: sc.y, what: 'miss' }); tell(it, { h: { shots: d.shots }, msg: 'Missed everybody.' }); return; }
       b.gone = true; b.fall = now; const hp = b.pid && ps.find((q) => q.id === b.pid);
-      if (hp) { P[hp.id].out = true; if (!o.lobby) pts[it.id] += 5; d.reveal.push({ pid: hp.id, x: b.x, y: b.y, at: now }); emit('shot', { x: b.x, y: b.y, what: 'hit', pid: hp.id }); sfx('crash'); tell(it, { h: { shots: d.shots }, msg: `GOT ${hp.name}! +5`, buzz: [60, 40, 120], glow: '#7dff8a' }); tell(hp, { off: 0, lab: ['FLASH'], msg: 'You are out. FLASH blinds the scope.', buzz: [100, 50, 100], flash: '#d9463b' }); if (!o.lobby) quip(`${it.name} got ${hp.name}.`);
+      if (hp) { P[hp.id].out = true; if (!o.lobby) pts[it.id] += 5; d.reveal.push({ pid: hp.id, x: b.x, y: b.y, at: now }); emit('shot', { x: b.x, y: b.y, what: 'hit', pid: hp.id }); did(it, 'FOUND ONE'); sfx('crash'); tell(it, { h: { shots: d.shots }, msg: `GOT ${hp.name}! +5`, buzz: [60, 40, 120], glow: '#7dff8a' }); tell(hp, { off: 0, lab: ['FLASH'], msg: 'You are out. FLASH blinds the scope.', buzz: [100, 50, 100], flash: '#d9463b' }); if (!o.lobby) quip(`${it.name} got ${hp.name}.`);
         if (o.lobby) { const nb = pick(B.filter((q) => !q.gone && q.pid == null)); if (nb) { nb.pid = hp.id; P[hp.id].b = nb; P[hp.id].out = false; tell(hp, { lab: ['WAVE'], msg: 'A new you. Find yourself on the map.' }); } d.shots = shots0; } }
       else { emit('shot', { x: b.x, y: b.y, what: 'extra' }); sfx('aww'); tell(it, { h: { shots: d.shots }, msg: 'Just an extra. A shot wasted.', buzz: 60 }); if (!o.lobby) quip('That one was an extra. He was on his first day.'); if (o.lobby && d.shots <= 0) d.shots = shots0; } };
     onInput((p, m) => { if (m.type !== 'g') return; if (m.rdy && o.ready) o.ready(p); const s = P[p.id]; if (!s) return;

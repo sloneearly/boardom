@@ -4,9 +4,9 @@
 //   PROP TANKS                  toy tanks in a crate maze. Shots bounce off two walls
 //   NIGHT OF THE LIVING EXTRAS  zombie extras in waves. Go down and stay down, and you join them
 //   BALLOON BRAWL               three balloons each. Land on a rival's balloons to pop them
-import { tick, sleep, sfx, say, onInput, shuffle } from './game.js?v=12251415';
-import { pads, tell, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12251415';
-import { FIELD, dist, aim, input } from './biggames2.js?v=12251415';
+import { tick, sleep, sfx, say, onInput, shuffle, did } from './game.js?v=12271139';
+import { pads, tell, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12271139';
+import { FIELD, dist, aim, input } from './biggames2.js?v=12271139';
 
 const { W, H } = FIELD;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -36,7 +36,7 @@ const charts = {
       d.tilt = n ? [tx / n, ty / n] : [0, 0];
       // one crown: the blob on the top step that is nearest the middle
       const king = ps.filter((p) => P[p.id].out <= 0 && Math.hypot(P[p.id].x - CX, P[p.id].y - CY) < d.top).sort((a, b) => Math.hypot(P[a.id].x - CX, P[a.id].y - CY) - Math.hypot(P[b.id].x - CX, P[b.id].y - CY))[0] || null;
-      if (king && d.king !== king.id) { sfx('coin'); tell(king, { buzz: 30, flash: '#ffd23f', msg: 'You have the crown.' }); }
+      if (king && d.king !== king.id) { did(king, 'WORE THE CROWN'); sfx('coin'); tell(king, { buzz: 30, flash: '#ffd23f', msg: 'You have the crown.' }); }
       d.king = king ? king.id : null; if (king) pts[king.id] += dt * (d.triple ? 3 : 1);
       const kg = king ? P[king.id] : null;
       for (const p of ps) {
@@ -135,7 +135,7 @@ const cops = {
           s.x += out[1] * out[0]; s.y += out[2] * out[0]; if (out[1]) s.vx = 0; else s.vy = 0;
         }
         if (!cop) {
-          for (let i = bags.length - 1; i >= 0; i--) if (Math.hypot(bags[i].x - s.x, bags[i].y - s.y) < R + 12) { bags.splice(i, 1); d.cash[p.id]++; d.score[side(p)]++; sfx('coin'); tell(p, { buzz: 15, msg: `${d.cash[p.id]} cash` }); }
+          for (let i = bags.length - 1; i >= 0; i--) if (Math.hypot(bags[i].x - s.x, bags[i].y - s.y) < R + 12) { bags.splice(i, 1); d.cash[p.id]++; d.score[side(p)]++; did(p, 'STOLE SOME CASH'); sfx('coin'); tell(p, { buzz: 15, msg: `${d.cash[p.id]} cash` }); }
           if (robbers.some((q) => P[q.id].jail) && Math.hypot(s.x - DX, s.y - DY) < R + 12) { freeAll(false); d.breakAt = now; sfx('fanfare'); if (!o.lobby) quip(`${p.name} opens the jail!`); }
         }
       }

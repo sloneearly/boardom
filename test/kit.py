@@ -38,6 +38,12 @@ class Kit:
     async def tap(self, ph, text):
         await ph.wait_for_timeout(370) # a fresh question ignores taps for a third of a second (phone.js, GUARDED)
         return await ph.evaluate("(q) => { const b = [...document.querySelectorAll('#main button, #warm button, #deals button')].find((x) => x.offsetParent !== null && !x.disabled && x.textContent.includes(q)); if (!b) return false; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); b.click(); return true; }", text)
+    async def lesson(self, *phones, secs=20): # past the how-to-play lesson, if this game has one for these people
+        if not await self.until("s.mg && (s.mg.teach || s.mg.lobby || s.phase === 'mg')", secs): return
+        for _ in range(12):
+            if not await self.st('!!(s.mg && s.mg.teach)'): return
+            for ph in phones or self.phones: await self.tap(ph, 'GOT IT')
+            await self.tv.wait_for_timeout(300)
     async def shot(self, page, name): await page.screenshot(path=f'{self.out}/{name}.png')
     async def layout(self, label, phones=()):
         o = await self.tv.evaluate(OVERLAP_JS); self.check(f'TV layout: {label}', not o, '; '.join(o[:3]))

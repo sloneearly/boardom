@@ -1,6 +1,6 @@
 // BOARDOM admin page. Connects to the TV like a phone does, but with the admin PIN,
 // and can fix things while the game is running.
-import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12251415';
+import { joinRoom, cleanCode, LOCAL, LOCAL_CODE } from './net.js?v=12271139';
 
 const $ = (id) => document.getElementById(id);
 let link = null, st = null, authed = false;
@@ -217,10 +217,16 @@ function render() {
       return el('label', { class: 'check' }, [c, el('span', { text: m.name })]);
     }));
     p.append(el('section', {}, [el('h2', { text: 'Room settings' }),
-      el('div', { class: 'btns' }, [btn(o.hide ? 'Room code: HIDDEN on TV' : 'Room code: shown on TV', () => set('hide', !o.hide), o.hide ? 'on' : ''), btn(o.pairs ? 'Doubles: ON for the next show' : 'Doubles: off', () => set('pairs', !o.pairs), o.pairs ? 'on' : ''), btn(o.calm ? 'Calm mode: ON' : 'Calm mode: off', () => set('calm', !o.calm), o.calm ? 'on' : ''), btn(o.slow ? 'Long timers: ON' : 'Long timers: off', () => set('slow', !o.slow), o.slow ? 'on' : ''), btn(o.warm === 'all' ? 'Warm-ups: every time' : 'Warm-ups: new games only', () => set('warm', o.warm === 'all' ? 'new' : 'all'), o.warm === 'all' ? 'on' : ''), btn(o.turn ? `Turn timer: ${o.turn} s` : 'Turn timer: no limit', () => { const l = [20, 30, 45, 60, 90, 0]; set('turn', l[(l.indexOf(o.turn) + 1) % l.length]); }, o.turn === 45 ? '' : 'on'), btn(o.lock ? 'Room: LOCKED' : 'Room: open', () => set('lock', !o.lock), o.lock ? 'on' : '')]),
+      el('div', { class: 'btns' }, [btn(o.hide ? 'Room code: HIDDEN on TV' : 'Room code: shown on TV', () => set('hide', !o.hide), o.hide ? 'on' : ''), btn(o.pace === 'quick' ? 'Pace on the board: QUICK' : 'Pace on the board: EASY', () => set('pace', o.pace === 'quick' ? 'easy' : 'quick'), o.pace === 'quick' ? '' : 'on'), btn(o.pairs ? 'Doubles: ON for the next show' : 'Doubles: off', () => set('pairs', !o.pairs), o.pairs ? 'on' : ''), btn(o.calm ? 'Calm mode: ON' : 'Calm mode: off', () => set('calm', !o.calm), o.calm ? 'on' : ''), btn(o.slow ? 'Long timers: ON' : 'Long timers: off', () => set('slow', !o.slow), o.slow ? 'on' : ''), btn(o.warm === 'all' ? 'Warm-ups: every time' : 'Warm-ups: new games only', () => set('warm', o.warm === 'all' ? 'new' : 'all'), o.warm === 'all' ? 'on' : ''), btn(o.turn ? `Turn timer: ${o.turn} s` : 'Turn timer: no limit', () => { const l = [20, 30, 45, 60, 90, 0]; set('turn', l[(l.indexOf(o.turn) + 1) % l.length]); }, o.turn === 45 ? '' : 'on'), btn(o.lock ? 'Room: LOCKED' : 'Room: open', () => set('lock', !o.lock), o.lock ? 'on' : '')]),
       el('div', { class: 'rowline' }, [el('label', { text: 'Names, shouts and written answers' }), talk]),
-      el('div', { class: 'hint', text: 'Calm mode turns off screen shake, flashes, confetti and the sway in Inebriated Steering, on the TV and every phone. Long timers give everyone more time to answer and slow the Lucky Box bar and the lie detector needle. New games only means a minigame everybody here has already played on this TV gets a three-second card instead of a warm-up. The turn timer is how long a player has to roll before the dice roll by themselves. Lock the room once your people are in and nobody new can join. Untick a minigame and it will not be picked.' }),
+      el('div', { class: 'hint', text: 'Easy pace leaves everything on the board up a third longer. Calm mode turns off screen shake, flashes, confetti and the sway in Inebriated Steering, on the TV and every phone. Long timers give everyone more time to answer and slow the Lucky Box bar and the lie detector needle. New games only means a minigame everybody here has already played on this TV gets a three-second card instead of a warm-up. The turn timer is how long a player has to roll before the dice roll by themselves. Lock the room once your people are in and nobody new can join. Untick a minigame and it will not be picked.' }),
       games]));
+  }
+
+  // did somebody's turn get skipped? Here is every turn, newest first
+  if (st.moves && st.moves.length) {
+    const how = { clock: 'time ran out, the dice rolled by themselves', asleep: 'phone was gone, the dice rolled by themselves', broke: 'THE TURN BROKE AND WAS SKIPPED. They got 10 coins' };
+    p.append(el('section', {}, [el('h2', { text: 'Who has moved' }), ...st.moves.slice(-16).reverse().map((q) => el('div', { class: 'rowline' }, [el('label', { text: `Round ${q.t}: ${q.name}` }), el('span', { text: `${q.roll ? 'rolled ' + q.roll : ''}${q.how ? (q.roll ? '. ' : '') + how[q.how] : ''}` })]))]));
   }
 
   // what the phones said about the games: thumbs after each one

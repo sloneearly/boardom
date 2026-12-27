@@ -2,13 +2,13 @@
 //   padScreen     a thumb stick and up to four named buttons, with a strip of private information above them (HUDS)
 // The TV runs every game. This page sends { type: 'g', x, y, b, n, k, q } (see wires in kit.js) and draws what it is told.
 // A laptop works too: WASD or the arrows are the stick, J K L I (or 1 2 3 4) are the buttons, ENTER is READY.
-import { drawBlob, useCtx, setFrame } from './draw.js?v=12251415';
-import { CHARACTERS } from './content.js?v=12251415';
-import { padKeys } from './phone_fp.js?v=12251415';
-import { swordView } from './sword_view.js?v=12251415';
-import { goodIcon, kindName } from './market_art.js?v=12251415';
-import { bowlView } from './alley_view.js?v=12251415';
-import { FOOD, FOOD_COL, foodIcon } from './food_art.js?v=12251415';
+import { drawBlob, useCtx, setFrame } from './draw.js?v=12271139';
+import { CHARACTERS } from './content.js?v=12271139';
+import { padKeys } from './phone_fp.js?v=12271139';
+import { swordView } from './sword_view.js?v=12271139';
+import { goodIcon, kindName } from './market_art.js?v=12271139';
+import { bowlView } from './alley_view.js?v=12271139';
+import { FOOD, FOOD_COL, foodIcon } from './food_art.js?v=12271139';
 
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
@@ -25,7 +25,8 @@ export const HUDS = {
     if (st.scope) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2.5; g.beginPath(); g.arc(X(st.scope[0]), Y(st.scope[1]), 13, 0, 7); g.stroke(); }
     if (st.me) { const px = X(st.me[0]), py = Y(st.me[1]); g.beginPath(); g.arc(px, py, 7 + Math.sin(now / 160) * 1.5, 0, 7); g.fillStyle = CREAM; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); outlined(g, 'YOU', px, py - 12, 12, '#ffe08a', 'center', 3); }
     const left = (st.got || []).filter((q) => !q).length; g.fillStyle = CREAM; g.font = Math.max(11, Math.min(15, w / 26)) + 'px VCR, monospace'; g.textAlign = 'center';
-    g.fillText(st.me ? (left ? `Stand on a gold mark and WAVE. ${left} to go.` : 'All three touched. Blend in.') : 'OUT. FLASH blinds the scope.', x + w / 2, y + h - 10); if (v.ready) { g.fillStyle = '#ffe08a'; g.fillText(status || '', x + w / 2, y + h - 28); }
+    const on = st.me && (v.marks || []).some((m, i) => !(st.got && st.got[i]) && Math.hypot(m[0] - st.me[0], m[1] - st.me[1]) < 30);
+    if (on) g.fillStyle = '#7dff8a'; g.fillText(st.me ? (on ? 'YOU ARE ON A STAR. WAVE!' : left ? `Walk to a gold star. ${left} to go.` : 'All three done. Blend in.') : 'OUT. FLASH blinds the scope.', x + w / 2, y + h - 10); if (v.ready) { g.fillStyle = '#ffe08a'; g.fillText(status || '', x + w / 2, y + h - 28); }
   },
   // CATERING CHAOS: your ticket, what is on your tray, what is in your hands. Nobody else sees this
   cater(g, box, st, now, v, status) {

@@ -7,10 +7,10 @@
 //   5  Nine of a kind: RING THE BELL. You win the round and score what your goods are worth.
 //   6  The ZIMBLORT card: whoever holds it at the bell loses 3. From round 2 there is a TAX GHOST card too: minus 4.
 // Nobody else scores much: a point for every card past five in their best set. Three rounds. A talking game.
-import { tick, sleep, sfx, say, setView, onInput, cast, shuffle, SPEED } from './game.js?v=12251415';
-import { tell, labelsOf } from './biggames.js?v=12251415';
-import { emitter, plural } from './kit.js?v=12251415';
-import { GOODS } from './market_art.js?v=12251415';
+import { tick, sleep, sfx, say, setView, onInput, cast, shuffle, SPEED, did } from './game.js?v=12271139';
+import { tell, labelsOf } from './biggames.js?v=12271139';
+import { emitter, plural } from './kit.js?v=12271139';
+import { GOODS } from './market_art.js?v=12271139';
 
 export const MARKET = { SET: 9, ROUND: 60000, ZIM: 3, TAX: 4 };
 
@@ -41,7 +41,7 @@ const market = {
       if (!live || !a || !b || a.k !== b.k || p === q) return false;
       const give = (from, to, of) => { for (let i = 0; i < of.k; i++) { const j = H[from.id].indexOf(of.kind); if (j >= 0) { H[from.id].splice(j, 1); H[to.id].push(of.kind); } } };
       give(p, q, a); give(q, p, b); delete d.offers[p.id]; delete d.offers[q.id]; d.trades++;
-      emit('trade', { a: p.id, b: q.id, k: a.k }); sfx('swish'); sfx('coin');
+      emit('trade', { a: p.id, b: q.id, k: a.k }); did(p, 'MADE A SWAP'); did(q, 'MADE A SWAP'); sfx('swish'); sfx('coin');
       const got = (kind, k) => `You got ${k} ${kind === 'Z' ? 'ZIMBLORT. Oh no' : kind === 'T' ? 'TAX GHOST. Oh no' : GOODS[kind]}.`;
       for (const [x, of] of [[p, b], [q, a]]) { tell(x, { buzz: of.kind === 'Z' || of.kind === 'T' ? [80, 40, 80] : 25, flash: of.kind === 'Z' || of.kind === 'T' ? '#d9463b' : '#5bb04a' }); sync(x, got(of.kind, of.k)); }
       syncAll(); return true;

@@ -4,9 +4,9 @@
 //   RED CARPET    every blob unrolls a carpet behind it. Touch a carpet and you are out
 //   PUTT LUCK     everybody plays the same mini golf hole at the same time
 //   VAULT HEIST   grab chips off the vault floor without getting caught in a flashlight
-import { tick, sleep, sfx, onInput } from './game.js?v=12251415';
-import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12251415';
-import { plural } from './kit.js?v=12251415';
+import { tick, sleep, sfx, onInput, did } from './game.js?v=12271139';
+import { pads, tell, bench, quip, sliced, lenOf, clamp, one, zero, labelsOf } from './biggames.js?v=12271139';
+import { plural } from './kit.js?v=12271139';
 
 // Every game in this file plays on the same field, in stage coordinates.
 export const FIELD = { X0: 40, Y0: 140, W: 870, H: 440 };
@@ -275,7 +275,7 @@ const heist = {
         s.vx += ix * 900 * dt; s.vy += iy * 900 * dt;
         if (press && s.cd <= 0) { s.vx += s.fx * 360; s.vy += s.fy * 360; s.cd = 2.2; s.dash = 0.3; sfx('whoosh'); tell(p, { cd: 2.2 }); }
         const f = Math.exp(-3.6 * dt); s.vx *= f; s.vy *= f; s.x = clamp(s.x + s.vx * dt, R, W - R); s.y = clamp(s.y + s.vy * dt, R, H - R);
-        for (let i = chips.length - 1; i >= 0; i--) { const c = chips[i]; if (now - c.at > 350 && Math.hypot(c.x - s.x, c.y - s.y) < R + 12) { chips.splice(i, 1); bag[p.id] += c.v; sfx('coin'); tell(p, { buzz: 15, msg: `${bag[p.id]} chips` }); } }
+        for (let i = chips.length - 1; i >= 0; i--) { const c = chips[i]; if (now - c.at > 350 && Math.hypot(c.x - s.x, c.y - s.y) < R + 12) { chips.splice(i, 1); bag[p.id] += c.v; did(p, 'GRABBED CHIPS'); sfx('coin'); tell(p, { buzz: 15, msg: `${bag[p.id]} chips` }); } }
         if (s.safe <= 0 && lit(s.x, s.y)) {
           const lose = Math.ceil(bag[p.id] / 2); bag[p.id] -= lose; scatter(s, Math.min(lose, 8)); s.stun = 1.3; s.safe = 3.2; sfx('denied');
           const g = guards.slice().sort((a, b) => dist(a, s) - dist(b, s))[0]; g.hot = 0.8;

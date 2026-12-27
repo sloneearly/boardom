@@ -2,10 +2,11 @@
 //   SETS      painted backdrops (full screen, light colors so the game stays readable)
 //   drawCut   the short cutscene when a minigame begins (title slam, players run in, a silly demo)
 //   drawHow   the how-to card: one line and a little animated phone
-import { keeping, puppet, still, posed, ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12251415';
-import { ease, seg, burst, shake, drawDie } from './fx.js?v=12251415';
-import { play, crowd } from './audio.js?v=12251415';
-import { drawIntern } from './fun_draw.js?v=12251415';
+import { keeping, puppet, still, posed, ctx, W, H, t, S, INK, hash, wobRect, wobPath, fillStroke, txt, txtFit, txtMid, wobText, quiet, drawBlob, drawHosto, drawSoup, drawZimblort, charById, panel, PAPER } from './draw.js?v=12271139';
+import { ease, seg, burst, shake, drawDie } from './fx.js?v=12271139';
+import { play, crowd } from './audio.js?v=12271139';
+import { drawIntern } from './fun_draw.js?v=12271139';
+import { cardsOf } from './howto.js?v=12271139';
 
 export const OX = 165;          // minigame drawings are 950 wide, centered on the 1280 screen
 
@@ -673,13 +674,13 @@ export function phonePic(ctl, x, y, s) {
   if (hand) { ctx.beginPath(); ctx.ellipse(fx + 14 * s, fy + (down ? 34 : 46) * s, 15 * s, 26 * s, -0.25, 0, 7); fillStroke('#ffd9b0', 4); }
   ctx.restore();
 }
-export function drawHow(HOW) {
+export function drawHow() {
   const m = S.mg, ps = parts(), n = ps.length;
   drawSet(metaOf(m.id).set, 0.55);
   quiet(() => phonePic(metaOf(m.id).ctl, W / 2 - 250, 300, 1.05));
   wobText(m.name, W / 2, 96, 54, m.color, 9, 4, 900);
-  panel(W / 2 - 160, 216, 520, m.practice || m.teams || m.duel || m.known ? 164 : 104, PAPER, 77); // the one line you need, on a card so no set can hide it
-  txtFit(HOW[m.id] || m.desc[0], W / 2 + 100, 270, 480, 46, INK, 'center');
+  panel(W / 2 - 160, 196, 520, m.practice || m.teams || m.duel || m.known ? 184 : 144, PAPER, 77); // the one line you need, on a card so no set can hide it
+  { const cs = cardsOf(m); if (cs.length > 1) cs.forEach((c, i) => txtMid(`${c.who}: ${c.goal}`, W / 2 + 100, 236 + i * 58, 480, 22, 2, i ? '#2f4f9a' : '#a8281c', 'center')); else txtMid(cs[0].goal, W / 2 + 100, 262, 480, 40, 3, INK, 'center'); }
   if (m.practice) txt('PRACTICE', W / 2 + 100, 340, 26, '#d9463b', 'center');
   else if (m.teams) txt(m.known ? 'YOU KNOW THIS ONE. RED vs BLUE' : 'RED vs BLUE', W / 2 + 100, 340, 26, '#4a6fd1', 'center');
   else if (m.known) txt('YOU ALL KNOW THIS ONE', W / 2 + 100, 340, 22, '#2f8f5a', 'center');

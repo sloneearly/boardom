@@ -1,8 +1,8 @@
 // More touch apps (phone_touch.js runs them).   scope   THE HIT, for the hitman          gallery   STUDIO TOUR SHOOTOUT
-import { APPS } from './phone_touch.js?v=12251415';
-import { outlined } from './phone_big5.js?v=12251415';
-import { tourTarget, TOUR_R } from './tour_art.js?v=12251415';
-import { LEVEL, TRAPS, surfaceAt, drawTrap } from './sets_level.js?v=12251415';
+import { APPS } from './phone_touch.js?v=12271139';
+import { outlined } from './phone_big5.js?v=12271139';
+import { tourTarget, TOUR_R } from './tour_art.js?v=12271139';
+import { LEVEL, TRAPS, surfaceAt, drawTrap } from './sets_level.js?v=12271139';
 const INK = '#2a160c', CREAM = '#fff4d6';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -39,7 +39,7 @@ APPS.scope = {
     g.restore();
     g.lineWidth = 10; g.strokeStyle = INK; g.beginPath(); g.arc(q.cx, q.cy, q.R, 0, 7); g.stroke(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,60,60,.9)'; g.beginPath(); g.moveTo(q.cx - q.R, q.cy); g.lineTo(q.cx - 14, q.cy); g.moveTo(q.cx + 14, q.cy); g.lineTo(q.cx + q.R, q.cy); g.moveTo(q.cx, q.cy - q.R); g.lineTo(q.cx, q.cy - 14); g.moveTo(q.cx, q.cy + 14); g.lineTo(q.cx, q.cy + q.R); g.stroke(); g.beginPath(); g.arc(q.cx, q.cy, 14, 0, 7); g.stroke();
     if (now < st.blindUntil) outlined(g, 'FLASH! BLINDED', q.cx, q.cy, 22, INK, 'center', 0);
-    fitText(g, 'Drag to move the scope. Who walks like a person?', q.cx, b.y + 24, b.w - 30, 14, CREAM);
+    fitText(g, 'Players walk to a gold star and wave. Shoot them.', q.cx, b.y + 24, b.w - 30, 14, CREAM);
     for (let i = 0; i < st.v.shots; i++) { g.beginPath(); rr(g, q.cx - st.v.shots * 13 + i * 26, q.cy + q.R + 14, 14, 30, 5); g.fillStyle = i < st.shots ? '#ffd23a' : '#4a4660'; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); }
     const B = q.btn, down = now - st.fireAt < 150; g.fillStyle = INK; rr(g, B.x, B.y + 6, B.w, B.h, 18); g.fill(); g.fillStyle = st.shots > 0 ? '#d9463b' : '#5a4a4a'; rr(g, B.x, B.y + (down ? 5 : 0), B.w, B.h, 18); g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); outlined(g, st.shots > 0 ? 'FIRE' : 'NO SHOTS LEFT', q.cx, B.y + B.h * 0.64 + (down ? 5 : 0), st.shots > 0 ? 34 : 20, CREAM, 'center', 5);
   },

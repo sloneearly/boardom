@@ -2,7 +2,7 @@
 # you wait, the tap guard, forks with their names on the arrows, Open Mic read out one at a time, thumbs after a minigame.
 # usage: python3 test/footage5.py   (needs a server on :8080, or BASE=)
 from kit import *
-READY = "(() => { const w = document.getElementById('warm'); if (w && w.style.display !== 'none' && w.className !== 'set') w.querySelector('button').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); const b = [...document.querySelectorAll('#main button')].find((x) => /READY\\?/.test(x.textContent)); if (b) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); })()"
+READY = "(() => { const g = [...document.querySelectorAll('#main button')].find((b) => b.textContent === 'GOT IT'); if (g) g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); const w = document.getElementById('warm'); if (w && w.style.display !== 'none' && w.className !== 'set') w.querySelector('button').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); const b = [...document.querySelectorAll('#main button')].find((x) => /READY\\?/.test(x.textContent)); if (b) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); })()"
 async def main(p, k):
     # ---- a table with somebody new: ?stage makes the test bench behave like the real thing
     tv = await k.tv_page(p, extra='&stage=1'); phs = await k.join(3); a, b, c = phs
@@ -10,8 +10,8 @@ async def main(p, k):
     ids = await k.st('Object.fromEntries(s.players.map(p => [p.name, p.id]))'); me = ids['SLONE']
     deals = lambda ph: ph.evaluate("document.getElementById('dealsBtn').style.display !== 'none'")
     k.check('round one: no bets, no Back Room', not await k.st('s.b.sys.bets') and not await deals(a)); await tv.wait_for_timeout(1200); k.check('nobody is asked to bet', all([await k.screen(q) != 'bet' for q in phs]))
-    await tv.evaluate("window.__jump({ kind: 'roll', turn: 2 })"); k.check('round two opens the bets', await k.until('s.b.sys.bets && !s.b.sys.deals', 5)); await tv.wait_for_timeout(700); await k.shot(tv, 'bets'); await k.layout('bets open')
-    await tv.evaluate("window.__jump({ kind: 'roll', turn: 3 })"); k.check('round three opens the Back Room', await k.until('s.b.sys.deals', 5)); await k.until("s.cur >= 0", 12); await tv.wait_for_timeout(600); k.check('and the button is there', await deals(a) or await deals(b))
+    await tv.evaluate("window.__jump({ kind: 'roll', turn: 2 })"); await k.until('s.lesson', 6); await k.tap(a, 'SKIP THIS') or await k.tap(b, 'SKIP THIS'); k.check('round two opens the bets', await k.until('s.b.sys.bets && !s.b.sys.deals', 8)); await tv.wait_for_timeout(700); await k.shot(tv, 'bets'); await k.layout('bets open')
+    await tv.evaluate("window.__jump({ kind: 'roll', turn: 3 })"); await k.until("s.lesson && s.lesson.title.startsWith('THE BACK')", 6); await k.tap(a, 'SKIP THIS'); k.check('round three opens the Back Room', await k.until('s.b.sys.deals', 8)); await k.until("s.cur >= 0", 12); await tv.wait_for_timeout(600); k.check('and the button is there', await deals(a) or await deals(b))
     async def turn(name, roll=None, **setup):
         if setup: await k.admin(cmd='set', pid=ids[name], **setup)
         await tv.evaluate("([id, r]) => { const G = window.__G; const rest = G.b.order.filter((x) => x !== id); G.b.order = [rest[0], id, ...rest.slice(1)]; G.b.bets = Object.fromEntries(G.players.map((p) => [p.id, { on: null, stake: 0 }])); G.b.plan = r ? { [id]: { roll: r, vals: [r] } } : {}; window.__jump({ kind: 'turn', turn: 3, i: 1 }); }", [ids[name], roll])
@@ -52,6 +52,6 @@ async def main(p, k):
     k.check('answers come one at a time', await k.until("s.mg.data.stage === 'read' && s.mg.data.shown === 2", 30)); await tv.wait_for_timeout(300); await k.shot(tv, 'mic'); await k.layout('Open Mic, one answer'); k.check('no vote before the last one', all([await k.screen(q) != 'choice' for q in phs])); k.check('then the vote', await k.until("s.mg.data.stage === 'vote' && s.mg.data.shown === 4", 20))
     # ---- last night
     await tv.evaluate(f"import('/js/memory.js?v={v}').then((M) => M.keepNight({{ win: 'ANDREA', soups: 4, names: ['SLONE', 'ANDREA', 'ERIC'], thefts: [{{ a: 'SLONE', b: 'ANDREA' }}] }}))"); await k.admin(cmd='lobby'); await tv.wait_for_timeout(500); await k.admin(cmd='start', turns=5)
-    k.check('Hosto brings up the last show', await k.until("/ANDREA won/.test(s.say)", 25), await k.st('s.say')); k.check('and the robbery', await k.until("/soup off ANDREA|soup of yours/.test(s.say)", 8), await k.st('s.say'))
+    k.check('Hosto brings up the last show', await k.until("/ANDREA won/.test(s.say)", 60), await k.st('s.say')); k.check('and the robbery', await k.until("/soup off ANDREA|soup of yours/.test(s.say)", 8), await k.st('s.say'))
     await k.done()
 run(main, 'footage5')
