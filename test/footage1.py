@@ -47,7 +47,7 @@ async def main(p, k):
     await k.tap(vip, 'READY'); await k.tap(two, 'READY')
     k.check('it runs', await k.until("s.phase === 'mg'", 40)); k.check('it ends', await k.until("s.phase === 'mg_results'", 60))
     await k.until("s.phase !== 'mg_results'", 20); await round_of('mash')
-    k.check('second time: known', await k.st('s.mg.known') is True)
+    await k.until('s.mg', 16); k.check('second time: known', await k.st('s.mg.known') is True)
     k.check('the VIP can skip the title', await k.until("document.getElementById('main').innerText.includes('SKIP THE INTRO')", 6, page=vip)); await k.tap(vip, 'SKIP THE INTRO')
     k.check('a card, no warm-up', await k.until("s.phase === 'mg_intro' && !s.mg.lobby && !s.mg.practice", 6)); await tv.wait_for_timeout(500); await k.shot(tv, 'known_card'); await k.shot(vip, 'known_phone')
     await k.layout('the short card', phs)

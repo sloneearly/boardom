@@ -155,3 +155,33 @@ export const LESSON = [
   { pic: 'die', big: 'ROLL TO GET THERE', small: 'on your phone', say: 'Roll on your phone. The number over your head is how far the soup is.' },
   { pic: 'game', big: 'MINIGAMES PAY', small: 'after everybody moves', say: 'When everybody has moved, you all play a minigame for coins.' },
 ];
+// Right before the first turn: what a turn is made of. gift: the card that hands everybody a free item to try.
+export const LESSON_TURN = [
+  { pic: 'map', big: 'CHECK THE MAP', small: 'see what each roll hits', say: 'On your turn, the map shows what every roll lands on.' },
+  { pic: 'item', big: 'USE AN ITEM', small: 'one a turn, before you roll', gift: true, say: 'You can use one item before you roll. Here, have a free Double Dice.' },
+  { pic: 'die', big: 'THEN ROLL', small: 'tap the dice', say: 'Tap the dice when you are ready.' },
+];
+// Round two. The numbers here are BET_STAKES, BET_X and SELF_X in game.js: change them together.
+export const LESSON_BETS = [
+  { pic: 'pick', big: 'PICK A WINNER', small: 'for the next minigame', say: 'Guess who wins the next minigame.' },
+  { pic: 'chips', big: 'BET COINS', small: '2, 5 or 10', say: 'Put 2, 5 or 10 coins on them, on your phone.' },
+  { pic: 'double', big: 'WIN DOUBLE', small: 'or lose your bet', say: 'If you are right you win double. If you are wrong the bank keeps your coins.' },
+  { pic: 'dirty', big: 'BET ON YOURSELF', small: 'triple, but Security can take it', say: 'Betting on yourself pays triple. It is also illegal, so Security can take it off you.' },
+];
+// Round three (round two with two players, who have nobody to send after anybody).
+export const LESSON_DEALS = [
+  { pic: 'bribe', big: 'BRIBE', small: 'send coins and a note', say: 'Send a rival some coins, and a note about what you want.' },
+  { pic: 'hit', big: 'HIT JOB', small: 'pay for a duel', say: 'Pay one player to go and duel another.' },
+  { pic: 'side', big: 'SIDE BET', small: 'you against one rival', say: 'Bet a rival that you beat them in the next minigame.' },
+  { pic: 'dirty', big: 'SNITCH', small: 'half of what Security finds', say: 'Coins from deals are dirty. Snitch on somebody, and if Security catches them you get half.' },
+];
+// The RULES page on every waiting phone and on the turn menu, for whoever missed something.
+export const RULES_PAGE = [
+  ['TO WIN', 'Have the most soup when the show ends. Walk to a can and buy it.'],
+  ['ON YOUR TURN', 'Before you roll you can check the map, use one item, bet and make deals.'],
+  ['ITEMS', 'You can carry two. Get them at a shop or a free item space.'],
+  ['BETS', 'Guess who wins the next minigame. Right wins double your bet. Wrong loses it.'],
+  ['BETTING ON YOURSELF', 'Pays triple, and the coins you win are dirty.'],
+  ['DEALS', 'Bribe somebody, pay for a duel, bet against one rival, or snitch. The TV does not show it.'],
+  ['DIRTY COINS', 'They come from deals and from betting on yourself. Security can take them.'],
+];

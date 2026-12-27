@@ -36,7 +36,7 @@ async def main(p, k):
     await k.until("s.phase === 'board'", 25); order = await k.until('s.b.order.length === 4 && s.b.order.join()', 10)
     k.check('the turn order is the scoreboard, top to bottom', order == await k.st("s.players.map((p) => p.id).join()"))
     # nobody touches their phone: both people time out, and the show says so
-    late = await k.until("(s.b.log || []).find((q) => q.how === 'clock')", 90); k.check('a turn the clock played is written down', bool(late), late)
+    late = await k.until("(s.b.log || []).find((q) => q.how === 'clock')", 170); k.check('a turn the clock played is written down', bool(late), late)
     sign = await k.until('s.sign && s.sign.title', 60); k.check('landing puts up a sign', bool(sign), sign); await tv.wait_for_timeout(350); await k.shot(tv, 'sign'); await k.layout('sign')
     if G == 'none': return await k.done()
     await k.admin(cmd='lobby'); await tv.wait_for_timeout(600)

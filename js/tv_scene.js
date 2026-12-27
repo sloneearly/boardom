@@ -1,14 +1,14 @@
 // The TV's close-ups: the card beside a blob while its player decides, and the counter scenes, where somebody from
 // cast.js pops up to sell a thing. They cover the board (x 0 to 925, y 0 to 596) and nothing else.
-import { ITEMS, CAST } from './content.js?v=12270115';
-import { gnow, SPEED, opts } from './game.js?v=12270115';
-import { bannerOn } from './fx.js?v=12270115';
-import { menuSide } from './tv_board.js?v=12270115';
-import { play } from './audio.js?v=12270115';
-import { drawStaff, CAST_MID, CAST_TALL } from './cast.js?v=12270115';
-import { sides, sideName, pairWith, mates, pairs } from './tv_pairs.js?v=12270115';
-import { drawCarl } from './fun_draw.js?v=12270115';
-import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, drawZimblort, quiet, box } from './draw.js?v=12270115';
+import { ITEMS, CAST } from './content.js?v=12271139';
+import { gnow, SPEED, opts } from './game.js?v=12271139';
+import { bannerOn } from './fx.js?v=12271139';
+import { menuSide } from './tv_board.js?v=12271139';
+import { play } from './audio.js?v=12271139';
+import { drawStaff, CAST_MID, CAST_TALL } from './cast.js?v=12271139';
+import { sides, sideName, pairWith, mates, pairs } from './tv_pairs.js?v=12271139';
+import { drawCarl } from './fun_draw.js?v=12271139';
+import { ctx, t, S, INK, PAPER, wobRect, wobPath, fillStroke, txt, txtFit, wobText, panel, drawBlob, drawSoup, drawZimblort, quiet, box } from './draw.js?v=12271139';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const seg = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
@@ -38,7 +38,7 @@ export function drawTurnCard(icons) {
   const p = S.players.find((q) => q.id === m.pid); if (!p) return;
   if (m.look) { stopwatch(866, 108, 34); return; } // the map is up: only the clock stays
   if (bannerOn()) return; // their name is still going by
-  const x = menuSide(p) ? 486 : 24, y = 92, w = 414, h = 256; // on the side the blob is not on
+  const x = menuSide(p) ? 486 : 24, y = 92, w = 414, h = 322; // on the side the blob is not on
   panel(x, y, w, h, PAPER, 620);
   txtFit(p.name, x + 24, y + 42, 250, 38, INK);
   if (S.players.some((q) => q.place !== 1)) txt(`#${p.place}`, x + 24, y + 80, 22, p.place === 1 ? '#d9463b' : '#8e4a24');
@@ -57,8 +57,13 @@ export function drawTurnCard(icons) {
     const it = p.items[i], bx = x + 20 + i * ((w - 40) / 2 + 3), bw = (w - 46) / 2;
     wobRect(bx, y + 184, bw, 52, 622 + i, 1.5); fillStroke(it ? '#9af0e0' : '#efe2c4', 3);
     if (it) { quiet(() => { ctx.save(); ctx.translate(bx + 28, y + 210); ctx.scale(1.35, 1.35); if (icons[it]) icons[it](); ctx.restore(); }); txtFit(ITEMS[it].name, bx + 54, y + 211, bw - 64, 18, INK); }
-    else txt('empty', bx + bw / 2, y + 211, 16, '#a08a68', 'center');
+    else txt('no item', bx + bw / 2, y + 211, 16, '#a08a68', 'center');
   }
+  // what their phone lets them do before the roll, so the whole table learns it from everybody's turn
+  const sys = S.b.sys || {}, bet = (S.b.bets || {})[p.id], n = S.players.length, plan = (S.b.plan || {})[p.id] || {};
+  const can = [['MAP', true, false], ['ITEM', p.items.length > 0 || !!plan.item, !!plan.item], ['BET', !!sys.bets && n > 2, !!(bet && bet.stake)], ['DEALS', !!sys.deals && n > 1, false]];
+  txt('BEFORE THE ROLL', x + 24, y + 256, 16, '#8e4a24');
+  can.forEach(([word, on, done], i) => { const bw = (w - 40 - 18) / 4, bx = x + 20 + i * (bw + 6); wobRect(bx, y + 270, bw, 34, 626 + i, 1); fillStroke(done ? '#9fd08a' : on ? '#ffe08a' : '#e4d8bd', 3); txt(word, bx + bw / 2, y + 288, 17, on ? INK : '#b3a384', 'center'); });
 }
 // Where the next soup went, over the board while the camera is on it.
 export function drawFocus(at) {

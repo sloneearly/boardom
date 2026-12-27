@@ -1,7 +1,7 @@
 // All the built-in jokes, prompts and names live here so they are easy to edit.
 // These lines were written by an AI. Slone's own lines, prompts and recordings go in slone.js and are used first.
 // House rules for text: short, plain, no em-dashes. See dev/BANNED_PATTERNS.md for the sentence shapes to stay away from.
-import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12270115';
+import { FRIEND_BOT_NAMES, HOUSE_CRASHES, CAST_NAMES } from './slone.js?v=12271139';
 
 export const HOST_NAME = 'HOSTO MOSTO';
 
@@ -169,11 +169,6 @@ export const TURN_LINES = [
 // The last show on this TV, if two or more of the same people are back. {win} won it, {n} soups. {a} stole from {b}
 export const LAST_NIGHT = ['{win} won last time with {n}. I kept the can.', '{win} won the last one with {n} soups.'];
 export const LAST_THEFT = ['{a} stole a soup off {b} that night.', '{b}, {a} still has a soup of yours.'];
-// Things that open up after the first round, one a round, when somebody at the table is new here
-export const SYSTEMS = {
-  bets: { title: 'BETS ARE OPEN', sub: 'ON YOUR PHONE, EVERY ROUND', say: 'Guess who wins the next minigame and double your coins.' },
-  deals: { title: 'THE BACK ROOM IS OPEN', sub: 'THE DEALS BUTTON ON YOUR PHONE', say: 'Slip somebody a bribe, or pay them to pick a fight. I saw nothing.' },
-};
 // Doubles: a pair's turn begins ({name} is both of them), and a blob that got none of the steps
 export const PAIR_LINES = ['{name}, talk it over.', '{name}, decide who does the walking.', 'One of you has to be sensible, {name}.', '{name}, two dice and one wallet.'];
 export const PAIR_STAY = ['{name} sits this one out.', '{name} stays right here.', 'No steps for {name}.'];

@@ -45,7 +45,7 @@ Before the game everyone picks a blob and then **dresses it**: any hat or access
 
 Each round:
 
-1. Players take turns, in the same order every round (top to bottom on the scoreboard). The line at the top of the TV ticks off who has been. The TV closes in on your blob and your phone opens the **turn menu**: the die, your items, a map that says what each roll lands on, the Back Room, and a bet. You have 45 seconds, with a warning at 10. When they run out the dice roll by themselves, and the TV and your phone say so. The VIP sets the time in the lobby (20, 30, 45, 60 or 90 seconds, or no limit). **Tap the die** and it bounces around your screen, lands, and you walk. At a fork the TV puts the name of each road and the steps to the nearest soup on its arrow.
+1. Players take turns, in the same order every round (top to bottom on the scoreboard). The line at the top of the TV ticks off who has been. The TV closes in on your blob and your phone opens the **turn menu**. Before you roll you can use an item, look at a map that says what each roll lands on, bet on the next minigame, and make a deal in the Back Room. A button you have never used says NEW, and the TV shows the same list. You have 45 seconds, with a warning at 10. When they run out the dice roll by themselves, and the TV and your phone say so. The VIP sets the time in the lobby (20, 30, 45, 60 or 90 seconds, or no limit). **Tap the die** and it bounces around your screen, lands, and you walk. At a fork the TV puts the name of each road and the steps to the nearest soup on its arrow.
 2. Everyone plays a **minigame**. The first time somebody in the room meets a game there is a **lesson**: how to win, on its own, then the show's crew plays the game on the TV while up to three steps come up beside it. Your phone has your own card (in a game of one against everybody, only your side) and a GOT IT button. Then every minigame and every duel has a **warm-up**: the game runs for practice with nothing at stake, the TV lists who has tried it and who has done the thing it is about, and it starts for real when everyone has tapped READY (or after 60 seconds the first time, 20 after that). A game that everybody in the room has played on this TV before gets a short card instead, and the VIP can skip any of it. After each minigame every phone can say MORE LIKE THIS or LESS LIKE THIS. The count is on the admin page, with duels listed apart.
 
 Landing on a space puts up a card with its name and what it does. While the host is quiet, a **legend** under the board says what every kind of space does.
@@ -54,9 +54,9 @@ The **VIP** (the first person in) can pause the game from their phone at any tim
 
 **Just watching:** on the join page, type the code and tap **JUST WATCH**, or open `sloneearly.github.io/boardom/tv/?watch=CODE` on another laptop or TV. It shows a live picture of the TV, with sound. It needs the TV and the watcher to reach each other directly (most home Wi-Fi does).
 
-While you wait, **MY MAP** and **MY ITEMS** on your phone let you plan your next turn.
+While you wait, **MY MAP** and **MY ITEMS** on your phone let you plan your next turn, and **RULES** says how everything works.
 
-If somebody at the table has never played on this TV, the show opens with a short lesson (most soup wins, soup costs coins, roll to get there, minigames pay), and the first round is only dice, soup and one minigame. Fourteen minigames with a trick to them wait until everybody in the room has played five. Bets open in round two and the Back Room in round three.
+If somebody at the table has never played on this TV, the show opens with a short lesson (most soup wins, soup costs coins, roll to get there, minigames pay), and the first round is only dice, soup and one minigame. Fourteen minigames with a trick to them wait until everybody in the room has played five. Before the first turn there is a lesson about what you can do on it, and everybody gets a Double Dice to try. Bets open in round two and the Back Room in round three, each with its own lesson. The first bet is free, and everybody makes it at the same time.
 
 ### Doubles (prototype)
 
@@ -70,7 +70,7 @@ The VIP picks **SINGLES** or **DOUBLES** in the lobby. In doubles two blobs are 
 
 ### Bets
 
-Between turns your phone offers a bet on the next minigame: pick a player and put down 2, 5 or 10 coins. Right wins twice the stake. **Wrong loses the stake** to the Bank. Your phone tells you how it came out. You can bet on **yourself** to win three times the stake, but that is against the rules: the winnings are **dirty money**. Only your own phone shows how much dirty money you hold, and you can never hold more dirty money than coins. People watching a duel can bet on it the same way.
+Between turns your phone offers a bet on the next minigame: pick a player and put down 2, 5 or 10 coins. If you closed it, there is a button for it while you wait. Right before the minigame there is a last call of up to ten seconds for anybody who has not answered. Right wins twice the stake. **Wrong loses the stake** to the Bank. Your phone tells you how it came out. You can bet on **yourself** to win three times the stake, but that is against the rules: the winnings are **dirty money**. Only your own phone shows how much dirty money you hold, and you can never hold more dirty money than coins. People watching a duel can bet on it the same way.
 
 ### The Back Room (DEALS button on your phone)
 

@@ -10,8 +10,8 @@ async def main(p, k):
     ids = await k.st('Object.fromEntries(s.players.map(p => [p.name, p.id]))'); me = ids['SLONE']
     deals = lambda ph: ph.evaluate("document.getElementById('dealsBtn').style.display !== 'none'")
     k.check('round one: no bets, no Back Room', not await k.st('s.b.sys.bets') and not await deals(a)); await tv.wait_for_timeout(1200); k.check('nobody is asked to bet', all([await k.screen(q) != 'bet' for q in phs]))
-    await tv.evaluate("window.__jump({ kind: 'roll', turn: 2 })"); k.check('round two opens the bets', await k.until('s.b.sys.bets && !s.b.sys.deals', 5)); await tv.wait_for_timeout(700); await k.shot(tv, 'bets'); await k.layout('bets open')
-    await tv.evaluate("window.__jump({ kind: 'roll', turn: 3 })"); k.check('round three opens the Back Room', await k.until('s.b.sys.deals', 5)); await k.until("s.cur >= 0", 12); await tv.wait_for_timeout(600); k.check('and the button is there', await deals(a) or await deals(b))
+    await tv.evaluate("window.__jump({ kind: 'roll', turn: 2 })"); await k.until('s.lesson', 6); await k.tap(a, 'SKIP THIS') or await k.tap(b, 'SKIP THIS'); k.check('round two opens the bets', await k.until('s.b.sys.bets && !s.b.sys.deals', 8)); await tv.wait_for_timeout(700); await k.shot(tv, 'bets'); await k.layout('bets open')
+    await tv.evaluate("window.__jump({ kind: 'roll', turn: 3 })"); await k.until("s.lesson && s.lesson.title.startsWith('THE BACK')", 6); await k.tap(a, 'SKIP THIS'); k.check('round three opens the Back Room', await k.until('s.b.sys.deals', 8)); await k.until("s.cur >= 0", 12); await tv.wait_for_timeout(600); k.check('and the button is there', await deals(a) or await deals(b))
     async def turn(name, roll=None, **setup):
         if setup: await k.admin(cmd='set', pid=ids[name], **setup)
         await tv.evaluate("([id, r]) => { const G = window.__G; const rest = G.b.order.filter((x) => x !== id); G.b.order = [rest[0], id, ...rest.slice(1)]; G.b.bets = Object.fromEntries(G.players.map((p) => [p.id, { on: null, stake: 0 }])); G.b.plan = r ? { [id]: { roll: r, vals: [r] } } : {}; window.__jump({ kind: 'turn', turn: 3, i: 1 }); }", [ids[name], roll])

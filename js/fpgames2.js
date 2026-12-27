@@ -3,12 +3,12 @@
 //   ROOM SERVICE     carry a tray of glasses to the room on the ticket. Be rough and they slide off
 //   STAGE CREW       carry something long from the truck to the set. The back end swings where you cannot see it
 // Each phone moves its own body and reports where it is. The TV is the referee and runs the bots.
-import { tick, sleep, sfx, say, setView, onInput, cast, SPEED, pick, shuffle, rand, did } from './game.js?v=12270115';
-import * as OPS from './ops.js?v=12270115';
-import { sliced, quip, labelsOf } from './biggames.js?v=12270115';
-import { fpPlayers, fpInput, botWalk, fpRow, fpView } from './fpgames.js?v=12270115';
-import { emitter, plural, clamp } from './kit.js?v=12270115';
-import { voteNum } from './batch8a.js?v=12270115';
+import { tick, sleep, sfx, say, setView, onInput, cast, SPEED, pick, shuffle, rand, did } from './game.js?v=12271139';
+import * as OPS from './ops.js?v=12271139';
+import { sliced, quip, labelsOf } from './biggames.js?v=12271139';
+import { fpPlayers, fpInput, botWalk, fpRow, fpView } from './fpgames.js?v=12271139';
+import { emitter, plural, clamp } from './kit.js?v=12271139';
+import { voteNum } from './batch8a.js?v=12271139';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 const tell = (p, d) => { if (!p.bot) cast(p, d); };

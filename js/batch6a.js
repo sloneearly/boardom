@@ -2,10 +2,10 @@
 //   PAPARAZZI          one photographer, six frames of film, and Zimblort on the red carpet. Everyone else photobombs
 //   RUNAWAY TRAM       on the roof of the studio tour tram. Jump the signs, duck the beams, shove. Cars break off
 //   HOSTO'S TURNTABLE  two bars sweep a round stage: jump the red one, duck the blue one. Then the floor goes
-import { sleep, sfx, say, shuffle, did } from './game.js?v=12270115';
-import { tell, quip, labelsOf } from './biggames.js?v=12270115';
-import { emitter, wrapPi, plural } from './kit.js?v=12270115';
-import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12270115';
+import { sleep, sfx, say, shuffle, did } from './game.js?v=12271139';
+import { tell, quip, labelsOf } from './biggames.js?v=12271139';
+import { emitter, wrapPi, plural } from './kit.js?v=12271139';
+import { AR, padsFor, push, keepIn, apart, dist, toward, play, jitter, clamp } from './arena.js?v=12271139';
 
 const zero = (ps, v = 0) => Object.fromEntries(ps.map((p) => [p.id, v]));
 

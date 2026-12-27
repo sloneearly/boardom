@@ -5,17 +5,17 @@
 // A game is a list of steps:  intro, then for every turn: roll (everyone at once),
 // one move step per player, a minigame. Then bonus soups and the podium.
 // The game saves at the start of every step, which is what makes resume, redo and undo work.
-import * as C from './content.js?v=12270115';
-import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12270115';
-import * as B from './board.js?v=12270115';
-import { MINIGAMES } from './minigames.js?v=12270115';
-import { blocked } from './words.js?v=12270115';
-import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12270115';
-import * as FUN from './fun.js?v=12270115';
-import { HOSTO, CAST_LINES } from './slone.js?v=12270115';
-import * as MEM from './memory.js?v=12270115';
-import * as PAIR from './pairs.js?v=12270115';
-import { TEACH, LESSON, SPACES, MEETS, TRICKY, TRICKY_AFTER, cardFor } from './howto.js?v=12270115';
+import * as C from './content.js?v=12271139';
+import { hostRoom, makeCode, LOCAL, LOCAL_CODE } from './net.js?v=12271139';
+import * as B from './board.js?v=12271139';
+import { MINIGAMES } from './minigames.js?v=12271139';
+import { blocked } from './words.js?v=12271139';
+import { ODD, saveOdd, roll, showHas, menuHas } from './odd.js?v=12271139';
+import * as FUN from './fun.js?v=12271139';
+import { HOSTO, CAST_LINES } from './slone.js?v=12271139';
+import * as MEM from './memory.js?v=12271139';
+import * as PAIR from './pairs.js?v=12271139';
+import { TEACH, LESSON, LESSON_TURN, LESSON_BETS, LESSON_DEALS, SPACES, MEETS, TRICKY, TRICKY_AFTER, cardFor } from './howto.js?v=12271139';
 
 const params = new URLSearchParams(location.search);
 export const SPEED = Number(params.get('speed')) || 1; // test hook: 0.05 = 20x faster
@@ -231,7 +231,7 @@ export function state() {
   return {
     phase: G.phase, code: G.code, pin: G.pin, net: G.net, local: LOCAL,
     players: (demo ? [...G.players, ...demo.crew] : G.players).map(publicPlayer), turn: G.turn, maxTurns: G.maxTurns,
-    cur: G.cur, dice: G.dice, junction: G.junction, wheel: G.wheel, show: G.show, menu: G.menu, scene: G.scene, sign: G.sign, lesson: G.lesson, focus: G.focus, stage: G.stage, b: G.b,
+    cur: G.cur, dice: G.dice, junction: G.junction, wheel: G.wheel, show: G.show, menu: G.menu, scene: G.scene, sign: G.sign, lesson: G.lesson, call: G.call, focus: G.focus, stage: G.stage, b: G.b,
     say: G.sayText, sayId: G.sayId, sayAt: G.sayAt, sayWho: G.sayWho, frenzy: G.frenzy,
     mg: demo ? { ...G.mg, pids: demo.pids, teams: demo.teams, solo: demo.solo, people: G.mg.pids } : G.mg, awards: G.awards, tapes: G.tapes || [], characters: C.CHARACTERS, soupCost: soupPrice(1, G.players[G.cur] || G.players.find((p) => soupPrice(1, p) < SOUP_COST)), paused: G.paused, resumeLeft: G.resumeLeft,
     maxPlayers: MAX_PLAYERS, opts, mode: G.mode, watching: watchers.size, freeSel: G.freeSel, arcade: !!arcade, odd: oddPublic(), voidAt: G.voidAt || 0, fun: funPublic(),
@@ -257,7 +257,7 @@ function sendView(p) {
   let v = p.pending && p.view.token === p.pending.token ? { ...p.view, duration: p.pending.left() } : p.view;
   if (v.screen === 'cut' && G.menu) v = { ...v, duration: Math.max(0, G.menu.end - gnow()) };
   if (v.hk) v = { ...v, hk: hecklesOf(p) }; // a secret heckle, or the party horn, is one more button for this phone only
-  if (v.screen === 'wait' || v.screen === 'big') { const st = statusOf(p, v); if (st) v = { ...v, status: st }; if (v.screen === 'wait' && G.phase === 'board' && !G.b.hide && G.step && ['turn', 'roll'].includes(G.step.kind)) v = { ...v, peek: peekOf(p) }; }
+  if (v.screen === 'wait' || v.screen === 'big') { const st = statusOf(p, v); if (st) v = { ...v, status: st }; if (v.screen === 'wait' && G.phase === 'board' && !G.b.hide && G.step && ['turn', 'roll'].includes(G.step.kind)) v = { ...v, peek: peekOf(p), bet: G.step.kind === 'turn' ? betState(p) : null }; }
   if (G.mg && G.mg.fun && G.mg.fun.skin && (v.screen === 'fp' || v.screen === 'steer')) v = { ...v, skin: true };
   if (G.fun && G.fun.sandwich && typeof v.prompt === 'string') v = { ...v, prompt: v.prompt.replace(/GOLDEN SOUP/g, 'GOLDEN SANDWICH') };
   p.conn.send({ type: 'view', view: v, me: me(p), paused: G.paused, calm: opts.calm, warm: warmOf(p), deals: dealsFor(p) });
@@ -597,6 +597,7 @@ function handlePhone(p, m) {
   if (m.type === 'cut') { cutMsg(p, m); return; } // doubles: how the pot is split
   if (m.type === 'look') { const q = G.menu; if (q && q.pair && q.pair.includes(p.id) && q.total == null) { if (m.on) { q.look = true; q.looker = p.id; q.ahead = B.reach(p.pos, 12, G.b.gate); } else if (q.looker === p.id) { q.look = false; q.looker = null; } touch(); return; } if (q && q.pid === p.id && q.look !== !!m.on) { q.look = !!m.on; touch(); } return; } // the map page is open on their phone: the TV pulls back
   if (m.type === 'sync') { if (G.show && G.show.pid === p.id && G.show.stop == null && G.show.val == null) { G.show.t0 = gnow(); touch(); } return; } // the phone's needle just started: the TV's starts with it
+  if (m.type === 'betslip') { const cur = G.players[G.cur], b = G.b.bets[p.id]; if (G.phase === 'board' && G.step && G.step.kind === 'turn' && !p.pending && !(cur && ours(p, cur.id)) && !(b && b.stake)) { delete G.b.bets[p.id]; offerBet(p); } return; } // the BET button on a waiting phone
   if (m.type === 'deal') { try { handleDeal(p, m); } catch (e) { console.error('deal failed', e); } return; }
   if (G.mg && G.mg.lobby && !lobbyish()) noticed(p, m);
   if (m.type === 'input') { if (p.pending && m.token === p.pending.token) p.pending.fin(m.value); return; }
@@ -752,18 +753,22 @@ async function lastNight() {
   say(fmt(vary(C.LAST_NIGHT), { win: n.win, n: n.soups })); await sleep(1800);
   const t = (n.thefts || []).find((x) => here.includes(x.a) && here.includes(x.b)); if (t) { say(fmt(vary(C.LAST_THEFT), { a: t.a, b: t.b })); await sleep(1800); }
 }
-// Somebody new is playing, so the first minute is about how to win. One picture at a time on the TV and the same picture on
-// every phone. Each stays up while the next arrives, so at the end the whole loop is there: roll, minigame, coins, soup.
-async function boardLesson() {
-  const o = { cost: SOUP_COST, first: SOUP_OPENER }, L = G.lesson = { k: -1, at: 0, skip: false, cards: LESSON.map((c) => ({ pic: c.pic, big: c.big, small: fmt(c.small, o) })) };
-  say(C.INTRO_LINES[0]); await sleep(1500);
-  for (let i = 0; i < LESSON.length && !L.skip; i++) {
-    L.k = i; L.at = gnow(); sfx(i ? 'pick' : 'soup');
-    for (const p of G.players) setView(p, { screen: 'lesson', cards: L.cards.slice(0, i + 1), skip: isVip(p) ? 'SKIP THIS' : '' });
-    say(fmt(LESSON[i].say, o));
-    const end = Math.max(sayNeed + 700 * SPEED, gnow() + 4200 * SPEED); while (gnow() < end && !L.skip) await sleep(60, true);
+// A lesson: one picture at a time on the TV and the same picture on every phone. Each stays up while the next arrives.
+// cards come from howto.js. each(i) runs as card i goes up. The VIP can skip it.
+async function runLesson(title, cards, each) {
+  const o = { cost: SOUP_COST, first: SOUP_OPENER }, L = G.lesson = { k: -1, at: 0, skip: false, title, cards: cards.map((c) => ({ pic: c.pic, big: c.big, small: fmt(c.small, o) })) };
+  for (let i = 0; i < cards.length && !L.skip; i++) {
+    L.k = i; L.at = gnow(); sfx(cards[i].pic === 'soup' ? 'soup' : 'pick');
+    for (const p of G.players) setView(p, { screen: 'lesson', title, cards: L.cards.slice(0, i + 1), skip: isVip(p) ? 'SKIP THIS' : '' });
+    say(fmt(cards[i].say, o)); if (each) each(i);
+    const end = Math.max(sayNeed + 700 * SPEED, gnow() + 3600 * SPEED); while (gnow() < end && !L.skip) await sleep(60, true);
   }
   G.lesson = null; say('');
+}
+// Somebody new is playing, so the first minute is about how to win: at the end the whole loop is up, soup, coins, dice, minigames.
+async function boardLesson() {
+  say(C.INTRO_LINES[0]); await sleep(1500);
+  await runLesson('', LESSON);
   if (G.players.length > 1) { const f = G.players[0]; fx('banner', { text: `${f.name} GOES FIRST`, sub: 'THEN DOWN THE LIST', char: f.char, bg: charOf(f) ? charOf(f).color : '#4a6fd1', hold: 1.8 }); for (const p of G.players) setView(p, bigView(p === f ? 'YOU GO FIRST' : `YOU GO ${ORDER[G.players.indexOf(p)]}`, 'Every round')); await sleep(2600, true); }
 }
 const ORDER = ['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH', 'SEVENTH', 'EIGHTH'];
@@ -798,6 +803,7 @@ async function runLoop() {
       } else if (st.kind === 'mg') {
         G.turn = st.turn; G.phase = 'board';
         await runTips();
+        if (G.b.sys.bets) await betCall('LAST CALL FOR BETS', 10);
         await runMinigame();
         G.b.hist = [...G.b.hist.filter((h) => h.t !== st.turn), { t: st.turn, s: Object.fromEntries(G.players.map((p) => [p.id, p.soups])) }];
       } else if (st.kind === 'awards') {
@@ -833,7 +839,7 @@ async function runLoop() {
 }
 
 // Takes everything off the board that belongs to one turn: the die, a fork, an overlay, the turn menu, the camera.
-function clearFloor() { G.sign = null; G.lesson = null; G.dice = null; G.junction = null; G.wheel = null; G.show = null; G.menu = null; G.scene = null; G.focus = null; G.stage = null; }
+function clearFloor() { G.sign = null; G.lesson = null; G.call = null; G.dice = null; G.junction = null; G.wheel = null; G.show = null; G.menu = null; G.scene = null; G.focus = null; G.stage = null; }
 // Stops whatever the loop is doing. Call runLoop() afterwards to carry on from G.step.
 function interrupt() {
   G.gen++; G.mgInput = null; G.mg = null; clearFloor(); G.cur = -1;
@@ -857,10 +863,26 @@ async function frenzyIntro() {
     await finaleFloor(last);
   }
 }
-// Round two opens the bets, round three the Back Room. A table that knows the show has both from the start.
+// What you can do on your turn, right before the first one. Everybody gets a Double Dice, so there is an item to try.
+async function turnLesson() {
+  let given = false; const gift = () => { if (given) return; given = true; for (const p of G.players) giveItem(p, 'double'); sfx('coin'); };
+  await runLesson('ON YOUR TURN', LESSON_TURN, (i) => { if (LESSON_TURN[i].gift) gift(); }); gift();
+  for (const p of G.players) setView(p, waitView());
+}
+// Round two opens the bets, round three the Back Room, each with its own lesson (howto.js). A table that knows the show has
+// both from the start. The first bet is free, and everybody makes it at the same time, so nobody misses that it is there.
 async function openSystems(turn) {
   const k = turn >= 2 && !G.b.sys.bets && G.players.length > 2 ? 'bets' : turn >= (G.players.length > 2 ? 3 : 2) && !G.b.sys.deals && G.players.length > 1 ? 'deals' : null; if (!k) return;
-  const x = C.SYSTEMS[k]; G.b.sys[k] = true; sfx('event'); fx('banner', { text: x.title, sub: x.sub, hold: 2.6, bg: '#2f5d46' }); say(x.say); for (const p of G.players) sendView(p); touch(); await sleep(3600);
+  sfx('event');
+  if (k === 'bets') {
+    await runLesson('BETS ARE OPEN', LESSON_BETS); G.b.sys.bets = true; G.b.freeTurn = turn;
+    say('Your first bet is free. Pick somebody.'); await betCall('YOUR FIRST BET IS FREE', 25);
+  } else {
+    await runLesson('THE BACK ROOM IS OPEN', LESSON_DEALS.filter((c) => c.pic !== 'hit' || G.players.length > 2)); G.b.sys.deals = true;
+    fx('banner', { text: 'PRESS DEALS', sub: 'ON YOUR PHONE, ANY TIME ON THE BOARD', hold: 2, bg: '#2f5d46' });
+    for (const p of G.players) setView(p, waitView('The DEALS button is at the top of this screen.')); await sleep(2600, true);
+  }
+  touch();
 }
 // First place changed hands. Said once, right after whatever did it.
 function leadCheck() {
@@ -884,8 +906,8 @@ async function finaleFloor(p) {
 // ---------------------------------------------------------------- a round begins
 async function rollPhase(turn) {
   G.phase = 'board';
-  await openSystems(turn);
   G.b.plan = {}; G.b.bets = {}; newFile();
+  await openSystems(turn); // a first bet made in here counts for this round
   if (G.b.gate && turn > (G.b.gateTill || 0)) { G.b.gate = null; } // the Director's two rounds are up
   // The same order every round, top to bottom on the scoreboard. It used to start one player later each round, so whoever
   // opened a round closed the next one and sat through everybody else twice. That felt like losing a turn (fourth playtest).
@@ -899,6 +921,7 @@ async function rollPhase(turn) {
   fx('banner', { text: turn === G.maxTurns ? 'FINAL ROUND' : `ROUND ${turn}`, sub: turn === G.maxTurns ? '' : `of ${G.maxTurns}`, bg: '#4a6fd1', sfx: 'round', shake: 0.15 });
   await sleep(2000, true);
   await funAfterBanner(turn);
+  if (turn === 1 && G.b.lesson) await turnLesson();
 }
 // The player's own moment. Their phone has the die and four doors: items, the map, the Back Room and a bet. The TV closes
 // in on their blob and counts down. Nothing rolls until they do, or until the clock runs out (opts.turn, 45 s).
@@ -918,7 +941,7 @@ function turnView(p, plan, first) {
     items: p.items.map((id) => ({ id, name: C.ITEMS[id].name, short: C.ITEMS[id].short, use: !!C.ITEMS[id].use, target: !!C.ITEMS[id].target })), used: plan.item ? C.ITEMS[plan.item].name : '',
     opens: { bets: !G.b.sys.bets && G.players.length > 2 ? 2 : 0, deals: !G.b.sys.deals && G.players.length > 1 ? (G.players.length > 2 ? 3 : 2) : 0 }, // what is still greyed out, and when it is not
     others, ahead: ahead.map((a) => [...new Set(a)]), map: { at: p.pos, twist: G.b.twist, gate: G.b.gate, soups: G.b.soups, tax: G.b.tax, others: G.players.filter((q) => q !== p).map((q) => [q.pos, (charOf(q) || {}).color || '#888']) },
-    bet: G.players.length < 3 || !G.b.sys.bets ? null : bet ? { done: bet.stake ? `${bet.stake} on ${bet.on === p.id ? 'yourself' : (byId(bet.on) || {}).name || '?'}` : 'no bet' } : p.coins >= BET_STAKES[0] ? betForm(p) : { done: 'no coins' },
+    bet: G.players.length < 3 || !G.b.sys.bets ? null : bet && bet.stake ? { done: betWords(p, bet) } : canBet(p) ? betForm(p) : { done: 'no coins' },
   };
 }
 // A seat filler decides in a blink: maybe an item, then the die. Returns what it rolls if an item says so, else null.
@@ -984,7 +1007,7 @@ async function rollFor(p) {
 // Betting on yourself pays more, but it is against the rules: the profit is "dirty" until Security checks you.
 const BET_STAKES = [2, 5, 10], BET_X = 2, SELF_X = 3; // profit = stake times this
 function startBets() {
-  G.b.bets = {}; if (!G.b.sys.bets) return;
+  if (!G.b.sys.bets) return;
   const first = G.b.order[0];
   for (const p of G.players) if (!ours(p, first)) offerBet(p); // the first mover is busy. They are asked right after their move
 }
@@ -992,22 +1015,42 @@ function startBets() {
 function betForm(p, fighters) {
   const options = (fighters || G.players).filter((q) => q !== p).map((q) => ({ id: q.id, label: q.name, char: q.char, hat: q.hat }));
   if (!fighters) options.push({ id: p.id, label: 'MYSELF', sub: 'illegal', char: p.char, hat: p.hat });
-  return { prompt: fighters ? 'BET ON THE DUEL' : 'BET ON THE MINIGAME', options, stakes: BET_STAKES.filter((s) => s <= p.coins), self: p.id, x: BET_X, sx: SELF_X };
+  const free = !fighters && freeBet();
+  return { prompt: fighters ? 'WHO WINS THE DUEL?' : 'WHO WINS THE NEXT MINIGAME?', options, stakes: free ? [FREE_BET] : BET_STAKES.filter((s) => s <= p.coins), free, self: p.id, x: BET_X, sx: SELF_X };
+}
+const FREE_BET = 5, freeBet = () => G.b.freeTurn === G.turn; // the house pays for everybody's bet in the round that bets open
+const canBet = (p) => G.b.sys.bets && G.players.length > 2 && (freeBet() || p.coins >= BET_STAKES[0]);
+const betWords = (p, b) => (b.stake ? `${b.stake} on ${b.on === p.id ? 'yourself' : (byId(b.on) || {}).name || '?'}` : 'no bet');
+// What a waiting phone says about this round's bet: the one it made, or a way to make one until the minigame starts.
+function betState(p) {
+  if (!canBet(p) && !G.b.bets[p.id]) return null;
+  const b = G.b.bets[p.id], cur = G.players[G.cur]; if (b && b.stake) return { text: betWords(p, b) };
+  return cur && ours(p, cur.id) ? null : { open: true, free: freeBet() };
+}
+// Everybody who has not bet yet gets the slip, and the TV shows who is in. Over as soon as nobody is left to answer.
+// Without it, whoever moved last had no time to bet at all: the minigame closed the slip the moment it came up.
+async function betCall(title, secs) {
+  const wait = () => G.players.filter((p) => !p.bot && p.connected && canBet(p) && !G.b.bets[p.id]);
+  if (!wait().length) return;
+  const c = G.call = { title, t0: gnow(), end: gnow() + secs * 1000 * SPEED, secs }; sfx('event');
+  for (const p of G.players) if (!p.pending && (!p.bot || freeBet())) offerBet(p, null, secs); touch();
+  while (gnow() < c.end && (wait().length || G.players.some((p) => p.bot && p.pending && p.pending.soft))) await sleep(80, true);
+  closeBets(); touch(); await sleep(900, true); G.call = null; touch();
 }
 // Takes the slip. mg: the duel it is for, or nothing for the round's minigame. Says no to anything that does not add up.
 function placeBet(p, v, mg) {
   if (v === 'none' && !mg && G.phase === 'board') { G.b.bets[p.id] = { on: null, stake: 0 }; return; } // said no: do not ask again this round
   if (!v || typeof v !== 'object' || !byId(v.on) || (mg && (v.on === p.id || !mg.pids.includes(v.on)))) return;
   const store = mg ? (G.mg === mg && !mg.finished ? mg.bets : null) : G.phase === 'board' ? G.b.bets : null;
-  const stake = BET_STAKES.includes(Number(v.stake)) ? Number(v.stake) : 0;
-  if (!store || store[p.id] || !stake || stake > p.coins) return;
-  slip(p, null, stake); store[p.id] = { on: v.on, stake }; // quietly: a bet is between you and your phone until the results
-  const on = byId(v.on); toast(p, `Bet placed: ${stake} coins on ${on === p ? 'yourself' : on ? on.name : '?'}.`, true);
+  const free = !mg && freeBet(), stake = free ? FREE_BET : BET_STAKES.includes(Number(v.stake)) ? Number(v.stake) : 0;
+  if (!store || (store[p.id] && store[p.id].stake) || !stake || (!free && stake > p.coins)) return;
+  if (!free) slip(p, null, stake); store[p.id] = free ? { on: v.on, stake, free } : { on: v.on, stake }; // quietly: who you bet on is between you and your phone until the results
+  const on = byId(v.on); toast(p, `Bet placed: ${stake} coins on ${on === p ? 'yourself' : on ? on.name : '?'}.`, true); sendView(p); touch();
 }
-function offerBet(p, fighters) {
-  if ((!G.b.sys.bets && !fighters) || G.players.length < 3 || p.coins < BET_STAKES[0] || (!fighters && G.b.bets[p.id])) return;
+function offerBet(p, fighters, secs) {
+  if (!G.b.sys.bets || G.players.length < 3 || (fighters ? p.coins < BET_STAKES[0] : !canBet(p) || G.b.bets[p.id])) return; // nobody is asked to bet before the show has said what a bet is
   const form = betForm(p, fighters), mg = fighters ? G.mg : null;
-  ask(p, { screen: 'bet', ...form }, fighters ? 20000 : 45000, null,
+  ask(p, { screen: 'bet', ...form }, fighters ? 20000 : (secs || 45) * 1000, null,
     () => ({ delay: 800 + rand(2500), value: Math.random() < 0.6 ? { on: !fighters && Math.random() < 0.3 ? p.id : pick(form.options).id, stake: pick(form.stakes.slice(0, 2)) } : null }), true)
     .then((v) => placeBet(p, v, mg)).catch(() => {});
 }
@@ -1020,8 +1063,10 @@ function settleBets(store, tops, tie) {
   const won = [], lost = [], back = [];
   for (const [pid, b] of Object.entries(store)) {
     const w = byId(pid); if (!w || !b.stake) continue;
-    if (tie) { addCoins(w, b.stake); back.push(`${w.name} ${b.stake}`); toast(w, `A tie. Your ${coins(b.stake)} came back.`); sendView(w); }
-    else if (tops.includes(b.on)) { const self = b.on === pid, profit = b.stake * (self ? SELF_X : BET_X); addCoins(w, b.stake + profit); w.stats.betWon = (w.stats.betWon || 0) + profit; if (self) w.dirty = (w.dirty || 0) + profit; won.push(`${w.name} +${profit}`); toast(w, self ? `Your bet on yourself won ${profit}. That money is dirty: Security can take it.` : `Your bet won ${profit} coins.`, true); sendView(w); }
+    if (tie && b.free) { back.push(`${w.name} 0`); toast(w, 'A tie, so your free bet pays nothing.'); }
+    else if (tie) { addCoins(w, b.stake); back.push(`${w.name} ${b.stake}`); toast(w, `A tie. Your ${coins(b.stake)} came back.`); sendView(w); }
+    else if (tops.includes(b.on)) { const self = b.on === pid, profit = b.stake * (self ? SELF_X : BET_X); addCoins(w, (b.free ? 0 : b.stake) + profit); w.stats.betWon = (w.stats.betWon || 0) + profit; if (self) w.dirty = (w.dirty || 0) + profit; won.push(`${w.name} +${profit}`); toast(w, self ? `Your bet on yourself won ${profit}. That money is dirty: Security can take it.` : `Your bet won ${profit} coins.`, true); sendView(w); }
+    else if (b.free) { lost.push(`${w.name} 0`); toast(w, 'Your bet lost. It was free, so you lose nothing this time.'); }
     else { G.b.bank += b.stake; w.stats.betLost = (w.stats.betLost || 0) + b.stake; lost.push(`${w.name} -${b.stake}`); if (b.stake >= 5) bloop(w, `${w.name} lost ${b.stake} coins on a bet.`); toast(w, `Your bet lost. ${b.stake} coins to the Bank.`, false); }
   }
   return { won, lost, back };

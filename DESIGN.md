@@ -50,7 +50,7 @@ Live: https://sloneearly.github.io/boardom/ (TV page: `/tv`, admin: `/admin`, te
 | 3.15 | A de-slop and polish round over every live minigame, the board and the ending: Moon Landing's crash fixed, a look of its own for each first-person place (`js/places.js`), a bigger cast in the row games, one set of score cards, host lines rewritten. See below | **In** (PR #34). Bots and scripted phones only |
 | 3.16 | Life on the board: a crowd that plays the slots and wanders, three people losing to Zimblort, a Bank you can recognize, a WIN BIG sign that slips to LOSE BIG, the Intern on errands, and PAT chasing thieves. Pictures only, no rule changed. See below | **In** (PR #35). Bots only, nobody has watched it on a real TV |
 | 3.17 | The crash cam in Inebriated Steering: the TV replays a crash from the driver's seat. See below | **In** (PR #36). Bots and one scripted phone only |
-| 3.18 | Teaching the game, from Slone's fourth playtest (four people, a whole show): a lesson before every new minigame, a lesson for the board, a card on every space, the same turn order every round, a slower board, and Light Fingers fixed. See below | Waiting on Slone. Bots and scripted phones only |
+| 3.18 | Teaching the game, from Slone's fourth playtest (four people, a whole show): a lesson before every new minigame, a lesson for the board, for a turn, for bets and for the Back Room, a card on every space, the same turn order every round, a slower board, and Light Fingers fixed. See below | Waiting on Slone. Bots and scripted phones only |
 
 ## What milestone 1 built
 
@@ -770,7 +770,25 @@ A TV that remembers people from before this counts them as new once, so they get
 
 **Watch for this at the next playtest:** Does anybody still ask "what do I do?" after the lesson? Do people tap GOT IT without reading? Is the lesson too long by the third new game? Is easy pace slow for people who know the board? Does going first every round win more often?
 
-`test/teach.py` and `test/turns.py` check it. Nobody has played it yet.
+### Bets, deals and what you can do on a turn
+
+Slone, a day later: most players never touched bets, deals or items, because they did not know they were there.
+
+| What was wrong | What changed |
+| --- | --- |
+| The menu was a big die with four small words under it. MAP, DEALS and BET said nothing about themselves | BEFORE YOU ROLL comes first, with the four buttons and a line each, and the die under them. A button nobody has used on that phone says NEW. The TV's card lists the same four, so the table learns from everybody's turn |
+| Bets and the Back Room opened with one banner and one joke | Each has a lesson of four pictures (`LESSON_BETS` and `LESSON_DEALS` in `js/howto.js`), and there is one for a turn before the first one (`LESSON_TURN`). The VIP can skip them |
+| Knowing about it is not the same as having done it | Everybody gets a Double Dice before the first turn. The first bet is a free 5 coins, and all phones make it at once while the TV shows who is in (`betCall` in `js/game.js`). Both only when somebody at the table is new |
+| **Whoever moved last could not bet**, except from their own turn menu: the slip came up and the minigame closed it in the same moment. A slip that ran out never came back | LAST CALL FOR BETS before the minigame, up to ten seconds, only if somebody has not answered. A waiting phone has a button for the slip, or says what your bet is |
+| In a first show, people watching a duel in round one were asked to bet before anybody had said what a bet is | Not until bets are open |
+| "Right: your stake back, plus 2x" | "Right: you win 10. Wrong: you lose 5", for the stake you picked |
+| No place to look anything up | RULES on every waiting phone and on the turn menu (`RULES_PAGE`) |
+
+Numbers in `LESSON_BETS` and `RULES_PAGE` are written out, so change them with `BET_STAKES`, `BET_X` and `SELF_X`. The lessons take 18 to 30 seconds each at easy pace. Two players get no bets, and no hit job.
+
+**Watch for this too:** Does anybody bet in round four without being asked? Does the last call get people to bet, or just hold things up? Is almost a minute of lessons before the first roll too much?
+
+`test/teach.py`, `test/turns.py` and `test/options.py` check it. Nobody has played it yet.
 
 ## Running on a TV box (Christmas Eve 2026)
 

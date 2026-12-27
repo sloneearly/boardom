@@ -325,3 +325,14 @@ body.hurry #timer { height: 12px; }
 #hold .holdgoal { font-size: 19px; line-height: 1.2; color: #ffe08a; padding: 0 18px 8px; text-shadow: 2px 2px 0 #2a160c; }
 @media (max-height: 700px) { .goalcard b { font-size: 22px; } .step { font-size: 15px; padding: 5px 8px; } .step .steppic { width: 38px; height: 38px; } .btn.gotit { font-size: 24px; padding: 11px 8px; } .steps { gap: 7px; } }
 p.soupline { font-size: 19px; color: #ffe08a; }
+
+/* the turn menu: what you can do first, then the die (fourth playtest: most people never saw bets, deals or items) */
+.turntop { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .turntop h2 { margin: 0; text-align: left; font-size: 23px; } .turntop .btn { width: auto; flex: none; min-height: 36px; padding: 6px 12px; font-size: 15px; }
+.turntop.gone, p.soupline.gone { visibility: hidden; }
+.doors .btn { position: relative; } .btn.fresh::after { content: 'NEW'; position: absolute; top: -8px; right: 6px; background: #d9463b; color: #fff; border: 2px solid #2a160c; border-radius: 7px; font-size: 12px; line-height: 1; padding: 3px 5px 2px; }
+#dealsBtn.fresh { background: #ffe08a; color: #2a160c; }
+p.betline { font-size: 17px; color: #ffe08a; } .btn.betbtn { background: #ffe08a; min-height: 42px; }
+#peek:has(.rule) { gap: 7px; padding: 10px 14px; justify-content: safe center; } .itemrow.rule { padding: 6px 10px; font-size: 16px; line-height: 1.15; }
+#main .row3.peek .btn { font-size: 13px; padding-left: 3px; padding-right: 3px; }
+@media (max-height: 700px) { .itemrow.rule { font-size: 14px; padding: 4px 9px; border-width: 2px; } .itemrow.rule span { font-size: 13px; } #peek:has(.rule) { gap: 5px; padding: 6px 12px; } #main:has(.betbtn) > .myblob, #main:has(.betbtn) .award p.small, #main:has(.betline) .award p.small { display: none; } }
+@media (max-height: 700px) { #main:has(.peek) .award p.small { display: none; } }

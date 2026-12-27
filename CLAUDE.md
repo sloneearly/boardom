@@ -49,6 +49,7 @@ Serve the repo with `python3 -m http.server 8080`, then run what your change tou
 | `python3 test/footage1.py` to `footage5.py`, `doubles.py` | Turns, soup, slots, ending, doubles |
 | `python3 test/life.py` | The background of the board: crowd, table, Bank, sign, Intern, heist |
 | `python3 test/teach.py` | The lessons: a card for every minigame, the board lesson, landing cards. `GAMES=all` plays every lesson (about 40 minutes) |
+| `python3 test/options.py 4` | What you can do besides roll: the lessons for a turn, bets and deals, the free first bet, the last call, the turn menu, RULES |
 | `python3 test/turns.py` | Everybody moves once a round, in order, also when phones reload or drop |
 | `python3 test/crashcam.py` | The crash replays in Inebriated Steering |
 | `python3 test/remote.py` | The VIP phone as the TV remote, and the plain start on a TV box |

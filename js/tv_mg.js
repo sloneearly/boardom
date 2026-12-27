@@ -1,16 +1,16 @@
 // How each minigame looks on the TV. The rules are in minigames.js.
 // Everything is drawn inside one big panel. S.mg.data is whatever the minigame put in "d".
-import { gnow, SPEED } from './game.js?v=12270115';
-import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12270115';
-import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12270115';
-import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12270115';
-import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift, marquee } from './show.js?v=12270115';
-import { planPic, wallColumn } from './places.js?v=12270115';
-import * as OPS from './ops.js?v=12270115';
-import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12270115';
-import { crashBox, drawCrashCam, under } from './tv_crash.js?v=12270115';
-import { pairResults, drawPairResults } from './tv_pairs.js?v=12270115';
-import { cardsOf, colorOf } from './howto.js?v=12270115';
+import { gnow, SPEED } from './game.js?v=12271139';
+import { ease, seg, bumpScale, drawParticles } from './fx.js?v=12271139';
+import { OX, drawSet, setOf, drawCast, phonePic, ctlOf } from './scenes.js?v=12271139';
+import { BIGDRAW, MGDRAW, OWN_STAGE, SELF_FX } from './tv_big.js?v=12271139';
+import { actor, react, spark, pop, pow, ring, drawFx, slam, drawSlam, diff, rose, chg, shake, glow, lift, marquee } from './show.js?v=12271139';
+import { planPic, wallColumn } from './places.js?v=12271139';
+import * as OPS from './ops.js?v=12271139';
+import { ctx, t, S, W, H, INK, CREAM, PAPER, hash, boil, wobRect, fillStroke, panel, font, txt, txtFit, wrap, txtMid, txtWrap, wobText, charById, playerById, drawBlob, drawHosto, drawSoup, drawZimblort, quiet, heckles } from './draw.js?v=12271139';
+import { crashBox, drawCrashCam, under } from './tv_crash.js?v=12271139';
+import { pairResults, drawPairResults } from './tv_pairs.js?v=12271139';
+import { cardsOf, colorOf } from './howto.js?v=12271139';
 
 const FEET = 570, NAMEY = 596; // where a row of blobs stands, and the names under it
 const ROW = { quickdraw: FEET, janken: FEET, stools: FEET, copy: FEET, colors: FEET, favorite: FEET, greed: FEET, math: 510, waiting: 510, orderup: 510 };
@@ -696,7 +696,7 @@ export function drawResults() {
   const step = Math.min(56, 372 / Math.max(1, rs.length)), ph = rs.length * step + (m.betWinners || m.betLosers || m.betBack ? 64 : 34), py = 160 + (436 - ph) / 2;
   panel(110, py, 730, ph, PAPER, 3);
   if (m.betBack) txtFit('A TIE. BETS GO BACK:  ' + m.betBack.join('   '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
-  else if (m.betWinners || m.betLosers) txtFit('BETS:  ' + [...(m.betWinners || []), ...(m.betLosers || [])].join('   '), 475, py + ph - 22, 680, 16, '#4a6fd1', 'center');
+  else if (m.betWinners || m.betLosers) txtFit([m.betWinners && 'BET RIGHT:  ' + m.betWinners.join('  '), m.betLosers && 'BET WRONG:  ' + m.betLosers.join('  ')].filter(Boolean).join('     '), 475, py + ph - 22, 680, 17, '#4a6fd1', 'center');
   const teams2 = !m.duel && !m.free ? pairResults(rs) : null;
   if (teams2) drawPairResults(teams2, py + 14, (ph - (m.betWinners || m.betLosers || m.betBack ? 58 : 28)) / teams2.length, m.paid, tops);
   else rs.forEach((r, i) => {
